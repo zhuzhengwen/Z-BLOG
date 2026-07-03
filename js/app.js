@@ -19,7 +19,6 @@ class App {
   async _init() {
     initMarked();
     this._initTheme();
-    this._initMinimalMode();
     this._initColor();
     this._renderBeian();
     this._bindNav();
@@ -62,102 +61,11 @@ class App {
     localStorage.setItem('zblog-theme', next);
   }
 
-  // ── 极简模式 ───────────────────────────────────────────
-  _isMinimal() {
-    return document.documentElement.getAttribute('data-minimal') === '1';
-  }
+  // ── 站点标题 ───────────────────────────────────────────
+  _isMinimal() { return false; }
 
   _siteTitle() {
-    return this._isMinimal() ? '朱正文' : CONFIG.siteTitle;
-  }
-
-  _updateFavicon() {
-    const link = document.querySelector('link[rel="icon"]');
-    if (!link) return;
-    if (this._isMinimal()) {
-      link.href = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/>";
-    } else {
-      link.href = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232563eb'/><path d='M8 9h16L9 23h15' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>";
-    }
-  }
-
-  _initMinimalMode() {
-    const pref = localStorage.getItem('zblog-minimal');
-    const isMinimal = pref === '1' || (pref === null && CONFIG.defaultMinimal);
-    if (isMinimal) {
-      document.documentElement.setAttribute('data-minimal', '1');
-      this._buildMinimalHeader();
-      document.title = '朱正文';
-      this._updateFavicon();
-    }
-  }
-
-  _buildMinimalHeader() {
-    // 站点标题（logo）
-    const titleEl = document.getElementById('minimalPageTitle');
-    if (titleEl) titleEl.textContent = (typeof CONFIG !== 'undefined' && CONFIG.siteTitle) || 'Z-BLOG';
-
-    // 头像
-    const avatarEl = document.getElementById('minimalPageAvatar');
-    if (avatarEl && !avatarEl.src) {
-      const url = CONFIG.siteAvatar || `https://github.com/${CONFIG.owner}.png?size=400`;
-      avatarEl.src = url;
-      const lbImg = document.getElementById('avatarLightboxImg');
-      if (lbImg) lbImg.src = url;
-    }
-
-    // 简介
-    const bioEl = document.getElementById('minimalPageBio');
-    if (bioEl && !bioEl.textContent) bioEl.textContent = '一个写字的地方';
-
-    // 版权行
-    const copyEl = document.getElementById('minimalFooterCopy');
-    if (copyEl) copyEl.innerHTML = `© ${new Date().getFullYear()} <span class="minimal-name">朱正文</span>`;
-
-    // 备案号
-    const beianEl = document.getElementById('minimalFooterBeian');
-    if (beianEl && !beianEl.dataset.rendered) {
-      beianEl.dataset.rendered = '1';
-      const b = (typeof CONFIG !== 'undefined' && CONFIG.beian) || {};
-      const items = [];
-      if (b.icp) items.push(`<a class="beian-item" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>${b.icp}</a>`);
-      if (b.police) {
-        const link = b.policeCode ? `http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=${b.policeCode}` : 'http://www.beian.gov.cn/';
-        items.push(`<a class="beian-item" href="${link}" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${b.police}</a>`);
-      }
-      beianEl.innerHTML = items.join('');
-    }
-
-    // 导航链接（只构建一次）
-    const nav = document.getElementById('minimalPageNav');
-    if (!nav || nav.dataset.built) return;
-    nav.dataset.built = '1';
-
-    const allIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`;
-    const aboutIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
-    const items = [
-      { name: '全部', href: '#/', icon: allIcon },
-      ...this.categories.map(c => ({ name: c.name, href: `#/category/${c.label}`, icon: (window.NAV_ICONS && NAV_ICONS[c.label]) || '' })),
-      { name: '关于我', href: '#/about', icon: aboutIcon },
-    ];
-    nav.innerHTML = items.map((item, i) => {
-      const sep = i > 0 ? '<span class="minimal-nav-sep">·</span>' : '';
-      return `${sep}<a href="${item.href}" class="minimal-nav-item">${item.icon}<span>${escapeHtml(item.name)}</span></a>`;
-    }).join('');
-  }
-
-  _toggleMinimalMode() {
-    if (this._isMinimal()) {
-      document.documentElement.removeAttribute('data-minimal');
-      localStorage.setItem('zblog-minimal', '0');
-    } else {
-      document.documentElement.setAttribute('data-minimal', '1');
-      localStorage.setItem('zblog-minimal', '1');
-      this._buildMinimalHeader();
-    }
-    document.title = this._siteTitle();
-    this._updateFavicon();
-    this._route();
+    return CONFIG.siteTitle;
   }
 
 // ── 备案信息 ────────────────────────────────────────────
@@ -348,15 +256,6 @@ class App {
     });
     document.querySelectorAll('.cat-list__item[data-tag]').forEach(el => {
       el.classList.toggle('active', el.dataset.tag === this.activeTag);
-    });
-    // 极简导航高亮
-    document.querySelectorAll('.minimal-page-header__nav a').forEach(el => {
-      const href = el.getAttribute('href');
-      const active =
-        (href === '#/' && key === 'all') ||
-        (href === `#/category/${key}`) ||
-        (href === '#/about' && key === 'about');
-      el.classList.toggle('active', active);
     });
   }
 

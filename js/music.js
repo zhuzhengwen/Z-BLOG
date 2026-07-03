@@ -147,7 +147,6 @@ function initPlayer() {
             <button class="mp-btn mp-btn--main" id="mpPlayBtn" onclick="musicToggle()">▶</button>
             <button class="mp-btn" onclick="musicNext()" title="下一首">⏭</button>
             <button class="mp-btn mp-btn--list" id="mpListBtn" onclick="musicToggleList()" title="播放列表">☰</button>
-            <button class="mp-btn" onclick="musicCollapse()" title="收起">⊙</button>
           </div>
         </div>
         <div class="mp-list" id="mpList" style="display:none">
@@ -163,7 +162,9 @@ function initPlayer() {
         </div>
       </div>
     `
-    document.body.appendChild(el)
+    const card = document.getElementById('musicCard')
+    if (card) { card.appendChild(el); card.style.display = 'block' }
+    else document.body.appendChild(el)
 
     // 进度条点击跳转
     document.getElementById('mpProgress').addEventListener('click', function (e) {
@@ -441,7 +442,6 @@ function initPlayer() {
     injectPlayer()
     loadTrack(0)
     play()
-    musicCollapse()
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', doInit)
