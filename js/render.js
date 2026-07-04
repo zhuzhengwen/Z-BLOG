@@ -86,7 +86,13 @@ function extractExcerpt(markdown, maxLen = 120) {
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/#{1,6}\s/g, '')
     .replace(/[*_`~>]/g, '')
-    .replace(/\n+/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\s+/g, ' ')
     .trim();
   return text.length > maxLen ? text.slice(0, maxLen) + '…' : text;
 }
@@ -253,8 +259,10 @@ function renderPostCard(issue, categories) {
   return `
   <article class="moment-card${isImagePost ? ' moment-card--image' : ''}" data-number="${issue.number}">
     <span class="moment-card__date-minimal">${formatISODate(issue.created_at)}</span>
-    <div class="moment-card__title">${escapeHtml(issue.title)}</div>
-    ${badgesHtml ? `<div class="moment-card__badges">${badgesHtml}</div>` : ''}
+    <div class="moment-card__head">
+      <div class="moment-card__title">${escapeHtml(issue.title)}</div>
+      ${badgesHtml ? `<div class="moment-card__badges">${badgesHtml}</div>` : ''}
+    </div>
     ${excerpt ? `<div class="moment-card__excerpt">${escapeHtml(excerpt)}</div>` : ''}
     ${gridHtml}
     <div class="moment-card__footer">

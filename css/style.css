@@ -1033,3 +1033,58 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
 .header__inner { border-radius: 0; }
 .header__search, .header__theme-btn, .header__color-btn, .header__hamburger { border-radius: 0; }
 .header__logo svg { border-radius: 0; }
+
+/* 音乐播放器：内嵌导航栏（行内迷你播放器 + 歌单下拉） */
+#musicMount { position: relative; display: flex; align-items: center; }
+#musicMount #music-player { position: static; right: auto; bottom: auto; z-index: auto; }
+#musicMount .mp-cd { display: none !important; }
+
+/* 行内展开条：透明、贴合顶栏 */
+#musicMount .mp-expanded { position: static; width: auto; display: block; }
+#musicMount .mp-bar {
+  position: static; background: none; border: none; box-shadow: none;
+  border-radius: 0; padding: 0; gap: 6px;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#musicMount .mp-disc { width: 30px; height: 30px; border-width: 1.5px; }
+#musicMount #mpCover { width: 30px; height: 30px; }
+#musicMount .mp-info { max-width: 92px; }
+#musicMount .mp-title  { color: var(--text); font-size: 12px; }
+#musicMount .mp-artist { display: none; }
+#musicMount .mp-progress-wrap { display: none; }
+#musicMount .mp-controls { gap: 1px; }
+#musicMount .mp-btn { width: 26px; height: 26px; color: var(--text-muted); font-size: 12px; }
+#musicMount .mp-btn:hover { background: var(--surface-2); }
+#musicMount .mp-btn--main { width: 28px; height: 28px; background: var(--mint); color: #fff; }
+#musicMount .mp-controls .mp-btn:last-child { display: none; }
+
+/* 歌单：下拉浮层 */
+#musicMount .mp-list {
+  position: absolute; top: 44px; right: 0; width: 240px; z-index: 300;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow-md);
+}
+#musicMount .mp-list-title  { color: var(--text); }
+#musicMount .mp-list-artist { color: var(--text-subtle); }
+#musicMount .mp-list-item:hover { background: var(--surface-2); }
+#musicMount .mp-list-item--active { background: var(--mint-soft) !important; }
+#musicMount .mp-list-item--active .mp-list-title { color: var(--mint-deep); }
+
+/* 窄屏收起曲名；移动端不显示（音乐为 PC 端功能） */
+@media (max-width: 1000px) { #musicMount .mp-info { display: none; } }
+@media (max-width: 768px)  { #musicMount { display: none !important; } }
+
+/* 顶部导航隐藏后，把搜索+控件推到最右（音乐落在右上角） */
+.header__search { margin-left: auto; }
+@media (max-width: 768px) { .header__btn-group { margin-left: auto; } }
+
+/* 文章列表：隐藏「全部文章」栏目头，让首卡与作者卡顶部对齐（仅列表页，保留照片/时间线等标题） */
+.section-header:has(#postCount) { display: none; }
+
+/* 卡片头部：标题居左、标签移到右上角，左右对应 */
+.moment-card__head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; margin-bottom: 8px;
+}
+.moment-card__head .moment-card__title { flex: 1; min-width: 0; margin: 0; }
+.moment-card__head .moment-card__badges { margin: 0; flex-shrink: 0; justify-content: flex-end; }

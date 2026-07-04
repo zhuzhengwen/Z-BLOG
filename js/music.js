@@ -162,8 +162,8 @@ function initPlayer() {
         </div>
       </div>
     `
-    const card = document.getElementById('musicCard')
-    if (card) { card.appendChild(el); card.style.display = 'block' }
+    const mount = document.getElementById('musicMount') || document.getElementById('musicCard')
+    if (mount) { mount.appendChild(el); mount.style.display = 'flex' }
     else document.body.appendChild(el)
 
     // 进度条点击跳转
