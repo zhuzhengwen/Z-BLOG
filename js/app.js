@@ -105,11 +105,11 @@ class App {
 
   // ── 主题色 ─────────────────────────────────────────────
   _PRESETS = [
-    '#2563eb','#4f46e5','#7c3aed','#9333ea',
-    '#ec4899','#f43f5e','#f97316','#f59e0b',
-    '#10b981','#14b8a6','#06b6d4','#0ea5e9',
+    '#0000ee','#000080','#800080','#663399',
+    '#cc0000','#800000','#ff6600','#808000',
+    '#008000','#008080','#0000aa','#000000',
   ];
-  _DEFAULT_COLOR = '#2563eb';
+  _DEFAULT_COLOR = '#0000ee';
 
   _initColor() {
     const saved = localStorage.getItem('zblog-color') || this._DEFAULT_COLOR;

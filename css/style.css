@@ -6,133 +6,133 @@
 
 /* ── 1. Design Tokens ─────────────────────────────────────── */
 :root {
-  /* 铅字印刷调色板 —— 朱红 + 米白报纸 */
-  --mint:        #9E2B25;   /* 朱红 primary/accent（沿用变量名以兼容 JS） */
-  --mint-deep:   #83201B;   /* 更深的朱红，用于文字/链接 */
-  --mint-soft:   #EDDCD2;   /* 淡红晕纸底 */
-  --pink:        #9E2B25;   /* 行内代码 / 错误墨色 */
-  --pink-soft:   #ECDACD;
-  --lav:         #6E5A3E;   /* 深褐（用于色环/渐变搭配） */
-  --lav-soft:    #E6DAC2;
-  --sky:         #7A6142;   /* 墨褐（渐变搭配色） */
-  --sky-soft:    #E6DAC2;
-  --amber:       #B0803C;
-  --amber-soft:  #EBDCC0;
+  /* Yilia 调色板 —— 柔蓝 + 浅灰底 + 白卡 */
+  --mint:        #4A90D9;   /* yilia 蓝 primary（沿用变量名以兼容 JS） */
+  --mint-deep:   #3A7BC0;
+  --mint-soft:   #E8F2FB;
+  --pink:        #E4737C;   /* 行内代码 / 错误 */
+  --pink-soft:   #FBECEC;
+  --lav:         #9B8CC4;
+  --lav-soft:    #EFEBF7;
+  --sky:         #6BB0E6;
+  --sky-soft:    #E8F2FB;
+  --amber:       #E0A44E;
+  --amber-soft:  #FBF1E0;
 
-  /* 纸面层次 */
-  --bg:          #ECE3CF;
-  --bg-2:        #E6DCC5;
-  --surface:     #F7F1E1;
-  --surface-2:   #EDE3CD;
-  --surface-3:   #E4D9BE;
-  --border:      #C9B896;
-  --border-light:#D9CBA9;
+  /* 表面层次 —— 浅灰页底 + 白卡 */
+  --bg:          #F0F0F0;
+  --bg-2:        #EAEAEA;
+  --surface:     #FFFFFF;
+  --surface-2:   #F5F5F5;
+  --surface-3:   #ECECEC;
+  --border:      #E6E6E6;
+  --border-light:#EFEFEF;
 
-  /* 墨色 */
-  --text:        #2A2018;
-  --text-muted:  #6B5A45;
-  --text-subtle: #9A886B;
-  --text-link:   var(--mint-deep);
+  /* 文字 —— yilia 深灰 */
+  --text:        #4D4D4D;
+  --text-muted:  #999999;
+  --text-subtle: #B3B3B3;
+  --text-link:   var(--mint);
 
   /* Semantic aliases (keep names for JS compat) */
   --primary:       var(--mint);
   --primary-hover: var(--mint-deep);
 
-  /* 暖调细阴影（以描边为主，阴影极轻） */
-  --shadow-sm:   0 1px 2px rgba(52, 38, 20, .06);
-  --shadow-md:   0 2px 7px rgba(52, 38, 20, .10);
-  --shadow-lg:   0 8px 24px rgba(52, 38, 20, .16);
-  --shadow-mint: 0 1px 3px rgba(52, 38, 20, .20);
+  /* 柔和阴影 */
+  --shadow-sm:   0 1px 3px rgba(0,0,0,.06);
+  --shadow-md:   0 2px 8px rgba(0,0,0,.10);
+  --shadow-lg:   0 8px 24px rgba(0,0,0,.14);
+  --shadow-mint: 0 2px 8px rgba(74,144,217,.30);
 
-  /* 形状 —— 方正铅字 */
-  --radius:      3px;
-  --radius-sm:   2px;
-  --radius-lg:   4px;
-  --radius-pill: 2px;
+  /* 形状 —— 小圆角 */
+  --radius:      5px;
+  --radius-sm:   4px;
+  --radius-lg:   8px;
+  --radius-pill: 999px;
 
-  /* 动效 —— 克制沉稳 */
-  --transition:  .18s ease;
-  --bounce:      cubic-bezier(.2, .7, .4, 1);
+  /* 动效 */
+  --transition:  .2s ease;
+  --bounce:      cubic-bezier(.34, 1.4, .64, 1);
   --header-h:    72px;
 
-  /* 衬线字体栈：拉丁走 Georgia/Times，中文落宋体 */
-  --font-serif:  Georgia, 'Times New Roman', 'Noto Serif SC', 'Source Han Serif SC',
-                 'Songti SC', STSong, 'SimSun', '宋体', serif;
+  /* 无衬线字体栈 */
+  --font-serif:  'Helvetica Neue', Helvetica, Arial, 'PingFang SC',
+                 'Hiragino Sans GB', 'Microsoft Yahei', sans-serif;
 
-  /* Category colors —— 复古墨彩 */
-  --c-article: #9E2B25;
-  --c-image:   #3E6B63;
-  --c-video:   #9E2B25;
-  --c-note:    #6E5A3E;
-  --c-link:    #B0803C;
+  /* Category colors */
+  --c-article: #4A90D9;
+  --c-image:   #5BB98B;
+  --c-video:   #E4737C;
+  --c-note:    #9B8CC4;
+  --c-link:    #E0A44E;
 }
 
 
-/* ── 2. Dark Mode — 暗夜油墨（暖褐纸 + 米色墨） ───────────── */
+/* ── 2. Dark Mode — 现代深色（深灰 + 柔蓝链接） ───────────── */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --mint:        #D8674E;
-    --mint-deep:   #E88A6C;
-    --mint-soft:   #3A241C;
-    --pink:        #E0836A;
-    --pink-soft:   #3A241C;
-    --lav:         #B08A5A;
-    --lav-soft:    #33291C;
-    --sky:         #B08A5A;
-    --sky-soft:    #33291C;
-    --amber:       #D6A45C;
-    --amber-soft:  #33291C;
+    --mint:        #5AA0E6;
+    --mint-deep:   #7DB5EE;
+    --mint-soft:   #16283A;
+    --pink:        #E88A92;
+    --pink-soft:   #3A2226;
+    --lav:         #B0A2D6;
+    --lav-soft:    #2A2540;
+    --sky:         #7DB5EE;
+    --sky-soft:    #16283A;
+    --amber:       #E5B36A;
+    --amber-soft:  #3A2E17;
 
-    --bg:          #1A1510;
-    --bg-2:        #211A13;
-    --surface:     #241D15;
-    --surface-2:   #2C2418;
-    --surface-3:   #34291C;
-    --border:      #473827;
-    --border-light:#3A2F21;
+    --bg:          #1B1D21;
+    --bg-2:        #212327;
+    --surface:     #26282D;
+    --surface-2:   #2E3036;
+    --surface-3:   #363942;
+    --border:      #34373D;
+    --border-light:#2C2E33;
 
-    --text:        #EADDC3;
-    --text-muted:  #B3A283;
-    --text-subtle: #897960;
+    --text:        #D6D6D6;
+    --text-muted:  #9A9A9A;
+    --text-subtle: #6E6E6E;
     --text-link:   var(--mint-deep);
 
-    --shadow-sm:   0 1px 3px rgba(0,0,0,.5);
-    --shadow-md:   0 3px 10px rgba(0,0,0,.55);
-    --shadow-lg:   0 10px 28px rgba(0,0,0,.6);
-    --shadow-mint: 0 1px 4px rgba(0,0,0,.5);
+    --shadow-sm:   0 1px 3px rgba(0,0,0,.4);
+    --shadow-md:   0 2px 8px rgba(0,0,0,.5);
+    --shadow-lg:   0 8px 24px rgba(0,0,0,.6);
+    --shadow-mint: 0 2px 8px rgba(90,160,230,.35);
   }
 }
 
 :root[data-theme="dark"] {
-  --mint:        #D8674E;
-  --mint-deep:   #E88A6C;
-  --mint-soft:   #3A241C;
-  --pink:        #E0836A;
-  --pink-soft:   #3A241C;
-  --lav:         #B08A5A;
-  --lav-soft:    #33291C;
-  --sky:         #B08A5A;
-  --sky-soft:    #33291C;
-  --amber:       #D6A45C;
-  --amber-soft:  #33291C;
+  --mint:        #5AA0E6;
+  --mint-deep:   #7DB5EE;
+  --mint-soft:   #16283A;
+  --pink:        #E88A92;
+  --pink-soft:   #3A2226;
+  --lav:         #B0A2D6;
+  --lav-soft:    #2A2540;
+  --sky:         #7DB5EE;
+  --sky-soft:    #16283A;
+  --amber:       #E5B36A;
+  --amber-soft:  #3A2E17;
 
-  --bg:          #1A1510;
-  --bg-2:        #211A13;
-  --surface:     #241D15;
-  --surface-2:   #2C2418;
-  --surface-3:   #34291C;
-  --border:      #473827;
-  --border-light:#3A2F21;
+  --bg:          #1B1D21;
+  --bg-2:        #212327;
+  --surface:     #26282D;
+  --surface-2:   #2E3036;
+  --surface-3:   #363942;
+  --border:      #34373D;
+  --border-light:#2C2E33;
 
-  --text:        #EADDC3;
-  --text-muted:  #B3A283;
-  --text-subtle: #897960;
+  --text:        #D6D6D6;
+  --text-muted:  #9A9A9A;
+  --text-subtle: #6E6E6E;
   --text-link:   var(--mint-deep);
 
-  --shadow-sm:   0 1px 3px rgba(0,0,0,.5);
-  --shadow-md:   0 3px 10px rgba(0,0,0,.55);
-  --shadow-lg:   0 10px 28px rgba(0,0,0,.6);
-  --shadow-mint: 0 1px 4px rgba(0,0,0,.5);
+  --shadow-sm:   0 1px 3px rgba(0,0,0,.4);
+  --shadow-md:   0 2px 8px rgba(0,0,0,.5);
+  --shadow-lg:   0 8px 24px rgba(0,0,0,.6);
+  --shadow-mint: 0 2px 8px rgba(90,160,230,.35);
 }
 
 
@@ -141,15 +141,11 @@
 html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 body {
   font-family: var(--font-serif);
-  /* 米白报纸底 + 极淡的纤维/晕染纹理 */
-  background:
-    radial-gradient(1100px 560px at 15% -10%, rgba(158,43,37,.05) 0%, transparent 55%),
-    radial-gradient(900px 480px at 100% 0%, rgba(110,90,62,.06) 0%, transparent 50%),
-    var(--bg);
+  background: var(--bg);
   background-attachment: fixed;
   color: var(--text);
-  line-height: 1.8;
-  font-size: 15.5px;
+  line-height: 1.7;
+  font-size: 15px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -959,143 +955,81 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 
 
 /* ================================================================
-   30. 民国报刊 · 铅字印刷主题层（覆盖 Jelly 观感）
+   31. Yilia 主题层（左侧作者栏 + 右侧文章卡 + 柔蓝）
    ================================================================ */
 
-/* —— 通用：衬线标题、去弹跳 —— */
-h1, h2, h3, h4, h5, h6,
-.section-header__title, .moment-card__title, .post-detail__title,
-.sidebar-card__name, .tl-title, .lk__name, .link-card__title {
-  font-family: var(--font-serif);
+/* 强调色纯色（去 Jelly 渐变/光晕） */
+.header__nav-item.active, .mobile-nav-item:hover, .mobile-nav-item.active,
+.btn--primary, .tl-filter__pill.active, .tag-filter__chip--active, .album-chip--active {
+  background: var(--primary); color: #fff; box-shadow: none;
 }
+.btn--primary:hover { background: var(--primary-hover); }
 
-/* —— 报头（Header 变铅字招牌）—— */
-.header { top: 0; margin-top: 22px; }
-.header__inner {
-  height: 60px;
-  background: var(--surface);
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-  border: 1px solid var(--border);
-  border-bottom: 2.5px double var(--text);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-}
-.header__logo { font-weight: 800; letter-spacing: .06em; }
-.header__logo svg { background: var(--mint-deep); border-radius: 2px; box-shadow: none; }
-.header__logo:hover svg { transform: none; }
-.header__nav-item { font-weight: 700; letter-spacing: .03em; border-radius: 2px; }
-.header__nav-item:hover { background: var(--surface-2); color: var(--text); transform: none; }
-.header__nav-item.active {
-  background: none; color: var(--mint-deep); box-shadow: none;
-  border-radius: 0; border-bottom: 2px solid var(--mint-deep);
-}
-.header__nav-item.active svg { color: var(--mint-deep); }
-.header__search:focus-within { border-color: var(--mint); }
-.header__theme-btn:hover, .header__color-btn:hover, .header__hamburger:hover {
-  background: var(--mint-soft); color: var(--mint-deep); transform: none;
-}
+/* 顶栏精简（yilia 无顶部导航；分类挪到左栏） */
+.header__inner { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.header__nav { display: none; }
+.header__logo svg { background: var(--mint); }
 
-/* —— 栏目报头（Section Header 居中 + 双线）—— */
-.section-header {
-  flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; gap: 7px;
-  padding-bottom: 12px; margin-bottom: 26px;
-  border-bottom: 3px double var(--text);
+/* 布局：左侧作者栏(240) + 右侧正文 */
+.layout {
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 30px; max-width: 1080px; justify-content: initial;
+  padding-top: 26px;
 }
-.section-header__title {
-  font-weight: 800; font-size: 1.5rem; letter-spacing: .14em;
-  justify-content: center;
-}
-.section-header__title svg { color: var(--mint-deep); }
-.section-header__sub {
-  background: none; border: none; padding: 0;
-  color: var(--text-subtle); font-size: .72rem;
-  letter-spacing: .16em; text-transform: uppercase;
-}
+.layout > .sidebar { grid-column: 1; }
+.layout > .main    { grid-column: 2; }
+.sidebar { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 16px; }
 
-/* —— 文章列表变「报纸条目」：细线分隔、衬线大标题 —— */
-.post-list { gap: 0; }
-.moment-card {
-  background: transparent !important;
-  border: none; border-bottom: 1px solid var(--border);
-  border-radius: 0; box-shadow: none !important;
-  padding: 24px 2px; overflow: visible;
-}
-.moment-card:hover { transform: none !important; box-shadow: none !important; border-color: var(--text-subtle); }
-.moment-card:hover .moment-card__title { color: var(--mint-deep); }
-.moment-card__title { font-weight: 800; font-size: 1.32rem; line-height: 1.45; letter-spacing: 0; }
-.moment-card__excerpt { font-size: .92rem; line-height: 1.75; }
-.moment-card__footer { margin-top: 12px; }
-.moment-card__date { letter-spacing: .06em; }
-.moment-card__comments { background: none; padding: 0; color: var(--text-subtle); }
-/* 头条：更大字号 + 顶部双线，去薄荷光晕 */
-html:not([data-minimal="1"]) .moment-card:first-child {
-  background: transparent !important;
-  padding: 6px 2px 26px;
-}
-html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
-  font-size: 2rem; font-weight: 850; line-height: 1.3; letter-spacing: 0;
-}
-
-/* —— 侧边栏：装裱纸盒 + 朱红栏题 —— */
-.sidebar-card { background: var(--surface); border: 1px solid var(--border); box-shadow: none; }
-.sidebar-card__title {
-  color: var(--mint-deep); letter-spacing: .16em;
-  border-bottom: 1px solid var(--border); padding-bottom: 9px; margin-bottom: 14px;
-}
+/* 左侧作者卡（yilia 风格） */
+.sidebar-card { background: var(--surface); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); }
+.sidebar-profile { text-align: center; padding-top: 26px; }
 .sidebar-card__avatar {
-  border-radius: 2px; border: 3px solid var(--surface);
-  box-shadow: 0 0 0 1px var(--border), var(--shadow-sm);
+  width: 100px; height: 100px; border-radius: 50%;
+  border: none; box-shadow: none; margin: 0 auto 12px;
 }
-.sidebar-card__avatar-link:hover .sidebar-card__avatar { transform: none; }
-.sidebar-card__name { letter-spacing: .05em; }
-.sidebar-card__github-btn:hover { transform: none; box-shadow: none; }
-.sidebar-stat:hover { transform: none; }
-.cat-list__item:hover { transform: none; }
+.sidebar-card__avatar-link:hover .sidebar-card__avatar { transform: rotate(360deg); transition: transform .8s ease; }
+.sidebar-card__name { font-size: 1.15rem; color: var(--text); }
+.sidebar-card__desc { color: var(--text-muted); }
+.sidebar-card__stats { border-top: 1px solid var(--border-light); }
+.sidebar-card__github-btn { background: var(--mint); }
+.sidebar-card__github-btn:hover { background: var(--primary-hover); }
+
+/* 分类目录：纵向列表 */
+.sidebar-card__title { color: var(--text); font-size: .8rem; }
 .cat-list__item.active { background: var(--mint-soft); color: var(--mint-deep); }
 
-/* —— 按钮 / 分页：扁平朱红 —— */
-.btn { font-weight: 700; }
-.btn--primary { background: var(--mint-deep); color: var(--surface); box-shadow: none; }
-.btn--primary:hover, .btn--outline:hover, .btn--ghost:hover { transform: none; }
-.btn--primary:hover { background: var(--mint); }
-.btn--ghost { box-shadow: none; }
-
-/* —— 各类胶囊：渐变/光晕改扁平 —— */
-.mobile-nav-item:hover, .mobile-nav-item.active,
-.tl-filter__pill.active, .tag-filter__chip--active, .album-chip--active {
-  background: var(--mint-deep); color: var(--surface);
-  border-color: var(--mint-deep); box-shadow: none;
+/* 右侧文章卡（yilia：白卡 + 阅读全文） */
+.section-header__title { color: var(--text); font-weight: 700; }
+.section-header__title svg { color: var(--mint); }
+.moment-card {
+  background: var(--surface); border: 1px solid var(--border-light);
+  border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 22px 26px;
 }
-.tl-filter__pill:hover, .tag-filter__chip:hover, .album-chip:hover, .tag-pc:hover { transform: none; }
-.tag { border: 1px solid var(--border-light); }
-.tag-active-bar__clear:hover { transform: none; }
-
-/* —— 时间线 / 链接卡 去悬浮位移 —— */
-.tl-body { box-shadow: none; }
-.tl-item:hover .tl-body { transform: none; box-shadow: var(--shadow-sm); }
-.tl-dot { background: var(--mint-deep); box-shadow: 0 0 0 3px var(--mint-soft); }
-.lk, .link-card { box-shadow: none; }
-.lk:hover, .link-card:hover { transform: none; box-shadow: var(--shadow-sm); }
-.pw-cell:hover, .image-gallery__item:hover, .img-mosaic__cell:hover { transform: none; }
-
-/* —— 正文排版：首字下沉 + 斜体引文 —— */
-.post-detail { box-shadow: var(--shadow-sm); }
-.post-detail__content.markdown-body > p:first-of-type::first-letter {
-  float: left; font-family: var(--font-serif);
-  font-size: 3.1rem; line-height: .78; font-weight: 800;
-  color: var(--mint-deep); margin: .04em .1em 0 0;
+.moment-card:hover { transform: none; box-shadow: var(--shadow-md); border-color: var(--border); }
+.moment-card__title { color: var(--text); font-weight: 700; font-size: 1.25rem; }
+.moment-card:hover .moment-card__title { color: var(--mint); }
+.moment-card__excerpt { color: var(--text-muted); }
+.moment-card__footer::before {
+  content: "阅读全文 »"; color: var(--mint); font-size: .82rem; margin-right: auto;
 }
-.markdown-body blockquote {
-  font-style: italic; border-left: 3px solid var(--mint-deep);
-  background: var(--surface-2); border-radius: 0;
+.moment-card__date, .moment-card__comments { color: var(--text-subtle); }
+.moment-card__comments { background: none; padding: 0; }
+html:not([data-minimal="1"]) .moment-card:first-child { background: var(--surface); }
+html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font-size: 1.5rem; }
+
+/* 链接 */
+.markdown-body a { color: var(--mint); text-decoration: none; }
+.markdown-body a:hover { text-decoration: underline; }
+
+/* 响应式：左栏移到上方，单列 */
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; max-width: 680px; }
+  .layout > .sidebar, .layout > .main { grid-column: 1; }
+  .sidebar { position: static; }
 }
-.markdown-body a { color: var(--mint-deep); text-decoration: underline; text-underline-offset: 3px; }
 
-/* —— 页脚：masthead 双线收束 —— */
-.footer { border-top: 3px double var(--text); margin-top: 42px; padding-top: 22px; letter-spacing: .04em; }
-.footer__beian { border-top: 1px solid var(--border); }
-.footer a:hover { color: var(--mint-deep); }
-
-/* —— 错误 / Toast —— */
-.error-msg { background: var(--pink-soft); color: var(--mint-deep); border: 1px solid var(--border); }
+/* 顶栏与正文（.layout 内容宽 1032 = 1080-两侧24 padding）对齐 + 直角 */
+.header .container { max-width: 1032px; }
+.header__inner { border-radius: 0; }
+.header__search, .header__theme-btn, .header__color-btn, .header__hamburger { border-radius: 0; }
+.header__logo svg { border-radius: 0; }

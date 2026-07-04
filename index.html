@@ -25,13 +25,8 @@
     })();
   </script>
 
-  <!-- 衬线宋体（铅字印刷观感）：拉丁 Georgia/Times，中文 Noto Serif SC 兜底 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&display=swap">
-
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=20260703">
+  <link rel="stylesheet" href="css/style.css?v=20260706">
   <!-- highlight.js -->
   <link id="hljsLight" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
   <link id="hljsDark"  rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
@@ -124,6 +119,33 @@
 <!-- ── Main Layout ─────────────────────────────────────── -->
 <div class="container layout">
 
+  <!-- 左侧作者栏（yilia 风） -->
+  <aside class="sidebar">
+    <div class="sidebar-card sidebar-profile">
+      <div id="sidebarRepo">
+        <div class="skeleton" style="width:100px;height:100px;border-radius:50%;margin:0 auto 12px"></div>
+        <div class="skeleton skeleton--medium" style="margin:0 auto 8px;width:60%"></div>
+        <div class="skeleton skeleton--line" style="width:80%;margin:0 auto"></div>
+      </div>
+    </div>
+
+    <!-- 文章分类目录 -->
+    <div class="sidebar-card">
+      <p class="sidebar-card__title">目录</p>
+      <ul class="cat-list" id="sidebarCats">
+        <li><button class="cat-list__item active" data-cat="all" onclick="location.hash='#/'">
+          <span class="cat-list__icon">📚</span>
+          <span class="cat-list__name">全部</span>
+        </button></li>
+      </ul>
+    </div>
+
+    <!-- 音乐播放器（有歌单时由 music.js 注入并显示） -->
+    <div class="sidebar-card sidebar-card--music" id="musicCard" style="display:none">
+      <p class="sidebar-card__title">音乐</p>
+    </div>
+  </aside>
+
   <!-- 主内容区 -->
   <main class="main" id="main">
     <!-- 骨架屏（JS 接管前） -->
@@ -149,47 +171,6 @@
     </div>
   </main>
 
-  <!-- 侧边栏 -->
-  <aside class="sidebar">
-
-    <!-- 博主信息 -->
-    <div class="sidebar-card" style="margin-top:48px">
-      <div id="sidebarRepo">
-        <div class="skeleton" style="width:64px;height:64px;border-radius:50%;margin:0 auto 12px"></div>
-        <div class="skeleton skeleton--medium" style="margin:0 auto 8px;width:60%"></div>
-        <div class="skeleton skeleton--line" style="width:80%;margin:0 auto"></div>
-      </div>
-    </div>
-
-    <!-- 文章分类 -->
-    <div class="sidebar-card">
-      <p class="sidebar-card__title">文章分类</p>
-      <ul class="cat-list" id="sidebarCats">
-        <li><button class="cat-list__item active" data-cat="all" onclick="location.hash='#/'">
-          <span class="cat-list__icon">📚</span>
-          <span class="cat-list__name">全部</span>
-        </button></li>
-      </ul>
-    </div>
-
-    <!-- 音乐播放器（有歌单时由 music.js 注入并显示） -->
-    <div class="sidebar-card sidebar-card--music" id="musicCard" style="display:none">
-      <p class="sidebar-card__title">音乐</p>
-    </div>
-
-    <!-- 关于 -->
-    <div class="sidebar-card">
-      <p class="sidebar-card__title">使用说明</p>
-      <p style="font-size:.8rem;color:var(--text-muted);line-height:1.7;margin-bottom:10px">
-        本博客由 <strong>GitHub Issues</strong> 驱动。<br>
-        创建 Issue 即可发布文章，<br>
-        添加 Label 即可分类。
-      </p>
-      <p style="font-size:.78rem;color:var(--text-muted);margin-bottom:8px">支持的分类标签：</p>
-      <div class="sidebar-tags-list" id="sidebarUsageTags"></div>
-    </div>
-
-  </aside>
 </div>
 
 <!-- ── Footer ──────────────────────────────────────────── -->
