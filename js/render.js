@@ -61,6 +61,7 @@ function getCategoryFromLabels(labels, categories) {
   for (const lbl of labels) {
     const cat = categories.find(c => c.label === lbl.name);
     if (cat) return cat;
+    if (lbl.name === 'about') return { label: 'about', name: '关于', color: '#E4737C' };
   }
   return null;
 }
@@ -68,6 +69,7 @@ function getCategoryFromLabels(labels, categories) {
 function getTagsFromLabels(labels, categories) {
   if (!labels) return [];
   const catLabels = new Set((categories || []).map(c => c.label));
+  catLabels.add('about');
   return labels.filter(l => !catLabels.has(l.name));
 }
 
@@ -195,9 +197,19 @@ function renderVideosFromMarkdown(markdown) {
 }
 
 // ── 标签徽章 ─────────────────────────────────────────────────
+const CAT_ICONS = {
+  article: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>`,
+  image:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`,
+  think:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 006 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`,
+  note:    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`,
+  link:    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
+  music:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  about:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+};
 function renderCategoryBadge(cat) {
   if (!cat) return '';
-  return `<span class="badge" style="background:${cat.color}15;color:${cat.color};border-color:${cat.color}40">${cat.label}</span>`;
+  const icon = CAT_ICONS[cat.label] || '';
+  return `<span class="badge badge--icon" style="color:${cat.color}" title="${cat.label}">${icon}</span>`;
 }
 
 function renderTagBadge(tag) {
@@ -374,11 +386,12 @@ function renderPostDetail(issue, categories) {
   return `
   <article class="post-detail">
     <header class="post-detail__header">
-      <div class="post-detail__badges">
-        ${renderCategoryBadge(cat)}
-        ${tags.map(renderTagBadge).join('')}
-      </div>
-      <h1 class="post-detail__title">${escapeHtml(issue.title)}</h1>
+      <h1 class="post-detail__title">${escapeHtml(issue.title)}
+        <span class="post-detail__badges">
+          ${renderCategoryBadge(cat)}
+          ${tags.map(renderTagBadge).join('')}
+        </span>
+      </h1>
       <div class="post-detail__meta">
         <img class="post-detail__avatar" src="${issue.user.avatar_url}&s=40" alt="${issue.user.login}">
         <span>${issue.user.login}</span>

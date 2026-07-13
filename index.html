@@ -158,20 +158,16 @@
 <footer class="footer">
   <div class="container">
     <p>
-      由 <a href="https://github.com" target="_blank">GitHub Issues</a> 驱动 ·
-      <a href="#/photos">照片墙</a> ·
+      © <span id="footerYear"></span> ·
+      <a href="https://github.com" target="_blank">GitHub Issues</a> ·
+      <span id="siteRuntime"></span> ·
       <a href="#" onclick="app&&app.api.clearCache();showToast('缓存已清除');return false">刷新缓存</a> ·
       <a href="#" id="tokenEntryBtn" onclick="showTokenDialog();return false">Token</a>
     </p>
-    <p style="margin-top:6px">
-      <span id="siteRuntime"></span> ·
-      <span id="busuanzi_container_site_uv">访客 <span id="busuanzi_value_site_uv">-</span> 人</span> ·
-      <span id="busuanzi_container_site_pv">浏览 <span id="busuanzi_value_site_pv">-</span> 次</span>
-    </p>
-    <!-- 备案信息：由 JS 根据 config.js 中 beian 字段自动渲染 -->
     <div class="footer__beian" id="footerBeian"></div>
   </div>
 </footer>
+<script>document.getElementById('footerYear').textContent=new Date().getFullYear();</script>
 
 </div><!-- /.page-frame -->
 

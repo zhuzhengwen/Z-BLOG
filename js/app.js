@@ -273,14 +273,24 @@ class App {
   // ── 绑定搜索 ───────────────────────────────────────────
   _bindSearch() {
     const input = document.getElementById('searchInput');
-    const btn = document.getElementById('searchBtn');
-    if (!input || !btn) return;
-    const go = () => {
-      const q = input.value.trim();
-      if (q) location.hash = `#/search?q=${encodeURIComponent(q)}`;
+    if (!input) return;
+    const filter = () => {
+      const q = input.value.trim().toLowerCase();
+      const cards = document.querySelectorAll('#postList .moment-card');
+      cards.forEach(card => {
+        const titleEl = card.querySelector('.moment-card__title');
+        if (!titleEl) return;
+        card.style.display = !q || titleEl.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
     };
-    btn.addEventListener('click', go);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    input.addEventListener('input', filter);
+    const mobileInput = document.getElementById('mobileSearchInput');
+    if (mobileInput) {
+      mobileInput.addEventListener('input', () => {
+        input.value = mobileInput.value;
+        filter();
+      });
+    }
   }
 
   // ── 移动端菜单 ─────────────────────────────────────────

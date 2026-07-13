@@ -143,10 +143,10 @@ function initPlayer() {
             </div>
           </div>
           <div class="mp-controls">
-            <button class="mp-btn" onclick="musicPrev()" title="上一首">⏮</button>
-            <button class="mp-btn mp-btn--main" id="mpPlayBtn" onclick="musicToggle()">▶</button>
-            <button class="mp-btn" onclick="musicNext()" title="下一首">⏭</button>
-            <button class="mp-btn mp-btn--list" id="mpListBtn" onclick="musicToggleList()" title="播放列表">☰</button>
+            <button class="mp-btn" onclick="musicPrev()" title="上一首"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
+            <button class="mp-btn mp-btn--main" id="mpPlayBtn" onclick="musicToggle()"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+            <button class="mp-btn" onclick="musicNext()" title="下一首"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 18h2V6h-2zm-2-6L5.5 18V6z"/></svg></button>
+            <button class="mp-btn mp-btn--list" id="mpListBtn" onclick="musicToggleList()" title="播放列表"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
           </div>
         </div>
         <div class="mp-list" id="mpList" style="display:none">
@@ -209,7 +209,9 @@ function initPlayer() {
     const disc     = document.getElementById('mpDisc')
     const cdDisc   = document.getElementById('mpCdDisc')
     const cdDot    = document.getElementById('mpCdDot')
-    if (btn)    btn.textContent = isPlaying ? '⏸' : '▶'
+    if (btn)    btn.innerHTML = isPlaying
+      ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+      : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
     if (disc)   disc.classList.toggle('mp-disc--spin', isPlaying)
     if (cdDisc) cdDisc.classList.toggle('mp-cd__outer--spin', isPlaying)
     if (cdDot)  cdDot.style.display = isPlaying ? 'block' : 'none'
@@ -376,7 +378,7 @@ function initPlayer() {
 @keyframes mp-spin { to { transform: rotate(360deg); } }
 .mp-disc-inner { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
 #mpCover { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; position: absolute; }
-.mp-note { font-size: 18px; color: rgba(255,255,255,.8); }
+.mp-note { font-size: 22px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.2); }
 .mp-info { flex: 1; min-width: 0; }
 .mp-title-wrap { overflow: hidden; }
 .mp-title { font-size: 13px; font-weight: 600; color: #1e293b; white-space: nowrap; display: inline-block; }
@@ -393,16 +395,17 @@ function initPlayer() {
   width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer;
   background: transparent; color: #475569; font-size: 14px;
   display: flex; align-items: center; justify-content: center;
-  transition: background .15s;
+  transition: background .2s, color .2s, transform .18s cubic-bezier(.34,1.4,.64,1);
 }
-.mp-btn:hover { background: rgba(0,0,0,.06); }
+.mp-btn:hover { background: rgba(0,0,0,.06); color: #1e293b; transform: scale(1.1); }
 .mp-btn--main {
   width: 36px; height: 36px;
-  background: #1e293b; color: #fff;
-  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+  background: linear-gradient(135deg, var(--primary, #4A90D9), #6BB0E6); color: #fff;
+  box-shadow: 0 3px 10px rgba(74,144,217,.35);
   font-size: 13px;
+  transition: transform .18s cubic-bezier(.34,1.4,.64,1), box-shadow .2s;
 }
-.mp-btn--main:hover { background: #334155; }
+.mp-btn--main:hover { transform: scale(1.12); box-shadow: 0 4px 14px rgba(74,144,217,.45); }
 .mp-btn--active { color: var(--primary, #2563eb) !important; }
 .mp-list {
   background: rgba(255,255,255,0.92);
