@@ -26,16 +26,19 @@
   </script>
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=20260709">
+  <link rel="stylesheet" href="css/style.css?v=20260710">
   <!-- highlight.js -->
   <link id="hljsLight" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
   <link id="hljsDark"  rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
 </head>
 <body>
 
+<!-- ── 统一框架：导航 + 主体 ─────────────────────────────── -->
+<div class="page-frame">
+
 <!-- ── Header ──────────────────────────────────────────── -->
 <header class="header">
-  <div class="container header__inner">
+  <div class="header__inner">
     <a class="header__logo" href="#/">
       <!-- Logo 图标：圆角方形底 + Z 笔触 -->
       <svg width="22" height="22" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -103,7 +106,7 @@
 </div>
 
 <!-- ── Main Layout ─────────────────────────────────────── -->
-<div class="container layout">
+<div class="layout">
 
   <!-- 左侧作者栏（yilia 风） -->
   <aside class="sidebar">
@@ -119,10 +122,6 @@
     <div class="sidebar-card">
       <p class="sidebar-card__title">目录</p>
       <ul class="cat-list" id="sidebarCats">
-        <li><button class="cat-list__item active" data-cat="all" onclick="location.hash='#/'">
-          <span class="cat-list__icon">📚</span>
-          <span class="cat-list__name">全部</span>
-        </button></li>
       </ul>
     </div>
 
@@ -173,6 +172,8 @@
     <div class="footer__beian" id="footerBeian"></div>
   </div>
 </footer>
+
+</div><!-- /.page-frame -->
 
 <!-- ── 灯箱 ──────────────────────────────────────────────── -->
 <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">

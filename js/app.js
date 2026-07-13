@@ -231,6 +231,7 @@ class App {
       this._setActiveNav('all');
     } else if (parts[0] === 'photos') {
       this._showPhotos();
+      this._setActiveNav('image');
     } else if (parts[0] === 'search') {
       const params = new URLSearchParams(query);
       this._showSearch(params.get('q') || '');
@@ -366,12 +367,28 @@ class App {
       music:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
     };
     if (catEl) {
-      catEl.innerHTML = this.categories.map(c => `
-        <li><button class="cat-list__item" data-cat="${c.label}"
-          onclick="location.hash='#/category/${c.label}'">
-          <span class="cat-list__icon">${SIDEBAR_ICONS[c.label] || ''}</span>
-          <span class="cat-list__name">${c.name}</span>
-        </button></li>`).join('');
+      const HOME_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
+      const ABOUT_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      const visibleCats = this.categories.filter(c => c.label !== 'music');
+      catEl.innerHTML =
+        `<li><button class="cat-list__item" data-cat="all"
+          onclick="location.hash='#/'">
+          <span class="cat-list__icon">${HOME_ICON}</span>
+          <span class="cat-list__name">首页</span>
+        </button></li>`
+        + visibleCats.map(c => {
+          const href = c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
+          return `<li><button class="cat-list__item" data-cat="${c.label}"
+            onclick="location.hash='${href}'">
+            <span class="cat-list__icon">${SIDEBAR_ICONS[c.label] || ''}</span>
+            <span class="cat-list__name">${c.name}</span>
+          </button></li>`;
+        }).join('')
+        + `<li><button class="cat-list__item" data-cat="about"
+            onclick="location.hash='#/about'">
+            <span class="cat-list__icon">${ABOUT_ICON}</span>
+            <span class="cat-list__name">关于我</span>
+          </button></li>`;
     }
 
     // ── 顶部导航图标（只插入一次）──
