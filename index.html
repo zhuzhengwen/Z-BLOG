@@ -196,48 +196,26 @@
 <div id="toast" class="toast"></div>
 
 <!-- ── Token 设置弹窗 ─────────────────────────────────────── -->
-<div id="tokenModal" style="
-  display:none;position:fixed;inset:0;z-index:2000;
-  background:rgba(0,0,0,.5);align-items:center;justify-content:center;">
-  <div style="
-    background:var(--surface);border-radius:12px;padding:28px;
-    width:min(460px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3);">
-    <h3 style="margin:0 0 6px;font-size:1.1rem">⚙️ 设置 GitHub Token</h3>
-    <p style="margin:0 0 16px;font-size:.82rem;color:var(--text-muted);line-height:1.6">
-      Token 仅保存在<strong>你的浏览器</strong>中，不会上传到任何地方。<br>
-      设置后 API 限额从 60次/小时 提升至 5000次/小时。
-    </p>
-    <p id="tokenRateMsg" style="display:none;margin:0 0 14px;padding:10px 14px;
-      background:#fef9c3;border-radius:7px;font-size:.82rem;color:#854d0e">
-      ⚠️ 当前 IP 已触发频率限制，设置 Token 后即可继续使用。
-    </p>
-    <input id="tokenInput" type="password"
-      placeholder="ghp_xxxxxxxxxxxxxxxx"
-      style="width:100%;box-sizing:border-box;padding:10px 14px;
-        border:1px solid var(--border);border-radius:8px;
-        font-size:.9rem;font-family:monospace;background:var(--surface);
-        color:var(--text);outline:none;margin-bottom:8px">
-    <p style="font-size:.75rem;color:var(--text-muted);margin:0 0 18px">
-      前往 GitHub → Settings → Developer settings → Personal access tokens → 勾选 <code>public_repo</code> 生成
-    </p>
-    <div style="display:flex;gap:10px;justify-content:flex-end">
-      <button onclick="closeTokenDialog()"
-        style="padding:8px 18px;border-radius:7px;border:1px solid var(--border);
-          background:var(--surface);color:var(--text);cursor:pointer;font-size:.875rem">
-        取消
-      </button>
-      <button onclick="clearTokenDialog()"
-        style="padding:8px 18px;border-radius:7px;border:1px solid var(--border);
-          background:var(--surface);color:var(--text-muted);cursor:pointer;font-size:.875rem">
-        清除 Token
-      </button>
-      <button onclick="saveTokenDialog()"
-        style="padding:8px 20px;border-radius:7px;border:none;
-          background:var(--primary);color:#fff;cursor:pointer;font-size:.875rem;font-weight:600">
-        保存
-      </button>
+<div id="tokenModal" class="token-modal">
+  <div class="token-modal__card">
+    <div class="token-modal__header">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+      <span>设置 Token</span>
     </div>
-    <p id="tokenStatus" style="margin:12px 0 0;font-size:.8rem;text-align:center;color:var(--text-muted)"></p>
+    <p class="token-modal__desc">
+      Token 仅保存在你的浏览器中，设置后 API 限额提升至 5000次/小时。
+    </p>
+    <p id="tokenRateMsg" class="token-modal__warn" style="display:none"></p>
+    <input id="tokenInput" type="password" class="token-modal__input" placeholder="ghp_xxxxxxxxxxxxxxxx">
+    <p class="token-modal__hint">
+      GitHub → Settings → Developer settings → Personal access tokens → 勾选 <code>public_repo</code>
+    </p>
+    <div class="token-modal__actions">
+      <button onclick="closeTokenDialog()" class="token-modal__btn">取消</button>
+      <button onclick="clearTokenDialog()" class="token-modal__btn token-modal__btn--muted">清除</button>
+      <button onclick="saveTokenDialog()" class="token-modal__btn token-modal__btn--primary">保存</button>
+    </div>
+    <p id="tokenStatus" class="token-modal__status"></p>
   </div>
 </div>
 
@@ -309,7 +287,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const btn = document.getElementById('tokenEntryBtn');
   if (!btn) return;
   const saved = localStorage.getItem('zblog_user_token');
-  btn.textContent = saved ? '✅ Token' : '⚙️ Token';
+  btn.innerHTML = saved
+    ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;opacity:.5"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> Token'
+    : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;opacity:.4"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> Token';
   btn.title = saved ? '已设置 Token（5000次/小时）' : '未设置 Token（60次/小时）';
 });
 </script>
