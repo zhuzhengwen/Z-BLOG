@@ -88,21 +88,26 @@
   <img class="avatar-lightbox__img" id="avatarLightboxImg" alt="">
 </div>
 
-<!-- ── 移动端导航面板 ──────────────────────────────────── -->
+<!-- ── 移动端侧边抽屉导航 ──────────────────────────────────── -->
+<div class="mobile-nav-backdrop" id="mobileNavBackdrop" onclick="app && app._closeMobileMenu()"></div>
 <div class="mobile-nav-panel" id="mobileNavPanel">
-  <div class="container">
-    <div class="mobile-nav-search">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" id="mobileSearchInput" placeholder="搜索文章…" autocomplete="off">
-    </div>
-    <nav class="mobile-nav-links" id="mobileNavLinks">
-      <button class="mobile-nav-item active" data-cat="all" onclick="location.hash='#/';app&&app._closeMobileMenu()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        全部
-      </button>
-      <!-- 分类由 JS 动态插入 -->
-    </nav>
+  <div class="mobile-nav-panel__header">
+    <span class="mobile-nav-panel__title">菜单</span>
+    <button class="mobile-nav-panel__close" aria-label="关闭菜单" onclick="app && app._closeMobileMenu()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
   </div>
+  <div class="mobile-nav-search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="search" id="mobileSearchInput" placeholder="搜索文章…" autocomplete="off">
+  </div>
+  <nav class="mobile-nav-links" id="mobileNavLinks">
+    <button class="mobile-nav-item active" data-cat="all" onclick="location.hash='#/';app&&app._closeMobileMenu()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      全部
+    </button>
+    <!-- 分类由 JS 动态插入 -->
+  </nav>
 </div>
 
 <!-- ── Main Layout ─────────────────────────────────────── -->

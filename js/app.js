@@ -295,25 +295,23 @@ class App {
 
   // ── 移动端菜单 ─────────────────────────────────────────
   _bindMobileMenu() {
-    // 点击页面其他区域关闭
-    document.addEventListener('click', e => {
-      const panel = document.getElementById('mobileNavPanel');
-      const btn   = document.getElementById('mobileMenuBtn');
-      if (!panel || !panel.classList.contains('open')) return;
-      if (!panel.contains(e.target) && btn && !btn.contains(e.target)) {
-        this._closeMobileMenu();
-      }
-    });
     // 路由变化时自动关闭
     window.addEventListener('hashchange', () => this._closeMobileMenu());
+    // ESC 关闭
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') this._closeMobileMenu();
+    });
   }
 
   _toggleMobileMenu() {
-    const panel = document.getElementById('mobileNavPanel');
-    const btn   = document.getElementById('mobileMenuBtn');
+    const panel    = document.getElementById('mobileNavPanel');
+    const backdrop = document.getElementById('mobileNavBackdrop');
+    const btn      = document.getElementById('mobileMenuBtn');
     if (!panel) return;
     const isOpen = panel.classList.toggle('open');
+    if (backdrop) backdrop.classList.toggle('open', isOpen);
     if (btn) btn.classList.toggle('open', isOpen);
+    document.body.style.overflow = isOpen ? 'hidden' : '';
     if (isOpen) {
       const input = document.getElementById('mobileSearchInput');
       if (input) setTimeout(() => input.focus(), 300);
@@ -321,10 +319,13 @@ class App {
   }
 
   _closeMobileMenu() {
-    const panel = document.getElementById('mobileNavPanel');
-    const btn   = document.getElementById('mobileMenuBtn');
-    if (panel) panel.classList.remove('open');
-    if (btn)   btn.classList.remove('open');
+    const panel    = document.getElementById('mobileNavPanel');
+    const backdrop = document.getElementById('mobileNavBackdrop');
+    const btn      = document.getElementById('mobileMenuBtn');
+    if (panel)    panel.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('open');
+    if (btn)      btn.classList.remove('open');
+    document.body.style.overflow = '';
   }
 
   // ── 绑定灯箱 ───────────────────────────────────────────
@@ -344,24 +345,44 @@ class App {
       ]);
       const el = document.getElementById('sidebarRepo');
       if (el) {
+        const bioHtml = user.bio
+          ? `<p class="sidebar-card__bio">${escapeHtml(user.bio)}</p>`
+          : '';
         const locationHtml = user.location
-          ? `<p class="sidebar-card__meta"><span class="sidebar-meta-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>${escapeHtml(user.location)}</p>`
+          ? `<span class="sidebar-card__meta"><span class="sidebar-meta-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>${escapeHtml(user.location)}</span>`
           : '';
         const blogHtml = user.blog
-          ? `<p class="sidebar-card__meta"><span class="sidebar-meta-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg></span><a href="${user.blog}" target="_blank" rel="noopener">${escapeHtml(user.blog.replace(/^https?:\/\//, ''))}</a></p>`
+          ? `<span class="sidebar-card__meta"><span class="sidebar-meta-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg></span><a href="${user.blog}" target="_blank" rel="noopener">${escapeHtml(user.blog.replace(/^https?:\/\//, ''))}</a></span>`
           : '';
+        const fmt = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n ?? 0);
         el.innerHTML = `
           <a href="${user.html_url}" target="_blank" rel="noopener" class="sidebar-card__avatar-link">
             <img class="sidebar-card__avatar" src="${user.avatar_url}" alt="${user.login}">
           </a>
           <p class="sidebar-card__name">${escapeHtml(user.name || user.login)}</p>
+          <p class="sidebar-card__handle">@${escapeHtml(user.login)}</p>
+          ${bioHtml}
           <div class="sidebar-card__metas">
             ${locationHtml}
             ${blogHtml}
           </div>
+          <div class="sidebar-card__stats">
+            <a class="sidebar-stat" href="${user.html_url}?tab=followers" target="_blank" rel="noopener">
+              <span class="sidebar-stat__num">${fmt(user.followers)}</span>
+              <span class="sidebar-stat__label">关注者</span>
+            </a>
+            <a class="sidebar-stat" href="${user.html_url}?tab=repositories" target="_blank" rel="noopener">
+              <span class="sidebar-stat__num">${fmt(user.public_repos)}</span>
+              <span class="sidebar-stat__label">仓库</span>
+            </a>
+            <a class="sidebar-stat" href="${repo.html_url}/stargazers" target="_blank" rel="noopener">
+              <span class="sidebar-stat__num">${fmt(repo.stargazers_count)}</span>
+              <span class="sidebar-stat__label">Star</span>
+            </a>
+          </div>
           <a class="sidebar-card__github-btn" href="${repo.html_url}" target="_blank" rel="noopener">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-            GitHub
+            GitHub 主页
           </a>`;
       }
     } catch {}
@@ -376,10 +397,10 @@ class App {
       link:    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
       music:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
     };
+    const ABOUT_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+    const visibleCats = this.categories.filter(c => c.label !== 'music');
     if (catEl) {
       const HOME_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
-      const ABOUT_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
-      const visibleCats = this.categories.filter(c => c.label !== 'music');
       catEl.innerHTML =
         `<li><button class="cat-list__item" data-cat="all"
           onclick="location.hash='#/'">
@@ -405,30 +426,42 @@ class App {
     const headerNav = document.getElementById('headerNav');
     if (headerNav && !headerNav.dataset.built) {
       headerNav.dataset.built = '1';
-      this.categories.forEach(c => {
+      visibleCats.forEach(c => {
+        const href = c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
         const btn = document.createElement('button');
         btn.className = 'header__nav-item';
         btn.dataset.cat = c.label;
         btn.innerHTML = `${SIDEBAR_ICONS[c.label] || ''}<span>${c.name}</span>`;
-        btn.addEventListener('click', () => {
-          location.hash = `#/category/${c.label}`;
-        });
+        btn.addEventListener('click', () => { location.hash = href; });
         headerNav.appendChild(btn);
       });
+      const aboutBtn = document.createElement('button');
+      aboutBtn.className = 'header__nav-item';
+      aboutBtn.dataset.cat = 'about';
+      aboutBtn.innerHTML = `${ABOUT_ICON}<span>关于我</span>`;
+      aboutBtn.addEventListener('click', () => { location.hash = '#/about'; });
+      headerNav.appendChild(aboutBtn);
     }
 
     // ── 手机端导航图标（只插入一次）──
     const mobileNav = document.getElementById('mobileNavLinks');
     if (mobileNav && !mobileNav.dataset.built) {
       mobileNav.dataset.built = '1';
-      this.categories.forEach(c => {
+      visibleCats.forEach(c => {
+        const href = c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
         const btn = document.createElement('button');
         btn.className = 'mobile-nav-item';
         btn.dataset.cat = c.label;
         btn.innerHTML = `${SIDEBAR_ICONS[c.label] || ''} ${c.name}`;
-        btn.onclick = () => { location.hash = `#/category/${c.label}`; this._closeMobileMenu(); };
+        btn.onclick = () => { location.hash = href; this._closeMobileMenu(); };
         mobileNav.appendChild(btn);
       });
+      const aboutBtn = document.createElement('button');
+      aboutBtn.className = 'mobile-nav-item';
+      aboutBtn.dataset.cat = 'about';
+      aboutBtn.innerHTML = `${ABOUT_ICON} 关于我`;
+      aboutBtn.onclick = () => { location.hash = '#/about'; this._closeMobileMenu(); };
+      mobileNav.appendChild(aboutBtn);
     }
   }
 
@@ -458,6 +491,8 @@ class App {
       document.title = name ? `${name} - 朱正文` : '朱正文-博客';
     }
     const tagSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`;
+    const homeSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
+    const titleIcon = cat ? `<span style="vertical-align:-2px">${CAT_ICONS[cat.label] || ''}</span>` : homeSvg;
     const tagIndicatorHtml = this.activeTag ? `
       <div class="tag-active-bar">
         <span class="tag-active-bar__label">${tagSvg} ${escapeHtml(this.activeTag)}</span>
@@ -475,7 +510,7 @@ class App {
     main.innerHTML = `
       <div class="section-header">
         <h1 class="section-header__title">
-          ${this.activeTag ? `${tagSvg} ${escapeHtml(this.activeTag)}` : (cat ? cat.name : '全部文章')}
+          ${this.activeTag ? `${tagSvg} ${escapeHtml(this.activeTag)}` : `${titleIcon} ${cat ? cat.name : '首页'}`}
         </h1>
         <span class="section-header__sub" id="postCount"></span>
       </div>
@@ -834,11 +869,16 @@ class App {
           let url = urlM ? urlM[0] : '';
           if (url.startsWith('www.')) url = 'https://' + url;
           if (!url) url = issue.html_url;
+          let host = '';
+          try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
           const color = COLORS[idx % COLORS.length];
           const letter = escapeHtml(issue.title.charAt(0).toUpperCase());
-          return `<a class="lk" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">
-            <span class="lk__ico" style="background:${color}">${letter}</span>
-            <span class="lk__name">${escapeHtml(issue.title)}</span>
+          return `<a class="lk" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="--lk-color:${color}">
+            <span class="lk__ico">${letter}</span>
+            <span class="lk__text">
+              <span class="lk__name">${escapeHtml(issue.title)}</span>
+              ${host ? `<span class="lk__host">${escapeHtml(host)}</span>` : ''}
+            </span>
           </a>`;
         }).join('');
       }
