@@ -869,16 +869,11 @@ class App {
           let url = urlM ? urlM[0] : '';
           if (url.startsWith('www.')) url = 'https://' + url;
           if (!url) url = issue.html_url;
-          let host = '';
-          try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
           const color = COLORS[idx % COLORS.length];
           const letter = escapeHtml(issue.title.charAt(0).toUpperCase());
           return `<a class="lk" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="--lk-color:${color}">
             <span class="lk__ico">${letter}</span>
-            <span class="lk__text">
-              <span class="lk__name">${escapeHtml(issue.title)}</span>
-              ${host ? `<span class="lk__host">${escapeHtml(host)}</span>` : ''}
-            </span>
+            <span class="lk__name">${escapeHtml(issue.title)}</span>
           </a>`;
         }).join('');
       }
