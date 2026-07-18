@@ -2,15 +2,13 @@
 
 > 基于 GitHub Issues 驱动的个人博客系统，无需服务器，零成本部署。
 
-PC 端通过 GitHub Pages 静态托管，移动端基于 UniApp 构建，支持 H5 访问与 Android APK 打包。所有文章内容均存储在 GitHub Issues 中，创建 Issue 即发布文章。
+通过 GitHub Pages 静态托管，无需服务器。所有文章内容均存储在 GitHub Issues 中，创建 Issue 即发布文章。
 
 **在线预览**：[zhuzhengwen.github.io/Z-BLOG](https://zhuzhengwen.github.io/Z-BLOG)
 
 ---
 
 ## 功能特性
-
-### PC 端 / H5
 - 原生 JS 单页应用（SPA），Hash 路由，无需构建工具
 - 文章列表、分类筛选、全文搜索
 - Markdown 渲染 + 代码高亮（highlight.js，自动跟随主题）
@@ -27,15 +25,6 @@ PC 端通过 GitHub Pages 静态托管，移动端基于 UniApp 构建，支持 
 - 网站备案信息（ICP / 公安网备）显示在 footer
 - 站点运行时长 & 不蒜子访客统计
 - 卡片圆角 + 阴影 + 鼠标悬浮优雅动效
-
-### 移动端（UniApp App）
-- 支持编译为 H5 和 Android APK
-- 启动动画页（Logo 弹入 + 文字渐现）
-- 首页左侧抽屉导航 + 底部 Tab 栏（首页 / 照片墙 / 分类 / 我的）
-- **思考分类**：时间线样式，年份 / 月份筛选胶囊栏，彩色子标签
-- 背景音乐播放器：CD 浮钮 + 迷你播放条，支持歌单面板
-- 下拉刷新 + 上拉无限加载
-- 个人主页展示 GitHub 账号信息、文章分类统计
 
 ### 内容管理
 - GitHub Issues 作为文章数据库，无需后端
@@ -61,27 +50,9 @@ Z-BLOG/
 │   ├── app.js              # PC 端主逻辑（路由、列表、搜索、音乐）
 │   ├── music.js            # 背景音乐播放器逻辑
 │   └── photos.js           # 照片墙逻辑
-├── .github/
-│   └── workflows/
-│       └── deploy.yml      # GitHub Actions 自动部署
-└── uniapp-zblog/           # UniApp 移动端项目
-    ├── config.js           # 移动端配置（与根目录 config.js 同步修改）
-    ├── pages/
-    │   ├── splash/         # 启动动画页
-    │   ├── index/          # 首页（文章列表 + 思考时间线 + 抽屉菜单）
-    │   ├── detail/         # 文章详情页
-    │   ├── photos/         # 照片墙
-    │   ├── category/       # 分类 / 链接 / 标签页
-    │   └── profile/        # 我的（个人信息）
-    ├── components/
-    │   ├── PostCard.vue    # 文章卡片组件
-    │   ├── TabBar.vue      # 底部导航组件
-    │   └── MusicPlayer.vue # 背景音乐播放器组件
-    └── utils/
-        ├── api.js          # GitHub API 封装（UniApp 版）
-        ├── music.js        # 音乐播放状态管理
-        ├── theme.js        # 主题色工具
-        └── helper.js       # 工具函数（时间、缩略图等）
+└── .github/
+    └── workflows/
+        └── deploy.yml      # GitHub Actions 自动部署
 ```
 
 ---
@@ -132,7 +103,6 @@ const CONFIG = {
 };
 ```
 
-> 同步修改 `uniapp-zblog/config.js`，内容保持一致。
 
 ### 第三步：在 GitHub 仓库创建 Labels
 
@@ -268,29 +238,11 @@ defaultMinimal: false,  // 默认打开为正常模式（默认值）
 
 ---
 
-## 移动端开发与打包
-
-### 环境要求
-- [HBuilderX](https://www.dcloud.io/hbuilderx.html)（推荐最新版）
-
-### 本地运行（H5）
-1. 用 HBuilderX 打开 `uniapp-zblog/` 目录
-2. 「运行」→「运行到浏览器」→「Chrome」
-
-### 打包 Android APK
-1. HBuilderX → **发行** → **原生 App 云打包**
-2. 选择 Android，填写包名（如 `com.yourname.zblog`）
-3. 证书可选「公共测试证书」快速出包
-4. 等待打包完成后下载 APK 安装
-
----
-
 ## 技术栈
 
-| 端        | 技术                                         |
+| 项目       | 技术                                         |
 |----------|--------------------------------------------|
-| PC / H5  | 原生 HTML / CSS / JavaScript（无框架，无构建工具）    |
-| 移动端      | UniApp + Vue 2                             |
+| 前端       | 原生 HTML / CSS / JavaScript（无框架，无构建工具）    |
 | 内容存储     | GitHub Issues                              |
 | 数据接口     | GitHub REST API v3                         |
 | API 代理    | Cloudflare Worker（可选，解决访客限流）             |
@@ -307,7 +259,6 @@ defaultMinimal: false,  // 默认打开为正常模式（默认值）
 - 灵感来源：[Gmeek](https://github.com/Meekdai/Gmeek)
 - 极简模式参考：[imzm.im](https://imzm.im)
 - GitHub Issues API：[官方文档](https://docs.github.com/en/rest/issues)
-- UniApp：[官方文档](https://uniapp.dcloud.net.cn/)
 
 ---
 
