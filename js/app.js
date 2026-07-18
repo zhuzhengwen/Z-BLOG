@@ -312,10 +312,6 @@ class App {
     if (backdrop) backdrop.classList.toggle('open', isOpen);
     if (btn) btn.classList.toggle('open', isOpen);
     document.body.style.overflow = isOpen ? 'hidden' : '';
-    if (isOpen) {
-      const input = document.getElementById('mobileSearchInput');
-      if (input) setTimeout(() => input.focus(), 300);
-    }
   }
 
   _closeMobileMenu() {
@@ -915,24 +911,28 @@ class App {
       </div>`;
   }
 
-  // ── 关于我（直接展示 about label 的第一篇文章）──────────
+  // ── 关于我（独立页面版式，非文章详情）────────────────────
   async _showAbout() {
     window.scrollTo(0, 0);
     document.documentElement.setAttribute('data-view','post');
     this._setActiveNav('about');
     const main = document.getElementById('main');
-    main.innerHTML = `<div id="postContent">${renderSkeletons(1)}</div>`;
+    main.innerHTML = `
+      <div class="section-header">
+        <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> 关于我</h1>
+      </div>
+      <div id="postContent">${renderSkeletons(1)}</div>`;
     try {
       const issues = await this.api.getIssues({ label: 'about', perPage: 1 });
       if (!issues || issues.length === 0) {
         document.getElementById('postContent').innerHTML = `<div class="error-msg">暂无关于我的内容</div>`;
         return;
       }
-      document.getElementById('postContent').innerHTML = renderPostDetail(issues[0], this.categories);
+      document.getElementById('postContent').innerHTML = renderAboutPage(issues[0]);
       if (typeof hljs !== 'undefined') {
         document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
       }
-      document.title = `${issues[0].title} - ${this._siteTitle()}`;
+      document.title = `关于我 - ${this._siteTitle()}`;
     } catch (e) {
       document.getElementById('postContent').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
     }

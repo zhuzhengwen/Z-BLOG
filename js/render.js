@@ -422,6 +422,25 @@ function renderPostDetail(issue, categories) {
   </article>`;
 }
 
+// ── 关于我页面（独立版式，非文章详情）───────────────────────
+function renderAboutPage(issue) {
+  const content = renderMarkdown(issue.body || '');
+  const updated = issue.updated_at && issue.updated_at !== issue.created_at
+    ? `更新于 ${formatDate(issue.updated_at)}`
+    : `发布于 ${formatDate(issue.created_at)}`;
+
+  return `
+  <article class="about-page">
+    <div class="about-page__content markdown-body">
+      ${content}
+    </div>
+    <footer class="about-page__footer">
+      <span>${updated}</span>
+      <a href="${issue.html_url}" target="_blank" rel="noopener">在 GitHub 编辑此页 →</a>
+    </footer>
+  </article>`;
+}
+
 // ── 空状态 ────────────────────────────────────────────────────
 function renderEmpty(msg = '暂无内容') {
   return `<div class="empty-state"><span class="empty-state__icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg></span><p>${msg}</p></div>`;

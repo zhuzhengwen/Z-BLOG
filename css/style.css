@@ -667,6 +667,19 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 .post-detail__footer { padding: 24px 38px; border-top: 1.5px solid var(--border-light); text-align: center; }
 .post-detail__meta-minimal { display: none; }
 
+/* ── 17b. About Page ──────────────────────────────────────── */
+.about-page {
+  background: var(--surface); border: 1.5px solid var(--border-light);
+  border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md);
+}
+.about-page__content { padding: 34px 38px; }
+.about-page__footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 18px 38px; border-top: 1.5px solid var(--border-light);
+  font-size: .8rem; color: var(--text-muted); flex-wrap: wrap;
+}
+.about-page__footer a { color: var(--mint-deep); font-weight: 600; }
+
 
 /* ── 18. Markdown Typography ──────────────────────────────── */
 .markdown-body {
@@ -983,6 +996,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
   .section-header__title { font-size: 1.15rem; }
   .post-detail__header, .post-detail__content, .post-detail__footer { padding-left: 22px; padding-right: 22px; }
   .post-detail__title { font-size: 1.3rem; }
+  .about-page__content, .about-page__footer { padding-left: 22px; padding-right: 22px; }
   .pw-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .color-picker-popup { right: 16px; }
 }
