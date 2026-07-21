@@ -13,11 +13,16 @@ let selectedMonth = null;
 let lbIndex       = 0;
 
 // ── 通用图片压缩代理 ────────────────────────────────────────
-function compressImg(url, width = 400, quality = 80) {
+function compressImg(url, width = 400, quality = 82) {
   if (!url || url.startsWith('data:')) return url;
-  if (url.includes('user-images.githubusercontent.com')) {
-    return url + (url.includes('?') ? '&' : '?') + `width=${width}`;
-  }
+  // 仅旧版 user-images.githubusercontent.com 支持 ?width= 原生缩放；
+  // 新版 Issue 附件用的 private-user-images.githubusercontent.com 不支持（会原样返回几 MB 的原图），
+  // 必须走 wsrv.nl 压缩。用精确域名匹配，避免 private-user-images 被 includes() 误判命中旧版分支。
+  try {
+    if (new URL(url).hostname === 'user-images.githubusercontent.com') {
+      return url + (url.includes('?') ? '&' : '?') + `width=${width}`;
+    }
+  } catch {}
   return `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=${width}&q=${quality}&output=webp`;
 }
 function thumbUrl(src) { return compressImg(src, 400); }
