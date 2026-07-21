@@ -46,10 +46,14 @@ export default {
     });
 
     const body = await ghRes.text();
+    // 转发分页用的 Link header（如 issues 列表），并通过 Expose-Headers 让前端 JS 能读到
+    const link = ghRes.headers.get('Link') || '';
     const headers = new Headers({
       'Content-Type': 'application/json',
       'Access-Control-Allow-Origin': '*',
+      'Access-Control-Expose-Headers': 'Link, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset',
       'X-Cache': 'MISS',
+      'Link': link,
       'X-RateLimit-Limit':     ghRes.headers.get('X-RateLimit-Limit') || '',
       'X-RateLimit-Remaining': ghRes.headers.get('X-RateLimit-Remaining') || '',
       'X-RateLimit-Reset':     ghRes.headers.get('X-RateLimit-Reset') || '',
@@ -63,6 +67,8 @@ export default {
         'Content-Type': 'application/json',
         'Cache-Control': `public, max-age=${CACHE_TTL}`,
         'Access-Control-Allow-Origin': '*',
+        'Access-Control-Expose-Headers': 'Link, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset',
+        'Link': link,
         'X-RateLimit-Limit':     ghRes.headers.get('X-RateLimit-Limit') || '',
         'X-RateLimit-Remaining': ghRes.headers.get('X-RateLimit-Remaining') || '',
         'X-RateLimit-Reset':     ghRes.headers.get('X-RateLimit-Reset') || '',

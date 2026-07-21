@@ -70,6 +70,11 @@ class GitHubAPI {
     if (!res.ok) throw new Error(`GitHub API 错误: ${res.status} ${res.statusText}`);
 
     const data = await res.json();
+    // 记录 GitHub 分页信息（Link header），不受本地 PR 过滤影响，用于判断是否还有下一页
+    const link = res.headers.get('Link');
+    if (data && typeof data === 'object') {
+      try { Object.defineProperty(data, '_hasNextPage', { value: !!(link && link.includes('rel="next"')), enumerable: false }); } catch {}
+    }
     this._setCache(full, data);
     return data;
   }
@@ -79,7 +84,10 @@ class GitHubAPI {
     const params = { state, page, per_page: perPage, sort: 'created', direction: 'desc' };
     if (label) params.labels = label;
     const data = await this._request(`${this.baseUrl}/issues`, params);
-    return data.filter(i => !i.pull_request);
+    const items = data.filter(i => !i.pull_request);
+    // 保留原始（未过滤 PR 前）的"是否还有下一页"信息，供列表分页使用
+    try { Object.defineProperty(items, '_hasNextPage', { value: data._hasNextPage, enumerable: false }); } catch {}
+    return items;
   }
 
   // ── 获取单篇帖子 ──────────────────────────────────────────

@@ -525,6 +525,10 @@ class App {
         this.api.getTotalCount(label),
       ]);
       this.lastIssuesCount = issues.length;
+      // 优先使用 GitHub 返回的真实分页信息（不受本地过滤 PR 影响），缺失时才退回长度估算
+      this.lastHasNext = issues._hasNextPage !== undefined
+        ? issues._hasNextPage
+        : issues.length >= CONFIG.postsPerPage;
 
       const listEl = document.getElementById('postList');
       if (!issues.length) {
@@ -541,7 +545,7 @@ class App {
 
       document.getElementById('postCount').textContent = `第 ${this.page} 页`;
       document.getElementById('pagination').innerHTML =
-        renderPagination(this.page, issues.length >= CONFIG.postsPerPage, totalCount);
+        renderPagination(this.page, this.lastHasNext, totalCount);
     } catch (e) {
       document.getElementById('postList').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
     }
@@ -997,7 +1001,7 @@ class App {
   }
 
   nextPage() {
-    if (this.lastIssuesCount < CONFIG.postsPerPage) return;
+    if (!this.lastHasNext) return;
     this.page++;
     this._showList(this.currentCategory);
     window.scrollTo(0, 0);
