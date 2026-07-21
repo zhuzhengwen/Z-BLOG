@@ -6,15 +6,7 @@ const CONFIG = {
   // ========== 必填：GitHub 仓库信息 ==========
   owner: 'zhuzhengwen',   // GitHub 用户名或组织名
   repo:  'Z-BLOG',       // 仓库名称（Issues 所在仓库）
-  token: '',
-
-  // Cloudflare Worker 代理地址，部署 worker/index.js 后填入
-  // 如：https://zblog-proxy.your-name.workers.dev
-  proxyUrl: '',
-
-  // true = 走 Cloudflare Worker 代理（所有访客共享 Token，无限流）https://zblog-proxy.1186284384.workers.dev
-  // false = 直接请求 GitHub API（60次/小时/IP 限制）
-  useProxy: true,
+  token: '',             // GitHub Token（可选，用于提升 API 限额至 5000次/小时/账号）
 
   // ========== 博客基本信息 ==========
   siteTitle:  'Z-BLOG',

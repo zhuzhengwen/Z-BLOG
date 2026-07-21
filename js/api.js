@@ -3,14 +3,11 @@
  * 支持缓存、分页、标签过滤、搜索
  */
 class GitHubAPI {
-  constructor({ owner, repo, token, cacheDuration, proxyUrl, useProxy }) {
+  constructor({ owner, repo, token, cacheDuration }) {
     this.owner = owner;
     this.repo = repo;
     this.token = localStorage.getItem('zblog_user_token') || token || '';
-    // useProxy=true 且填了 proxyUrl 才走代理，否则直接请求 GitHub
-    const base = (useProxy && proxyUrl)
-      ? proxyUrl.replace(/\/$/, '')
-      : 'https://api.github.com';
+    const base = 'https://api.github.com';
     this.baseUrl = `${base}/repos/${owner}/${repo}`;
     this.apiBase = base;
     this.cacheDuration = cacheDuration || 5 * 60 * 1000;
@@ -53,8 +50,7 @@ class GitHubAPI {
     if (cached) return cached;
 
     const headers = { 'Accept': 'application/vnd.github.v3+json' };
-    // 走代理时不带 token（代理服务端已有 token）；直连时带用户 token
-    if (this.token && this.apiBase === 'https://api.github.com') {
+    if (this.token) {
       headers['Authorization'] = `token ${this.token}`;
     }
 
