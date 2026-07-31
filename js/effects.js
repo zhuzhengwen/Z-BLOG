@@ -15,6 +15,15 @@
     ? escapeHtml
     : s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  /* 瞬移到页顶：临时关掉全局 scroll-behavior:smooth，避免平滑滚动造成的跳动 */
+  function jumpTop() {
+    const html = document.documentElement;
+    const prev = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    html.style.scrollBehavior = prev;
+  }
+
   function throttleRaf(fn) {
     let queued = false;
     return function () {
@@ -70,7 +79,9 @@
           <div class="hero__scroll"><span class="hero__mouse"></span></div>
         </div>
       </section>`;
-    frame.insertBefore(heroWrap, layout);
+    /* 巨幕挂在 .page-frame 之前、作为 body 直接子元素：
+       摆脱玻璃画布的 max-width / overflow-x:clip / backdrop 裁剪，得以铺满整屏 */
+    document.body.insertBefore(heroWrap, frame);
 
     const readBtn = document.getElementById('heroReadBtn');
     if (readBtn) {
@@ -216,7 +227,7 @@
   function patchApp() {
     if (typeof App === 'undefined' || !App.prototype) return;
 
-    /* 5a. 路由转场：离场 → 换内容 → 入场 */
+    /* 5a. 路由转场：离场 → 换内容 → 回顶 → 入场 */
     const origRoute = App.prototype._route;
     let firstRoute = true;
     App.prototype._route = function () {
@@ -226,6 +237,7 @@
         firstRoute = false;
         origRoute.call(this);
         if (main) {
+          jumpTop();
           main.classList.remove('page-enter');
           void main.offsetWidth;
           main.classList.add('page-enter');
@@ -237,6 +249,8 @@
       setTimeout(() => {
         main.classList.remove('page-leave');
         origRoute.call(this);
+        /* 内容已换、main 处于不可见的过渡瞬间，此刻瞬移到顶部——无动画、不跳动 */
+        jumpTop();
         void main.offsetWidth;
         main.classList.add('page-enter');
       }, 170);

@@ -111,14 +111,15 @@ class App {
 
   // ── 主题色 ─────────────────────────────────────────────
   _PRESETS = [
-    '#6366F1','#8B5CF6','#A855F7','#D946EF',
+    '#1A1A1A','#334155','#4A90D9','#0EA5E9',
+    '#10B981','#14B8A6','#8B5CF6','#6366F1',
     '#EC4899','#F43F5E','#F97316','#F59E0B',
-    '#10B981','#14B8A6','#06B6D4','#3B82F6',
   ];
-  _DEFAULT_COLOR = '#6366F1';
+  _DEFAULT_COLOR = '#1A1A1A';
+  _COLOR_KEY = 'zblog-brand';   /* 换 key 以丢弃旧版 Aurora 紫色的历史选择 */
 
   _initColor() {
-    const saved = localStorage.getItem('zblog-color') || this._DEFAULT_COLOR;
+    const saved = localStorage.getItem(this._COLOR_KEY) || this._DEFAULT_COLOR;
     this._buildSwatches();
     this._applyColor(saved, false);
     // 自定义拾色器事件
@@ -153,7 +154,7 @@ class App {
     // 同步拾色器
     const input = document.getElementById('colorCustom');
     if (input) input.value = hex;
-    if (save) localStorage.setItem('zblog-color', hex);
+    if (save) localStorage.setItem(this._COLOR_KEY, hex);
   }
 
   _resetColor() {
@@ -1012,12 +1013,23 @@ class App {
     if (this.page <= 1) return;
     this.page--;
     this._showList(this.currentCategory);
+    this._jumpTop();
   }
 
   nextPage() {
     if (!this.lastHasNext) return;
     this.page++;
     this._showList(this.currentCategory);
+    this._jumpTop();
+  }
+
+  // 瞬移到页顶：临时关掉全局 scroll-behavior:smooth，避免平滑滚动造成的跳动
+  _jumpTop() {
+    const html = document.documentElement;
+    const prev = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    html.style.scrollBehavior = prev;
   }
 }
 

@@ -1383,10 +1383,11 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
 
 :root {
   /* 品牌色（JS 拾色器仍以内联 --primary 覆盖，一切派生自它） */
-  --primary:       #6366F1;
-  --primary-hover: #4F46E5;
-  --accent-2:      color-mix(in oklch, var(--primary) 55%, #A855F7);
-  --accent-3:      color-mix(in oklch, var(--primary) 45%, #06B6D4);
+  --primary:       #1A1A1A;
+  --primary-hover: #000000;
+  /* 强调色由品牌色向中性灰过渡：黑色 → 灰阶极光；换成彩色时自动生成同色系单色光晕 */
+  --accent-2:      color-mix(in oklch, var(--primary) 62%, #8A8A8A);
+  --accent-3:      color-mix(in oklch, var(--primary) 46%, #B4B4B4);
   --grad-primary:  linear-gradient(135deg, var(--primary), var(--accent-2));
   --grad-tri:      linear-gradient(90deg, var(--primary), var(--accent-2), var(--accent-3));
 
@@ -1652,6 +1653,9 @@ body::after {
   display: grid;
   grid-template-rows: 1fr;
   transition: grid-template-rows .6s var(--ease-out), opacity .4s ease;
+  /* 铺满整屏宽度：抵消 body 的 20px 内边距撑到边缘，且不与滚动条留白冲突 */
+  margin-left: -20px;
+  margin-right: -20px;
 }
 .hero-wrap.collapsed {
   grid-template-rows: 0fr;
@@ -1661,9 +1665,9 @@ body::after {
 .hero { overflow: hidden; min-height: 0; position: relative; }
 .hero__stage {
   position: relative;
-  /* 全屏巨幕：100vh − 画布顶距 18px − 顶栏 60px，首屏完全被 Hero 占据 */
-  min-height: calc(100vh - 78px);
-  min-height: calc(100svh - 78px);
+  /* 真·全屏巨幕：独立于画布，铺满整个视口高度 */
+  min-height: 100vh;
+  min-height: 100svh;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
   text-align: center;
