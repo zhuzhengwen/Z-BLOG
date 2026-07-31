@@ -107,7 +107,7 @@
     <input type="search" id="mobileSearchInput" placeholder="搜索文章…" autocomplete="off">
   </div>
   <nav class="mobile-nav-links" id="mobileNavLinks">
-    <button class="mobile-nav-item active" data-cat="all" onclick="location.hash='#/';app&&app._closeMobileMenu()">
+    <button class="mobile-nav-item active" data-cat="all" onclick="navHash('#/');app&&app._closeMobileMenu()">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       全部
     </button>
@@ -351,7 +351,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mobileSearchInput.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
           const q = mobileSearchInput.value.trim();
-          if (q) { location.hash = `#/search?q=${encodeURIComponent(q)}`; if(window.app) app._closeMobileMenu(); }
+          if (q) { navHash(`#/search?q=${encodeURIComponent(q)}`); if(window.app) app._closeMobileMenu(); }
         }
       });
     }

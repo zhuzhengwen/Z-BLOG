@@ -3,6 +3,12 @@
  * Hash 路由 SPA：#/  #/post/123  #/category/article  #/search?q=xxx
  */
 
+function navHash(hash) {
+  if (location.hash === hash) return;
+  history.pushState(null, '', hash);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
 class App {
   constructor() {
     this.api = new GitHubAPI(CONFIG);
@@ -265,7 +271,7 @@ class App {
     document.querySelectorAll('.header__nav-item').forEach(el => {
       el.addEventListener('click', () => {
         const cat = el.dataset.cat;
-        location.hash = cat === 'all' ? '#/' : `#/category/${cat}`;
+        navHash(cat === 'all' ? '#/' : `#/category/${cat}`);
       });
     });
   }
@@ -399,20 +405,20 @@ class App {
       const HOME_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
       catEl.innerHTML =
         `<li><button class="cat-list__item" data-cat="all"
-          onclick="location.hash='#/'">
+          onclick="navHash('#/')">
           <span class="cat-list__icon">${HOME_ICON}</span>
           <span class="cat-list__name">首页</span>
         </button></li>`
         + visibleCats.map(c => {
           const href = c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
           return `<li><button class="cat-list__item" data-cat="${c.label}"
-            onclick="location.hash='${href}'">
+            onclick="navHash('${href}')">
             <span class="cat-list__icon">${SIDEBAR_ICONS[c.label] || ''}</span>
             <span class="cat-list__name">${c.name}</span>
           </button></li>`;
         }).join('')
         + `<li><button class="cat-list__item" data-cat="about"
-            onclick="location.hash='#/about'">
+            onclick="navHash('#/about')">
             <span class="cat-list__icon">${ABOUT_ICON}</span>
             <span class="cat-list__name">关于我</span>
           </button></li>`;
@@ -428,14 +434,14 @@ class App {
         btn.className = 'header__nav-item';
         btn.dataset.cat = c.label;
         btn.innerHTML = `${SIDEBAR_ICONS[c.label] || ''}<span>${c.name}</span>`;
-        btn.addEventListener('click', () => { location.hash = href; });
+        btn.addEventListener('click', () => { navHash(href); });
         headerNav.appendChild(btn);
       });
       const aboutBtn = document.createElement('button');
       aboutBtn.className = 'header__nav-item';
       aboutBtn.dataset.cat = 'about';
       aboutBtn.innerHTML = `${ABOUT_ICON}<span>关于我</span>`;
-      aboutBtn.addEventListener('click', () => { location.hash = '#/about'; });
+      aboutBtn.addEventListener('click', () => { navHash('#/about'); });
       headerNav.appendChild(aboutBtn);
     }
 
@@ -449,14 +455,14 @@ class App {
         btn.className = 'mobile-nav-item';
         btn.dataset.cat = c.label;
         btn.innerHTML = `${SIDEBAR_ICONS[c.label] || ''} ${c.name}`;
-        btn.onclick = () => { location.hash = href; this._closeMobileMenu(); };
+        btn.onclick = () => { navHash(href); this._closeMobileMenu(); };
         mobileNav.appendChild(btn);
       });
       const aboutBtn = document.createElement('button');
       aboutBtn.className = 'mobile-nav-item';
       aboutBtn.dataset.cat = 'about';
       aboutBtn.innerHTML = `${ABOUT_ICON} 关于我`;
-      aboutBtn.onclick = () => { location.hash = '#/about'; this._closeMobileMenu(); };
+      aboutBtn.onclick = () => { navHash('#/about'); this._closeMobileMenu(); };
       mobileNav.appendChild(aboutBtn);
     }
   }
@@ -474,7 +480,6 @@ class App {
 
   // ── 显示列表页 ─────────────────────────────────────────
   async _showList(category) {
-    window.scrollTo(0, 0);
     this._slideMain('left');
     document.documentElement.removeAttribute('data-view');
     if (category === 'link')  { await this._showLinks();   return; }
@@ -539,7 +544,7 @@ class App {
       listEl.innerHTML = issues.map(i => renderPostCard(i, this.categories)).join('');
       listEl.querySelectorAll('.moment-card').forEach(card => {
         card.addEventListener('click', () => {
-          location.hash = `#/post/${card.dataset.number}`;
+          navHash(`#/post/${card.dataset.number}`);
         });
       });
 
@@ -646,7 +651,7 @@ class App {
       });
 
       tlEl.querySelectorAll('.tl-item').forEach(el => {
-        el.addEventListener('click', () => { location.hash = `#/post/${el.dataset.number}`; });
+        el.addEventListener('click', () => { navHash(`#/post/${el.dataset.number}`); });
       });
     } catch (e) {
       const tlEl = document.getElementById('timelineList');
@@ -659,8 +664,7 @@ class App {
     this.activeTag = tag;
     this.currentCategory = null;
     this.page = 1;
-    location.hash = tag ? `#/tag/${encodeURIComponent(tag)}` : '#/';
-    window.scrollTo(0, 0);
+    navHash(tag ? `#/tag/${encodeURIComponent(tag)}` : '#/');
   }
 
   // ── 照片墙 ───────────────────────────────────────────
@@ -930,7 +934,6 @@ class App {
 
   // ── 关于我（独立页面版式，非文章详情）────────────────────
   async _showAbout() {
-    window.scrollTo(0, 0);
     document.documentElement.setAttribute('data-view','post');
     this._setActiveNav('about');
     const main = document.getElementById('main');
@@ -957,7 +960,6 @@ class App {
 
   // ── 显示文章详情 ───────────────────────────────────────
   async _showPost(number) {
-    window.scrollTo(0, 0);
     this._slideMain('right');
     document.documentElement.setAttribute('data-view','post');
     const main = document.getElementById('main');
@@ -981,7 +983,7 @@ class App {
 
   // ── 显示搜索结果 ───────────────────────────────────────
   async _showSearch(query) {
-    if (!query) { location.hash = '#/'; return; }
+    if (!query) { navHash('#/'); return; }
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
@@ -998,7 +1000,7 @@ class App {
       }
       listEl.innerHTML = items.map(i => renderPostCard(i, this.categories)).join('');
       listEl.querySelectorAll('.post-card').forEach(card => {
-        card.addEventListener('click', () => location.hash = `#/post/${card.dataset.number}`);
+        card.addEventListener('click', () => navHash(`#/post/${card.dataset.number}`));
       });
     } catch (e) {
       document.getElementById('postList').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
@@ -1010,14 +1012,12 @@ class App {
     if (this.page <= 1) return;
     this.page--;
     this._showList(this.currentCategory);
-    window.scrollTo(0, 0);
   }
 
   nextPage() {
     if (!this.lastHasNext) return;
     this.page++;
     this._showList(this.currentCategory);
-    window.scrollTo(0, 0);
   }
 }
 

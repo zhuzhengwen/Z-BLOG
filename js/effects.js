@@ -27,6 +27,7 @@
   /* ══ 1. 巨幕 Hero ═══════════════════════════════════════ */
   let heroWrap = null;
   let typeTimer = null;
+  let heroEverLeft = false;
 
   function isHome() {
     const path = (location.hash || '#/').slice(1).split('?')[0];
@@ -85,7 +86,12 @@
 
   function syncHero() {
     if (!heroWrap) return;
-    heroWrap.classList.toggle('collapsed', !isHome());
+    if (!isHome()) {
+      heroEverLeft = true;
+      heroWrap.classList.add('collapsed');
+    } else if (heroEverLeft) {
+      heroWrap.classList.add('collapsed');
+    }
   }
 
   /* 打字机副标题 */
