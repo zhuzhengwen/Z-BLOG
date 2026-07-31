@@ -1,0 +1,287 @@
+/**
+ * effects.js —— Aurora 视觉特效层
+ * 巨幕 Hero / 路由转场 / 滚动进度 / 返回顶部 / 卡片聚光 /
+ * 主题切换圆形揭示 / 打字机 / 视差 / 入场编排
+ *
+ * 全部为渐进增强：任何一步失败都不影响博客核心功能。
+ */
+(function () {
+  'use strict';
+
+  const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* CONFIG 是顶层 const（词法绑定，不在 window 上），须用 typeof 探测 */
+  function getCfg() { return typeof CONFIG !== 'undefined' ? CONFIG : {}; }
+  const esc = typeof escapeHtml === 'function'
+    ? escapeHtml
+    : s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function throttleRaf(fn) {
+    let queued = false;
+    return function () {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; fn(); });
+    };
+  }
+
+  /* ══ 1. 巨幕 Hero ═══════════════════════════════════════ */
+  let heroWrap = null;
+  let typeTimer = null;
+
+  function isHome() {
+    const path = (location.hash || '#/').slice(1).split('?')[0];
+    return path === '/' || path === '';
+  }
+
+  function buildHero() {
+    const frame = document.querySelector('.page-frame');
+    const layout = frame && frame.querySelector('.layout');
+    if (!frame || !layout || document.getElementById('auroraHero')) return;
+
+    const cfg = getCfg();
+    const repoUrl = `https://github.com/${cfg.owner || ''}/${cfg.repo || ''}`;
+    const sparkleSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
+    const downSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    const outSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>';
+
+    heroWrap = document.createElement('div');
+    heroWrap.className = 'hero-wrap' + (isHome() ? '' : ' collapsed');
+    heroWrap.id = 'auroraHero';
+    heroWrap.innerHTML = `
+      <section class="hero">
+        <div class="hero__stage">
+          <div class="hero__bg" id="heroBg">
+            <span class="hero__halo"></span>
+            <span class="hero__orb hero__orb--1"></span>
+            <span class="hero__orb hero__orb--2"></span>
+            <span class="hero__orb hero__orb--3"></span>
+            <span class="hero__grid"></span>
+          </div>
+          <div class="hero__inner" id="heroInner">
+            <span class="hero__eyebrow">${sparkleSvg} 欢迎来到我的数字花园</span>
+            <h1 class="hero__title">${esc(cfg.siteTitle || 'Z-BLOG')}</h1>
+            <p class="hero__sub"><span id="heroType"></span><span class="hero__caret"></span></p>
+            <div class="hero__actions">
+              <a class="hero__btn hero__btn--primary" id="heroReadBtn" href="#/">开始阅读 ${downSvg}</a>
+              <a class="hero__btn hero__btn--ghost" href="${repoUrl}" target="_blank" rel="noopener">GitHub ${outSvg}</a>
+            </div>
+          </div>
+          <div class="hero__scroll"><span class="hero__mouse"></span></div>
+        </div>
+      </section>`;
+    frame.insertBefore(heroWrap, layout);
+
+    const readBtn = document.getElementById('heroReadBtn');
+    if (readBtn) {
+      readBtn.addEventListener('click', e => {
+        e.preventDefault();
+        layout.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+      });
+    }
+
+    startTypewriter();
+    bindHeroParallax();
+  }
+
+  function syncHero() {
+    if (!heroWrap) return;
+    heroWrap.classList.toggle('collapsed', !isHome());
+  }
+
+  /* 打字机副标题 */
+  function startTypewriter() {
+    const el = document.getElementById('heroType');
+    if (!el) return;
+    const cfg = getCfg();
+    const phrases = [
+      cfg.siteDesc || '记录与分享',
+      '记录 · 思考 · 收藏 · 分享',
+    ].filter(Boolean);
+
+    if (REDUCED) { el.textContent = phrases[0]; return; }
+
+    let pi = 0, ci = 0, deleting = false;
+    (function tick() {
+      const p = phrases[pi];
+      if (!deleting) {
+        ci++;
+        el.textContent = p.slice(0, ci);
+        if (ci === p.length) { deleting = true; typeTimer = setTimeout(tick, 2600); return; }
+        typeTimer = setTimeout(tick, 90);
+      } else {
+        ci--;
+        el.textContent = p.slice(0, ci);
+        if (ci === 0) { deleting = false; pi = (pi + 1) % phrases.length; typeTimer = setTimeout(tick, 460); return; }
+        typeTimer = setTimeout(tick, 32);
+      }
+    })();
+  }
+
+  /* 视差：光球层缓慢下沉、文字上浮淡出 */
+  function bindHeroParallax() {
+    if (REDUCED) return;
+    const onScroll = throttleRaf(() => {
+      if (!heroWrap || heroWrap.classList.contains('collapsed')) return;
+      const y = window.scrollY;
+      if (y > 780) return;
+      const bg = document.getElementById('heroBg');
+      const inner = document.getElementById('heroInner');
+      if (bg) bg.style.transform = `translateY(${y * 0.26}px)`;
+      if (inner) {
+        inner.style.transform = `translateY(${y * 0.16}px)`;
+        inner.style.opacity = Math.max(0, 1 - y / 430);
+      }
+    });
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+
+  /* ══ 2. 滚动进度条 + 顶栏凝结 + 返回顶部 ════════════════ */
+  const RING_LEN = 138.23; /* 2πr, r=22 */
+
+  function buildScrollUI() {
+    const bar = document.createElement('div');
+    bar.id = 'scrollProgress';
+    document.body.appendChild(bar);
+
+    const fab = document.createElement('button');
+    fab.id = 'backTop';
+    fab.setAttribute('aria-label', '返回顶部');
+    fab.innerHTML = `
+      <svg class="backtop-ringwrap" viewBox="0 0 48 48">
+        <circle class="backtop-ring-bg" cx="24" cy="24" r="22"/>
+        <circle class="backtop-ring" cx="24" cy="24" r="22"/>
+      </svg>
+      <span class="backtop-arrow">↑</span>`;
+    document.body.appendChild(fab);
+    fab.addEventListener('click', () =>
+      window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }));
+
+    const ring = fab.querySelector('.backtop-ring');
+    const onScroll = throttleRaf(() => {
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      bar.style.transform = `scaleX(${p})`;
+      const header = document.querySelector('.page-frame .header');
+      if (header) header.classList.toggle('is-scrolled', window.scrollY > 12);
+      fab.classList.toggle('show', window.scrollY > 560);
+      if (ring) ring.style.strokeDashoffset = RING_LEN * (1 - p);
+    });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    onScroll();
+  }
+
+  /* ══ 3. 卡片聚光灯（跟随鼠标的光斑）═════════════════════ */
+  function bindSpotlight() {
+    if (!window.matchMedia('(hover: hover)').matches) return;
+    document.addEventListener('pointermove', e => {
+      const t = e.target.closest && e.target.closest('.moment-card, .lk, .tl-body, .link-card');
+      if (!t) return;
+      const r = t.getBoundingClientRect();
+      t.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      t.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+  }
+
+  /* ══ 4. 入场编排：时间线 / 链接 / 照片墙 / 标签 ═════════ */
+  const rvObserver = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) {
+        en.target.classList.add('rv-in');
+        rvObserver.unobserve(en.target);
+      }
+    });
+  }, { threshold: .05, rootMargin: '0px 0px -20px 0px' });
+
+  function hookReveal() {
+    const els = document.querySelectorAll(
+      '.tl-item:not([data-rv2]), .lk:not([data-rv2]), .pw-cell:not([data-rv2]), .tag-pc:not([data-rv2])');
+    els.forEach((el, i) => {
+      el.dataset.rv2 = '1';
+      if (REDUCED) return;
+      el.classList.add('rv');
+      el.style.setProperty('--rvd', Math.min((i % 12) * 40, 440) + 'ms');
+      rvObserver.observe(el);
+    });
+  }
+
+  /* ══ 5. App 增强：路由转场 + 主题圆形揭示 ═══════════════ */
+  function patchApp() {
+    if (typeof App === 'undefined' || !App.prototype) return;
+
+    /* 5a. 路由转场：离场 → 换内容 → 入场 */
+    const origRoute = App.prototype._route;
+    let firstRoute = true;
+    App.prototype._route = function () {
+      syncHero();
+      const main = document.getElementById('main');
+      if (firstRoute || REDUCED || !main) {
+        firstRoute = false;
+        origRoute.call(this);
+        if (main) {
+          main.classList.remove('page-enter');
+          void main.offsetWidth;
+          main.classList.add('page-enter');
+        }
+        return;
+      }
+      main.classList.remove('page-enter');
+      main.classList.add('page-leave');
+      setTimeout(() => {
+        main.classList.remove('page-leave');
+        origRoute.call(this);
+        void main.offsetWidth;
+        main.classList.add('page-enter');
+      }, 170);
+    };
+
+    /* 5b. 主题切换：从按钮位置圆形扩散揭示新主题 */
+    const origToggle = App.prototype._toggleTheme;
+    App.prototype._toggleTheme = function () {
+      const btn = document.getElementById('themeToggle');
+      if (REDUCED || !document.startViewTransition || !btn) {
+        origToggle.call(this);
+        return;
+      }
+      const r = btn.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const maxR = Math.hypot(
+        Math.max(cx, window.innerWidth - cx),
+        Math.max(cy, window.innerHeight - cy));
+      const vt = document.startViewTransition(() => origToggle.call(this));
+      vt.ready.then(() => {
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${maxR + 40}px at ${cx}px ${cy}px)`] },
+          { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      }).catch(() => {});
+    };
+  }
+
+  /* ══ 6. 启动 ════════════════════════════════════════════ */
+  function init() {
+    buildHero();
+    buildScrollUI();
+    bindSpotlight();
+    hookReveal();
+    new MutationObserver(() => hookReveal())
+      .observe(document.body, { childList: true, subtree: true });
+
+    /* app 不可用（如 config 未配置）时也保证 hero 跟随路由 */
+    window.addEventListener('hashchange', syncHero);
+
+    /* 入场动画结束后清理 class，避免残留 transform 影响 sticky/tilt */
+    document.addEventListener('animationend', e => {
+      if (e.target && e.target.id === 'main') e.target.classList.remove('page-enter');
+    });
+  }
+
+  patchApp();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

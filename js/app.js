@@ -105,11 +105,11 @@ class App {
 
   // ── 主题色 ─────────────────────────────────────────────
   _PRESETS = [
-    '#0000ee','#000080','#800080','#663399',
-    '#cc0000','#800000','#ff6600','#808000',
-    '#008000','#008080','#0000aa','#000000',
+    '#6366F1','#8B5CF6','#A855F7','#D946EF',
+    '#EC4899','#F43F5E','#F97316','#F59E0B',
+    '#10B981','#14B8A6','#06B6D4','#3B82F6',
   ];
-  _DEFAULT_COLOR = '#4a90d9';
+  _DEFAULT_COLOR = '#6366F1';
 
   _initColor() {
     const saved = localStorage.getItem('zblog-color') || this._DEFAULT_COLOR;
@@ -482,9 +482,9 @@ class App {
 
     const main = document.getElementById('main');
     const cat = category ? this.categories.find(c => c.label === category) : null;
-    if (this._isMinimal()) {
+    {
       const name = this.activeTag ? this.activeTag : (cat ? cat.name : null);
-      document.title = name ? `${name} - 朱正文` : '朱正文-博客';
+      document.title = name ? `${name} - ${this._siteTitle()}` : this._siteTitle();
     }
     const tagSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`;
     const homeSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
@@ -554,7 +554,7 @@ class App {
 
   // ── 思考时间线 ─────────────────────────────────────────
   async _showTimeline() {
-    if (this._isMinimal()) document.title = `${this.categories.find(c => c.label === 'think')?.name || '思考'} - 朱正文`;
+    document.title = `${this.categories.find(c => c.label === 'think')?.name || '思考'} - ${this._siteTitle()}`;
     const cat   = this.categories.find(c => c.label === 'think');
     const color = cat ? cat.color : '#d73a49';
     const lbSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 006 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`;
@@ -837,7 +837,7 @@ class App {
 
   // ── 显示收藏链接页（含主题标签） ──────────────────────
   async _showLinks() {
-    if (this._isMinimal()) document.title = `${this.categories.find(c => c.label === 'link')?.name || '链接'} - 朱正文`;
+    document.title = `${this.categories.find(c => c.label === 'link')?.name || '链接'} - ${this._siteTitle()}`;
     const COLORS = ['#3b82f6','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ef4444','#ec4899','#6366f1','#14b8a6','#f97316'];
     const main = document.getElementById('main');
     main.innerHTML = `
@@ -869,11 +869,24 @@ class App {
           let url = urlM ? urlM[0] : '';
           if (url.startsWith('www.')) url = 'https://' + url;
           if (!url) url = issue.html_url;
+          let host = '';
+          try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
           const color = COLORS[idx % COLORS.length];
           const letter = escapeHtml(issue.title.charAt(0).toUpperCase());
-          return `<a class="lk" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="--lk-color:${color}">
-            <span class="lk__ico">${letter}</span>
-            <span class="lk__name">${escapeHtml(issue.title)}</span>
+          // 站点图标：DuckDuckGo favicon 经 wsrv.nl 代理压缩，失败时回退首字母
+          const fav = host
+            ? `https://wsrv.nl/?url=${encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico')}&w=64&output=webp`
+            : '';
+          return `<a class="lk" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="--lk-color:${color}" title="${escapeHtml(issue.title)}">
+            <span class="lk__ico">
+              <span class="lk__letter">${letter}</span>
+              ${fav ? `<img class="lk__fav" src="${fav}" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">` : ''}
+            </span>
+            <span class="lk__body">
+              <span class="lk__name">${escapeHtml(issue.title)}</span>
+              ${host ? `<span class="lk__host">${escapeHtml(host)}</span>` : ''}
+            </span>
+            <svg class="lk__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>
           </a>`;
         }).join('');
       }

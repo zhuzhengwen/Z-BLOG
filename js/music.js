@@ -148,13 +148,22 @@ function initPlayer() {
           </div>
         </div>
         <div class="mp-list" id="mpList" style="display:none">
+          <div class="mp-list-head">
+            <span class="mp-list-head__title">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              播放列表
+            </span>
+            <span class="mp-list-head__count">${PLAYLIST.length} 首</span>
+          </div>
           ${PLAYLIST.map((t, i) => `
             <div class="mp-list-item" id="mpItem${i}" onclick="musicPlay(${i})">
               <span class="mp-list-num" id="mpNum${i}">${i + 1}</span>
+              <span class="mp-list-cover">${t.cover ? `<img src="${t.cover}" alt="" loading="lazy">` : '♪'}</span>
               <div class="mp-list-info">
                 <span class="mp-list-title">${t.title || '未知歌曲'}</span>
                 <span class="mp-list-artist">${t.artist || ''}</span>
               </div>
+              <svg class="mp-list-play" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
             </div>
           `).join('')}
         </div>
@@ -169,6 +178,23 @@ function initPlayer() {
       if (!audio.duration) return
       const r = this.getBoundingClientRect()
       audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration
+    })
+
+    // 顶栏胶囊：点击非按钮/非进度条区域 → 展开/收起歌单
+    const bar = el.querySelector('.mp-bar')
+    if (bar) {
+      bar.title = '点击展开歌单'
+      bar.addEventListener('click', e => {
+        if (e.target.closest('.mp-btn') || e.target.closest('.mp-progress-wrap')) return
+        window.musicToggleList()
+      })
+    }
+
+    // 点击播放器以外区域自动收起歌单
+    document.addEventListener('click', e => {
+      if (!isExpanded) return
+      if (e.target.closest('#music-player')) return
+      window.musicToggleList()
     })
   }
 
