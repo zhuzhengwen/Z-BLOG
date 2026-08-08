@@ -778,7 +778,6 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 .avatar-lightbox { display: none; position: fixed; inset: 0; background: rgba(20,22,31,.7); backdrop-filter: blur(10px); align-items: center; justify-content: center; z-index: 9999; cursor: zoom-out; }
 .avatar-lightbox.active { display: flex; }
 .avatar-lightbox__img { width: min(320px, 80vw); height: min(320px, 80vw); border-radius: var(--radius-pill); object-fit: cover; box-shadow: var(--shadow-lg); animation: lb-in .3s var(--bounce); }
-#imgLightboxImg { width: auto; height: auto; max-width: 92vw; max-height: 88vh; border-radius: var(--radius-sm); object-fit: contain; }
 @keyframes lb-in { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
 
 .photo-lightbox { display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(20,22,31,.92); backdrop-filter: blur(8px); flex-direction: column; align-items: center; justify-content: center; }
@@ -2540,4 +2539,65 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
   .page-enter, .page-leave, .rv-in { animation-duration: .01s !important; }
   .rv { opacity: 1; }
   .hero-wrap, .moment-card, .pw-cell, .lk, .tl-body, #backTop { transition: none !important; }
+}
+
+
+/* ── 33.18 键盘焦点可见 ──────────────────────────────────── */
+/* 原本全站没有任何 focus 样式，纯键盘操作时完全看不出焦点在哪 */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.moment-card:focus-visible,
+.tl-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+/* 灯箱等深色蒙层上的按钮，主色描边对比度不够，改用白色 */
+.lightbox__close:focus-visible,
+.photo-lightbox__close:focus-visible,
+.photo-lightbox__nav:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+
+/* ── 33.19 移动端交互修补 ────────────────────────────────── */
+@media (max-width: 768px) {
+  /* 抽屉与灯箱避开刘海 / 底部手势条 */
+  .mobile-nav-panel {
+    padding-top: calc(20px + env(safe-area-inset-top));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .photo-lightbox__info {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .photo-lightbox__close {
+    top: calc(14px + env(safe-area-inset-top));
+    right: 14px;
+  }
+  .photo-lightbox__counter {
+    top: calc(14px + env(safe-area-inset-top));
+  }
+
+  /* 翻页按钮原本压在图片正中间挡住画面；下移到底部两侧，且支持左右滑动切换 */
+  .photo-lightbox__nav {
+    top: auto;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    transform: none;
+    width: 44px; height: 44px;
+    background: rgba(255, 255, 255, .18);
+  }
+  .photo-lightbox__nav:hover { transform: none; }
+  .photo-lightbox__prev { left: 20px; }
+  .photo-lightbox__next { right: 20px; }
+  .photo-lightbox__img-wrap { padding: 12px 12px 0; }
+
+  /* 触控目标补到 44px（iOS/Android 推荐的最小可点区域） */
+  .header__theme-btn, .header__hamburger { width: 40px; height: 40px; }
+  .mobile-nav-panel__close { width: 40px; height: 40px; }
+
+  /* 移动端没有 hover，3D 倾斜和聚光灯只会让点击手感发飘 */
+  .moment-card:hover { transform: none; }
 }

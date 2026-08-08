@@ -259,13 +259,13 @@ function renderPostCard(issue, categories) {
          </div>`
       : '';
     gridHtml = `<div class="moment-grid moment-grid--${cls}">
-      ${mediaList.map((src, i) => `
-        <div class="moment-grid__item" onclick="openLightbox('${src}', ${i})">
-          <img src="${compressImg(src, 480)}" alt="" loading="lazy" data-full="${src}">
+      ${mediaList.map(src => `
+        <div class="moment-grid__item" data-lb-src="${escapeHtml(src)}">
+          <img src="${escapeHtml(compressImg(src, 480))}" alt="" loading="lazy">
         </div>`).join('')}
       ${moreCell}
     </div>
-    ${isImagePost && totalImages > 9 ? `<a class="moment-card__photos-link" href="photos.html">共 ${totalImages} 张 · 前往照片墙查看全部 →</a>` : ''}`;
+    ${isImagePost && totalImages > 9 ? `<a class="moment-card__photos-link" href="#/photos">共 ${totalImages} 张 · 前往照片墙查看全部 →</a>` : ''}`;
   }
 
   const author = issue.user || {};
@@ -332,8 +332,8 @@ function renderImageGallery(images) {
   if (!images.length) return '';
   return `<div class="image-gallery">
     ${images.map((src, i) => `
-      <div class="image-gallery__item" onclick="openLightbox('${src}', ${i})">
-        <img src="${compressImg(src, 600)}" loading="lazy" alt="图片 ${i + 1}" data-full="${src}">
+      <div class="image-gallery__item" data-lb-src="${escapeHtml(src)}">
+        <img src="${escapeHtml(compressImg(src, 600))}" loading="lazy" alt="图片 ${i + 1}">
       </div>
     `).join('')}
   </div>`;
@@ -469,7 +469,7 @@ function renderPagination(page, hasNext, totalCount) {
   return `
   <div class="pagination">
     <button class="btn btn--ghost" onclick="app.prevPage()" ${page <= 1 ? 'disabled' : ''}>← 上一页</button>
-    <span class="pagination__page">第 ${page} 页${totalHtml ? '' : ''}</span>
+    <span class="pagination__page">第 ${page} 页</span>
     ${totalHtml}
     <button class="btn btn--ghost" onclick="app.nextPage()" ${!hasNext ? 'disabled' : ''}>下一页 →</button>
   </div>`;
@@ -478,21 +478,40 @@ function renderPagination(page, hasNext, totalCount) {
 // ── 工具函数 ──────────────────────────────────────────────────
 function escapeHtml(str) {
   if (!str) return '';
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+// ── 滚动锁 ────────────────────────────────────────────────────
+// 灯箱 / 照片灯箱 / 移动菜单可能叠加，各自直接写 body.overflow 会互相清掉对方的锁，
+// 所以统一走引用计数：最后一个关闭的才真正解锁。
+const scrollLock = {
+  _n: 0,
+  on()  { if (++this._n === 1) document.body.style.overflow = 'hidden'; },
+  off() { if (this._n > 0 && --this._n === 0) document.body.style.overflow = ''; },
+  reset() { this._n = 0; document.body.style.overflow = ''; },
+};
+
 // ── 灯箱 ─────────────────────────────────────────────────────
-function openLightbox(src, index) {
+function openLightbox(src) {
   const lb = document.getElementById('lightbox');
-  if (!lb) return;
+  if (!lb || lb.classList.contains('lightbox--open')) return;
   lb.querySelector('img').src = src;
   lb.classList.add('lightbox--open');
-  document.body.style.overflow = 'hidden';
+  scrollLock.on();
 }
 
 function closeLightbox() {
   const lb = document.getElementById('lightbox');
-  if (!lb) return;
+  if (!lb || !lb.classList.contains('lightbox--open')) return;
   lb.classList.remove('lightbox--open');
-  document.body.style.overflow = '';
+  scrollLock.off();
 }
+
+// 图片点击（事件委托，覆盖所有动态渲染出来的图片）
+document.addEventListener('click', e => {
+  const cell = e.target.closest && e.target.closest('[data-lb-src]');
+  if (!cell) return;
+  e.stopPropagation();   // 别让整卡跳转的监听同时触发
+  openLightbox(cell.dataset.lbSrc);
+});

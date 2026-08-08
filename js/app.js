@@ -31,6 +31,7 @@ class App {
     this._bindSearch();
     this._bindMobileMenu();
     this._bindLightbox();
+    this._bindLbSwipe();
     window.addEventListener('hashchange', () => this._route());
     document.addEventListener('click', e => this._onDocClick(e));
     await Promise.all([this._loadSidebar(), this._loadTags()]);
@@ -219,31 +220,39 @@ class App {
     const hash = location.hash || '#/';
     const [path, query] = hash.slice(1).split('?');
     const parts = path.split('/').filter(Boolean);
+    // 页码写在 hash 的 ?page= 上，这样翻页可被前进/后退和刷新正确还原
+    const pageNum = Math.max(1, parseInt(new URLSearchParams(query).get('page'), 10) || 1);
 
     if (parts[0] === 'about') {
       this._showAbout();
     } else if (parts[0] === 'post' && parts[1]) {
       this._showPost(parseInt(parts[1]));
     } else if (parts[0] === 'category' && parts[1]) {
-      this.page = 1;
+      this.page = pageNum;
       this.activeTag = null;
       this.currentCategory = parts[1];
       this._showList(parts[1]);
       this._setActiveNav(parts[1]);
     } else if (parts[0] === 'tag' && parts[1]) {
-      this.page = 1;
+      this.page = pageNum;
       this.currentCategory = null;
       this.activeTag = decodeURIComponent(parts[1]);
       this._showList(null);
       this._setActiveNav('all');
     } else if (parts[0] === 'photos') {
+      this.activeTag = null;
+      this.currentCategory = null;
       this._showPhotos();
       this._setActiveNav('image');
     } else if (parts[0] === 'search') {
       const params = new URLSearchParams(query);
+      this.page = 1;
+      this.activeTag = null;
+      this.currentCategory = null;
+      this._setActiveNav(null);
       this._showSearch(params.get('q') || '');
     } else {
-      this.page = 1;
+      this.page = pageNum;
       this.activeTag = null;
       this.currentCategory = null;
       this._showList(null);
@@ -278,24 +287,42 @@ class App {
   }
 
   // ── 绑定搜索 ───────────────────────────────────────────
+  // 输入 = 即时过滤当前页（快速定位），回车 = 走 GitHub 搜索全站
   _bindSearch() {
     const input = document.getElementById('searchInput');
     if (!input) return;
+
     const filter = () => {
       const q = input.value.trim().toLowerCase();
-      const cards = document.querySelectorAll('#postList .moment-card');
-      cards.forEach(card => {
+      document.querySelectorAll('#postList .moment-card').forEach(card => {
         const titleEl = card.querySelector('.moment-card__title');
         if (!titleEl) return;
         card.style.display = !q || titleEl.textContent.toLowerCase().includes(q) ? '' : 'none';
       });
     };
+    const submit = q => {
+      if (!q) return;
+      navHash(`#/search?q=${encodeURIComponent(q)}`);
+    };
+
     input.addEventListener('input', filter);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') submit(input.value.trim());
+    });
+
+    // 路由切换后清掉遗留的过滤词，否则新列表会被上一次的关键词莫名藏掉一半
+    window.addEventListener('hashchange', () => { input.value = ''; });
+
+    // 移动端搜索框在抽屉里，本地过滤的结果被抽屉遮住看不见，所以只做全站搜索
     const mobileInput = document.getElementById('mobileSearchInput');
     if (mobileInput) {
-      mobileInput.addEventListener('input', () => {
-        input.value = mobileInput.value;
-        filter();
+      mobileInput.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        const q = mobileInput.value.trim();
+        if (!q) return;
+        mobileInput.blur();
+        submit(q);
+        this._closeMobileMenu();
       });
     }
   }
@@ -304,31 +331,67 @@ class App {
   _bindMobileMenu() {
     // 路由变化时自动关闭
     window.addEventListener('hashchange', () => this._closeMobileMenu());
-    // ESC 关闭
+
+    // 窗口放大到桌面宽度时抽屉会被 CSS 隐藏，但滚动锁还在 —— 主动关掉
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 768) this._closeMobileMenu();
+    });
+
+    this._bindGlobalKeys();
+  }
+
+  // ── 全局键盘：ESC 逐层关闭 + 照片灯箱左右翻页 ────────────
+  _bindGlobalKeys() {
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') this._closeMobileMenu();
+      const photoLb  = document.getElementById('photoLightbox');
+      const imgLb    = document.getElementById('lightbox');
+      const tokenM   = document.getElementById('tokenModal');
+      const navPanel = document.getElementById('mobileNavPanel');
+      const photoOpen = photoLb && photoLb.classList.contains('open');
+
+      if (e.key === 'Escape') {
+        // 从最上层往下关，一次只关一个
+        if (photoOpen) { this._closeLb(); return; }
+        if (imgLb && imgLb.classList.contains('lightbox--open')) { closeLightbox(); return; }
+        if (tokenM && tokenM.style.display === 'flex') { closeTokenDialog(); return; }
+        if (navPanel && navPanel.classList.contains('open')) { this._closeMobileMenu(); return; }
+        return;
+      }
+
+      if (photoOpen) {
+        if (e.key === 'ArrowLeft')  { e.preventDefault(); this._lbPrev(); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); this._lbNext(); }
+      }
     });
   }
 
   _toggleMobileMenu() {
+    const panel = document.getElementById('mobileNavPanel');
+    if (!panel) return;
+    if (panel.classList.contains('open')) this._closeMobileMenu();
+    else this._openMobileMenu();
+  }
+
+  _openMobileMenu() {
     const panel    = document.getElementById('mobileNavPanel');
     const backdrop = document.getElementById('mobileNavBackdrop');
     const btn      = document.getElementById('mobileMenuBtn');
-    if (!panel) return;
-    const isOpen = panel.classList.toggle('open');
-    if (backdrop) backdrop.classList.toggle('open', isOpen);
-    if (btn) btn.classList.toggle('open', isOpen);
-    document.body.style.overflow = isOpen ? 'hidden' : '';
+    if (!panel || panel.classList.contains('open')) return;
+    panel.classList.add('open');
+    if (backdrop) backdrop.classList.add('open');
+    if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+    scrollLock.on();
   }
 
   _closeMobileMenu() {
     const panel    = document.getElementById('mobileNavPanel');
     const backdrop = document.getElementById('mobileNavBackdrop');
     const btn      = document.getElementById('mobileMenuBtn');
-    if (panel)    panel.classList.remove('open');
+    if (!panel || !panel.classList.contains('open')) return;
+    panel.classList.remove('open');
     if (backdrop) backdrop.classList.remove('open');
-    if (btn)      btn.classList.remove('open');
-    document.body.style.overflow = '';
+    if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+    scrollLock.off();
   }
 
   // ── 绑定灯箱 ───────────────────────────────────────────
@@ -543,19 +606,34 @@ class App {
       }
 
       listEl.innerHTML = issues.map(i => renderPostCard(i, this.categories)).join('');
-      listEl.querySelectorAll('.moment-card').forEach(card => {
-        card.addEventListener('click', () => {
-          navHash(`#/post/${card.dataset.number}`);
-        });
-      });
+      this._bindCardClicks(listEl);
 
-      document.getElementById('postCount').textContent = `第 ${this.page} 页`;
+      document.getElementById('postCount').textContent =
+        totalCount != null ? `共 ${totalCount} 篇` : '';
       document.getElementById('pagination').innerHTML =
         renderPagination(this.page, this.lastHasNext, totalCount);
     } catch (e) {
       document.getElementById('postList').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
     }
     if (this._syncDivider) setTimeout(this._syncDivider, 50);
+  }
+
+  // ── 卡片点击：整卡跳详情，但让卡内图片/链接各自生效 ──────
+  // 卡片是 <article> 不是 <a>，所以额外补上键盘可达性（Tab 聚焦 + Enter/Space 打开）
+  _bindCardClicks(container) {
+    container.querySelectorAll('.moment-card').forEach(card => {
+      card.setAttribute('role', 'link');
+      card.setAttribute('tabindex', '0');
+      const open = () => navHash(`#/post/${card.dataset.number}`);
+      card.addEventListener('click', e => {
+        // 点在图片、"+N"、照片墙链接或任意 <a> 上时，不跳详情
+        if (e.target.closest('.moment-grid__item, .moment-grid__more, .moment-card__photos-link, a')) return;
+        open();
+      });
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+      });
+    });
   }
 
   // ── 思考时间线 ─────────────────────────────────────────
@@ -670,6 +748,8 @@ class App {
 
   // ── 照片墙 ───────────────────────────────────────────
   async _showPhotos() {
+    document.documentElement.removeAttribute('data-view');
+    document.title = `照片墙 - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
@@ -731,9 +811,6 @@ class App {
       </div>
       <div class="img-mosaic" id="imgMosaic">
         ${Array(9).fill('<div class="img-mosaic__cell img-mosaic__cell--skeleton"></div>').join('')}
-      </div>
-      <div class="avatar-lightbox" id="imgLightbox" onclick="this.classList.remove('active')">
-        <img class="avatar-lightbox__img" id="imgLightboxImg" style="border-radius:4px" alt="">
       </div>`;
 
     try {
@@ -756,12 +833,8 @@ class App {
       const mosaic = document.getElementById('imgMosaic');
       if (!imgs.length) { mosaic.innerHTML = '<p style="padding:20px 0;color:var(--text-muted)">暂无图片</p>'; return; }
 
-      mosaic.innerHTML = imgs.map((img, i) => `
-        <div class="img-mosaic__cell" onclick="(function(){
-          var lb=document.getElementById('imgLightbox');
-          var im=document.getElementById('imgLightboxImg');
-          im.src='${escapeHtml(img.src)}'; lb.classList.add('active');
-        })()">
+      mosaic.innerHTML = imgs.map(img => `
+        <div class="img-mosaic__cell" data-lb-src="${escapeHtml(img.src)}">
           <img src="${escapeHtml(compressImg(img.src, 300))}" alt="${escapeHtml(img.title)}" loading="lazy">
         </div>`).join('');
     } catch (e) {
@@ -825,9 +898,11 @@ class App {
   }
 
   _openLb(i) {
+    const el = document.getElementById('photoLightbox');
+    if (!el || el.classList.contains('open')) return;
     this._lbIndex = i; this._showLb();
-    document.getElementById('photoLightbox').classList.add('open');
-    document.body.style.overflow = 'hidden';
+    el.classList.add('open');
+    scrollLock.on();
   }
   _showLb() {
     const p = this._filteredPhotos[this._lbIndex]; if (!p) return;
@@ -836,9 +911,42 @@ class App {
     document.getElementById('lbMeta').innerHTML = `${p.fullDate} · <a href="${p.issueUrl}" target="_blank">GitHub</a>`;
     document.getElementById('lbCounter').textContent = `${this._lbIndex + 1} / ${this._filteredPhotos.length}`;
   }
-  _closeLb() { document.getElementById('photoLightbox').classList.remove('open'); document.body.style.overflow = ''; }
-  _lbPrev() { this._lbIndex = (this._lbIndex - 1 + this._filteredPhotos.length) % this._filteredPhotos.length; this._showLb(); }
-  _lbNext() { this._lbIndex = (this._lbIndex + 1) % this._filteredPhotos.length; this._showLb(); }
+  _closeLb() {
+    const el = document.getElementById('photoLightbox');
+    if (!el || !el.classList.contains('open')) return;
+    el.classList.remove('open');
+    scrollLock.off();
+  }
+  _lbPrev() {
+    const n = this._filteredPhotos ? this._filteredPhotos.length : 0;
+    if (n < 2) return;
+    this._lbIndex = (this._lbIndex - 1 + n) % n; this._showLb();
+  }
+  _lbNext() {
+    const n = this._filteredPhotos ? this._filteredPhotos.length : 0;
+    if (n < 2) return;
+    this._lbIndex = (this._lbIndex + 1) % n; this._showLb();
+  }
+
+  // 手机端照片灯箱左右滑动切换（只在灯箱打开时生效）
+  _bindLbSwipe() {
+    const el = document.getElementById('photoLightbox');
+    if (!el || el.dataset.swipe) return;
+    el.dataset.swipe = '1';
+    let x0 = null, y0 = null;
+    el.addEventListener('touchstart', e => {
+      const t = e.changedTouches[0]; x0 = t.clientX; y0 = t.clientY;
+    }, { passive: true });
+    el.addEventListener('touchend', e => {
+      if (x0 === null) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - x0, dy = t.clientY - y0;
+      x0 = y0 = null;
+      // 横向位移足够大、且明显比纵向大，才算翻页（避免和滚动/关闭手势打架）
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (dx > 0) this._lbPrev(); else this._lbNext();
+    }, { passive: true });
+  }
 
   // ── 显示收藏链接页（含主题标签） ──────────────────────
   async _showLinks() {
@@ -924,13 +1032,17 @@ class App {
         ${this.repoTags.map(t => {
           const color = '#' + t.color;
           const count = t.count >= 100 ? '99+' : t.count;
-          return `<button class="tag-pc" onclick="app._selectTag('${escapeHtml(t.name)}')"
+          return `<button class="tag-pc" data-tag-name="${escapeHtml(t.name)}"
             style="--tc:${color}">
             <span class="tag-pc__name">${escapeHtml(t.name)}</span>
             <span class="tag-pc__count">${count}</span>
           </button>`;
         }).join('')}
       </div>`;
+
+    sec.querySelectorAll('.tag-pc').forEach(btn => {
+      btn.addEventListener('click', () => this._selectTag(btn.dataset.tagName));
+    });
   }
 
   // ── 关于我（独立页面版式，非文章详情）────────────────────
@@ -985,6 +1097,8 @@ class App {
   // ── 显示搜索结果 ───────────────────────────────────────
   async _showSearch(query) {
     if (!query) { navHash('#/'); return; }
+    document.documentElement.removeAttribute('data-view');
+    document.title = `搜索：${query} - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
@@ -1000,37 +1114,35 @@ class App {
         return;
       }
       listEl.innerHTML = items.map(i => renderPostCard(i, this.categories)).join('');
-      listEl.querySelectorAll('.post-card').forEach(card => {
-        card.addEventListener('click', () => navHash(`#/post/${card.dataset.number}`));
-      });
+      this._bindCardClicks(listEl);
     } catch (e) {
       document.getElementById('postList').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
     }
   }
 
   // ── 翻页 ───────────────────────────────────────────────
+  // 当前列表视图的基础路径（翻页时拼上 ?page=N）
+  _listBasePath() {
+    if (this.activeTag) return `#/tag/${encodeURIComponent(this.activeTag)}`;
+    if (this.currentCategory) return `#/category/${this.currentCategory}`;
+    return '#/';
+  }
+
+  _gotoPage(n) {
+    const base = this._listBasePath();
+    navHash(n <= 1 ? base : `${base}?page=${n}`);
+  }
+
   prevPage() {
     if (this.page <= 1) return;
-    this.page--;
-    this._showList(this.currentCategory);
-    this._jumpTop();
+    this._gotoPage(this.page - 1);
   }
 
   nextPage() {
     if (!this.lastHasNext) return;
-    this.page++;
-    this._showList(this.currentCategory);
-    this._jumpTop();
+    this._gotoPage(this.page + 1);
   }
 
-  // 瞬移到页顶：临时关掉全局 scroll-behavior:smooth，避免平滑滚动造成的跳动
-  _jumpTop() {
-    const html = document.documentElement;
-    const prev = html.style.scrollBehavior;
-    html.style.scrollBehavior = 'auto';
-    window.scrollTo(0, 0);
-    html.style.scrollBehavior = prev;
-  }
 }
 
 // ── 启动 ───────────────────────────────────────────────────

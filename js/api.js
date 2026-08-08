@@ -133,9 +133,14 @@ class GitHubAPI {
     return this._request(`${this.baseUrl}/issues/${number}/comments`);
   }
 
-  // ── 清除所有缓存 ──────────────────────────────────────────
+  // ── 清除所有缓存（只清 API 响应，不动 Token / 主题等用户设置）──
   clearCache() {
-    const keys = Object.keys(localStorage).filter(k => k.startsWith('zblog_'));
-    keys.forEach(k => localStorage.removeItem(k));
+    this._cache = {};
+    try {
+      // 清理旧版遗留在 localStorage 里的 API 缓存（zblog_https... 前缀）
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('zblog_https')) localStorage.removeItem(k);
+      });
+    } catch {}
   }
 }

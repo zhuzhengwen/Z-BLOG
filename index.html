@@ -78,7 +78,9 @@
     </div>
 
     <!-- 汉堡菜单（仅移动端显示） -->
-    <button class="header__hamburger" id="mobileMenuBtn" aria-label="菜单" onclick="app && app._toggleMobileMenu()">
+    <button class="header__hamburger" id="mobileMenuBtn" aria-label="菜单"
+            aria-expanded="false" aria-controls="mobileNavPanel"
+            onclick="app && app._toggleMobileMenu()">
       <span class="hamburger-line"></span>
       <span class="hamburger-line"></span>
       <span class="hamburger-line"></span>
@@ -91,28 +93,6 @@
 <div class="avatar-lightbox" id="avatarLightbox"
      onclick="this.classList.remove('active')">
   <img class="avatar-lightbox__img" id="avatarLightboxImg" alt="">
-</div>
-
-<!-- ── 移动端侧边抽屉导航 ──────────────────────────────────── -->
-<div class="mobile-nav-backdrop" id="mobileNavBackdrop" onclick="app && app._closeMobileMenu()"></div>
-<div class="mobile-nav-panel" id="mobileNavPanel">
-  <div class="mobile-nav-panel__header">
-    <span class="mobile-nav-panel__title">菜单</span>
-    <button class="mobile-nav-panel__close" aria-label="关闭菜单" onclick="app && app._closeMobileMenu()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-  </div>
-  <div class="mobile-nav-search">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input type="search" id="mobileSearchInput" placeholder="搜索文章…" autocomplete="off">
-  </div>
-  <nav class="mobile-nav-links" id="mobileNavLinks">
-    <button class="mobile-nav-item active" data-cat="all" onclick="navHash('#/');app&&app._closeMobileMenu()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      全部
-    </button>
-    <!-- 分类由 JS 动态插入 -->
-  </nav>
 </div>
 
 <!-- ── Main Layout ─────────────────────────────────────── -->
@@ -171,7 +151,7 @@
       © <span id="footerYear"></span> ·
       <a href="https://github.com" target="_blank">GitHub Issues</a> ·
       <span id="siteRuntime"></span> ·
-      <a href="#" onclick="app&&app.api.clearCache();showToast('缓存已清除');return false">刷新缓存</a> ·
+      <a href="#" onclick="if(app){app.api.clearCache();app._route();}showToast('缓存已清除，内容已刷新');return false">刷新缓存</a> ·
       <a href="#" id="tokenEntryBtn" onclick="showTokenDialog();return false">Token</a>
     </p>
     <div class="footer__beian" id="footerBeian"></div>
@@ -180,6 +160,28 @@
 <script>document.getElementById('footerYear').textContent=new Date().getFullYear();</script>
 
 </div><!-- /.page-frame -->
+
+<!-- ── 移动端侧边抽屉导航（必须在 page-frame 外，避免 backdrop-filter 破坏 fixed 定位） -->
+<div class="mobile-nav-backdrop" id="mobileNavBackdrop" onclick="app && app._closeMobileMenu()"></div>
+<div class="mobile-nav-panel" id="mobileNavPanel">
+  <div class="mobile-nav-panel__header">
+    <span class="mobile-nav-panel__title">菜单</span>
+    <button class="mobile-nav-panel__close" aria-label="关闭菜单" onclick="app && app._closeMobileMenu()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="mobile-nav-search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="search" id="mobileSearchInput" placeholder="搜索文章…" autocomplete="off">
+  </div>
+  <nav class="mobile-nav-links" id="mobileNavLinks">
+    <button class="mobile-nav-item active" data-cat="all" onclick="navHash('#/');app&&app._closeMobileMenu()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      全部
+    </button>
+    <!-- 分类由 JS 动态插入 -->
+  </nav>
+</div>
 
 <!-- ── 灯箱 ──────────────────────────────────────────────── -->
 <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
@@ -234,7 +236,10 @@ function showTokenDialog(resetTime) {
   const modal = document.getElementById('tokenModal');
   const input = document.getElementById('tokenInput');
   const msg   = document.getElementById('tokenRateMsg');
+  // 多个请求同时 403 时会重复调用，只在首次打开时上锁（内容仍然刷新）
+  const wasOpen = modal.style.display === 'flex';
   modal.style.display = 'flex';
+  if (!wasOpen && typeof scrollLock !== 'undefined') scrollLock.on();
   if (app && app.api) input.value = app.api.getToken() || '';
   if (resetTime) {
     msg.style.display = 'block';
@@ -247,7 +252,10 @@ function showTokenDialog(resetTime) {
 }
 
 function closeTokenDialog() {
-  document.getElementById('tokenModal').style.display = 'none';
+  const modal = document.getElementById('tokenModal');
+  if (modal.style.display !== 'flex') return;
+  modal.style.display = 'none';
+  if (typeof scrollLock !== 'undefined') scrollLock.off();
 }
 
 function clearTokenDialog() {
@@ -345,16 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   document.addEventListener('DOMContentLoaded', () => {
-    // 移动端搜索
-    const mobileSearchInput = document.getElementById('mobileSearchInput');
-    if (mobileSearchInput) {
-      mobileSearchInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-          const q = mobileSearchInput.value.trim();
-          if (q) { navHash(`#/search?q=${encodeURIComponent(q)}`); if(window.app) app._closeMobileMenu(); }
-        }
-      });
-    }
+    // 移动端搜索由 app._bindSearch() 统一绑定，此处不再重复绑定
 
     // 更新站点标题
     const titleEl = document.getElementById('siteTitle');

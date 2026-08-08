@@ -38,6 +38,11 @@
 
 
   /* ── 2. 3D Tilt on Hover ──────────────────────────────── */
+  /* 触屏设备会合成 mousemove，卡片被点一下就歪着不回正；同时也照顾降低动效偏好 */
+  const CAN_TILT =
+    window.matchMedia('(hover: hover)').matches &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   let activeCard = null;
   let rafId = null;
   let targetRx = 0, targetRy = 0;
@@ -70,6 +75,7 @@
   }
 
   document.addEventListener('mousemove', (e) => {
+    if (!CAN_TILT) return;
     // Skip in minimal mode
     if (document.documentElement.dataset.minimal === '1') return;
 
