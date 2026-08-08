@@ -86,6 +86,12 @@ function initPlayer() {
 
   audio.preload = 'metadata'
 
+  // 用户手动暂停过就不再自动接管（跨会话记住）
+  const PAUSED_KEY = 'zblog_music_paused'
+  let userPaused   = localStorage.getItem(PAUSED_KEY) === '1'
+
+  const MOBILE_MQ  = window.matchMedia('(max-width: 768px)')
+
   function loadTrack(idx) {
     const track = PLAYLIST[idx]
     if (!track || !track.url) return
@@ -94,19 +100,79 @@ function initPlayer() {
     updateUI()
   }
 
-  function play()   { audio.play().catch(() => {}) }
+  // 自动播放被浏览器策略拦截时：挂一次性手势监听，用户首次触碰页面即接上
+  let unlockArmed = false
+  function armAutoplayUnlock() {
+    showHint()
+    if (unlockArmed || userPaused) return
+    unlockArmed = true
+    const events = ['pointerdown', 'touchend', 'keydown', 'wheel']
+    const onGesture = e => {
+      // 播放器内部的点击交给按钮自己处理，避免"先播后停"的闪跳
+      if (e.target && e.target.closest && e.target.closest('#music-player')) return
+      audio.play().catch(() => {})
+    }
+    disarmUnlock = () => {
+      unlockArmed = false
+      events.forEach(t => document.removeEventListener(t, onGesture, true))
+      disarmUnlock = () => {}
+    }
+    events.forEach(t => document.addEventListener(t, onGesture, true))
+  }
+  let disarmUnlock = () => {}
+
+  function play() {
+    const p = audio.play()
+    if (p && p.catch) p.catch(() => armAutoplayUnlock())
+  }
   function pause()  { audio.pause() }
-  function toggle() { isPlaying ? pause() : play() }
+  function toggle() {
+    if (isPlaying) {
+      userPaused = true
+      localStorage.setItem(PAUSED_KEY, '1')
+      pause()
+    } else {
+      userPaused = false
+      localStorage.removeItem(PAUSED_KEY)
+      play()
+    }
+  }
   function next()   { loadTrack((currentIdx + 1) % PLAYLIST.length); play() }
   function prev()   { loadTrack((currentIdx - 1 + PLAYLIST.length) % PLAYLIST.length); play() }
 
-  audio.addEventListener('play',   () => { isPlaying = true;  updatePlayBtn() })
+  audio.addEventListener('play',   () => {
+    isPlaying = true
+    hideHint()
+    disarmUnlock()
+    updatePlayBtn()
+  })
   audio.addEventListener('pause',  () => { isPlaying = false; updatePlayBtn() })
   audio.addEventListener('ended',  () => next())
   audio.addEventListener('timeupdate', updateProgress)
 
   // ── 注入 HTML ─────────────────────────────────────────────────
   let isCollapsed = false
+
+  // 手机端挂进汉堡抽屉（顶栏的 #musicMount 在 ≤768px 被 CSS 隐藏）
+  function mountPlayer(el) {
+    const desktopMount = document.getElementById('musicMount') || document.getElementById('musicCard')
+    const mobileMount  = document.getElementById('mobileMusicMount')
+    const mount = (MOBILE_MQ.matches && mobileMount) ? mobileMount : desktopMount
+    if (!mount) { document.body.appendChild(el); window.musicCollapse(); return }
+    mount.appendChild(el)
+    mount.style.display = (mount === mobileMount) ? 'block' : 'flex'
+    window.musicExpand()
+  }
+
+  function showHint() { setHint(true) }
+  function hideHint() { setHint(false) }
+  function setHint(on) {
+    const root = document.getElementById('music-player')
+    if (root) root.classList.toggle('mp--blocked', on)
+    // 抽屉是关着的，得让汉堡按钮自己会喊人
+    const burger = document.getElementById('mobileMenuBtn')
+    if (burger) burger.classList.toggle('mp-blocked', on)
+  }
 
   function injectPlayer() {
     const el = document.createElement('div')
@@ -168,10 +234,27 @@ function initPlayer() {
           `).join('')}
         </div>
       </div>
+
+      <!-- 自动播放被拦截时的提示气泡 -->
+      <div class="mp-hint" id="mpHint">♪ 点一下，开始听歌</div>
     `
-    const mount = document.getElementById('musicMount') || document.getElementById('musicCard')
-    if (mount) { mount.appendChild(el); mount.style.display = 'flex' }
-    else document.body.appendChild(el)
+    mountPlayer(el)
+
+    // 旋转屏幕 / 改窗口宽度时在"顶栏内嵌"与"抽屉内嵌"之间搬家
+    let lastIsMobile = MOBILE_MQ.matches
+    const onBreakpoint = () => {
+      if (MOBILE_MQ.matches === lastIsMobile) return
+      lastIsMobile = MOBILE_MQ.matches
+      mountPlayer(el)
+    }
+    if (MOBILE_MQ.addEventListener) MOBILE_MQ.addEventListener('change', onBreakpoint)
+    else if (MOBILE_MQ.addListener) MOBILE_MQ.addListener(onBreakpoint)
+    // 兜底：部分环境不派发 matchMedia change
+    let resizeTimer = null
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(onBreakpoint, 150)
+    })
 
     // 进度条点击跳转
     document.getElementById('mpProgress').addEventListener('click', function (e) {
@@ -239,6 +322,9 @@ function initPlayer() {
     if (disc)   disc.classList.toggle('mp-disc--spin', isPlaying)
     if (cdDisc) cdDisc.classList.toggle('mp-cd__outer--spin', isPlaying)
     if (cdDot)  cdDot.style.display = isPlaying ? 'block' : 'none'
+    // 手机端抽屉收着时，靠汉堡按钮上的小绿点体现"正在放"
+    const burger = document.getElementById('mobileMenuBtn')
+    if (burger) burger.classList.toggle('mp-playing', isPlaying)
   }
 
   window.musicCollapse = function () {
@@ -263,7 +349,7 @@ function initPlayer() {
     const cd  = document.getElementById('mpCd')
     const exp = document.getElementById('mpExpanded')
     if (cd)  cd.style.display  = 'none'
-    if (exp) exp.style.display = 'block'
+    if (exp) exp.style.display = ''   // 交回 CSS，手机端需要 column-reverse
     updatePlayBtn()
   }
 
@@ -380,7 +466,40 @@ function initPlayer() {
   50%     { box-shadow: 0 2px 12px rgba(34,197,94,.85), 0 0 0 6px rgba(34,197,94,.1); }
 }
 /* 展开态宽度 */
-.mp-expanded { width: 320px; }
+.mp-expanded { width: 320px; display: block; }
+
+/* ── 自动播放被拦截：提示气泡 + 呼吸引导 ───────────────────── */
+.mp-hint {
+  display: none;
+  position: absolute; right: 0; bottom: calc(100% + 10px);
+  white-space: nowrap; padding: 7px 12px; border-radius: 12px;
+  font-size: 12px; font-weight: 600; color: #fff;
+  background: linear-gradient(135deg, #1e293b, #334155);
+  box-shadow: 0 6px 20px rgba(0,0,0,.28);
+  animation: mp-hint-in .35s cubic-bezier(.34,1.4,.64,1);
+  pointer-events: none;
+}
+.mp-hint::after {
+  content: ''; position: absolute; top: 100%; right: 26px;
+  border: 5px solid transparent; border-top-color: #334155;
+}
+.mp--blocked .mp-hint { display: block; }
+/* 顶栏内挂载时气泡朝下，否则会被 header 裁掉 */
+#musicMount .mp-hint { top: calc(100% + 10px); bottom: auto; }
+#musicMount .mp-hint::after {
+  top: auto; bottom: 100%;
+  border-top-color: transparent; border-bottom-color: #334155;
+}
+@keyframes mp-hint-in {
+  from { opacity: 0; transform: translateY(6px) scale(.94); }
+}
+/* 被拦截时主按钮 / CD 持续呼吸，避免"无感知" */
+.mp--blocked .mp-btn--main,
+.mp--blocked .mp-cd__outer { animation: mp-breathe 1.8s ease-in-out infinite; }
+@keyframes mp-breathe {
+  0%,100% { box-shadow: 0 0 0 0 rgba(74,144,217,.5); }
+  50%     { box-shadow: 0 0 0 9px rgba(74,144,217,0); }
+}
 .mp-bar {
   display: flex; align-items: center; gap: 10px;
   background: rgba(255,255,255,0.82);
@@ -460,6 +579,59 @@ function initPlayer() {
 .mp-bars span:nth-child(2){ height:12px; animation-delay:.2s; }
 .mp-bars span:nth-child(3){ height:9px; animation-delay:.4s; }
 @keyframes mp-bar { from{transform:scaleY(.3)} to{transform:scaleY(1)} }
+
+/* ── 手机端：嵌在汉堡抽屉里 ─────────────────────────────────── */
+#mobileMusicMount { position: relative; }
+#mobileMusicMount #music-player {
+  position: static; right: auto; bottom: auto; z-index: auto; width: 100%;
+}
+#mobileMusicMount .mp-cd { display: none !important; }
+#mobileMusicMount .mp-expanded { width: 100%; }
+#mobileMusicMount .mp-bar {
+  background: var(--surface-2); border: 1.5px solid var(--border-light);
+  border-radius: 14px; box-shadow: none;
+  padding: 8px 10px 14px;
+}
+#mobileMusicMount .mp-disc { width: 34px; height: 34px; }
+#mobileMusicMount #mpCover { width: 34px; height: 34px; }
+#mobileMusicMount .mp-title  { font-size: 12px; color: var(--text); }
+#mobileMusicMount .mp-artist { font-size: 10.5px; color: var(--text-subtle); }
+#mobileMusicMount .mp-btn { color: var(--text-muted); }
+#mobileMusicMount .mp-btn--main { background: linear-gradient(135deg, var(--mint), var(--sky)); }
+/* 歌单在抽屉里直接顺排展开，跟着抽屉一起滚 */
+#mobileMusicMount .mp-list {
+  position: static; width: 100%; margin-top: 8px; max-height: 46vh;
+  background: var(--surface-2); border: 1.5px solid var(--border-light); box-shadow: none;
+}
+#mobileMusicMount .mp-list-title  { color: var(--text); }
+#mobileMusicMount .mp-list-artist { color: var(--text-subtle); }
+#mobileMusicMount .mp-hint { top: calc(100% + 10px); bottom: auto; right: 0; }
+#mobileMusicMount .mp-hint::after {
+  top: auto; bottom: 100%;
+  border-top-color: transparent; border-bottom-color: #334155;
+}
+
+/* 抽屉关着时也要有感知：汉堡按钮上挂一个播放指示点 */
+.header__hamburger { position: relative; }
+.header__hamburger.mp-playing::after {
+  content: ''; position: absolute; top: 2px; right: 2px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #86efac, #22c55e 55%, #15803d);
+  box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 8px rgba(34,197,94,.7);
+  animation: mp-pulse-dot 1.8s ease-in-out infinite;
+}
+@keyframes mp-pulse-dot {
+  0%,100% { transform: scale(1);   opacity: 1; }
+  50%     { transform: scale(1.25); opacity: .75; }
+}
+/* 自动播放被拦截：琥珀色，提示"这儿有东西可以点" */
+.header__hamburger.mp-blocked:not(.mp-playing)::after {
+  content: ''; position: absolute; top: 2px; right: 2px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #fde68a, #f59e0b 55%, #b45309);
+  box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 8px rgba(245,158,11,.7);
+  animation: mp-pulse-dot 1.8s ease-in-out infinite;
+}
   `
   document.head.appendChild(style)
 
@@ -468,7 +640,7 @@ function initPlayer() {
   function doInit() {
     injectPlayer()
     loadTrack(0)
-    play()
+    if (!userPaused) play()   // 上次是用户手动暂停的，就别再自作主张
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', doInit)
