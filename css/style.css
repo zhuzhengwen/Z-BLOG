@@ -2601,3 +2601,37 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
   /* 移动端没有 hover，3D 倾斜和聚光灯只会让点击手感发飘 */
   .moment-card:hover { transform: none; }
 }
+
+/* ── 暗夜模式下的「回到白天」按钮 ──────────────────────────
+   原来太阳图标沿用 --text-muted(#9A9A9A)，压在深色底上几乎糊成一团。
+   夜里给它换成暖阳黄 + 更粗描边 + 一圈微光，一眼就能找到。 */
+[data-theme="dark"] .header__theme-btn {
+  background: rgba(255, 196, 84, .12);
+  border: 1px solid rgba(255, 196, 84, .28);
+  color: #FFC454;
+}
+[data-theme="dark"] .header__theme-btn .icon-sun {
+  stroke-width: 2.4;
+  filter: drop-shadow(0 0 5px rgba(255, 196, 84, .55));
+}
+[data-theme="dark"] .header__theme-btn:hover {
+  background: rgba(255, 196, 84, .22);
+  border-color: rgba(255, 196, 84, .5);
+  color: #FFD584;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .header__theme-btn {
+    background: rgba(255, 196, 84, .12);
+    border: 1px solid rgba(255, 196, 84, .28);
+    color: #FFC454;
+  }
+  html:not([data-theme="light"]) .header__theme-btn .icon-sun {
+    stroke-width: 2.4;
+    filter: drop-shadow(0 0 5px rgba(255, 196, 84, .55));
+  }
+  html:not([data-theme="light"]) .header__theme-btn:hover {
+    background: rgba(255, 196, 84, .22);
+    border-color: rgba(255, 196, 84, .5);
+    color: #FFD584;
+  }
+}
