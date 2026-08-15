@@ -38,6 +38,14 @@ public class SetPasswordRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SetPasswordRunner.class);
 
+    /** 放宽到 6 位是为了方便本地调试；弱密码会在下面单独告警 */
+    private static final int MIN_LENGTH = 6;
+
+    /** 常见弱密码，命中就大声提醒。列表不求全，够拦住最典型的几个即可 */
+    private static final java.util.List<String> COMMON = java.util.Arrays.asList(
+            "123456", "1234567", "12345678", "123456789", "password", "111111",
+            "000000", "abc123", "qwerty", "admin", "admin123", "666666", "888888");
+
     private final UserRepository users;
     private final PasswordEncoder encoder;
     private final ApplicationContext context;
@@ -64,10 +72,11 @@ public class SetPasswordRunner implements ApplicationRunner {
             log.error("没有拿到密码。请设置环境变量 ZBLOG_ADMIN_PASSWORD，"
                     + "或在 application-local.yml 里配置 zblog.admin.password");
             exitCode = 1;
-        } else if (password.length() < 8) {
-            log.error("密码太短，至少 8 位。");
+        } else if (password.length() < MIN_LENGTH) {
+            log.error("密码太短，至少 {} 位。", MIN_LENGTH);
             exitCode = 1;
         } else {
+            warnIfWeak(password);
             // 站长账号通常已由 --migrate 建好；没跑过迁移时这里补建一个
             Optional<User> existing = users.findFirstByOwnerTrue();
             User admin = existing.orElseGet(() -> {
@@ -89,5 +98,28 @@ public class SetPasswordRunner implements ApplicationRunner {
 
         final int code = exitCode;
         System.exit(SpringApplication.exit(context, () -> code));
+    }
+
+    /**
+     * 弱密码不阻断（本地调试常用简单密码），但要提醒得足够醒目 ——
+     * 这个后台能改博客全部内容，一旦服务对公网开放，
+     * 弱密码会在几小时内被自动化扫描器爆破。
+     */
+    private void warnIfWeak(String pwd) {
+        boolean common = COMMON.contains(pwd.toLowerCase());
+        boolean allDigits = pwd.matches("\\d+");
+
+        if (!common && !allDigits && pwd.length() >= 8) return;
+
+        log.warn("");
+        log.warn("╔══════════════════════════════════════════════════════╗");
+        log.warn("║  ⚠  这是一个弱密码                                    ║");
+        log.warn("║                                                      ║");
+        log.warn("║  本地调试无妨，但服务一旦对公网开放，                  ║");
+        log.warn("║  自动化扫描器几小时内就能爆破进来改你的博客。          ║");
+        log.warn("║                                                      ║");
+        log.warn("║  部署上线前请务必重跑 --set-password 换一个强密码。    ║");
+        log.warn("╚══════════════════════════════════════════════════════╝");
+        log.warn("");
     }
 }
