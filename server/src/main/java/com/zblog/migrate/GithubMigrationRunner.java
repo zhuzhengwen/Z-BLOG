@@ -13,6 +13,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -62,6 +64,8 @@ public class GithubMigrationRunner implements ApplicationRunner {
     private final UserRepository users;
     private final SettingRepository settings;
 
+    private final ApplicationContext context;
+
     private final RestTemplate http = new RestTemplate();
     private final ObjectMapper json = new ObjectMapper();
 
@@ -75,12 +79,14 @@ public class GithubMigrationRunner implements ApplicationRunner {
     private String token;
 
     public GithubMigrationRunner(PostRepository posts, LabelRepository labels, CommentRepository comments,
-                                 UserRepository users, SettingRepository settings) {
+                                 UserRepository users, SettingRepository settings,
+                                 ApplicationContext context) {
         this.posts = posts;
         this.labels = labels;
         this.comments = comments;
         this.users = users;
         this.settings = settings;
+        this.context = context;
     }
 
     @Override
@@ -91,9 +97,22 @@ public class GithubMigrationRunner implements ApplicationRunner {
         log.info("开始迁移 {}/{}{}", owner, repo,
                 StringUtils.hasText(token) ? "" : "（未配置 Token，注意 60次/小时 限流）");
 
-        migrate();
+        boolean ok;
+        try {
+            migrate();
+            log.info("迁移完成。");
+            ok = true;
+        } catch (Exception e) {
+            log.error("迁移失败：{}", e.getMessage());
+            ok = false;
+        }
 
-        log.info("迁移完成。可以停掉这次运行，用正常方式启动服务了。");
+        // lambda 捕获的变量必须是 effectively final，所以这里另起一个
+        final int exitCode = ok ? 0 : 1;
+
+        // ApplicationRunner 返回后 Spring Boot 会继续把 Web 服务挂着，
+        // 但 --migrate 是一次性任务，跑完就该退出，否则会占着端口等人来 Ctrl+C。
+        System.exit(SpringApplication.exit(context, () -> exitCode));
     }
 
     /**
