@@ -118,6 +118,23 @@ class AdminControllerTest {
     }
 
     @Test
+    @DisplayName("后台页面的 js/css 必须是绝对路径，否则 /admin 下整页空白")
+    void adminAssetsUseAbsolutePaths() throws Exception {
+        // 直接取静态文件本身：MockMvc 不会真的执行 forward:，
+        // 请求 /admin 拿到的响应体是空的，校验不到内容
+        String html = mvc.perform(get("/admin/index.html"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // 访问 /admin（结尾无斜杠）时相对路径基准是 /，
+        // 写成 src="admin.js" 会解析成 /admin.js → 404 → 脚本不执行 → 整页空白
+        assertThat(html).contains("/admin/admin.js");
+        assertThat(html).contains("/admin/admin.css");
+        assertThat(html).doesNotContain("src=\"admin.js\"");
+        assertThat(html).doesNotContain("href=\"admin.css\"");
+    }
+
+    @Test
     @WithMockUser
     @DisplayName("已登录但缺 CSRF token：写操作被拒")
     void csrfRequired() throws Exception {

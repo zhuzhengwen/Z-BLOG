@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>Z-BLOG 后台</title>
-  <link rel="stylesheet" href="admin.css">
+  <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
+       写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
+  <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
 
@@ -125,6 +127,6 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
-<script src="admin.js"></script>
+<script src="/admin/admin.js"></script>
 </body>
 </html>
