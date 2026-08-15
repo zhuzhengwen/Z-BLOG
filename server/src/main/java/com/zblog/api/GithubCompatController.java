@@ -1,16 +1,18 @@
 package com.zblog.api;
 
 import com.zblog.api.dto.*;
-import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * GitHub Issues API 兼容层。
@@ -46,8 +48,9 @@ public class GithubCompatController {
         PageResult<IssueDto> result = service.listIssues(state, labels, p, pp, sort, direction);
 
         return ResponseEntity.ok()
-                .headers(h -> linkHeader(request, p, pp, result.total()).ifPresent(v -> h.add("Link", v)))
-                .body(result.items());
+                .headers(h -> linkHeader(request, p, pp, result.getTotal())
+                        .ifPresent(v -> h.add("Link", v)))
+                .body(result.getItems());
     }
 
     // ── GET /repos/{owner}/{repo}/issues/{number} ──────────────
@@ -99,14 +102,15 @@ public class GithubCompatController {
         PageResult<IssueDto> result = service.search(q, p, pp);
 
         return ResponseEntity.ok()
-                .headers(h -> linkHeader(request, p, pp, result.total()).ifPresent(v -> h.add("Link", v)))
-                .body(new SearchResultDto(result.total(), false, result.items()));
+                .headers(h -> linkHeader(request, p, pp, result.getTotal())
+                        .ifPresent(v -> h.add("Link", v)))
+                .body(new SearchResultDto(result.getTotal(), false, result.getItems()));
     }
 
     // ── 健康检查 ────────────────────────────────────────────────
     @GetMapping("/health")
     public Map<String, Object> health() {
-        return Map.of("ok", true);
+        return Collections.singletonMap("ok", (Object) Boolean.TRUE);
     }
 
     // ── 工具 ────────────────────────────────────────────────────
@@ -127,8 +131,8 @@ public class GithubCompatController {
      * 注意：还必须在 CORS 里把 Link 加进 exposedHeaders，
      * 否则跨域时浏览器根本不让前端读到它。见 CorsConfig。
      */
-    private static java.util.Optional<String> linkHeader(HttpServletRequest request,
-                                                         int page, int perPage, long total) {
+    private static Optional<String> linkHeader(HttpServletRequest request,
+                                               int page, int perPage, long total) {
         int lastPage = (int) Math.max(1, Math.ceil((double) total / perPage));
         List<String> parts = new ArrayList<>();
 
@@ -141,8 +145,7 @@ public class GithubCompatController {
             parts.add(link(request, page - 1, perPage, "prev"));
         }
 
-        return parts.isEmpty() ? java.util.Optional.empty()
-                : java.util.Optional.of(String.join(", ", parts));
+        return parts.isEmpty() ? Optional.empty() : Optional.of(String.join(", ", parts));
     }
 
     private static String link(HttpServletRequest request, int page, int perPage, String rel) {

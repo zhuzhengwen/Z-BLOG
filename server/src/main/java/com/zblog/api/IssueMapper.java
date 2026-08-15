@@ -7,10 +7,12 @@ import com.zblog.domain.Post;
 import com.zblog.domain.User;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 把数据库实体转成 GitHub API 的 JSON 形状。
@@ -36,12 +38,16 @@ public class IssueMapper {
 
     /** 头像兜底：保证结尾能安全拼接 "&s=40" */
     private static String normalizeAvatar(String url, String login) {
-        String safeLogin = (login == null || login.isBlank()) ? "ghost" : login;
-        if (url == null || url.isBlank()) {
+        String safeLogin = StringUtils.hasText(login) ? login : "ghost";
+        if (!StringUtils.hasText(url)) {
             return "https://github.com/" + safeLogin + ".png?v=4";
         }
         // 已有查询串就直接用，否则补一个，避免前端拼出 "...png&s=40" 这种坏 URL
         return url.contains("?") ? url : url + "?v=4";
+    }
+
+    private static String orEmpty(String s) {
+        return s == null ? "" : s;
     }
 
     public UserRefDto toUserRef(User user) {
@@ -51,18 +57,18 @@ public class IssueMapper {
         return new UserRefDto(
                 user.getLogin(),
                 normalizeAvatar(user.getAvatarUrl(), user.getLogin()),
-                user.getHtmlUrl() == null ? "" : user.getHtmlUrl());
+                orEmpty(user.getHtmlUrl()));
     }
 
     public UserDto toUser(User user) {
         return new UserDto(
                 user.getLogin(),
-                (user.getName() == null || user.getName().isBlank()) ? user.getLogin() : user.getName(),
+                StringUtils.hasText(user.getName()) ? user.getName() : user.getLogin(),
                 normalizeAvatar(user.getAvatarUrl(), user.getLogin()),
-                user.getBio() == null ? "" : user.getBio(),
-                user.getLocation() == null ? "" : user.getLocation(),
-                user.getBlog() == null ? "" : user.getBlog(),
-                user.getHtmlUrl() == null ? "" : user.getHtmlUrl(),
+                orEmpty(user.getBio()),
+                orEmpty(user.getLocation()),
+                orEmpty(user.getBlog()),
+                orEmpty(user.getHtmlUrl()),
                 user.getFollowers() == null ? 0 : user.getFollowers(),
                 user.getPublicRepos() == null ? 0 : user.getPublicRepos());
     }
@@ -73,7 +79,7 @@ public class IssueMapper {
         return new LabelDto(
                 label.getName(),
                 color.startsWith("#") ? color.substring(1) : color,
-                label.getDescription() == null ? "" : label.getDescription());
+                orEmpty(label.getDescription()));
     }
 
     public IssueDto toIssue(Post post) {
@@ -81,16 +87,16 @@ public class IssueMapper {
                 // Set 无序，固定按名字排，避免同一篇文章两次请求标签顺序不一样
                 .sorted(Comparator.comparing(Label::getName))
                 .map(this::toLabel)
-                .toList();
+                .collect(Collectors.toList());
 
-        String htmlUrl = (post.getHtmlUrl() == null || post.getHtmlUrl().isBlank())
-                ? siteUrl + "/#/post/" + post.getNumber()
-                : post.getHtmlUrl();
+        String htmlUrl = StringUtils.hasText(post.getHtmlUrl())
+                ? post.getHtmlUrl()
+                : siteUrl + "/#/post/" + post.getNumber();
 
         return new IssueDto(
                 post.getNumber(),
                 post.getTitle(),
-                post.getBody() == null ? "" : post.getBody(),
+                orEmpty(post.getBody()),
                 post.getState(),
                 labels,
                 toUserRef(post.getAuthor()),
@@ -103,26 +109,29 @@ public class IssueMapper {
     public CommentDto toComment(Comment comment) {
         return new CommentDto(
                 comment.getId(),
-                comment.getBody() == null ? "" : comment.getBody(),
+                orEmpty(comment.getBody()),
                 toUserRef(comment.getAuthor()),
                 comment.getCreatedAt().toString(),
                 comment.getUpdatedAt().toString());
     }
 
     public RepoDto toRepo(String owner, String repo, Map<String, String> settings) {
+        String fallbackUrl = StringUtils.hasText(siteUrl)
+                ? siteUrl
+                : "https://github.com/" + owner + "/" + repo;
+
         return new RepoDto(
                 repo,
                 owner + "/" + repo,
                 settings.getOrDefault("description", ""),
-                settings.getOrDefault("html_url",
-                        siteUrl.isBlank() ? "https://github.com/" + owner + "/" + repo : siteUrl),
+                settings.getOrDefault("html_url", fallbackUrl),
                 parseInt(settings.get("stargazers_count")),
                 parseInt(settings.get("forks_count")),
                 parseInt(settings.get("open_issues_count")));
     }
 
     private static int parseInt(String s) {
-        if (s == null || s.isBlank()) return 0;
+        if (!StringUtils.hasText(s)) return 0;
         try {
             return Integer.parseInt(s.trim());
         } catch (NumberFormatException e) {

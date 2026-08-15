@@ -97,7 +97,7 @@ class GithubCompatControllerTest {
         p.setCreatedAt(at);
         p.setUpdatedAt(at);
         p.setCommentsCount(number == 99 ? 1 : 0);
-        p.setLabels(new LinkedHashSet<>(java.util.List.of(ls)));
+        p.setLabels(new LinkedHashSet<>(java.util.Arrays.asList(ls)));
         return posts.save(p);
     }
 
@@ -234,7 +234,10 @@ class GithubCompatControllerTest {
         mvc.perform(get(BASE + "/issues/12")).andExpect(status().isOk());
         mvc.perform(get(BASE + "/issues/12")).andExpect(status().isOk());
 
-        assertThat(posts.findByNumber(12).orElseThrow().getViews()).isEqualTo(2);
+        // 无参的 orElseThrow() 是 Java 10+，这里要兼容 Java 8
+        assertThat(posts.findByNumber(12)
+                .orElseThrow(() -> new AssertionError("文章 #12 应当存在"))
+                .getViews()).isEqualTo(2);
     }
 
     @Test

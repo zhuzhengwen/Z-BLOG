@@ -2,9 +2,9 @@ package com.zblog.api;
 
 import com.zblog.domain.Label;
 import com.zblog.domain.Post;
-import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.Root;
-import jakarta.persistence.criteria.Subquery;
+import javax.persistence.criteria.Join;
+import javax.persistence.criteria.Root;
+import javax.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
 /** 动态查询条件。用 Specification 而不是拼 JPQL，是为了能和分页/计数查询正确组合。 */

@@ -13,15 +13,17 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
-import java.net.URI;
-import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -29,12 +31,13 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
  * 一次性迁移：把 GitHub Issues 的全部内容搬进 PostgreSQL。
  *
- * 用法（注意本机默认 java 是 1.8，要指定 JDK 17+）：
+ * 用法（本机默认 java 是 1.8，正好就是本项目的目标版本）：
  *   mvn spring-boot:run -Dspring-boot.run.arguments=--migrate
  * 或打包后：
  *   java -jar zblog-server.jar --migrate
@@ -43,6 +46,9 @@ import java.util.Set;
  *  - 幂等。重复跑不会产生重复数据，限流中断后直接重跑即可。
  *  - 保留原 issue number，所以旧链接 #/post/12 迁移后依然有效。
  *  - 会连评论一起搬（含评论者头像）。
+ *
+ * 网络层用 RestTemplate 而不是 java.net.http.HttpClient —— 后者是 Java 11+ 的 API，
+ * 本项目要跑在 Java 8 上。
  */
 @Component
 public class GithubMigrationRunner implements ApplicationRunner {
@@ -56,10 +62,7 @@ public class GithubMigrationRunner implements ApplicationRunner {
     private final UserRepository users;
     private final SettingRepository settings;
 
-    private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(15))
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build();
+    private final RestTemplate http = new RestTemplate();
     private final ObjectMapper json = new ObjectMapper();
 
     @Value("${zblog.github.owner}")
@@ -86,7 +89,7 @@ public class GithubMigrationRunner implements ApplicationRunner {
         if (!args.containsOption("migrate")) return;
 
         log.info("开始迁移 {}/{}{}", owner, repo,
-                token.isBlank() ? "（未配置 Token，注意 60次/小时 限流）" : "");
+                StringUtils.hasText(token) ? "" : "（未配置 Token，注意 60次/小时 限流）");
 
         migrate();
 
@@ -102,12 +105,12 @@ public class GithubMigrationRunner implements ApplicationRunner {
      */
     public void migrate() throws Exception {
         // ── 1. 站长信息 ──────────────────────────────────────────
-        JsonNode ownerNode = get("/users/" + owner, Map.of());
+        JsonNode ownerNode = get("/users/" + owner, null);
         User ownerUser = upsertUser(ownerNode, true, ownerNode);
         log.info("站长: {}", ownerUser.getLogin());
 
         // ── 2. 仓库统计（star / fork 数，侧边栏要用）────────────
-        JsonNode repoNode = get("/repos/" + owner + "/" + repo, Map.of());
+        JsonNode repoNode = get("/repos/" + owner + "/" + repo, null);
         putSetting("description", text(repoNode, "description"));
         putSetting("html_url", text(repoNode, "html_url"));
         putSetting("stargazers_count", String.valueOf(repoNode.path("stargazers_count").asInt()));
@@ -118,19 +121,27 @@ public class GithubMigrationRunner implements ApplicationRunner {
 
         // ── 3. 标签 ─────────────────────────────────────────────
         Map<String, Label> labelByName = new HashMap<>();
-        JsonNode labelNodes = get("/repos/" + owner + "/" + repo + "/labels", Map.of("per_page", "100"));
+        Map<String, String> labelParams = new HashMap<>();
+        labelParams.put("per_page", "100");
+
+        JsonNode labelNodes = get("/repos/" + owner + "/" + repo + "/labels", labelParams);
         for (JsonNode l : labelNodes) {
-            labelByName.put(l.path("name").asText(), upsertLabel(l.path("name").asText(), text(l, "color"),
-                    text(l, "description")));
+            String name = l.path("name").asText();
+            labelByName.put(name, upsertLabel(name, text(l, "color"), text(l, "description")));
         }
         log.info("标签: {} 个", labelByName.size());
 
         // ── 4. 文章（分页拉全量，含已关闭的）─────────────────────
         List<JsonNode> issues = new ArrayList<>();
         for (int page = 1; ; page++) {
-            JsonNode batch = get("/repos/" + owner + "/" + repo + "/issues",
-                    Map.of("state", "all", "page", String.valueOf(page), "per_page", "100",
-                            "sort", "created", "direction", "asc"));
+            Map<String, String> params = new HashMap<>();
+            params.put("state", "all");
+            params.put("page", String.valueOf(page));
+            params.put("per_page", "100");
+            params.put("sort", "created");
+            params.put("direction", "asc");
+
+            JsonNode batch = get("/repos/" + owner + "/" + repo + "/issues", params);
             int count = 0;
             for (JsonNode i : batch) {
                 count++;
@@ -164,7 +175,8 @@ public class GithubMigrationRunner implements ApplicationRunner {
             Set<Label> attached = new LinkedHashSet<>();
             for (JsonNode l : issue.path("labels")) {
                 String name = l.isTextual() ? l.asText() : l.path("name").asText();
-                if (name.isBlank()) continue;
+                if (!StringUtils.hasText(name)) continue;
+
                 Label label = labelByName.get(name);
                 // issue 上挂了标签列表里没有的标签（被删过），补建一个
                 if (label == null) {
@@ -179,14 +191,17 @@ public class GithubMigrationRunner implements ApplicationRunner {
 
             // 评论
             if (issue.path("comments").asInt() > 0) {
+                Map<String, String> params = new HashMap<>();
+                params.put("per_page", "100");
+
                 JsonNode commentNodes = get(
-                        "/repos/" + owner + "/" + repo + "/issues/" + number + "/comments",
-                        Map.of("per_page", "100"));
+                        "/repos/" + owner + "/" + repo + "/issues/" + number + "/comments", params);
 
                 comments.deleteByPostId(post.getId());
                 for (JsonNode c : commentNodes) {
                     User cAuthor = c.hasNonNull("user") ? upsertUser(c.get("user"), false, null) : null;
                     if (cAuthor == null) cAuthor = ownerUser;
+
                     Comment comment = new Comment();
                     comment.setBody(text(c, "body"));
                     comment.setPost(post);
@@ -209,45 +224,46 @@ public class GithubMigrationRunner implements ApplicationRunner {
     // ── GitHub HTTP ────────────────────────────────────────────
 
     private JsonNode get(String path, Map<String, String> params) throws Exception {
-        StringBuilder url = new StringBuilder(API).append(path);
-        if (!params.isEmpty()) {
-            StringBuilder qs = new StringBuilder();
-            params.forEach((k, v) -> {
-                if (!qs.isEmpty()) qs.append('&');
-                qs.append(URLEncoder.encode(k, StandardCharsets.UTF_8))
-                  .append('=')
-                  .append(URLEncoder.encode(v, StandardCharsets.UTF_8));
-            });
-            url.append('?').append(qs);
+        UriComponentsBuilder b = UriComponentsBuilder.fromHttpUrl(API + path);
+        if (params != null) {
+            for (Map.Entry<String, String> e : params.entrySet()) {
+                b.queryParam(e.getKey(), e.getValue());
+            }
+        }
+        String url = b.encode().toUriString();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.ACCEPT, "application/vnd.github.v3+json");
+        // GitHub 会拒绝没有 User-Agent 的请求
+        headers.set(HttpHeaders.USER_AGENT, "Z-BLOG-Migrator");
+        if (StringUtils.hasText(token)) {
+            headers.set(HttpHeaders.AUTHORIZATION, "token " + token);
         }
 
-        HttpRequest.Builder req = HttpRequest.newBuilder(URI.create(url.toString()))
-                .header("Accept", "application/vnd.github.v3+json")
-                .timeout(Duration.ofSeconds(30))
-                .GET();
-        if (!token.isBlank()) req.header("Authorization", "token " + token);
-
-        HttpResponse<String> res = http.send(req.build(), HttpResponse.BodyHandlers.ofString());
-
-        if (res.statusCode() == 403) {
-            String reset = res.headers().firstValue("X-RateLimit-Reset").orElse("");
-            String at = reset.isBlank() ? "稍后"
-                    : Instant.ofEpochSecond(Long.parseLong(reset)).toString();
-            throw new IllegalStateException(
-                    "GitHub 限流了，请于 " + at + " 后重试；配置 GITHUB_TOKEN 可提升到 5000次/小时");
+        try {
+            ResponseEntity<String> res = http.exchange(
+                    url, HttpMethod.GET, new HttpEntity<>(headers), String.class);
+            return json.readTree(res.getBody());
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode() == HttpStatus.FORBIDDEN) {
+                String reset = Optional.ofNullable(e.getResponseHeaders())
+                        .map(h -> h.getFirst("X-RateLimit-Reset"))
+                        .orElse(null);
+                String at = StringUtils.hasText(reset)
+                        ? Instant.ofEpochSecond(Long.parseLong(reset)).toString()
+                        : "稍后";
+                throw new IllegalStateException(
+                        "GitHub 限流了，请于 " + at + " 后重试；配置 GITHUB_TOKEN 可提升到 5000次/小时");
+            }
+            throw new IllegalStateException("GitHub " + e.getStatusCode() + " — " + url, e);
         }
-        if (res.statusCode() / 100 != 2) {
-            throw new IllegalStateException("GitHub " + res.statusCode() + " — " + url);
-        }
-
-        return json.readTree(res.body());
     }
 
     // ── 写库 ───────────────────────────────────────────────────
 
     private User upsertUser(JsonNode node, boolean isOwner, JsonNode detail) {
-        String login = node.path("login").asText();
-        if (login.isBlank()) return null;
+        final String login = node.path("login").asText();
+        if (!StringUtils.hasText(login)) return null;
 
         User user = users.findByLogin(login).orElseGet(() -> {
             User u = new User();
@@ -266,7 +282,7 @@ public class GithubMigrationRunner implements ApplicationRunner {
             user.setBlog(nullIfBlank(text(detail, "blog")));
             user.setFollowers(detail.path("followers").asInt());
             user.setPublicRepos(detail.path("public_repos").asInt());
-        } else if (user.getName() == null || user.getName().isBlank()) {
+        } else if (!StringUtils.hasText(user.getName())) {
             user.setName(login);
         }
 
@@ -281,7 +297,7 @@ public class GithubMigrationRunner implements ApplicationRunner {
             return l;
         });
         // GitHub 返回的 color 本来就不带 #，保持原样存，前端会自己拼
-        String c = (color == null || color.isBlank()) ? "64748b" : color;
+        String c = StringUtils.hasText(color) ? color : "64748b";
         label.setColor(c.startsWith("#") ? c.substring(1) : c);
         label.setDescription(nullIfBlank(description));
         return labels.save(label);
@@ -307,14 +323,14 @@ public class GithubMigrationRunner implements ApplicationRunner {
 
     private static Instant instant(JsonNode node, String field) {
         String v = text(node, field);
-        return v.isBlank() ? Instant.now() : OffsetDateTime.parse(v).toInstant();
+        return StringUtils.hasText(v) ? OffsetDateTime.parse(v).toInstant() : Instant.now();
     }
 
     private static String blankTo(String value, String fallback) {
-        return (value == null || value.isBlank()) ? fallback : value;
+        return StringUtils.hasText(value) ? value : fallback;
     }
 
     private static String nullIfBlank(String value) {
-        return (value == null || value.isBlank()) ? null : value;
+        return StringUtils.hasText(value) ? value : null;
     }
 }

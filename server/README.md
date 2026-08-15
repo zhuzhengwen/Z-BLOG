@@ -2,7 +2,36 @@
 
 把博客数据从 GitHub Issues 搬到 PostgreSQL，同时**保持前端一行不改**。
 
-技术栈：Spring Boot 3.4 + Java 21 + Spring Data JPA + Flyway + PostgreSQL。
+技术栈：**Spring Boot 2.7.18 + Java 8** + Spring Data JPA + Flyway + PostgreSQL。
+
+---
+
+## ⚠️ 关于版本：为什么停在 Spring Boot 2.7
+
+因为**部署服务器只有 Java 8**。Spring Boot 3.x 最低要求 Java 17，2.7 是最后一个支持
+Java 8 的大版本。
+
+代价必须说清楚：**Spring Boot 2.7.x 已于 2023 年 11 月结束开源维护**，此后发现的安全
+漏洞不再有官方补丁。如果这个后端会暴露在公网上，请务必：
+
+- 放在 nginx 后面，只开放必要端口
+- 关注 [Spring Security Advisories](https://spring.io/security)，必要时手动升级单个依赖
+- 有条件就尽快让服务器装上 JDK 17
+
+### 将来升级到 Spring Boot 3 的路径
+
+服务器能装 JDK 17 之后，逆向做一遍即可，都是机械替换：
+
+1. `pom.xml`：parent 版本 → `3.4.1`，`java.version` → `17`，
+   补上 `flyway-database-postgresql` 依赖（Flyway 10 把 PG 支持拆成独立构件了）
+2. 全局替换 `javax.persistence` → `jakarta.persistence`、
+   `javax.servlet` → `jakarta.servlet`
+3. DTO 可以改回 `record`（更简洁，但非必须）
+4. `GithubMigrationRunner` 可以从 `RestTemplate` 换回 `java.net.http.HttpClient`
+
+改完跑 `mvn test`，20 个测试全过就说明没漏。
+
+---
 
 ## 它是怎么做到不改前端的
 
@@ -27,92 +56,71 @@
 
 ---
 
-## ⚠️ 先解决 JDK 问题
-
-本项目编译目标是 **Java 17**。这个版本不是随便定的：
-
-- 系统默认的 `java` 是 **1.8**，跑不了 Spring Boot 3（要求 17+）
-- 而 **JDK 25/26 也不行** —— Spring Boot 3.4.1 锁定的 Lombok 1.18.36
-  不认识新版 javac 的内部结构，会抛：
-  ```
-  java.lang.ExceptionInInitializerError
-  com.sun.tools.javac.code.TypeTag :: UNKNOWN
-  ```
-
-本机已装好可用的 JDK 17，命令行这样跑：
-
-```bash
-JAVA_HOME="C:/Users/Administrator/.jdks/ms-17.0.18" mvn test
-```
-
-**IDEA 里必须做同样的设置**，否则 IDE 编译会报上面那个错（Maven 命令行能过、
-IDE 却报错，就是这个原因）：
-
-1. `File → Project Structure → Project` → **SDK** 选 `ms-17.0.18`，
-   **Language level** 选 17
-2. `File → Settings → Build, Execution, Deployment → Build Tools → Maven → Runner`
-   → **JRE** 选同一个
-3. `File → Invalidate Caches / Restart`
-
-嫌每次带 `JAVA_HOME` 前缀麻烦的话，把它设成系统环境变量。
-
----
-
 ## 快速开始
+
+### 0. JDK
+
+本机默认的 `java` 就是 1.8，**直接跑 `mvn` 即可，不需要设 `JAVA_HOME`**。
+
+IDEA 里记得把 Project SDK 也设成 JDK 8（`File → Project Structure → Project`，
+Language level 选 8），并检查
+`Settings → Build Tools → Maven → Runner → JRE` 是同一个。
+用 JDK 25/26 会报 `TypeTag :: UNKNOWN` —— 那是 Lombok 不认识新版 javac 的内部结构。
 
 ### 1. 准备 PostgreSQL
 
-本机还没装。二选一：
-
-**A. Docker**
+本机已装 PostgreSQL 14（`D:\pgsql`，服务 `postgresql-x64-14`）。建库：
 
 ```bash
-docker run -d --name zblog-pg -p 5432:5432 -e POSTGRES_DB=zblog -e POSTGRES_USER=zblog -e POSTGRES_PASSWORD=zblog postgres:16
+/d/pgsql/bin/psql.exe -U postgres -c "CREATE DATABASE zblog;"
 ```
 
-**B. 装 Windows 版 PostgreSQL 16**
-
-去 https://www.postgresql.org/download/windows/ 下载安装，然后建库建用户：
+`psql` 不在 PATH 上，用全路径。想单独建用户的话：
 
 ```sql
-CREATE USER zblog WITH PASSWORD 'zblog';
+CREATE USER zblog WITH PASSWORD '你的密码';
 CREATE DATABASE zblog OWNER zblog;
 ```
 
-### 2. 启动（表会自动建）
+### 2. 填本地配置
+
+`src/main/resources/application-local.yml`（已在 `.gitignore` 中，可以放心写密码）：
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/zblog
+    username: postgres
+    password: 你的密码
+```
+
+### 3. 启动（表会自动建）
 
 ```bash
 cd server
-JAVA_HOME="C:/Program Files/Android/Android Studio/jbr" mvn spring-boot:run
+mvn spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
 Flyway 会在首次启动时执行 `V1__init.sql` 建好全部表。
 访问 http://localhost:8080/health 应返回 `{"ok":true}`。
 
-连接信息不对的话用环境变量覆盖，别改进代码里：
+### 4. 把 GitHub 上的文章搬过来
 
-```bash
-DATABASE_URL=jdbc:postgresql://localhost:5432/zblog DB_USER=zblog DB_PASSWORD=你的密码 mvn spring-boot:run
-```
-
-### 3. 把 GitHub 上的文章搬过来
+先停掉上一步的进程（端口会冲突），然后：
 
 ```bash
 cd server
-JAVA_HOME="C:/Program Files/Android/Android Studio/jbr" mvn spring-boot:run -Dspring-boot.run.arguments=--migrate
+mvn spring-boot:run -Dspring-boot.run.profiles=local -Dspring-boot.run.arguments=--migrate
 ```
 
 会拉取全部 issues、标签、评论和站长信息写进库，跑完自己停下。**幂等**，重复跑不会产生
 重复数据，中途被 GitHub 限流了直接重跑即可。原 issue 编号会被保留，所以旧链接
 `#/post/12` 迁移后依然有效。
 
-没配 token 的话限流是 60次/小时，文章多的话配一个会快很多：
+没配 token 的话限流是 60次/小时。文章多的话去 GitHub 生成一个只读 token，
+填进 `application-local.yml` 的 `zblog.github.token`。
 
-```bash
-GITHUB_TOKEN=ghp_xxx mvn spring-boot:run -Dspring-boot.run.arguments=--migrate
-```
-
-### 4. 前端切过来
+### 5. 前端切过来
 
 编辑根目录 `config.js`：
 
@@ -120,8 +128,8 @@ GITHUB_TOKEN=ghp_xxx mvn spring-boot:run -Dspring-boot.run.arguments=--migrate
 apiBase: 'http://localhost:8080',
 ```
 
-刷新页面。此时博客已经完全跑在你自己的数据库上，不再有任何 GitHub 请求。
-想切回去，把 `apiBase` 改回空字符串即可 —— 两种模式随时可逆。
+用 Live Server 之类的工具打开 `index.html`（**不能直接双击用 `file://` 打开**，跨域会被拦）。
+想切回 GitHub 直连，把 `apiBase` 改回空字符串即可 —— 两种模式随时可逆。
 
 ---
 
@@ -129,7 +137,7 @@ apiBase: 'http://localhost:8080',
 
 ```bash
 cd server
-JAVA_HOME="C:/Program Files/Android/Android Studio/jbr" mvn test
+mvn test
 ```
 
 20 个集成测试，跑在 H2 的 PostgreSQL 兼容模式上，会真实执行 `V1__init.sql`，
@@ -149,7 +157,7 @@ nginx (443, 证书 + 静态文件)
   └── /api/        → 反代到 127.0.0.1:8080
 ```
 
-打包成可执行 jar：
+打包成可执行 jar（自带 Tomcat，服务器上有 Java 8 运行时即可）：
 
 ```bash
 mvn clean package

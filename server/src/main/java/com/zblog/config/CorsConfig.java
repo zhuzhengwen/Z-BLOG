@@ -2,6 +2,7 @@ package com.zblog.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -14,7 +15,7 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        String[] origins = allowedOrigins == null || allowedOrigins.isBlank()
+        String[] origins = !StringUtils.hasText(allowedOrigins)
                 ? new String[]{"*"}
                 : allowedOrigins.split("\\s*,\\s*");
 

@@ -4,10 +4,17 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
+  <!--
+    ⚠️ 停在 Spring Boot 2.7.18 是因为部署服务器只有 Java 8。
+       Spring Boot 3.x 最低要求 Java 17，2.7 是最后一个支持 Java 8 的大版本。
+
+       代价：2.7.x 已于 2023-11 结束开源维护，此后的安全漏洞不再有官方补丁。
+       将来服务器能装 JDK 17 时，升级路径见 README「升级到 Spring Boot 3」一节。
+  -->
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>3.4.1</version>
+    <version>2.7.18</version>
     <relativePath/>
   </parent>
 
@@ -18,16 +25,7 @@
   <description>Z-BLOG 单体后端：GitHub Issues 兼容 API + PostgreSQL</description>
 
   <properties>
-    <!--
-      定在 17 而不是更高，原因是 Lombok 1.18.36（Spring Boot 3.4.1 锁定的版本）
-      不认识 JDK 25/26 的 javac 内部结构，会抛
-      "ExceptionInInitializerError: com.sun.tools.javac.code.TypeTag :: UNKNOWN"。
-
-      本机默认 java 是 1.8，跑不了 Spring Boot 3；请用已装好的 JDK 17：
-        JAVA_HOME="C:/Users/Administrator/.jdks/ms-17.0.18" mvn ...
-      IDEA 里也要把 Project SDK 设成同一个，否则 IDE 编译会报上面那个错。
-    -->
-    <java.version>17</java.version>
+    <java.version>1.8</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
@@ -47,14 +45,13 @@
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
+    <!--
+      Spring Boot 2.7 锁定的是 Flyway 8.x，PostgreSQL 支持内置在 core 里。
+      flyway-database-postgresql 这个独立构件是 Flyway 10 才拆出来的，这里不能加。
+    -->
     <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-core</artifactId>
-    </dependency>
-
-    <dependency>
-      <groupId>org.flywaydb</groupId>
-      <artifactId>flyway-database-postgresql</artifactId>
     </dependency>
 
     <dependency>

@@ -1,6 +1,10 @@
 package com.zblog.api;
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -14,7 +18,13 @@ import java.util.regex.Pattern;
  *
  * 把限定符剥掉，剩下的当自由文本。
  */
-public record SearchQuery(String text, List<String> labels, String state) {
+@Getter
+@AllArgsConstructor
+public class SearchQuery {
+
+    private final String text;
+    private final List<String> labels;
+    private final String state;
 
     private static final Pattern QUOTED_LABEL = Pattern.compile("label:\"([^\"]+)\"");
     private static final Pattern BARE_LABEL = Pattern.compile("label:(\\S+)");
@@ -22,7 +32,9 @@ public record SearchQuery(String text, List<String> labels, String state) {
     private static final Pattern IS = Pattern.compile("is:(\\S+)");
 
     public static SearchQuery parse(String raw) {
-        if (raw == null) return new SearchQuery("", List.of(), null);
+        if (raw == null) {
+            return new SearchQuery("", Collections.<String>emptyList(), null);
+        }
 
         List<String> labels = new ArrayList<>();
         String text = raw;
@@ -40,12 +52,17 @@ public record SearchQuery(String text, List<String> labels, String state) {
         text = IS.matcher(text).replaceAll("");
 
         text = text.replaceAll("\\s+", " ").trim();
-        return new SearchQuery(text, List.copyOf(labels), state);
+        return new SearchQuery(text, Collections.unmodifiableList(labels), state);
     }
 
+    /**
+     * 注意用的是 StringBuffer 而不是 StringBuilder：
+     * Matcher.appendReplacement(StringBuilder,..) 是 Java 9 才加的重载，
+     * Java 8 上只有 StringBuffer 版本。
+     */
     private static String extractInto(Pattern pattern, String input, List<String> sink) {
         Matcher m = pattern.matcher(input);
-        StringBuilder sb = new StringBuilder();
+        StringBuffer sb = new StringBuffer();
         while (m.find()) {
             sink.add(m.group(1));
             m.appendReplacement(sb, "");

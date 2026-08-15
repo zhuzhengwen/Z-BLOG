@@ -2,6 +2,8 @@ package com.zblog.api;
 
 import com.zblog.api.dto.*;
 import com.zblog.domain.Post;
+import com.zblog.domain.Setting;
+import com.zblog.domain.User;
 import com.zblog.repo.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -10,8 +12,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -63,8 +68,7 @@ public class BlogService {
                 Sort.by(Sort.Order.desc("pinned"), new Sort.Order(dir, field)));
 
         Page<Post> result = posts.findAll(spec, pageable);
-        return new PageResult<>(result.getContent().stream().map(mapper::toIssue).toList(),
-                result.getTotalElements());
+        return new PageResult<>(toIssues(result), result.getTotalElements());
     }
 
     /** GET /repos/:owner/:repo/issues/:number */
@@ -81,27 +85,33 @@ public class BlogService {
     public Optional<List<CommentDto>> listComments(int number) {
         return posts.findByNumber(number)
                 .map(post -> comments.findByPostIdAndApprovedTrueOrderByCreatedAtAsc(post.getId())
-                        .stream().map(mapper::toComment).toList());
+                        .stream().map(mapper::toComment).collect(Collectors.toList()));
     }
 
     /** GET /repos/:owner/:repo/labels */
     public List<LabelDto> listLabels() {
-        return labels.findAllByOrderByNameAsc().stream().map(mapper::toLabel).toList();
+        return labels.findAllByOrderByNameAsc().stream()
+                .map(mapper::toLabel)
+                .collect(Collectors.toList());
     }
 
     /** GET /repos/:owner/:repo */
     public RepoDto getRepo(String owner, String repo) {
-        Map<String, String> map = settings.findAll().stream()
-                .collect(Collectors.toMap(s -> s.getKey(), s -> s.getValue()));
+        Map<String, String> map = new HashMap<>();
+        for (Setting s : settings.findAll()) {
+            map.put(s.getKey(), s.getValue());
+        }
         return mapper.toRepo(owner, repo, map);
     }
 
     /** GET /users/:login */
     public Optional<UserDto> getUser(String login) {
+        Optional<User> found = users.findByLogin(login);
         // 迁移时 owner 的 login 可能和 config.js 里的 owner 不一致，兜底取站长
-        return users.findByLogin(login)
-                .or(users::findFirstByOwnerTrue)
-                .map(mapper::toUser);
+        if (!found.isPresent()) {
+            found = users.findFirstByOwnerTrue();
+        }
+        return found.map(mapper::toUser);
     }
 
     /** GET /search/issues */
@@ -109,30 +119,36 @@ public class BlogService {
         SearchQuery parsed = SearchQuery.parse(q);
 
         Specification<Post> spec = all();
-        if (parsed.state() != null) {
-            spec = spec.and(PostSpecs.hasState(parsed.state()));
+        if (parsed.getState() != null) {
+            spec = spec.and(PostSpecs.hasState(parsed.getState()));
         }
-        for (String name : parsed.labels()) {
+        for (String name : parsed.getLabels()) {
             spec = spec.and(PostSpecs.hasLabel(name));
         }
-        if (!parsed.text().isBlank()) {
-            spec = spec.and(PostSpecs.textMatches(parsed.text()));
+        if (StringUtils.hasText(parsed.getText())) {
+            spec = spec.and(PostSpecs.textMatches(parsed.getText()));
         }
 
         Pageable pageable = PageRequest.of(page - 1, perPage, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<Post> result = posts.findAll(spec, pageable);
 
-        return new PageResult<>(result.getContent().stream().map(mapper::toIssue).toList(),
-                result.getTotalElements());
+        return new PageResult<>(toIssues(result), result.getTotalElements());
+    }
+
+    private List<IssueDto> toIssues(Page<Post> page) {
+        return page.getContent().stream().map(mapper::toIssue).collect(Collectors.toList());
     }
 
     /** labels=a,b 表示「同时含有 a 和 b」，与 GitHub 语义一致 */
     private static List<String> splitLabels(String labelsParam) {
-        if (labelsParam == null || labelsParam.isBlank()) return List.of();
-        return Arrays.stream(labelsParam.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .toList();
+        if (!StringUtils.hasText(labelsParam)) return Collections.emptyList();
+
+        List<String> names = new ArrayList<>();
+        for (String raw : labelsParam.split(",")) {
+            String name = raw.trim();
+            if (!name.isEmpty()) names.add(name);
+        }
+        return names;
     }
 
     /** 恒真条件，作为 and 链的起点（比 Specification.where(null) 更少版本坑） */
