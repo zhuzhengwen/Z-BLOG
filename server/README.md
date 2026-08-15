@@ -33,6 +33,26 @@ Java 8 的大版本。
 
 ---
 
+## 两套站并存
+
+同一个仓库里现在有两套可独立运行的博客，界面完全一样，数据来源不同：
+
+| | GitHub Pages 静态站 | Spring Boot 单体 |
+|---|---|---|
+| 入口 | 仓库根目录 `index.html` | `java -jar` 后访问 `http://localhost:8080` |
+| 数据 | GitHub Issues API | PostgreSQL |
+| 配置 | 根目录 `config.js`（`apiBase: ''`） | `server/src/main/frontend/config.js`（`apiBase: '/'`） |
+| 部署 | GitHub Pages | 一个 jar，自带 Tomcat 和页面 |
+| 限流 | 60次/小时 | 无 |
+
+**页面代码只有一份。** 构建时 `maven-resources-plugin` 从仓库根目录取
+`index.html` / `photos.html` / `css` / `js` 打进 jar 的 `static/`，所以两套站的
+界面不会各自演化。唯一被覆盖的是 `config.js` —— 单体需要同源的 `apiBase: '/'`。
+
+改前端样式时正常改根目录那份，重新 `mvn package` 单体就同步了。
+
+---
+
 ## 它是怎么做到不改前端的
 
 后端把自己伪装成 GitHub API —— 返回的 JSON 字段和 GitHub Issues API 完全一致。
@@ -120,16 +140,16 @@ mvn spring-boot:run -Dspring-boot.run.profiles=local -Dspring-boot.run.arguments
 没配 token 的话限流是 60次/小时。文章多的话去 GitHub 生成一个只读 token，
 填进 `application-local.yml` 的 `zblog.github.token`。
 
-### 5. 前端切过来
+### 5. 打开博客
 
-编辑根目录 `config.js`：
+直接访问 **http://localhost:8080** 即可 —— 页面由这个服务自己托管，
+不需要 Live Server，也不需要改根目录的 `config.js`。
 
-```js
-apiBase: 'http://localhost:8080',
-```
+> 如果访问 `/` 返回 404，说明用的是没打进前端的旧 jar，
+> 重新 `mvn clean package` 一次即可。
 
-用 Live Server 之类的工具打开 `index.html`（**不能直接双击用 `file://` 打开**，跨域会被拦）。
-想切回 GitHub 直连，把 `apiBase` 改回空字符串即可 —— 两种模式随时可逆。
+想让 GitHub Pages 那套静态站也连本地后端（一般没必要），
+再去改根目录 `config.js` 的 `apiBase`。
 
 ---
 
@@ -151,13 +171,14 @@ mvn test
 
 ## 部署到服务器
 
+jar 里已经带了前端页面，所以 nginx 只需做 TLS 终止和反代，不用再管静态文件：
+
 ```
-nginx (443, 证书 + 静态文件)
-  ├── /            → 前端静态文件（index.html / js / css）
-  └── /api/        → 反代到 127.0.0.1:8080
+nginx (443, 证书)
+  └── /   → 反代到 127.0.0.1:8080   （页面和 API 都在这里）
 ```
 
-打包成可执行 jar（自带 Tomcat，服务器上有 Java 8 运行时即可）：
+打包成可执行 jar（自带 Tomcat 和前端页面，服务器上有 Java 8 运行时即可）：
 
 ```bash
 mvn clean package

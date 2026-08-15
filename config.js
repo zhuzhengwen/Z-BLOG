@@ -4,10 +4,13 @@
  */
 const CONFIG = {
   // ========== 数据来源 ==========
-  // 留空  = 直连 GitHub Issues（v1 老模式，受 60次/小时 限流）
-  // 填地址 = 走自建 Node 后端（v2，无限流、可写后台）
-  //   本地开发：'http://localhost:3000'
-  //   线上部署：'https://api.yourblog.com'
+  // 这份配置服务于 GitHub Pages 静态站，默认走 GitHub Issues。
+  //
+  // 留空  = 直连 GitHub Issues（受 60次/小时 限流）
+  // 填地址 = 走自建 Spring Boot 后端，例如 'http://localhost:8080'
+  //
+  // 注意：Spring Boot 单体自带一份独立配置（server/src/main/frontend/config.js），
+  // 那份的 apiBase 固定为 '/'（同源）。改这里不会影响单体。
   apiBase: '',
 
   // ========== 必填：GitHub 仓库信息 ==========

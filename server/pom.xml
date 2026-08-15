@@ -86,6 +86,54 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
+
+      <!--
+        把仓库根目录的前端页面打进 jar 的 static/ 里，让这个服务成为真正的单体：
+        java -jar 起来就是完整博客，不需要再单独部署静态文件或配 nginx。
+
+        刻意【不复制】前端源码到 server/ 下，而是构建时现取 —— 这样 GitHub Pages
+        那套站和本单体的界面永远一模一样，不会各自演化。
+
+        唯一的例外是 config.js：根目录那份指向 GitHub Issues，
+        单体需要同源的 apiBase='/'，所以用 src/main/frontend/config.js 覆盖掉。
+        两个 resource 的先后顺序决定了覆盖关系，别调换。
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>copy-frontend</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/..</directory>
+                  <includes>
+                    <include>index.html</include>
+                    <include>photos.html</include>
+                    <include>css/**</include>
+                    <include>js/**</include>
+                  </includes>
+                  <!-- 关掉过滤：JS 里的 ${...} 不能被 Maven 当占位符替换 -->
+                  <filtering>false</filtering>
+                </resource>
+                <resource>
+                  <directory>${project.basedir}/src/main/frontend</directory>
+                  <includes>
+                    <include>config.js</include>
+                  </includes>
+                  <filtering>false</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>
