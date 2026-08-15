@@ -1,0 +1,29 @@
+# 测试跑在 H2 的 PostgreSQL 兼容模式上，直接执行真实的 Flyway 脚本，
+# 所以建表 SQL 和实体映射能一起被验证，不用装 PostgreSQL。
+spring:
+  datasource:
+    url: jdbc:h2:mem:zblog;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ''
+
+  jpa:
+    # 表结构由 Flyway 建；不让 Hibernate 再去校验 H2 上报的类型，避免假失败
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+
+zblog:
+  site-url: https://myblog.com
+  allowed-origins: ''
+  github:
+    owner: zhuzhengwen
+    repo: Z-BLOG
+    token: ''
