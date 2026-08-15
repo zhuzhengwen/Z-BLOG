@@ -1,0 +1,32 @@
+# 本地开发用的 MySQL，省去装数据库的麻烦
+#   docker compose -f server/docker-compose.yml up -d
+#
+# 对应的连接串（写进 server/.env）：
+#   DATABASE_URL="mysql://zblog:zblog@localhost:3306/zblog"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: zblog-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: zblog
+      MYSQL_USER: zblog
+      MYSQL_PASSWORD: zblog
+    command:
+      - --character-set-server=utf8mb4
+      # 大小写不敏感搜索依赖这个排序规则，别改
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - '3306:3306'
+    volumes:
+      - zblog-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-uroot', '-proot']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  zblog-mysql-data:

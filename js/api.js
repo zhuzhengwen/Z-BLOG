@@ -3,11 +3,13 @@
  * 支持缓存、分页、标签过滤、搜索
  */
 class GitHubAPI {
-  constructor({ owner, repo, token, cacheDuration }) {
+  constructor({ owner, repo, token, cacheDuration, apiBase }) {
     this.owner = owner;
     this.repo = repo;
-    this.token = localStorage.getItem('zblog_user_token') || token || '';
-    const base = 'https://api.github.com';
+    // 自建后端不需要 token（也不该把 token 发给第三方域名）
+    this.selfHosted = !!apiBase;
+    this.token = this.selfHosted ? '' : (localStorage.getItem('zblog_user_token') || token || '');
+    const base = (apiBase || 'https://api.github.com').replace(/\/$/, '');
     this.baseUrl = `${base}/repos/${owner}/${repo}`;
     this.apiBase = base;
     this.cacheDuration = cacheDuration || 5 * 60 * 1000;
@@ -56,14 +58,18 @@ class GitHubAPI {
 
     const res = await fetch(full, { headers });
 
-    if (res.status === 403) {
+    // 限流是 GitHub 直连特有的问题，自建后端不存在，别去弹 token 框
+    if (res.status === 403 && !this.selfHosted) {
       const reset = res.headers.get('X-RateLimit-Reset');
       const resetTime = reset ? new Date(reset * 1000).toLocaleTimeString() : '稍后';
       // 自动弹出 token 设置对话框
       if (typeof showTokenDialog === 'function') showTokenDialog(resetTime);
       throw new Error(`GitHub API 频率限制，请于 ${resetTime} 后重试`);
     }
-    if (!res.ok) throw new Error(`GitHub API 错误: ${res.status} ${res.statusText}`);
+    if (!res.ok) {
+      const who = this.selfHosted ? '接口' : 'GitHub API';
+      throw new Error(`${who}错误: ${res.status} ${res.statusText}`);
+    }
 
     const data = await res.json();
     // 记录 GitHub 分页信息（Link header），不受本地 PR 过滤影响，用于判断是否还有下一页

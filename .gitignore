@@ -8,6 +8,11 @@ uniapp-zblog/node_modules/
 uniapp-zblog/dist/
 uniapp-zblog/unpackage/
 
+# ── v2 后端 ──────────────────────────────────────────────
+server/node_modules/
+server/.env
+server/uploads/
+
 # ── 系统文件 ─────────────────────────────────────────────
 .DS_Store
 Thumbs.db

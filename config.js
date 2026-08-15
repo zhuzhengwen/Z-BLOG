@@ -3,7 +3,15 @@
  * 修改此文件以配置你的博客
  */
 const CONFIG = {
+  // ========== 数据来源 ==========
+  // 留空  = 直连 GitHub Issues（v1 老模式，受 60次/小时 限流）
+  // 填地址 = 走自建 Node 后端（v2，无限流、可写后台）
+  //   本地开发：'http://localhost:3000'
+  //   线上部署：'https://api.yourblog.com'
+  apiBase: '',
+
   // ========== 必填：GitHub 仓库信息 ==========
+  // 走自建后端时，owner/repo 仅用于拼接接口路径，token 不再需要
   owner: 'zhuzhengwen',   // GitHub 用户名或组织名
   repo:  'Z-BLOG',       // 仓库名称（Issues 所在仓库）
   token: '',             // GitHub Token（可选，用于提升 API 限额至 5000次/小时/账号）

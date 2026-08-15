@@ -48,8 +48,10 @@ async function loadPlaylistFromGitHub() {
   try {
     const owner   = CONFIG.owner
     const repo    = CONFIG.repo
-    const apiBase = 'https://api.github.com'
-    const token     = localStorage.getItem('zblog_user_token') || CONFIG.token || ''
+    // 跟 api.js 保持一致：配了 apiBase 就走自建后端
+    const selfHosted = !!CONFIG.apiBase
+    const apiBase = (CONFIG.apiBase || 'https://api.github.com').replace(/\/$/, '')
+    const token     = selfHosted ? '' : (localStorage.getItem('zblog_user_token') || CONFIG.token || '')
     const headers   = { Accept: 'application/vnd.github.v3+json' }
     if (token) headers.Authorization = `token ${token}`
 
