@@ -198,13 +198,66 @@ java -jar target/zblog-server-2.0.0.jar
 
 ---
 
+## 后台管理
+
+### 第一次使用：设置密码
+
+密码走环境变量，避免留在命令行历史和进程列表里：
+
+```bash
+# Git Bash
+ZBLOG_ADMIN_PASSWORD="你的密码" java -jar target/zblog-server-2.0.0.jar --set-password
+```
+
+```powershell
+# PowerShell
+$env:ZBLOG_ADMIN_PASSWORD="你的密码"; java -jar target/zblog-server-2.0.0.jar --set-password
+```
+
+密码以 BCrypt 哈希存进 `users.password_hash`，明文不落库。至少 8 位。
+跑完自动退出。登录用户名就是站长的 GitHub 用户名（`zhuzhengwen`）。
+
+也可以写进 `application-local.yml` 的 `zblog.admin.password`（该文件已被 gitignore）。
+
+### 进入后台
+
+正常启动服务后访问 **http://localhost:8080/admin**
+
+功能：
+
+| | |
+|---|---|
+| 文章列表 | 含草稿，支持搜索、分页、置顶标记 |
+| 编辑器 | Markdown 实时预览，快捷工具条，`Ctrl+S` 保存 |
+| 图片 | 点击上传或**直接粘贴**，自动插入 Markdown |
+| 草稿 | 存为草稿后不出现在博客前台 |
+| 标签 | 输入即建，已有标签可点选 |
+
+### 认证设计
+
+用 **Session Cookie**，不用 JWT。页面和 API 同源，session 由服务端管理且
+`HttpOnly`，JS 读不到；JWT 存 localStorage 反而给 XSS 留了偷 token 的口子。
+单管理员博客没有跨域分发需求，JWT 只是徒增复杂度。
+
+写操作要求 CSRF token（Spring Security 下发 `XSRF-TOKEN` cookie，
+前端回传到 `X-XSRF-TOKEN` 头）。
+
+### ⚠️ 后台编辑与 --migrate 的关系
+
+`posts.source` 字段区分文章来源：
+
+- `github` —— 由 `--migrate` 导入，重跑迁移会覆盖它
+- `local` —— 在后台创建或编辑过，**迁移器会跳过**
+
+所以你在后台改过的文章不会被下一次 `--migrate` 冲掉，日志里会显示
+「跳过 #N（已在后台编辑过）」。
+
+反过来说：一篇文章一旦在后台编辑，就不再跟随 GitHub Issues 更新了。
+
+---
+
 ## 后续（尚未实现）
 
-当前完成的是「读」的部分：博客能完全脱离 GitHub 展示内容。还缺：
-
-- 后台登录 + Markdown 编辑器（`users.password_hash` 字段已预留）
-- 图片上传
 - 访客评论提交接口（`comments.approved` 审核字段已预留）
-- 草稿 / 定时发布（`posts.state`、`posts.pinned`、`posts.views` 字段已预留）
-
-在此之前，写文章仍然在 GitHub Issues 上进行，然后重跑 `--migrate` 同步。
+- 定时发布
+- 上传图片的清理（删文章不会删已上传的图片）

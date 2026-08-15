@@ -28,6 +28,12 @@ spring:
   flyway:
     enabled: true
 
+  servlet:
+    multipart:
+      # 后台上传图片的大小上限
+      max-file-size: 10MB
+      max-request-size: 10MB
+
 server:
   port: ${PORT:8080}
 

@@ -1,0 +1,103 @@
+package com.zblog.admin;
+
+import com.zblog.api.PageResult;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 后台管理接口。
+ *
+ * 整个 /api/admin/** 由 SecurityConfig 要求已登录，
+ * 例外只有 login 和 csrf 两个。
+ */
+@RestController
+@RequestMapping("/api/admin")
+public class AdminController {
+
+    private final AdminService service;
+    private final UploadService uploads;
+
+    public AdminController(AdminService service, UploadService uploads) {
+        this.service = service;
+        this.uploads = uploads;
+    }
+
+    /** 前端用它判断当前是否已登录 */
+    @GetMapping("/me")
+    public Map<String, Object> me(Authentication authn) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("login", authn.getName());
+        return body;
+    }
+
+    /** 仅用于触发 CSRF cookie 下发，登录前调用 */
+    @GetMapping("/csrf")
+    public Map<String, Object> csrf() {
+        return Collections.singletonMap("ok", true);
+    }
+
+    // ── 文章 ────────────────────────────────────────────────
+
+    @GetMapping("/posts")
+    public Map<String, Object> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(name = "per_page", defaultValue = "20") int perPage) {
+
+        PageResult<AdminPostDto> result = service.list(q, page, perPage);
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("total", result.getTotal());
+        body.put("items", result.getItems());
+        return body;
+    }
+
+    @GetMapping("/posts/{number}")
+    public AdminPostDto get(@PathVariable int number) {
+        return service.get(number);
+    }
+
+    @PostMapping("/posts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminPostDto create(@RequestBody AdminPostRequest req) {
+        return service.create(req);
+    }
+
+    @PutMapping("/posts/{number}")
+    public AdminPostDto update(@PathVariable int number, @RequestBody AdminPostRequest req) {
+        return service.update(number, req);
+    }
+
+    @DeleteMapping("/posts/{number}")
+    public Map<String, Object> delete(@PathVariable int number) {
+        service.delete(number);
+        return Collections.singletonMap("ok", true);
+    }
+
+    // ── 标签 ────────────────────────────────────────────────
+
+    @GetMapping("/labels")
+    public List<String> labels() {
+        return service.allLabelNames();
+    }
+
+    // ── 图片上传 ────────────────────────────────────────────
+
+    @PostMapping("/upload")
+    public Map<String, Object> upload(
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        String url = uploads.store(file);
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("url", url);
+        // 方便前端直接插进 Markdown
+        body.put("markdown", "![](" + url + ")");
+        return body;
+    }
+}

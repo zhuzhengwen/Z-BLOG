@@ -11,6 +11,7 @@ uniapp-zblog/unpackage/
 # ── v2 后端（Spring Boot）─────────────────────────────────
 server/target/
 server/uploads/
+uploads/
 server/src/main/resources/application-local.yml
 
 # ── IDE ──────────────────────────────────────────────────

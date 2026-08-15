@@ -1,0 +1,392 @@
+/* Z-BLOG 后台样式 —— 独立于博客前台，刻意保持朴素，够用就好 */
+
+:root {
+  --bg:        #f6f7f9;
+  --surface:   #ffffff;
+  --border:    #e3e6ea;
+  --text:      #1f2328;
+  --text-dim:  #656d76;
+  --primary:   #2563eb;
+  --danger:    #d73a49;
+  --ok:        #1a7f37;
+  --radius:    8px;
+  --shadow:    0 1px 3px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --border:   #30363d;
+    --text:     #e6edf3;
+    --text-dim: #8b949e;
+    --shadow:   0 1px 3px rgba(0, 0, 0, .4);
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+/* ── 通用控件 ─────────────────────────────────────────── */
+
+.btn {
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, opacity .15s;
+}
+.btn:hover { border-color: var(--text-dim); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.btn--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.btn--primary:hover { filter: brightness(1.08); }
+
+.btn--ghost { background: transparent; }
+.btn--block { width: 100%; padding: 10px; }
+
+.btn--link {
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  padding: 4px 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.btn--link:hover { color: var(--primary); }
+.btn--link.is-danger:hover { color: var(--danger); }
+
+/* ── 登录 ─────────────────────────────────────────────── */
+
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 28px;
+}
+
+.login-title { margin: 0 0 22px; font-size: 20px; text-align: center; }
+
+.field { display: block; margin-bottom: 14px; }
+.field span { display: block; margin-bottom: 5px; font-size: 13px; color: var(--text-dim); }
+.field input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+.field input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+
+.login-error {
+  margin: 0 0 12px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: rgba(215, 58, 73, .1);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.login-hint {
+  margin: 18px 0 0;
+  font-size: 12px;
+  color: var(--text-dim);
+  text-align: center;
+  line-height: 1.8;
+}
+.login-hint code {
+  background: var(--bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+/* ── 顶栏 ─────────────────────────────────────────────── */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 22px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.topbar__left, .topbar__right { display: flex; align-items: center; gap: 16px; }
+.topbar__brand { font-size: 15px; }
+.topbar__link, .topbar__user { color: var(--text-dim); text-decoration: none; font-size: 13px; }
+.topbar__link:hover { color: var(--primary); }
+
+.container { max-width: 1180px; margin: 0 auto; padding: 22px; }
+
+/* ── 列表 ─────────────────────────────────────────────── */
+
+.toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
+
+.search {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+.search:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th, .table td {
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table th { color: var(--text-dim); font-weight: 500; font-size: 12px; }
+.table tbody tr:last-child td { border-bottom: none; }
+.table tbody tr:hover { background: var(--bg); }
+
+.col-num { width: 62px; }
+.col-state { width: 78px; }
+.col-meta { width: 62px; }
+.col-date { width: 120px; }
+.col-act { width: 110px; text-align: right; }
+.col-labels { width: 190px; }
+
+.cell-title {
+  max-width: 380px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cell-title:hover { color: var(--primary); }
+
+.tag {
+  display: inline-block;
+  padding: 1px 7px;
+  margin-right: 4px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+.badge--open   { background: rgba(26, 127, 55, .12); color: var(--ok); }
+.badge--draft  { background: rgba(101, 109, 118, .15); color: var(--text-dim); }
+.badge--local  { background: rgba(37, 99, 235, .12); color: var(--primary); }
+.badge--github { background: rgba(101, 109, 118, .12); color: var(--text-dim); }
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+.pager__info { color: var(--text-dim); font-size: 13px; }
+
+.empty { padding: 40px; text-align: center; color: var(--text-dim); }
+
+/* ── 编辑器 ───────────────────────────────────────────── */
+
+.editor-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.editor-head__actions { margin-left: auto; display: flex; gap: 10px; }
+.editor-badge { font-size: 12px; color: var(--text-dim); }
+
+.title-input {
+  width: 100%;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 600;
+}
+.title-input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+
+.meta-row { display: flex; gap: 18px; margin-bottom: 12px; align-items: flex-start; }
+.meta-item--grow { flex: 1; }
+.meta-label { display: block; margin-bottom: 5px; font-size: 12px; color: var(--text-dim); }
+
+.meta-input {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+.meta-input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+
+.label-chips { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--primary); color: var(--primary); }
+
+.switch { display: inline-block; position: relative; width: 42px; height: 23px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch span {
+  position: absolute;
+  inset: 0;
+  background: var(--border);
+  border-radius: 23px;
+  transition: background .18s;
+}
+.switch span::before {
+  content: "";
+  position: absolute;
+  width: 17px; height: 17px;
+  left: 3px; top: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform .18s;
+}
+.switch input:checked + span { background: var(--primary); }
+.switch input:checked + span::before { transform: translateX(19px); }
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.tool {
+  min-width: 30px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+}
+.tool:hover { background: var(--bg); color: var(--text); border-color: var(--border); }
+.tool-sep { width: 1px; height: 17px; background: var(--border); margin: 0 5px; }
+.tool-status { font-size: 12px; color: var(--text-dim); margin-left: auto; }
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 0 0 var(--radius) var(--radius);
+  overflow: hidden;
+  min-height: 55vh;
+}
+
+.body-input {
+  padding: 16px;
+  border: none;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: 13px/1.75 "Cascadia Code", Consolas, "Courier New", monospace;
+  resize: vertical;
+  min-height: 55vh;
+}
+.body-input:focus { outline: none; }
+
+.preview {
+  padding: 16px;
+  background: var(--surface);
+  overflow-y: auto;
+  max-height: 78vh;
+}
+.preview img { max-width: 100%; border-radius: 6px; }
+.preview pre {
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.preview code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; }
+.preview blockquote {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--border);
+  color: var(--text-dim);
+}
+.preview h1, .preview h2, .preview h3 { margin: 18px 0 8px; }
+.preview table { border-collapse: collapse; }
+.preview th, .preview td { border: 1px solid var(--border); padding: 6px 10px; }
+
+@media (max-width: 860px) {
+  .split { grid-template-columns: 1fr; }
+  .preview { display: none; }
+  .meta-row { flex-direction: column; gap: 10px; }
+}
+
+/* ── 提示条 ───────────────────────────────────────────── */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 13px;
+  box-shadow: var(--shadow);
+  z-index: 99;
+}
+.toast.is-error { background: var(--danger); color: #fff; }

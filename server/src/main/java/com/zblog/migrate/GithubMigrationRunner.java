@@ -173,13 +173,25 @@ public class GithubMigrationRunner implements ApplicationRunner {
 
         int commentTotal = 0;
         int done = 0;
+        int skipped = 0;
 
         for (JsonNode issue : issues) {
             User author = issue.hasNonNull("user") ? upsertUser(issue.get("user"), false, null) : null;
             if (author == null) author = ownerUser;   // 作者被注销的老 issue，挂到站长名下
             int number = issue.path("number").asInt();
 
-            Post post = posts.findByNumber(number).orElseGet(Post::new);
+            Post existing = posts.findByNumber(number).orElse(null);
+
+            // 后台编辑过的文章标记为 local，迁移器必须绕开，
+            // 否则重跑一次 --migrate 就把站长在后台的修改全冲掉了
+            if (existing != null && "local".equals(existing.getSource())) {
+                log.info("  跳过 #{}（已在后台编辑过）", number);
+                skipped++;
+                done++;
+                continue;
+            }
+
+            Post post = existing != null ? existing : new Post();
             post.setNumber(number);
             post.setTitle(blankTo(text(issue, "title"), "(无标题)"));
             post.setBody(text(issue, "body"));
@@ -237,7 +249,9 @@ public class GithubMigrationRunner implements ApplicationRunner {
             }
         }
 
-        log.info("完成：{} 篇文章、{} 条评论、{} 个标签", issues.size(), commentTotal, labelByName.size());
+        log.info("完成：{} 篇文章、{} 条评论、{} 个标签{}",
+                issues.size(), commentTotal, labelByName.size(),
+                skipped > 0 ? "（其中 " + skipped + " 篇因已在后台编辑而跳过）" : "");
     }
 
     // ── GitHub HTTP ────────────────────────────────────────────

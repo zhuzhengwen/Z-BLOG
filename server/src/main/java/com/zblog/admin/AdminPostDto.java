@@ -1,0 +1,28 @@
+package com.zblog.admin;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+import java.util.List;
+
+/**
+ * 后台列表 / 编辑用的文章视图。
+ *
+ * 与对外的 IssueDto 刻意分开：后台要看到草稿、来源、阅读量这些
+ * 不该出现在公开接口里的字段，两者演化方向也不同。
+ */
+@Getter
+@AllArgsConstructor
+public class AdminPostDto {
+    private final int number;
+    private final String title;
+    private final String body;
+    private final String state;
+    private final String source;
+    private final boolean pinned;
+    private final int views;
+    private final int comments;
+    private final List<String> labels;
+    private final String createdAt;
+    private final String updatedAt;
+}

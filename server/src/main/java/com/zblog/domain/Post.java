@@ -45,6 +45,13 @@ public class Post {
     @Column(name = "html_url", nullable = false, length = 512)
     private String htmlUrl = "";
 
+    /**
+     * 'github' = 由 --migrate 导入，迁移器可覆盖
+     * 'local'  = 后台创建或编辑过，迁移器必须绕开
+     */
+    @Column(nullable = false, length = 16)
+    private String source = "github";
+
     /** Issues 时代没有的能力，先留好字段 */
     @Column(nullable = false)
     private Boolean pinned = false;

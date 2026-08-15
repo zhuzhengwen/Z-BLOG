@@ -11,4 +11,7 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     Optional<Post> findByNumber(Integer number);
 
     boolean existsByNumber(Integer number);
+
+    /** 取当前最大编号，用于给后台新建的文章分配 number */
+    Optional<Post> findTopByOrderByNumberDesc();
 }

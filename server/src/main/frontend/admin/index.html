@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Z-BLOG 后台</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<!-- ── 登录 ───────────────────────────────────────────────── -->
+<div id="login-view" class="login-wrap" hidden>
+  <form class="login-card" id="login-form">
+    <h1 class="login-title">Z-BLOG 后台</h1>
+    <label class="field">
+      <span>用户名</span>
+      <input type="text" id="login-user" autocomplete="username" required>
+    </label>
+    <label class="field">
+      <span>密码</span>
+      <input type="password" id="login-pass" autocomplete="current-password" required>
+    </label>
+    <p class="login-error" id="login-error" hidden></p>
+    <button class="btn btn--primary btn--block" type="submit">登录</button>
+    <p class="login-hint">
+      还没设过密码？在服务器上执行：<br>
+      <code>java -jar zblog-server.jar --set-password</code>
+    </p>
+  </form>
+</div>
+
+<!-- ── 主界面 ─────────────────────────────────────────────── -->
+<div id="app-view" hidden>
+  <header class="topbar">
+    <div class="topbar__left">
+      <strong class="topbar__brand">Z-BLOG 后台</strong>
+      <a class="topbar__link" href="/" target="_blank" rel="noopener">查看博客 ↗</a>
+    </div>
+    <div class="topbar__right">
+      <span class="topbar__user" id="current-user"></span>
+      <button class="btn btn--ghost" id="logout-btn">退出</button>
+    </div>
+  </header>
+
+  <!-- 列表 -->
+  <main id="list-view" class="container">
+    <div class="toolbar">
+      <input class="search" type="search" id="search-input" placeholder="搜索标题或正文…">
+      <button class="btn btn--primary" id="new-btn">＋ 新建文章</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+        <tr>
+          <th class="col-num">#</th>
+          <th>标题</th>
+          <th class="col-labels">标签</th>
+          <th class="col-state">状态</th>
+          <th class="col-meta">阅读</th>
+          <th class="col-date">创建时间</th>
+          <th class="col-act"></th>
+        </tr>
+        </thead>
+        <tbody id="post-rows"></tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <button class="btn btn--ghost" id="prev-page">上一页</button>
+      <span id="page-info" class="pager__info"></span>
+      <button class="btn btn--ghost" id="next-page">下一页</button>
+    </div>
+  </main>
+
+  <!-- 编辑器 -->
+  <main id="edit-view" class="container" hidden>
+    <div class="editor-head">
+      <button class="btn btn--ghost" id="back-btn">← 返回列表</button>
+      <span class="editor-badge" id="edit-badge"></span>
+      <div class="editor-head__actions">
+        <button class="btn btn--ghost" id="save-draft-btn">存为草稿</button>
+        <button class="btn btn--primary" id="save-btn">发布</button>
+      </div>
+    </div>
+
+    <input class="title-input" type="text" id="post-title" placeholder="文章标题">
+
+    <div class="meta-row">
+      <div class="meta-item meta-item--grow">
+        <label class="meta-label">标签（逗号分隔）</label>
+        <input class="meta-input" type="text" id="post-labels" placeholder="article, 随笔">
+        <div class="label-chips" id="label-chips"></div>
+      </div>
+      <div class="meta-item">
+        <label class="meta-label">置顶</label>
+        <label class="switch">
+          <input type="checkbox" id="post-pinned">
+          <span></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="editor-toolbar">
+      <button class="tool" data-wrap="**" title="加粗">B</button>
+      <button class="tool" data-wrap="*" title="斜体"><em>I</em></button>
+      <button class="tool" data-wrap="`" title="行内代码">&lt;/&gt;</button>
+      <button class="tool" data-prefix="## " title="标题">H2</button>
+      <button class="tool" data-prefix="> " title="引用">❝</button>
+      <button class="tool" data-prefix="- " title="列表">≡</button>
+      <span class="tool-sep"></span>
+      <button class="tool" id="upload-btn" title="上传图片">🖼 图片</button>
+      <input type="file" id="upload-input" accept="image/*" hidden>
+      <span class="tool-status" id="upload-status"></span>
+    </div>
+
+    <div class="split">
+      <textarea id="post-body" class="body-input" placeholder="正文，支持 Markdown…"></textarea>
+      <div id="preview" class="preview markdown-body"></div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

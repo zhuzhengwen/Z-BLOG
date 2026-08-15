@@ -45,6 +45,18 @@
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
+    <!-- 后台登录：Session 认证 + BCrypt + CSRF -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+
     <!--
       Spring Boot 2.7 锁定的是 Flyway 8.x，PostgreSQL 支持内置在 core 里。
       flyway-database-postgresql 这个独立构件是 Flyway 10 才拆出来的，这里不能加。
@@ -126,6 +138,8 @@
                   <directory>${project.basedir}/src/main/frontend</directory>
                   <includes>
                     <include>config.js</include>
+                    <!-- 后台管理界面：只存在于单体里，GitHub Pages 那套没有后端 -->
+                    <include>admin/**</include>
                   </includes>
                   <filtering>false</filtering>
                 </resource>
