@@ -26,6 +26,11 @@
 
 * { box-sizing: border-box; }
 
+/* hidden 属性只由浏览器默认样式实现，任何一条作者样式的 display 都能盖掉它
+   （.login-wrap 的 display:flex 就干过这事，登录后登录框赖着不走）。
+   视图切换全靠 el.hidden，所以这里用 !important 把它钉死。 */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   background: var(--bg);
