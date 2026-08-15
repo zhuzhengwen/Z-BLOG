@@ -29,15 +29,32 @@
 
 ## ⚠️ 先解决 JDK 问题
 
-本机默认的 `java` 是 **1.8**，跑不了 Spring Boot 3（要求 17+）。
-但你装 Android Studio 时已经附带了一个 **JDK 21**，直接用它就行：
+本项目编译目标是 **Java 17**。这个版本不是随便定的：
+
+- 系统默认的 `java` 是 **1.8**，跑不了 Spring Boot 3（要求 17+）
+- 而 **JDK 25/26 也不行** —— Spring Boot 3.4.1 锁定的 Lombok 1.18.36
+  不认识新版 javac 的内部结构，会抛：
+  ```
+  java.lang.ExceptionInInitializerError
+  com.sun.tools.javac.code.TypeTag :: UNKNOWN
+  ```
+
+本机已装好可用的 JDK 17，命令行这样跑：
 
 ```bash
-JAVA_HOME="C:/Program Files/Android/Android Studio/jbr" mvn test
+JAVA_HOME="C:/Users/Administrator/.jdks/ms-17.0.18" mvn test
 ```
 
-嫌每次都带前缀麻烦的话，把 `JAVA_HOME` 设成系统环境变量指向那个目录，
-或者单独装一个 JDK 21（推荐 [Temurin](https://adoptium.net/)）。
+**IDEA 里必须做同样的设置**，否则 IDE 编译会报上面那个错（Maven 命令行能过、
+IDE 却报错，就是这个原因）：
+
+1. `File → Project Structure → Project` → **SDK** 选 `ms-17.0.18`，
+   **Language level** 选 17
+2. `File → Settings → Build, Execution, Deployment → Build Tools → Maven → Runner`
+   → **JRE** 选同一个
+3. `File → Invalidate Caches / Restart`
+
+嫌每次带 `JAVA_HOME` 前缀麻烦的话，把它设成系统环境变量。
 
 ---
 

@@ -18,10 +18,16 @@
   <description>Z-BLOG 单体后端：GitHub Issues 兼容 API + PostgreSQL</description>
 
   <properties>
-    <!-- 注意：本机默认 java 是 1.8，跑不了 Spring Boot 3。
-         构建时需指定 JDK 17+，例如 Android Studio 自带的：
-         JAVA_HOME="C:/Program Files/Android/Android Studio/jbr" mvn ... -->
-    <java.version>21</java.version>
+    <!--
+      定在 17 而不是更高，原因是 Lombok 1.18.36（Spring Boot 3.4.1 锁定的版本）
+      不认识 JDK 25/26 的 javac 内部结构，会抛
+      "ExceptionInInitializerError: com.sun.tools.javac.code.TypeTag :: UNKNOWN"。
+
+      本机默认 java 是 1.8，跑不了 Spring Boot 3；请用已装好的 JDK 17：
+        JAVA_HOME="C:/Users/Administrator/.jdks/ms-17.0.18" mvn ...
+      IDEA 里也要把 Project SDK 设成同一个，否则 IDE 编译会报上面那个错。
+    -->
+    <java.version>17</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
