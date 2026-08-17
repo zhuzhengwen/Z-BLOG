@@ -1,11 +1,13 @@
 package com.zblog.api;
 
 import com.zblog.domain.Label;
+import com.zblog.domain.Menu;
 import com.zblog.domain.Post;
 import javax.persistence.criteria.Join;
 import javax.persistence.criteria.Root;
 import javax.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.util.StringUtils;
 
 /** 动态查询条件。用 Specification 而不是拼 JPQL，是为了能和分页/计数查询正确组合。 */
 public final class PostSpecs {
@@ -31,6 +33,39 @@ public final class PostSpecs {
                     .where(cb.equal(sub.get("id"), root.get("id")),
                            cb.equal(labels.get("name"), name));
             return cb.exists(sq);
+        };
+    }
+
+    /**
+     * 出现在指定菜单下。
+     *
+     * 并集语义：显式挂在这个菜单，【或者】带有这个菜单绑定的标签。
+     * 后者是老行为 —— 菜单本来就是靠标签推导出来的，去掉它会让所有
+     * 没手动挂过菜单的老文章一夜之间从导航里消失。
+     *
+     * kind='link' 的菜单不绑标签，只认显式归属。
+     */
+    public static Specification<Post> inMenu(Menu menu) {
+        return (root, query, cb) -> {
+            Subquery<Integer> byMenu = query.subquery(Integer.class);
+            Root<Post> sub = byMenu.from(Post.class);
+            Join<Post, Menu> menus = sub.join("menus");
+            byMenu.select(cb.literal(1))
+                    .where(cb.equal(sub.get("id"), root.get("id")),
+                           cb.equal(menus.get("id"), menu.getId()));
+
+            if (!"label".equals(menu.getKind()) || !StringUtils.hasText(menu.getTarget())) {
+                return cb.exists(byMenu);
+            }
+
+            Subquery<Integer> byLabel = query.subquery(Integer.class);
+            Root<Post> sub2 = byLabel.from(Post.class);
+            Join<Post, Label> labels = sub2.join("labels");
+            byLabel.select(cb.literal(1))
+                    .where(cb.equal(sub2.get("id"), root.get("id")),
+                           cb.equal(labels.get("name"), menu.getTarget()));
+
+            return cb.or(cb.exists(byMenu), cb.exists(byLabel));
         };
     }
 

@@ -1,0 +1,67 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/login",
+      "style": {
+        "navigationBarTitleText": "登录",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/posts/posts",
+      "style": {
+        "navigationBarTitleText": "文章管理",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": false
+      }
+    },
+    {
+      "path": "pages/editor/editor",
+      "style": {
+        "navigationBarTitleText": "编辑文章",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/settings/settings",
+      "style": {
+        "navigationBarTitleText": "设置",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/menus/menus",
+      "style": {
+        "navigationBarTitleText": "菜单管理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/labels/labels",
+      "style": {
+        "navigationBarTitleText": "标签管理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/photos/photos",
+      "style": {
+        "navigationBarTitleText": "相册",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/profile/profile",
+      "style": {
+        "navigationBarTitleText": "个人信息",
+        "navigationStyle": "custom"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "Z-BLOG 管理",
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#f4f6f9"
+  }
+}

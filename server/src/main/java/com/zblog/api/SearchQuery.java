@@ -26,14 +26,21 @@ public class SearchQuery {
     private final List<String> labels;
     private final String state;
 
+    /**
+     * `menu:12` —— GitHub 没有这个限定符，是本项目自己加的。
+     * 前端统计某个菜单下有多少篇时会带上它。
+     */
+    private final Long menuId;
+
     private static final Pattern QUOTED_LABEL = Pattern.compile("label:\"([^\"]+)\"");
     private static final Pattern BARE_LABEL = Pattern.compile("label:(\\S+)");
+    private static final Pattern MENU = Pattern.compile("menu:(\\d+)");
     private static final Pattern REPO = Pattern.compile("repo:\\S+");
     private static final Pattern IS = Pattern.compile("is:(\\S+)");
 
     public static SearchQuery parse(String raw) {
         if (raw == null) {
-            return new SearchQuery("", Collections.<String>emptyList(), null);
+            return new SearchQuery("", Collections.<String>emptyList(), null, null);
         }
 
         List<String> labels = new ArrayList<>();
@@ -41,6 +48,12 @@ public class SearchQuery {
 
         text = extractInto(QUOTED_LABEL, text, labels);
         text = extractInto(BARE_LABEL, text, labels);
+
+        List<String> menuIds = new ArrayList<>();
+        text = extractInto(MENU, text, menuIds);
+        // 正则只放行数字，走到这里一定能解析；多个 menu: 取第一个
+        Long menuId = menuIds.isEmpty() ? null : Long.valueOf(menuIds.get(0));
+
         text = REPO.matcher(text).replaceAll("");
 
         String state = null;
@@ -52,7 +65,7 @@ public class SearchQuery {
         text = IS.matcher(text).replaceAll("");
 
         text = text.replaceAll("\\s+", " ").trim();
-        return new SearchQuery(text, Collections.unmodifiableList(labels), state);
+        return new SearchQuery(text, Collections.unmodifiableList(labels), state, menuId);
     }
 
     /**

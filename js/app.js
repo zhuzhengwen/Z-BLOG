@@ -9,6 +9,18 @@ function navHash(hash) {
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
+/**
+ * 导航到任意目标。
+ *
+ * 后台自定义的菜单可以指向站外或别的页面（/photos.html），那些不是 hash 路由，
+ * 交给浏览器正常跳转；# 开头的仍走 SPA。
+ */
+function navTo(target) {
+  if (!target) return;
+  if (target.charAt(0) === '#') navHash(target);
+  else location.href = target;
+}
+
 class App {
   constructor() {
     this.api = new GitHubAPI(CONFIG);
@@ -34,8 +46,68 @@ class App {
     this._bindLbSwipe();
     window.addEventListener('hashchange', () => this._route());
     document.addEventListener('click', e => this._onDocClick(e));
+    await this._loadSiteConfig();
     await Promise.all([this._loadSidebar(), this._loadTags()]);
     this._route();
+  }
+
+  /**
+   * 自建后端时，导航菜单和站长信息以后台配置为准。
+   *
+   * GitHub Pages 那套 apiBase 是空的，直接跳过，继续用 config.js 里写死的
+   * categories —— 静态站没有后端可问，这也是唯一能用的来源。
+   * 接口挂了同样静默回退，导航是骨架，不该因为它拉不到就整站白屏。
+   */
+  async _loadSiteConfig() {
+    if (!CONFIG.apiBase) return;
+
+    try {
+      const base = CONFIG.apiBase.replace(/\/$/, '');
+      const res = await fetch(`${base}/api/site/config`);
+      if (!res.ok) return;
+
+      const data = await res.json();
+
+      if (Array.isArray(data.menus) && data.menus.length) {
+        this.categories = data.menus.map(m => ({
+          // 'link' 型没有对应标签，用 title 占位，只是拿来当 data-cat 的键
+          label: m.kind === 'link' ? m.title : m.target,
+          name:  m.title,
+          icon:  m.icon || '',
+          color: '#' + m.color,
+          desc:  m.description || '',
+          href:  m.kind === 'link' ? m.target : null,
+          // 带上菜单 id，列表就能按「显式挂在该菜单 或 带该菜单的标签」来查
+          menuId: m.id,
+        }));
+        CONFIG.categories = this.categories;
+      }
+
+      if (data.profile) {
+        if (data.profile.name)      CONFIG.siteAuthor = data.profile.name;
+        if (data.profile.avatarUrl) CONFIG.siteAvatar = data.profile.avatarUrl;
+        if (data.profile.bio)       CONFIG.siteDesc   = data.profile.bio;
+      }
+    } catch (e) {
+      // 后端不可达，用本地配置顶上
+    }
+  }
+
+  /** 菜单的跳转地址：外链型直接用后台填的，标签型仍走 hash 路由 */
+  _catHref(c) {
+    if (c.href) return c.href;
+    return c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
+  }
+
+  /**
+   * 某个分类对应的菜单 id，没有后台（GitHub Pages）时返回 null。
+   *
+   * 路由里带的仍然是标签名（`#/category/article`），旧链接才不会失效；
+   * 菜单 id 在这里现查，只作为查询参数补充上去。
+   */
+  _menuIdFor(label) {
+    const hit = (this.categories || []).find(c => c.label === label);
+    return hit && hit.menuId ? hit.menuId : null;
   }
 
   // ── 主题切换 ───────────────────────────────────────────
@@ -474,10 +546,10 @@ class App {
           <span class="cat-list__name">首页</span>
         </button></li>`
         + visibleCats.map(c => {
-          const href = c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
+          const href = this._catHref(c);
           return `<li><button class="cat-list__item" data-cat="${c.label}"
-            onclick="navHash('${href}')">
-            <span class="cat-list__icon">${SIDEBAR_ICONS[c.label] || ''}</span>
+            onclick="navTo('${href}')">
+            <span class="cat-list__icon">${SIDEBAR_ICONS[c.label] || c.icon || ''}</span>
             <span class="cat-list__name">${c.name}</span>
           </button></li>`;
         }).join('')
@@ -493,12 +565,12 @@ class App {
     if (headerNav && !headerNav.dataset.built) {
       headerNav.dataset.built = '1';
       visibleCats.forEach(c => {
-        const href = c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
+        const href = this._catHref(c);
         const btn = document.createElement('button');
         btn.className = 'header__nav-item';
         btn.dataset.cat = c.label;
-        btn.innerHTML = `${SIDEBAR_ICONS[c.label] || ''}<span>${c.name}</span>`;
-        btn.addEventListener('click', () => { navHash(href); });
+        btn.innerHTML = `${SIDEBAR_ICONS[c.label] || c.icon || ''}<span>${c.name}</span>`;
+        btn.addEventListener('click', () => { navTo(href); });
         headerNav.appendChild(btn);
       });
       const aboutBtn = document.createElement('button');
@@ -514,12 +586,12 @@ class App {
     if (mobileNav && !mobileNav.dataset.built) {
       mobileNav.dataset.built = '1';
       visibleCats.forEach(c => {
-        const href = c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
+        const href = this._catHref(c);
         const btn = document.createElement('button');
         btn.className = 'mobile-nav-item';
         btn.dataset.cat = c.label;
-        btn.innerHTML = `${SIDEBAR_ICONS[c.label] || ''} ${c.name}`;
-        btn.onclick = () => { navHash(href); this._closeMobileMenu(); };
+        btn.innerHTML = `${SIDEBAR_ICONS[c.label] || c.icon || ''} ${c.name}`;
+        btn.onclick = () => { navTo(href); this._closeMobileMenu(); };
         mobileNav.appendChild(btn);
       });
       const aboutBtn = document.createElement('button');
@@ -585,13 +657,15 @@ class App {
       <div id="pagination"></div>`;
 
     try {
-      // 组合标签：分类 + 主题标签
-      let label = category || null;
+      // 分类改用菜单 id 查（覆盖「显式挂在该菜单」和「带该菜单绑定的标签」两种）；
+      // 拿不到菜单 id 时退回老的按标签筛，静态站走的就是这条路径。
+      const menu = category ? this._menuIdFor(category) : null;
+      let label = menu ? null : (category || null);
       if (this.activeTag) label = label ? `${label},${this.activeTag}` : this.activeTag;
 
       const [issues, totalCount] = await Promise.all([
-        this.api.getIssues({ page: this.page, perPage: CONFIG.postsPerPage, label }),
-        this.api.getTotalCount(label),
+        this.api.getIssues({ page: this.page, perPage: CONFIG.postsPerPage, label, menu }),
+        this.api.getTotalCount(label, menu),
       ]);
       this.lastIssuesCount = issues.length;
       // 优先使用 GitHub 返回的真实分页信息（不受本地过滤 PR 影响），缺失时才退回长度估算
@@ -656,7 +730,7 @@ class App {
     try {
       let all = [], page = 1;
       while (page <= 5) {
-        const batch = await this.api.getIssues({ page, perPage: 100, label: 'think' });
+        const batch = await this.api.getIssues({ page, perPage: 100, label: 'think', menu: this._menuIdFor('think') });
         all = all.concat(batch);
         if (batch.length < 100) break;
         page++;
@@ -770,7 +844,7 @@ class App {
     try {
       let page = 1, issues = [];
       while (true) {
-        const batch = await this.api.getIssues({ page, perPage: 100, label: 'image' });
+        const batch = await this.api.getIssues({ page, perPage: 100, label: 'image', menu: this._menuIdFor('image') });
         issues = issues.concat(batch);
         if (batch.length < 100) break;
         page++;
@@ -785,9 +859,14 @@ class App {
             fullDate: formatFullDate(issue.created_at),
             issueUrl: issue.html_url,
             year: d.getFullYear(), month: d.getMonth() + 1,
+            ts: d.getTime(),
           });
         });
       });
+
+      // 后台相册里直接上传的照片，和文章正文里提取的合并到同一面墙
+      (await loadAlbumPhotos()).forEach(p => this._allPhotos.push(p));
+      this._allPhotos.sort((a, b) => b.ts - a.ts);
 
       this._filteredPhotos = [...this._allPhotos];
       this._buildAlbumBar();
@@ -816,7 +895,7 @@ class App {
     try {
       let page = 1, issues = [];
       while (true) {
-        const batch = await this.api.getIssues({ page, perPage: 100, label: 'image' });
+        const batch = await this.api.getIssues({ page, perPage: 100, label: 'image', menu: this._menuIdFor('image') });
         issues = issues.concat(batch);
         if (batch.length < 100) break;
         page++;
@@ -965,7 +1044,7 @@ class App {
     try {
       let allIssues = [], page = 1;
       while (true) {
-        const batch = await this.api.getIssues({ page, perPage: 100, label: 'link' });
+        const batch = await this.api.getIssues({ page, perPage: 100, label: 'link', menu: this._menuIdFor('link') });
         allIssues = allIssues.concat(batch);
         if (batch.length < 100) break;
         page++;

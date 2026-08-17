@@ -23,6 +23,10 @@ public class AdminPostDto {
     private final int views;
     private final int comments;
     private final List<String> labels;
+    /** 显式挂上的菜单 id，编辑器回填用 */
+    private final List<Long> menus;
+    /** 同一批菜单的名字，列表页直接显示，省得前端再查一次 */
+    private final List<String> menuTitles;
     private final String createdAt;
     private final String updatedAt;
 }

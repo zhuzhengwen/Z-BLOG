@@ -1,0 +1,256 @@
+<template>
+  <view class="page">
+
+    <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="topbar__row">
+        <view class="nav-btn" hover-class="nav-btn--press" :hover-stay-time="60" @click="back">
+          <text class="nav-btn__icon">‹</text>
+        </view>
+        <text class="topbar__title">设置</text>
+        <view class="nav-btn"></view>
+      </view>
+    </view>
+
+    <scroll-view class="body" scroll-y>
+      <view class="body__inner">
+
+        <!-- 账号 -->
+        <view class="account">
+          <view class="account__avatar"><text class="account__letter">{{ initial }}</text></view>
+          <view class="account__info">
+            <text class="account__name">{{ login || '未登录' }}</text>
+            <text class="account__server">{{ server || '未设置服务器' }}</text>
+          </view>
+          <view class="account__status" :class="statusClass">
+            <text class="account__status-text" :class="statusTextClass">{{ statusLabel }}</text>
+          </view>
+        </view>
+
+        <!-- 站点管理 -->
+        <text class="group-label">站点管理</text>
+        <view class="group">
+          <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/menus/menus')">
+            <text class="item__title">导航菜单</text>
+            <text class="item__value">管理 ›</text>
+          </view>
+          <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/labels/labels')">
+            <text class="item__title">文章标签</text>
+            <text class="item__value">管理 ›</text>
+          </view>
+          <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/photos/photos')">
+            <text class="item__title">相册</text>
+            <text class="item__value">上传与整理 ›</text>
+          </view>
+          <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/profile/profile')">
+            <text class="item__title">个人信息</text>
+            <text class="item__value">编辑 ›</text>
+          </view>
+        </view>
+
+        <!-- 连接 -->
+        <text class="group-label">连接</text>
+        <view class="group">
+          <view class="item" hover-class="item--press" :hover-stay-time="60" @click="checkConnection">
+            <text class="item__title">测试连接</text>
+            <text class="item__value">{{ checking ? '检测中…' : '点击检测' }}</text>
+          </view>
+          <view class="item item--last">
+            <text class="item__title">服务器地址</text>
+            <text class="item__value item__value--dim">{{ server || '—' }}</text>
+          </view>
+        </view>
+        <text class="group-hint">要换服务器地址，退出登录后在登录页重新填写。</text>
+
+        <!-- 关于 -->
+        <text class="group-label">关于</text>
+        <view class="group">
+          <view class="item">
+            <text class="item__title">应用</text>
+            <text class="item__value item__value--dim">Z-BLOG 管理端 v1.0.0</text>
+          </view>
+          <view class="item item--last">
+            <text class="item__title">登录有效期</text>
+            <text class="item__value item__value--dim">90 天，到期需重新登录</text>
+          </view>
+        </view>
+
+        <!-- 退出 -->
+        <view class="logout" hover-class="logout--press" :hover-stay-time="60" @click="confirmLogout">
+          <text class="logout__text">退出登录</text>
+        </view>
+
+        <view style="height: 60rpx"></view>
+      </view>
+    </scroll-view>
+  </view>
+</template>
+
+<script>
+import api from '../../utils/request.js'
+import { getServer, getLogin, logout } from '../../utils/auth.js'
+
+export default {
+  data() {
+    return {
+      server: '',
+      login:  '',
+      checking: false,
+      online: null,          // null = 还没测，true/false = 测过
+      statusBarHeight: 20,
+    }
+  },
+  computed: {
+    initial() { return (this.login || '?').charAt(0).toUpperCase() },
+    statusLabel() {
+      if (this.checking) return '检测中'
+      if (this.online === true)  return '已连接'
+      if (this.online === false) return '连不上'
+      return '已登录'
+    },
+    statusClass() {
+      return this.online === false ? 'account__status--bad' : 'account__status--ok'
+    },
+    statusTextClass() {
+      return this.online === false ? 'account__status-text--bad' : 'account__status-text--ok'
+    },
+  },
+  onLoad() {
+    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    this.server = getServer()
+    this.login  = getLogin()
+  },
+  methods: {
+    back() { uni.navigateBack() },
+
+    go(url) { uni.navigateTo({ url }) },
+
+    async checkConnection() {
+      if (this.checking) return
+      this.checking = true
+      try {
+        const me = await api.me()
+        this.login = me.login || this.login
+        this.online = true
+        uni.showToast({ title: '连接正常', icon: 'none' })
+      } catch (e) {
+        this.online = false
+        if (e.message !== '登录已失效') {
+          uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+        }
+      } finally {
+        this.checking = false
+      }
+    },
+
+    confirmLogout() {
+      uni.showModal({
+        title: '退出登录',
+        content: '退出后需要重新输入账号密码。',
+        confirmText: '退出',
+        confirmColor: '#dc2626',
+        success: async ({ confirm }) => {
+          if (!confirm) return
+          await logout()
+          uni.reLaunch({ url: '/pages/login/login' })
+        },
+      })
+    },
+  },
+}
+</script>
+
+<style lang="scss" scoped>
+.page {
+  height: 100vh;
+  display: flex; flex-direction: column;
+  background: #f4f6f9;
+}
+
+.topbar {
+  background: #fff;
+  border-bottom: 1rpx solid #e4e8ee;
+  padding-left: 20rpx; padding-right: 20rpx;
+  flex-shrink: 0;
+}
+.topbar__row {
+  display: flex; flex-direction: row; align-items: center;
+  padding: 12rpx 0;
+}
+.nav-btn {
+  width: 68rpx; height: 68rpx; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.nav-btn--press { background: #f1f4f8; }
+.nav-btn__icon { font-size: 52rpx; color: #18212f; line-height: 1; margin-top: -6rpx; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #18212f; }
+
+.body { flex: 1; height: 0; }
+.body__inner { padding: 24rpx; }
+
+/* 账号卡 */
+.account {
+  display: flex; flex-direction: row; align-items: center;
+  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx;
+  padding: 30rpx 28rpx; gap: 22rpx;
+}
+.account__avatar {
+  width: 96rpx; height: 96rpx; border-radius: 26rpx;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.account__letter { font-size: 44rpx; font-weight: 700; color: #fff; }
+.account__info { flex: 1; display: flex; flex-direction: column; gap: 8rpx; min-width: 0; }
+.account__name { font-size: 32rpx; font-weight: 600; color: #18212f; }
+.account__server {
+  font-size: 23rpx; color: #94a3b8;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.account__status {
+  padding: 6rpx 18rpx; border-radius: 99rpx; flex-shrink: 0;
+}
+.account__status--ok  { background: rgba(22, 163, 74, .12); }
+.account__status--bad { background: rgba(220, 38, 38, .1); }
+.account__status-text { font-size: 21rpx; }
+.account__status-text--ok  { color: #16a34a; }
+.account__status-text--bad { color: #dc2626; }
+
+/* 分组 */
+.group-label {
+  display: block;
+  font-size: 23rpx; color: #94a3b8;
+  margin: 36rpx 8rpx 14rpx;
+}
+.group {
+  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx;
+  overflow: hidden;
+}
+.item {
+  display: flex; flex-direction: row; align-items: center;
+  padding: 28rpx; border-bottom: 1rpx solid #f1f4f8;
+  gap: 20rpx;
+}
+.item--last { border-bottom: none; }
+.item--press { background: #f8fafc; }
+.item__title { font-size: 28rpx; color: #18212f; flex-shrink: 0; }
+.item__value {
+  flex: 1; text-align: right; font-size: 25rpx; color: #2563eb;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.item__value--dim { color: #94a3b8; }
+.group-hint {
+  display: block;
+  font-size: 22rpx; color: #94a3b8; line-height: 1.6;
+  margin: 14rpx 8rpx 0;
+}
+
+/* 退出 */
+.logout {
+  height: 96rpx; border-radius: 20rpx;
+  background: #fff; border: 1rpx solid rgba(220, 38, 38, .25);
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 44rpx;
+}
+.logout--press { background: rgba(220, 38, 38, .06); }
+.logout__text { font-size: 29rpx; font-weight: 500; color: #dc2626; }
+</style>

@@ -47,10 +47,11 @@ public class AdminController {
     @GetMapping("/posts")
     public Map<String, Object> list(
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) String state,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(name = "per_page", defaultValue = "20") int perPage) {
 
-        PageResult<AdminPostDto> result = service.list(q, page, perPage);
+        PageResult<AdminPostDto> result = service.list(q, state, page, perPage);
 
         Map<String, Object> body = new HashMap<>();
         body.put("total", result.getTotal());

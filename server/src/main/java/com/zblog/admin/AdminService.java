@@ -2,10 +2,12 @@ package com.zblog.admin;
 
 import com.zblog.api.PageResult;
 import com.zblog.domain.Label;
+import com.zblog.domain.Menu;
 import com.zblog.domain.Post;
 import com.zblog.domain.User;
 import com.zblog.repo.CommentRepository;
 import com.zblog.repo.LabelRepository;
+import com.zblog.repo.MenuRepository;
 import com.zblog.repo.PostRepository;
 import com.zblog.repo.UserRepository;
 import org.springframework.data.domain.Page;
@@ -41,19 +43,26 @@ public class AdminService {
 
     private final PostRepository posts;
     private final LabelRepository labels;
+    private final MenuRepository menus;
     private final CommentRepository comments;
     private final UserRepository users;
 
-    public AdminService(PostRepository posts, LabelRepository labels,
+    public AdminService(PostRepository posts, LabelRepository labels, MenuRepository menus,
                         CommentRepository comments, UserRepository users) {
         this.posts = posts;
         this.labels = labels;
+        this.menus = menus;
         this.comments = comments;
         this.users = users;
     }
 
-    /** 后台列表：包含草稿，可按标题/正文过滤 */
-    public PageResult<AdminPostDto> list(String q, int page, int perPage) {
+    /**
+     * 后台列表：包含草稿，可按标题/正文过滤。
+     *
+     * state 传 "open"/"closed" 时只返回对应状态（手机 App 的"已发布/草稿"分页要用）；
+     * 传空表示不限，网页后台就是这么调的。
+     */
+    public PageResult<AdminPostDto> list(String q, String state, int page, int perPage) {
         Specification<Post> spec = (root, query, cb) -> cb.conjunction();
 
         if (StringUtils.hasText(q)) {
@@ -61,6 +70,11 @@ public class AdminService {
             spec = spec.and((root, query, cb) -> cb.or(
                     cb.like(cb.lower(root.get("title")), pattern),
                     cb.like(cb.lower(root.get("body")), pattern)));
+        }
+
+        if ("open".equals(state) || "closed".equals(state)) {
+            final String wanted = state;
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("state"), wanted));
         }
 
         Pageable pageable = PageRequest.of(Math.max(0, page - 1), Math.min(100, Math.max(1, perPage)),
@@ -141,6 +155,15 @@ public class AdminService {
             attached.add(label);
         }
         post.setLabels(attached);
+
+        // 菜单不像标签那样「填了就建」：菜单是站长在菜单管理里排好的，
+        // 这里只认已存在的 id，传来不存在的就当没传（可能是刚被删掉的菜单）。
+        Set<Menu> attachedMenus = new LinkedHashSet<>();
+        for (Long id : req.getMenus()) {
+            if (id == null) continue;
+            menus.findById(id).ifPresent(attachedMenus::add);
+        }
+        post.setMenus(attachedMenus);
     }
 
     private void validate(AdminPostRequest req) {
@@ -152,6 +175,9 @@ public class AdminService {
         }
         if (req.getLabels() == null) {
             req.setLabels(new ArrayList<>());
+        }
+        if (req.getMenus() == null) {
+            req.setMenus(new ArrayList<>());
         }
     }
 
@@ -179,6 +205,12 @@ public class AdminService {
                 .sorted(Comparator.naturalOrder())
                 .collect(Collectors.toList());
 
+        // 菜单按站长排好的顺序给，和导航上看到的一致
+        List<Menu> sortedMenus = post.getMenus().stream()
+                .sorted(Comparator.comparing(
+                        m -> m.getSortOrder() == null ? 0 : m.getSortOrder()))
+                .collect(Collectors.toList());
+
         return new AdminPostDto(
                 post.getNumber(),
                 post.getTitle(),
@@ -189,6 +221,8 @@ public class AdminService {
                 post.getViews() == null ? 0 : post.getViews(),
                 post.getCommentsCount() == null ? 0 : post.getCommentsCount(),
                 labelNames,
+                sortedMenus.stream().map(Menu::getId).collect(Collectors.toList()),
+                sortedMenus.stream().map(Menu::getTitle).collect(Collectors.toList()),
                 post.getCreatedAt().toString(),
                 post.getUpdatedAt().toString());
     }

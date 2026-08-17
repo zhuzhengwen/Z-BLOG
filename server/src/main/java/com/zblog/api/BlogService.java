@@ -34,15 +34,18 @@ public class BlogService {
 
     private final PostRepository posts;
     private final LabelRepository labels;
+    private final MenuRepository menus;
     private final CommentRepository comments;
     private final UserRepository users;
     private final SettingRepository settings;
     private final IssueMapper mapper;
 
-    public BlogService(PostRepository posts, LabelRepository labels, CommentRepository comments,
-                       UserRepository users, SettingRepository settings, IssueMapper mapper) {
+    public BlogService(PostRepository posts, LabelRepository labels, MenuRepository menus,
+                       CommentRepository comments, UserRepository users,
+                       SettingRepository settings, IssueMapper mapper) {
         this.posts = posts;
         this.labels = labels;
+        this.menus = menus;
         this.comments = comments;
         this.users = users;
         this.settings = settings;
@@ -50,7 +53,8 @@ public class BlogService {
     }
 
     /** GET /repos/:owner/:repo/issues */
-    public PageResult<IssueDto> listIssues(String state, String labelsParam, int page, int perPage,
+    public PageResult<IssueDto> listIssues(String state, String labelsParam, Long menuId,
+                                           int page, int perPage,
                                            String sort, String direction) {
         Specification<Post> spec = all();
 
@@ -59,6 +63,10 @@ public class BlogService {
         }
         for (String name : splitLabels(labelsParam)) {
             spec = spec.and(PostSpecs.hasLabel(name));
+        }
+        Specification<Post> menuSpec = menuSpec(menuId);
+        if (menuSpec != null) {
+            spec = spec.and(menuSpec);
         }
 
         String field = "updated".equals(sort) ? "updatedAt" : "createdAt";
@@ -125,6 +133,10 @@ public class BlogService {
         for (String name : parsed.getLabels()) {
             spec = spec.and(PostSpecs.hasLabel(name));
         }
+        Specification<Post> menuSpec = menuSpec(parsed.getMenuId());
+        if (menuSpec != null) {
+            spec = spec.and(menuSpec);
+        }
         if (StringUtils.hasText(parsed.getText())) {
             spec = spec.and(PostSpecs.textMatches(parsed.getText()));
         }
@@ -133,6 +145,18 @@ public class BlogService {
         Page<Post> result = posts.findAll(spec, pageable);
 
         return new PageResult<>(toIssues(result), result.getTotalElements());
+    }
+
+    /**
+     * 菜单过滤条件；没传或菜单已被删掉就返回 null（= 不加这一条）。
+     *
+     * 菜单删掉后返回 null 而不是「查不到任何文章」：前端可能拿着旧的
+     * 菜单 id（缓存的页面、收藏的链接），那种情况下退化成不筛选，
+     * 比给用户一个空列表更接近他想要的。
+     */
+    private Specification<Post> menuSpec(Long menuId) {
+        if (menuId == null) return null;
+        return menus.findById(menuId).map(PostSpecs::inMenu).orElse(null);
     }
 
     private List<IssueDto> toIssues(Page<Post> page) {

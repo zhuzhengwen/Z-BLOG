@@ -75,6 +75,20 @@ public class Post {
             inverseJoinColumns = @JoinColumn(name = "label_id"))
     private Set<Label> labels = new LinkedHashSet<>();
 
+    /**
+     * 显式指定「这篇文章出现在哪些菜单下」。
+     *
+     * 空集不代表哪儿都不出现 —— 前台按并集查：显式挂在该菜单，
+     * 或者带有该菜单绑定的标签，两者满足其一即可。详见 PostSpecs#inMenu。
+     */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @BatchSize(size = 50)
+    @JoinTable(
+            name = "post_menus",
+            joinColumns = @JoinColumn(name = "post_id"),
+            inverseJoinColumns = @JoinColumn(name = "menu_id"))
+    private Set<Menu> menus = new LinkedHashSet<>();
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 

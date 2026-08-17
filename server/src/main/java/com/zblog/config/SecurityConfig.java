@@ -1,6 +1,7 @@
 package com.zblog.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zblog.admin.AppAuthService;
 import com.zblog.domain.User;
 import com.zblog.repo.UserRepository;
 import org.springframework.context.annotation.Bean;
@@ -14,6 +15,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -67,11 +69,16 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, AppAuthService appAuth) throws Exception {
         http
                 .csrf(csrf -> csrf
                         // withHttpOnlyFalse: 让后台 JS 能读到 XSRF-TOKEN 并回传到请求头
-                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
+                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        // 手机 App 走 Bearer token，不带 cookie，也就不存在 CSRF：
+                        // 浏览器不会自动附加 Authorization 头，攻击站点伪造不出来。
+                        // 只放行带该头的请求，网页后台的 cookie 认证仍受 CSRF 保护。
+                        .ignoringRequestMatchers(BearerTokenAuthFilter::hasBearerToken)
+                        .ignoringAntMatchers("/api/admin/app/login"))
 
                 .authorizeRequests(auth -> auth
                         // 博客本身完全公开：页面、静态资源、GitHub 兼容只读接口
@@ -79,10 +86,14 @@ public class SecurityConfig {
                                      "/css/**", "/js/**", "/favicon.ico",
                                      "/uploads/**", "/health").permitAll()
                         .antMatchers("/repos/**", "/users/**", "/search/**").permitAll()
+                        // 前台读菜单/相册/站长信息，只读且不含敏感字段
+                        .antMatchers(org.springframework.http.HttpMethod.GET, "/api/site/**").permitAll()
                         // 后台页面本身公开（页面自己会判断未登录并显示登录框），
                         // 真正的防线在 /api/admin/** 上
                         .antMatchers("/admin", "/admin/**").permitAll()
                         .antMatchers("/api/admin/login", "/api/admin/csrf").permitAll()
+                        // App 登录：此时还没有令牌，必须放行
+                        .antMatchers("/api/admin/app/login").permitAll()
                         .antMatchers("/api/admin/**").authenticated()
                         .anyRequest().permitAll())
 
@@ -102,6 +113,9 @@ public class SecurityConfig {
                         // 未登录时返回 401 JSON，而不是跳转登录页 —— 后台是个 JS 应用
                         .authenticationEntryPoint((req, res, e) -> writeJson(res, HttpStatus.UNAUTHORIZED,
                                 Collections.singletonMap("message", "未登录"))));
+
+        // 手机 App 的 Bearer token 认证，放在用户名密码过滤器之前
+        http.addFilterBefore(new BearerTokenAuthFilter(appAuth), UsernamePasswordAuthenticationFilter.class);
 
         // CookieCsrfTokenRepository 只在 token 被访问时才写 cookie。
         // 这个过滤器强制每个请求都生成一次，保证前端拿得到 XSRF-TOKEN。

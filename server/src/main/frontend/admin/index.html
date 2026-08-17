@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>Z-BLOG 后台</title>
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%232563eb'/%3E%3Ctext%20x='16'%20y='23'%20font-size='19'%20font-weight='700'%20text-anchor='middle'%20fill='white'%20font-family='Georgia,serif'%3EZ%3C/text%3E%3C/svg%3E">
   <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
        写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
   <link rel="stylesheet" href="/admin/admin.css">
@@ -14,7 +16,9 @@
 <!-- ── 登录 ───────────────────────────────────────────────── -->
 <div id="login-view" class="login-wrap" hidden>
   <form class="login-card" id="login-form">
+    <div class="login-logo" aria-hidden="true">Z</div>
     <h1 class="login-title">Z-BLOG 后台</h1>
+    <p class="login-sub">登录以管理文章与图片</p>
     <label class="field">
       <span>用户名</span>
       <input type="text" id="login-user" autocomplete="username" required>
@@ -37,6 +41,13 @@
   <header class="topbar">
     <div class="topbar__left">
       <strong class="topbar__brand">Z-BLOG 后台</strong>
+      <nav class="tabs" id="main-tabs">
+        <button class="tab is-active" data-view="list">文章</button>
+        <button class="tab" data-view="menus">菜单</button>
+        <button class="tab" data-view="labels">标签</button>
+        <button class="tab" data-view="photos">相册</button>
+        <button class="tab" data-view="profile">个人信息</button>
+      </nav>
       <a class="topbar__link" href="/" target="_blank" rel="noopener">查看博客 ↗</a>
     </div>
     <div class="topbar__right">
@@ -48,7 +59,12 @@
   <!-- 列表 -->
   <main id="list-view" class="container">
     <div class="toolbar">
-      <input class="search" type="search" id="search-input" placeholder="搜索标题或正文…">
+      <div class="search-box">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3 3" stroke-linecap="round"/>
+        </svg>
+        <input class="search" type="search" id="search-input" placeholder="搜索标题或正文…">
+      </div>
       <button class="btn btn--primary" id="new-btn">＋ 新建文章</button>
     </div>
 
@@ -83,7 +99,7 @@
       <span class="editor-badge" id="edit-badge"></span>
       <div class="editor-head__actions">
         <button class="btn btn--ghost" id="save-draft-btn">存为草稿</button>
-        <button class="btn btn--primary" id="save-btn">发布</button>
+        <button class="btn btn--primary" id="save-btn" title="快捷键 Ctrl+S">发布</button>
       </div>
     </div>
 
@@ -104,6 +120,17 @@
       </div>
     </div>
 
+    <div class="meta-row">
+      <div class="meta-item meta-item--grow">
+        <label class="meta-label">显示在菜单</label>
+        <div class="menu-picks" id="menu-picks"></div>
+        <p class="field-hint">
+          不选也没关系：文章带着某个菜单绑定的标签时，本来就会出现在那个菜单下。
+          这里是额外再挂几个位置。
+        </p>
+      </div>
+    </div>
+
     <div class="editor-toolbar">
       <button class="tool" data-wrap="**" title="加粗">B</button>
       <button class="tool" data-wrap="*" title="斜体"><em>I</em></button>
@@ -115,6 +142,7 @@
       <button class="tool" id="upload-btn" title="上传图片">🖼 图片</button>
       <input type="file" id="upload-input" accept="image/*" hidden>
       <span class="tool-status" id="upload-status"></span>
+      <span class="tool-count" id="word-count"></span>
     </div>
 
     <div class="split">
@@ -122,6 +150,172 @@
       <div id="preview" class="preview markdown-body"></div>
     </div>
   </main>
+
+  <!-- 菜单 -->
+  <main id="menus-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">导航菜单</h2>
+        <p class="section-hint">博客顶部导航按这里的顺序显示。「标签」型点开筛该标签下的文章，「链接」型直接跳转。</p>
+      </div>
+      <button class="btn btn--primary" id="new-menu-btn">＋ 新建菜单</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+        <tr>
+          <th class="col-sort">排序</th>
+          <th>名称</th>
+          <th class="col-state">类型</th>
+          <th>目标</th>
+          <th class="col-labels">说明</th>
+          <th class="col-state">显示</th>
+          <th class="col-act"></th>
+        </tr>
+        </thead>
+        <tbody id="menu-rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- 标签 -->
+  <main id="labels-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">文章标签</h2>
+        <p class="section-hint">标签即分类。改名是原地修改，已经用了这个标签的文章会自动跟着变。</p>
+      </div>
+      <button class="btn btn--primary" id="new-label-btn">＋ 新建标签</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>标签</th>
+          <th class="col-state">颜色</th>
+          <th>描述</th>
+          <th class="col-meta">文章</th>
+          <th class="col-act"></th>
+        </tr>
+        </thead>
+        <tbody id="label-rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- 相册 -->
+  <main id="photos-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">相册</h2>
+        <p class="section-hint">直接上传图片到相册，不必先写文章。支持拖拽或多选。</p>
+      </div>
+      <select class="meta-input meta-input--auto" id="album-filter">
+        <option value="">全部相册</option>
+      </select>
+      <button class="btn btn--primary" id="upload-photo-btn">＋ 上传照片</button>
+      <input type="file" id="photo-input" accept="image/*" multiple hidden>
+    </div>
+
+    <div class="dropzone" id="photo-dropzone">拖图片到这里也能上传</div>
+    <div class="photo-grid" id="photo-grid"></div>
+  </main>
+
+  <!-- 个人信息 -->
+  <main id="profile-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">个人信息</h2>
+        <p class="section-hint">这里改的就是博客上显示的站长资料，保存后前台立即生效。</p>
+      </div>
+    </div>
+
+    <form class="card" id="profile-form">
+      <div class="avatar-row">
+        <img class="avatar-preview" id="avatar-preview" alt="" hidden>
+        <div class="avatar-row__fields">
+          <label class="meta-label" for="profile-avatar">头像地址</label>
+          <input class="meta-input" type="text" id="profile-avatar" placeholder="https://… 或 /uploads/…">
+          <div class="avatar-row__actions">
+            <button class="btn btn--ghost" type="button" id="avatar-upload-btn">上传头像</button>
+            <input type="file" id="avatar-input" accept="image/*" hidden>
+            <span class="tool-status" id="avatar-status"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="meta-item">
+          <label class="meta-label" for="profile-login">登录名</label>
+          <input class="meta-input" type="text" id="profile-login" disabled>
+          <p class="field-hint">登录账号不能在这里改，需要换名请用 --set-password。</p>
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="profile-name">昵称</label>
+          <input class="meta-input" type="text" id="profile-name" placeholder="显示在博客上的名字">
+        </div>
+        <div class="meta-item meta-item--full">
+          <label class="meta-label" for="profile-bio">简介</label>
+          <input class="meta-input" type="text" id="profile-bio" placeholder="一句话介绍自己">
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="profile-location">所在地</label>
+          <input class="meta-input" type="text" id="profile-location" placeholder="城市">
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="profile-blog">个人网站</label>
+          <input class="meta-input" type="text" id="profile-blog" placeholder="https://">
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="profile-html">主页链接</label>
+          <input class="meta-input" type="text" id="profile-html" placeholder="点击头像跳转的地址">
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="profile-followers">关注者数</label>
+          <input class="meta-input" type="number" id="profile-followers" min="0">
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="profile-repos">仓库数</label>
+          <input class="meta-input" type="number" id="profile-repos" min="0">
+        </div>
+      </div>
+
+      <h3 class="section-title section-title--sub">修改密码</h3>
+      <p class="section-hint">留空表示不改。</p>
+      <div class="form-grid">
+        <div class="meta-item">
+          <label class="meta-label" for="profile-current-pass">当前密码</label>
+          <input class="meta-input" type="password" id="profile-current-pass" autocomplete="current-password">
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="profile-new-pass">新密码</label>
+          <input class="meta-input" type="password" id="profile-new-pass" autocomplete="new-password" placeholder="至少 6 位">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit" id="profile-save-btn">保存</button>
+      </div>
+    </form>
+  </main>
+</div>
+
+<!-- ── 通用编辑弹窗（菜单 / 标签 / 照片共用） ─────────────── -->
+<div class="modal" id="modal" hidden>
+  <div class="modal__backdrop" data-close></div>
+  <form class="modal__card" id="modal-form">
+    <div class="modal__head">
+      <h3 class="modal__title" id="modal-title">编辑</h3>
+      <button class="btn--link" type="button" data-close aria-label="关闭">✕</button>
+    </div>
+    <div class="modal__body" id="modal-body"></div>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" type="button" data-close>取消</button>
+      <button class="btn btn--primary" type="submit" id="modal-save">保存</button>
+    </div>
+  </form>
 </div>
 
 <div class="toast" id="toast" hidden></div>

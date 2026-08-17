@@ -1,0 +1,165 @@
+package com.zblog.admin;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 站点内容管理：菜单、标签、相册、个人信息。
+ *
+ * 和 AdminController（文章）分开是因为两边演化方向不同，
+ * 挤在一个类里迟早变成几百行的大杂烩。
+ *
+ * 鉴权同样由 SecurityConfig 的 /api/admin/** 兜住：
+ * 网页后台走 session + CSRF，手机 App 走 Bearer token，接口本身不必关心。
+ */
+@RestController
+@RequestMapping("/api/admin")
+public class AdminSiteController {
+
+    private final MenuService menus;
+    private final LabelAdminService labels;
+    private final PhotoService photos;
+    private final ProfileService profile;
+    private final UploadService uploads;
+
+    public AdminSiteController(MenuService menus, LabelAdminService labels, PhotoService photos,
+                               ProfileService profile, UploadService uploads) {
+        this.menus = menus;
+        this.labels = labels;
+        this.photos = photos;
+        this.profile = profile;
+        this.uploads = uploads;
+    }
+
+    // ── 菜单 ────────────────────────────────────────────────
+
+    @GetMapping("/menus")
+    public List<MenuDto> listMenus() {
+        return menus.listAll();
+    }
+
+    @PostMapping("/menus")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MenuDto createMenu(@RequestBody MenuRequest req) {
+        return menus.create(req);
+    }
+
+    @PutMapping("/menus/{id}")
+    public MenuDto updateMenu(@PathVariable Long id, @RequestBody MenuRequest req) {
+        return menus.update(id, req);
+    }
+
+    @DeleteMapping("/menus/{id}")
+    public Map<String, Object> deleteMenu(@PathVariable Long id) {
+        menus.delete(id);
+        return ok();
+    }
+
+    /** 请求体就是按新顺序排好的 id 数组 */
+    @PutMapping("/menus/order")
+    public List<MenuDto> reorderMenus(@RequestBody List<Long> ids) {
+        return menus.reorder(ids);
+    }
+
+    // ── 标签 ────────────────────────────────────────────────
+
+    /** 带颜色、描述和使用数的完整视图；只要名字的话用 GET /labels */
+    @GetMapping("/labels/detail")
+    public List<AdminLabelDto> listLabels() {
+        return labels.list();
+    }
+
+    @PostMapping("/labels")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminLabelDto createLabel(@RequestBody LabelRequest req) {
+        return labels.create(req);
+    }
+
+    @PutMapping("/labels/{id}")
+    public AdminLabelDto updateLabel(@PathVariable Long id, @RequestBody LabelRequest req) {
+        return labels.update(id, req);
+    }
+
+    /** force=true 才允许删掉还在被文章使用的标签 */
+    @DeleteMapping("/labels/{id}")
+    public Map<String, Object> deleteLabel(@PathVariable Long id,
+                                           @RequestParam(defaultValue = "false") boolean force) {
+        labels.delete(id, force);
+        return ok();
+    }
+
+    // ── 相册 ────────────────────────────────────────────────
+
+    @GetMapping("/photos")
+    public Map<String, Object> listPhotos(@RequestParam(required = false) String album) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("items", photos.list(album));
+        body.put("albums", photos.albums());
+        return body;
+    }
+
+    @PostMapping("/photos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PhotoDto createPhoto(@RequestBody PhotoRequest req) {
+        return photos.create(req);
+    }
+
+    /**
+     * 上传即入库：先存盘拿到 URL，再建一条相册记录。
+     *
+     * 单独开这个口子是为了让手机 App 一步完成 —— 走 /upload 再 POST /photos
+     * 也能达到同样效果，但中间断网就会留下一张只在磁盘、不在相册里的孤儿图。
+     */
+    @PostMapping("/photos/upload")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PhotoDto uploadPhoto(@RequestParam("file") MultipartFile file,
+                                @RequestParam(required = false) String title,
+                                @RequestParam(required = false) String album,
+                                @RequestParam(required = false) String description,
+                                @RequestParam(required = false) String takenAt) {
+
+        PhotoRequest req = new PhotoRequest();
+        req.setUrl(uploads.store(file));
+        req.setTitle(title == null ? "" : title);
+        req.setAlbum(album == null ? "" : album);
+        req.setDescription(description == null ? "" : description);
+        req.setTakenAt(takenAt);
+
+        return photos.create(req);
+    }
+
+    @PutMapping("/photos/{id}")
+    public PhotoDto updatePhoto(@PathVariable Long id, @RequestBody PhotoRequest req) {
+        return photos.update(id, req);
+    }
+
+    @DeleteMapping("/photos/{id}")
+    public Map<String, Object> deletePhoto(@PathVariable Long id) {
+        photos.delete(id);
+        return ok();
+    }
+
+    // ── 个人信息 ────────────────────────────────────────────
+
+    @GetMapping("/profile")
+    public ProfileDto getProfile() {
+        return profile.get();
+    }
+
+    @PutMapping("/profile")
+    public ProfileDto updateProfile(@RequestBody ProfileRequest req) {
+        return profile.update(req);
+    }
+
+    // ── 工具 ────────────────────────────────────────────────
+
+    private static Map<String, Object> ok() {
+        return Collections.singletonMap("ok", Boolean.TRUE);
+    }
+}

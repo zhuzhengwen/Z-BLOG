@@ -1,0 +1,489 @@
+<template>
+  <view class="page">
+
+    <!-- ── 顶栏 ─────────────────────────────────────────── -->
+    <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="topbar__row">
+        <view class="topbar__title-wrap">
+          <text class="topbar__title">文章管理</text>
+          <text class="topbar__sub">{{ subtitle }}</text>
+        </view>
+        <view class="icon-btn" hover-class="icon-btn--press" :hover-stay-time="60" @click="goSettings">
+          <text class="icon-btn__icon">⚙</text>
+        </view>
+      </view>
+
+      <!-- 搜索 -->
+      <view class="search">
+        <text class="search__icon">🔍</text>
+        <input
+          class="search__input"
+          v-model="keyword"
+          placeholder="搜索标题或正文"
+          placeholder-class="ph"
+          confirm-type="search"
+          @input="onKeyword"
+          @confirm="reload" />
+        <text v-if="keyword" class="search__clear" @click="clearKeyword">✕</text>
+      </view>
+
+      <!-- 状态筛选 -->
+      <view class="tabs">
+        <view
+          v-for="t in tabs" :key="t.value"
+          class="tab"
+          :class="{ 'tab--active': state === t.value }"
+          @click="switchState(t.value)">
+          <text class="tab__text" :class="{ 'tab__text--active': state === t.value }">{{ t.label }}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ── 列表 ─────────────────────────────────────────── -->
+    <scroll-view
+      class="list"
+      scroll-y
+      :lower-threshold="120"
+      refresher-enabled
+      :refresher-triggered="refreshing"
+      @refresherrefresh="onRefresh"
+      @scrolltolower="loadMore">
+
+      <view class="list__inner">
+
+        <!-- 骨架屏 -->
+        <template v-if="loading && !posts.length">
+          <view v-for="i in 4" :key="'sk' + i" class="card">
+            <view class="sk sk--title"></view>
+            <view class="sk sk--line"></view>
+            <view class="sk sk--short"></view>
+          </view>
+        </template>
+
+        <!-- 出错 -->
+        <view v-else-if="error" class="state">
+          <text class="state__icon">⚠️</text>
+          <text class="state__text">{{ error }}</text>
+          <view class="state__btn" hover-class="state__btn--press" @click="reload">
+            <text class="state__btn-text">重试</text>
+          </view>
+        </view>
+
+        <!-- 空 -->
+        <view v-else-if="!posts.length" class="state">
+          <text class="state__icon">📝</text>
+          <text class="state__text">{{ keyword ? '没有匹配的文章' : '还没有文章，点右下角写一篇' }}</text>
+        </view>
+
+        <!-- 文章卡片 -->
+        <template v-else>
+          <view
+            v-for="post in posts" :key="post.number"
+            class="card"
+            hover-class="card--press"
+            :hover-stay-time="60"
+            @click="openEditor(post)"
+            @longpress="showActions(post)">
+
+            <view class="card__head">
+              <text class="card__title">{{ post.title }}</text>
+              <text class="card__more" @click.stop="showActions(post)">⋯</text>
+            </view>
+
+            <view class="badges">
+              <view v-if="post.pinned" class="badge badge--pin"><text class="badge__text badge__text--pin">置顶</text></view>
+              <view class="badge" :class="post.state === 'open' ? 'badge--open' : 'badge--draft'">
+                <text class="badge__text" :class="post.state === 'open' ? 'badge__text--open' : 'badge__text--draft'">
+                  {{ post.state === 'open' ? '已发布' : '草稿' }}
+                </text>
+              </view>
+              <view v-for="l in post.labels.slice(0, 2)" :key="l" class="badge badge--tag">
+                <text class="badge__text badge__text--tag">{{ l }}</text>
+              </view>
+            </view>
+
+            <text v-if="excerptOf(post)" class="card__excerpt">{{ excerptOf(post) }}</text>
+
+            <view class="card__meta">
+              <text class="card__meta-text">{{ relative(post.createdAt) }}</text>
+              <text class="card__meta-text">·</text>
+              <text class="card__meta-text">{{ post.views }} 阅读</text>
+              <text class="card__meta-text">·</text>
+              <text class="card__meta-text">{{ post.comments }} 评论</text>
+            </view>
+          </view>
+
+          <view class="footer">
+            <text v-if="loadingMore" class="footer__text">加载中…</text>
+            <text v-else-if="!hasMore" class="footer__text">— 共 {{ total }} 篇 —</text>
+          </view>
+        </template>
+
+        <!-- 给悬浮按钮留出空间 -->
+        <view style="height: 180rpx"></view>
+      </view>
+    </scroll-view>
+
+    <!-- ── 新建 ─────────────────────────────────────────── -->
+    <view class="fab" hover-class="fab--press" :hover-stay-time="60" @click="createNew">
+      <text class="fab__icon">✎</text>
+      <text class="fab__text">写文章</text>
+    </view>
+  </view>
+</template>
+
+<script>
+import api from '../../utils/request.js'
+import { relativeDate, excerpt } from '../../utils/format.js'
+
+const PER_PAGE = 20
+
+export default {
+  data() {
+    return {
+      posts:       [],
+      total:       0,
+      page:        1,
+      hasMore:     true,
+      keyword:     '',
+      state:       '',
+      loading:     false,
+      loadingMore: false,
+      refreshing:  false,
+      error:       '',
+      statusBarHeight: 20,
+      tabs: [
+        { label: '全部',   value: ''       },
+        { label: '已发布', value: 'open'   },
+        { label: '草稿',   value: 'closed' },
+      ],
+    }
+  },
+  computed: {
+    subtitle() {
+      if (this.loading && !this.posts.length) return '加载中…'
+      if (this.error) return '加载失败'
+      return `共 ${this.total} 篇`
+    },
+  },
+  onLoad() {
+    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    this.justLoaded = true
+    this.reload()
+  },
+  onShow() {
+    // onLoad 后会紧跟一次 onShow，跳过它，否则首次进入要拉两遍；
+    // 之后每次从编辑器返回都刷新，保证看到的是最新状态。
+    if (this.justLoaded) { this.justLoaded = false; return }
+    this.reload()
+  },
+  methods: {
+    relative(iso) { return relativeDate(iso) },
+    excerptOf(post) { return excerpt(post.body || '', 50) },
+
+    async load(append = false) {
+      if (append) this.loadingMore = true
+      else { this.loading = true; this.error = '' }
+
+      try {
+        const data = await api.listPosts({
+          page: append ? this.page + 1 : 1,
+          perPage: PER_PAGE,
+          q: this.keyword.trim(),
+          state: this.state,
+        })
+
+        const items = data.items || []
+        this.total = data.total || 0
+        this.page = append ? this.page + 1 : 1
+        this.posts = append ? [...this.posts, ...items] : items
+        this.hasMore = this.posts.length < this.total
+      } catch (e) {
+        // 令牌失效时 request 已经跳登录页了，这里不再刷屏
+        if (e.message !== '登录已失效') this.error = e.message
+      } finally {
+        this.loading = this.loadingMore = this.refreshing = false
+      }
+    },
+
+    reload() { this.load(false) },
+
+    loadMore() {
+      if (!this.hasMore || this.loading || this.loadingMore) return
+      this.load(true)
+    },
+
+    onRefresh() {
+      this.refreshing = true
+      this.load(false)
+    },
+
+    onKeyword() {
+      clearTimeout(this._searchTimer)
+      this._searchTimer = setTimeout(() => this.reload(), 350)
+    },
+
+    clearKeyword() {
+      this.keyword = ''
+      this.reload()
+    },
+
+    switchState(value) {
+      if (this.state === value) return
+      this.state = value
+      this.reload()
+    },
+
+    openEditor(post) {
+      uni.navigateTo({ url: '/pages/editor/editor?number=' + post.number })
+    },
+
+    createNew() {
+      uni.navigateTo({ url: '/pages/editor/editor' })
+    },
+
+    goSettings() {
+      uni.navigateTo({ url: '/pages/settings/settings' })
+    },
+
+    showActions(post) {
+      const publishLabel = post.state === 'open' ? '转为草稿' : '立即发布'
+      const pinLabel = post.pinned ? '取消置顶' : '置顶'
+
+      uni.showActionSheet({
+        itemList: ['编辑', publishLabel, pinLabel, '删除'],
+        success: ({ tapIndex }) => {
+          if (tapIndex === 0) this.openEditor(post)
+          else if (tapIndex === 1) this.togglePublish(post)
+          else if (tapIndex === 2) this.togglePin(post)
+          else if (tapIndex === 3) this.confirmDelete(post)
+        },
+      })
+    },
+
+    /**
+     * 列表里只有摘要没有正文，直接 PUT 会把 body 写成空字符串。
+     * 所以改状态前先把整篇取回来，改完再整体提交。
+     */
+    async patchPost(post, changes, doneText) {
+      uni.showLoading({ title: '处理中…', mask: true })
+      try {
+        const full = await api.getPost(post.number)
+        await api.updatePost(post.number, Object.assign({
+          title:  full.title,
+          body:   full.body,
+          state:  full.state,
+          pinned: full.pinned,
+          labels: full.labels,
+          // 菜单归属也要原样带回去，漏掉这一项就等于把它清空了
+          menus:  full.menus,
+        }, changes))
+
+        uni.hideLoading()
+        uni.showToast({ title: doneText, icon: 'none' })
+        this.reload()
+      } catch (e) {
+        uni.hideLoading()
+        if (e.message !== '登录已失效') {
+          uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+        }
+      }
+    },
+
+    togglePublish(post) {
+      const next = post.state === 'open' ? 'closed' : 'open'
+      this.patchPost(post, { state: next }, next === 'open' ? '已发布' : '已转为草稿')
+    },
+
+    togglePin(post) {
+      this.patchPost(post, { pinned: !post.pinned }, post.pinned ? '已取消置顶' : '已置顶')
+    },
+
+    confirmDelete(post) {
+      uni.showModal({
+        title: '删除文章',
+        content: `确定删除《${post.title}》？\n此操作不可撤销，评论也会一并删除。`,
+        confirmText: '删除',
+        confirmColor: '#dc2626',
+        success: async ({ confirm }) => {
+          if (!confirm) return
+          uni.showLoading({ title: '删除中…', mask: true })
+          try {
+            await api.deletePost(post.number)
+            uni.hideLoading()
+            uni.showToast({ title: '已删除', icon: 'none' })
+            this.reload()
+          } catch (e) {
+            uni.hideLoading()
+            if (e.message !== '登录已失效') {
+              uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+            }
+          }
+        },
+      })
+    },
+  },
+}
+</script>
+
+<style lang="scss" scoped>
+.page {
+  height: 100vh;
+  display: flex; flex-direction: column;
+  background: #f4f6f9;
+}
+
+/* ── 顶栏 ─────────────────────────────────────────────── */
+.topbar {
+  background: #fff;
+  border-bottom: 1rpx solid #e4e8ee;
+  padding-left: 32rpx; padding-right: 32rpx;
+  flex-shrink: 0;
+}
+.topbar__row {
+  display: flex; flex-direction: row; align-items: center;
+  padding: 20rpx 0 16rpx;
+}
+.topbar__title-wrap { flex: 1; display: flex; flex-direction: column; }
+.topbar__title { font-size: 38rpx; font-weight: 700; color: #18212f; }
+.topbar__sub   { font-size: 23rpx; color: #94a3b8; margin-top: 6rpx; }
+
+.icon-btn {
+  width: 72rpx; height: 72rpx; border-radius: 50%;
+  background: #f1f4f8;
+  display: flex; align-items: center; justify-content: center;
+}
+.icon-btn--press { opacity: .6; }
+.icon-btn__icon { font-size: 34rpx; color: #64748b; }
+
+/* 搜索 */
+.search {
+  display: flex; flex-direction: row; align-items: center;
+  background: #f1f4f8;
+  border-radius: 18rpx;
+  padding: 0 22rpx; height: 76rpx; gap: 14rpx;
+}
+.search__icon  { font-size: 26rpx; }
+.search__input { flex: 1; font-size: 28rpx; color: #18212f; }
+.search__clear { font-size: 26rpx; color: #94a3b8; padding: 0 6rpx; }
+.ph { color: #94a3b8; }
+
+/* 状态筛选 */
+.tabs {
+  display: flex; flex-direction: row; gap: 16rpx;
+  padding: 20rpx 0 18rpx;
+}
+.tab {
+  padding: 10rpx 28rpx; border-radius: 99rpx;
+  background: #f1f4f8;
+  border: 1rpx solid transparent;
+}
+.tab--active {
+  background: rgba(37, 99, 235, .1);
+  border-color: rgba(37, 99, 235, .3);
+}
+.tab__text { font-size: 25rpx; color: #64748b; }
+.tab__text--active { color: #2563eb; font-weight: 600; }
+
+/* ── 列表 ─────────────────────────────────────────────── */
+.list { flex: 1; height: 0; }
+.list__inner { padding: 20rpx 24rpx 0; }
+
+.card {
+  background: #fff;
+  border: 1rpx solid #e4e8ee;
+  border-radius: 24rpx;
+  padding: 26rpx 28rpx;
+  margin-bottom: 18rpx;
+  box-shadow: 0 2rpx 10rpx rgba(15, 23, 42, .04);
+}
+.card--press { background: #f8fafc; }
+
+.card__head {
+  display: flex; flex-direction: row; align-items: flex-start; gap: 12rpx;
+}
+.card__title {
+  flex: 1;
+  font-size: 31rpx; font-weight: 600; color: #18212f; line-height: 1.45;
+}
+.card__more {
+  font-size: 34rpx; color: #94a3b8;
+  padding: 0 8rpx; line-height: 1;
+  flex-shrink: 0;
+}
+
+.badges {
+  display: flex; flex-direction: row; flex-wrap: wrap;
+  gap: 10rpx; margin-top: 14rpx;
+}
+.badge {
+  padding: 4rpx 14rpx; border-radius: 99rpx;
+  background: #f1f4f8;
+}
+.badge--pin   { background: rgba(217, 119, 6, .12); }
+.badge--open  { background: rgba(22, 163, 74, .12); }
+.badge--draft { background: rgba(148, 163, 184, .18); }
+.badge--tag   { background: #f1f4f8; }
+.badge__text        { font-size: 21rpx; color: #64748b; }
+.badge__text--pin   { color: #d97706; font-weight: 600; }
+.badge__text--open  { color: #16a34a; }
+.badge__text--draft { color: #64748b; }
+.badge__text--tag   { color: #64748b; }
+
+.card__excerpt {
+  font-size: 25rpx; color: #64748b; line-height: 1.6;
+  margin-top: 14rpx;
+  /* #ifndef APP-NVUE */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  /* #endif */
+}
+
+.card__meta {
+  display: flex; flex-direction: row; align-items: center; gap: 10rpx;
+  margin-top: 16rpx;
+}
+.card__meta-text { font-size: 22rpx; color: #94a3b8; }
+
+/* 骨架 */
+.sk {
+  background: #eef1f6; border-radius: 8rpx; height: 26rpx;
+  margin-bottom: 16rpx;
+}
+.sk--title { width: 65%; height: 32rpx; }
+.sk--line  { width: 100%; }
+.sk--short { width: 40%; margin-bottom: 0; }
+
+/* 状态块 */
+.state {
+  padding: 120rpx 40rpx;
+  display: flex; flex-direction: column; align-items: center; gap: 20rpx;
+}
+.state__icon { font-size: 70rpx; }
+.state__text { font-size: 27rpx; color: #94a3b8; text-align: center; line-height: 1.6; }
+.state__btn {
+  margin-top: 10rpx;
+  padding: 16rpx 44rpx; border-radius: 99rpx;
+  background: #fff; border: 1rpx solid #e4e8ee;
+}
+.state__btn--press { background: #f1f4f8; }
+.state__btn-text { font-size: 26rpx; color: #2563eb; }
+
+.footer { padding: 24rpx 0 8rpx; text-align: center; }
+.footer__text { font-size: 23rpx; color: #94a3b8; }
+
+/* ── 悬浮新建 ─────────────────────────────────────────── */
+.fab {
+  position: fixed;
+  right: 36rpx;
+  bottom: calc(48rpx + env(safe-area-inset-bottom));
+  height: 100rpx; border-radius: 50rpx;
+  padding: 0 40rpx;
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow: 0 10rpx 30rpx rgba(37, 99, 235, .38);
+  display: flex; flex-direction: row; align-items: center; gap: 12rpx;
+  z-index: 50;
+}
+.fab--press { opacity: .88; }
+.fab__icon { font-size: 32rpx; color: #fff; }
+.fab__text { font-size: 29rpx; font-weight: 600; color: #fff; }
+</style>

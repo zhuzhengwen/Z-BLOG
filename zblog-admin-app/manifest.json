@@ -1,0 +1,46 @@
+{
+  "name": "Z-BLOG 管理",
+  "appid": "",
+  "description": "Z-BLOG 博客管理端：写文章、改文章、传图片",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+
+  "app-plus": {
+    "usingComponents": true,
+    "splashscreen": {
+      "alwaysShowBeforeRender": true,
+      "waiting": true,
+      "autoclose": true,
+      "delay": 0
+    },
+    "modules": {},
+    "distribute": {
+      "android": {
+        "permissions": [
+          "<uses-permission android:name=\"android.permission.INTERNET\"/>",
+          "<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\"/>",
+          "<uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\"/>",
+          "<uses-permission android:name=\"android.permission.CAMERA\"/>"
+        ],
+        "minSdkVersion": 21,
+        "// 说明": "usesCleartextTraffic 允许 http 明文访问，局域网调试必需；正式用 https 域名可关掉",
+        "usesCleartextTraffic": true
+      },
+      "ios": {},
+      "icons": {}
+    }
+  },
+
+  "quickapp": {},
+
+  "h5": {
+    "title": "Z-BLOG 管理",
+    "router": {
+      "mode": "hash",
+      "base": "./"
+    }
+  },
+
+  "vueVersion": "2"
+}

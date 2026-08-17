@@ -47,12 +47,6 @@ async function loadAllPhotos() {
       page++;
     }
 
-    if (!issues.length) {
-      wall.innerHTML = renderEmpty('暂无图片，请在 GitHub Issues 中创建带 image 标签的帖子');
-      document.getElementById('photoCount').textContent = '共 0 张图片';
-      return;
-    }
-
     issues.forEach(issue => {
       const d = new Date(issue.created_at);
       extractImages(issue.body || '').forEach(src => {
@@ -65,9 +59,20 @@ async function loadAllPhotos() {
           issueNum: issue.number,
           year:     d.getFullYear(),
           month:    d.getMonth() + 1,
+          ts:       d.getTime(),
         });
       });
     });
+
+    // 后台相册里直接上传的照片，与文章里提取的合并
+    (await loadAlbumPhotos()).forEach(p => allPhotos.push(p));
+    allPhotos.sort((a, b) => b.ts - a.ts);
+
+    if (!allPhotos.length) {
+      wall.innerHTML = renderEmpty('暂无图片，可在后台相册上传，或创建带 image 标签的帖子');
+      document.getElementById('photoCount').textContent = '共 0 张图片';
+      return;
+    }
 
     filtered = [...allPhotos];
     buildFilterBar();

@@ -1,0 +1,103 @@
+# Z-BLOG 管理端 App
+
+在手机上管理博客：写文章、改文章、存草稿、置顶、传图片、删文章，
+以及自定义导航菜单、文章标签、相册和个人信息 —— 与网页后台功能一致。
+
+浏览端（首页/照片墙/音乐那套）不在这个项目里 —— 这里只做管理。
+
+## 它连的是什么
+
+必须连**自建的 Spring Boot 后端**（仓库里的 `server/`），不能直连 GitHub Issues：
+管理操作要写库，GitHub 那条只读通道做不到。
+
+认证走 **Bearer token**，不是网页后台那套 session cookie：打包成 APK 后
+`uni.request` 既没有 cookie jar，也读不到 `XSRF-TOKEN`，session 那套在 App 里跑不通。
+
+```
+App  ──POST /api/admin/app/login (账号密码)──►  服务端
+     ◄──────── token（明文只返回这一次）────────
+App  ──Authorization: Bearer <token>─────────►  /api/admin/**
+```
+
+令牌在服务端只存 SHA-256 哈希，有效期 90 天，退出登录即吊销。
+
+## 跑起来
+
+### 1. 服务端先就绪
+
+```bash
+cd server
+mvn spring-boot:run
+```
+
+首次启动会自动执行 Flyway 脚本，建出 `app_tokens`（App 令牌）、
+`menus`（导航菜单）、`photos`（相册）和 `post_menus`（文章的菜单归属）四张表。
+
+没设过密码就先设一个（Git Bash）：
+
+```bash
+ZBLOG_ADMIN_PASSWORD="你的密码" java -jar target/zblog-server.jar --set-password
+```
+
+### 2. App 跑起来
+
+用 HBuilderX 打开本目录，运行到浏览器或手机；或者命令行：
+
+```bash
+npm install
+npm run dev:h5
+```
+
+### 3. 登录
+
+服务器地址填**手机能访问到的地址**：
+
+| 场景 | 填什么 |
+|------|--------|
+| 电脑浏览器调试 | `localhost:8080` |
+| 手机真机调试 | 电脑的局域网 IP，如 `192.168.1.5:8080` |
+| 正式部署 | 你的域名，如 `https://blog.example.com` |
+
+真机上填 `localhost` 一定连不上 —— 那指的是手机自己。
+
+## 真机注意事项
+
+**Android 明文 HTTP**：Android 9+ 默认禁止 http。`manifest.json` 里已经开了
+`usesCleartextTraffic: true` 供局域网调试用；正式发版建议换 https 域名，
+然后把这个开关关掉。
+
+**图标**：`manifest.json` 的 `distribute.icons` 是空的，打包正式 APK 前
+需要在 HBuilderX 的可视化界面里配一套应用图标。
+
+**局域网连不上**时依次排查：手机和电脑是否同一个 Wi-Fi、电脑防火墙是否放行 8080、
+服务端是否监听 `0.0.0.0`（默认是）。设置页里有「测试连接」可以直接验证。
+
+## 目录
+
+```
+pages/login       登录（服务器地址 + 账号密码）
+pages/posts       文章列表：搜索、全部/已发布/草稿、下拉刷新、上拉翻页
+                  点卡片进编辑；长按或点 ⋯ 出菜单（发布/转草稿、置顶、删除）
+pages/editor      编辑器：标题、Markdown 正文、编辑↔预览、工具条、
+                  相册选图上传、标签、显示在哪些菜单下、置顶、
+                  存草稿/发布、未保存提醒
+pages/settings    账号、站点管理入口、测试连接、退出登录
+pages/menus       导航菜单：增删改、排序、显示/隐藏；标签型或链接型
+pages/labels      文章标签：改名、配色、写描述；删除前提示还有多少篇在用
+pages/photos      相册：多选上传、按相册筛选、大图预览、改信息、删除
+pages/profile     个人信息：昵称、头像、简介、所在地、网站，以及改密码
+
+utils/auth.js     服务器地址 + 令牌的存取，登录/退出
+utils/request.js  带令牌的请求封装，401 自动踢回登录页；图片上传
+utils/markdown.js 预览用的极简 Markdown 渲染（正文一律转义，不执行 HTML）
+utils/format.js   相对时间、摘要、字数
+```
+
+## 已知取舍
+
+- **工具条按光标插入**：App 端拿不到 textarea 的实时选区，所以加粗/引用这些
+  是在光标处插入标记，而不是包裹选中文字。
+- **预览是简化版 Markdown**：只覆盖标题、强调、引用、列表、代码块、图片、链接。
+  表格等复杂语法在预览里不渲染，但正文照常保存，博客前台显示正常。
+- **列表状态切换要先取全文**：列表接口返回的字段里 body 会参与提交，
+  直接 PUT 会把正文清空，所以改状态时先 GET 整篇再提交。

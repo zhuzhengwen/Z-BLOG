@@ -36,6 +36,11 @@ spring:
 
 server:
   port: ${PORT:8080}
+  error:
+    # Spring Boot 2.3 起默认把异常 message 从错误响应里抹掉，客户端只能看到
+    # "请求失败(400)"。后台/App 的报错全是我们自己 throw 的中文提示
+    # （"标题不能为空"之类），放出来才有意义。
+    include-message: always
 
 zblog:
   # 用于生成文章的 html_url（详情页「在 GitHub 查看」那个链接）

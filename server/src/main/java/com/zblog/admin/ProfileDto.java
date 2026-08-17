@@ -1,0 +1,37 @@
+package com.zblog.admin;
+
+import com.zblog.domain.User;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+/**
+ * 站长个人信息。
+ *
+ * 刻意不含 passwordHash —— 那是这张表上唯一的秘密，DTO 里没有它就永远漏不出去。
+ */
+@Getter
+@AllArgsConstructor
+public class ProfileDto {
+    private final String login;
+    private final String name;
+    private final String avatarUrl;
+    private final String bio;
+    private final String location;
+    private final String blog;
+    private final String htmlUrl;
+    private final int followers;
+    private final int publicRepos;
+
+    public static ProfileDto of(User u) {
+        return new ProfileDto(
+                u.getLogin(),
+                u.getName() == null ? "" : u.getName(),
+                u.getAvatarUrl() == null ? "" : u.getAvatarUrl(),
+                u.getBio() == null ? "" : u.getBio(),
+                u.getLocation() == null ? "" : u.getLocation(),
+                u.getBlog() == null ? "" : u.getBlog(),
+                u.getHtmlUrl() == null ? "" : u.getHtmlUrl(),
+                u.getFollowers() == null ? 0 : u.getFollowers(),
+                u.getPublicRepos() == null ? 0 : u.getPublicRepos());
+    }
+}

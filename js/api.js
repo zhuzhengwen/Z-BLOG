@@ -82,9 +82,11 @@ class GitHubAPI {
   }
 
   // ── 获取帖子列表（过滤 PR）──────────────────────────────────
-  async getIssues({ page = 1, perPage = 10, label = null, state = 'open' } = {}) {
+  async getIssues({ page = 1, perPage = 10, label = null, menu = null, state = 'open' } = {}) {
     const params = { state, page, per_page: perPage, sort: 'created', direction: 'desc' };
     if (label) params.labels = label;
+    // menu 是自建后端特有的参数，直连 GitHub 时它不认，别发过去
+    if (menu && this.selfHosted) params.menu = menu;
     const data = await this._request(`${this.baseUrl}/issues`, params);
     const items = data.filter(i => !i.pull_request);
     // 保留原始（未过滤 PR 前）的"是否还有下一页"信息，供列表分页使用
@@ -113,9 +115,11 @@ class GitHubAPI {
   }
 
   // ── 获取文章总数（搜索 API，带缓存）────────────────────────
-  async getTotalCount(label = null) {
+  async getTotalCount(label = null, menu = null) {
     const labelPart = label ? label.split(',').map(l => `label:"${l}"`).join(' ') : '';
-    const q = `repo:${this.owner}/${this.repo} is:issue is:open ${labelPart}`.trim();
+    // menu: 是自建后端自己加的限定符，GitHub 会把它当普通关键词，所以只在自建时拼
+    const menuPart = (menu && this.selfHosted) ? `menu:${menu}` : '';
+    const q = `repo:${this.owner}/${this.repo} is:issue is:open ${labelPart} ${menuPart}`.trim();
     const cacheKey = `total_count:${q}`;
     const cached = this._getCache(cacheKey);
     if (cached !== null) return cached;
@@ -148,5 +152,44 @@ class GitHubAPI {
         if (k.startsWith('zblog_https')) localStorage.removeItem(k);
       });
     } catch {}
+  }
+}
+
+/**
+ * 读取后台相册里直接上传的照片。
+ *
+ * 老的照片墙只认「带 image 标签的文章正文里的图」，等于想发张照片得先写篇文章。
+ * 后台加了相册之后，这两个来源合并展示，形状对齐照片墙已有的那套字段。
+ *
+ * GitHub Pages 那套没有后端（apiBase 为空），直接返回空数组，
+ * 照片墙照旧只显示文章里的图。
+ */
+async function loadAlbumPhotos() {
+  if (!CONFIG.apiBase) return [];
+
+  try {
+    const base = CONFIG.apiBase.replace(/\/$/, '');
+    const res = await fetch(`${base}/api/site/photos`);
+    if (!res.ok) return [];
+
+    const data = await res.json();
+    return (data.items || []).map(p => {
+      const when = p.takenAt || p.createdAt;
+      const d = new Date(when);
+      return {
+        src:      p.url,
+        title:    p.title || p.album || '照片',
+        date:     formatDate(when),
+        fullDate: formatFullDate(when),
+        // 相册照片不属于任何文章，点开只放大不跳转
+        issueUrl: '',
+        year:     d.getFullYear(),
+        month:    d.getMonth() + 1,
+        ts:       d.getTime(),
+        album:    p.album || '',
+      };
+    });
+  } catch (e) {
+    return [];
   }
 }

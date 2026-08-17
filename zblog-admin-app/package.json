@@ -1,0 +1,23 @@
+{
+  "name": "zblog-admin-app",
+  "version": "1.0.0",
+  "description": "Z-BLOG 管理端（uni-app / Vue2）——在手机上写文章、改文章、传图片",
+  "scripts": {
+    "dev:h5": "cross-env NODE_ENV=development UNI_PLATFORM=h5 vue-cli-service uni-serve",
+    "build:h5": "cross-env NODE_ENV=production UNI_PLATFORM=h5 vue-cli-service uni-build",
+    "build:app": "cross-env NODE_ENV=production UNI_PLATFORM=app-plus vue-cli-service uni-build"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@dcloudio/types": "*",
+    "@dcloudio/uni-app": "3.0.0-3080620230817001",
+    "@dcloudio/uni-cli-shared": "3.0.0-3080620230817001",
+    "@dcloudio/uni-stacktracey": "3.0.0-3080620230817001",
+    "@dcloudio/vue-cli-plugin-uni": "3.0.0-3080620230817001",
+    "@vue/cli-plugin-babel": "~5.0.0",
+    "@vue/cli-service": "~5.0.0",
+    "cross-env": "^7.0.3",
+    "sass": "^1.39.0",
+    "sass-loader": "^12.0.0"
+  }
+}

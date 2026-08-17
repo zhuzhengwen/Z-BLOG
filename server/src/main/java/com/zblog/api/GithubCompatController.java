@@ -36,6 +36,8 @@ public class GithubCompatController {
             @PathVariable String repo,
             @RequestParam(defaultValue = "open") String state,
             @RequestParam(required = false) String labels,
+            // GitHub 没有这个参数，是本项目自己加的：按导航菜单筛文章
+            @RequestParam(required = false) Long menu,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(name = "per_page", defaultValue = "30") int perPage,
             @RequestParam(defaultValue = "created") String sort,
@@ -45,7 +47,7 @@ public class GithubCompatController {
         int p = normalizePage(page);
         int pp = normalizePerPage(perPage);
 
-        PageResult<IssueDto> result = service.listIssues(state, labels, p, pp, sort, direction);
+        PageResult<IssueDto> result = service.listIssues(state, labels, menu, p, pp, sort, direction);
 
         return ResponseEntity.ok()
                 .headers(h -> linkHeader(request, p, pp, result.getTotal())

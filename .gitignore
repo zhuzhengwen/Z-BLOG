@@ -1,12 +1,13 @@
 # ── 本地私有配置（含 token，不提交）──────────────────────
 config.local.js
-uniapp-zblog/config.local.js
+zblog-admin-app/config.local.js
 
 # ── Node / UniApp 构建产物 ────────────────────────────────
 node_modules/
-uniapp-zblog/node_modules/
-uniapp-zblog/dist/
-uniapp-zblog/unpackage/
+zblog-admin-app/node_modules/
+zblog-admin-app/dist/
+# HBuilderX 的编译输出，几 MB 的 app-service.js 之类，没有进仓库的理由
+zblog-admin-app/unpackage/
 
 # ── v2 后端（Spring Boot）─────────────────────────────────
 server/target/

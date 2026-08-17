@@ -1,0 +1,123 @@
+/**
+ * 登录状态：服务器地址 + 令牌 + 登录名，全部存在本机 storage。
+ *
+ * 服务端给 App 走的是 Bearer token（网页后台那套 session cookie 在
+ * 打包后的 App 里用不了：没有 cookie jar，也读不到 XSRF-TOKEN）。
+ */
+
+const KEY_SERVER = 'zblog_admin_server'
+const KEY_TOKEN  = 'zblog_admin_token'
+const KEY_LOGIN  = 'zblog_admin_login'
+
+// ── 服务器地址 ─────────────────────────────────────────────
+
+/** 补全协议、去掉结尾斜杠，避免拼出 http://x//api 这种地址 */
+export function normalizeServer(url) {
+  let s = (url || '').trim()
+  if (!s) return ''
+  if (!/^https?:\/\//i.test(s)) s = 'http://' + s
+  return s.replace(/\/+$/, '')
+}
+
+export function getServer() {
+  return uni.getStorageSync(KEY_SERVER) || ''
+}
+
+export function setServer(url) {
+  uni.setStorageSync(KEY_SERVER, normalizeServer(url))
+}
+
+// ── 令牌 ───────────────────────────────────────────────────
+
+export function getToken() {
+  return uni.getStorageSync(KEY_TOKEN) || ''
+}
+
+export function getLogin() {
+  return uni.getStorageSync(KEY_LOGIN) || ''
+}
+
+export function isLoggedIn() {
+  return !!(getServer() && getToken())
+}
+
+/** 清掉本机登录态（不发请求），令牌失效或退出时用 */
+export function clearAuth() {
+  uni.removeStorageSync(KEY_TOKEN)
+  uni.removeStorageSync(KEY_LOGIN)
+}
+
+// ── 登录 / 退出 ────────────────────────────────────────────
+
+/** 拿一个"小米 14 · Android 15"之类的设备名，纯粹方便日后辨认 */
+function deviceName() {
+  try {
+    const info = uni.getSystemInfoSync()
+    const model = info.model || info.brand || '未知设备'
+    const os = [info.osName || info.platform, info.osVersion].filter(Boolean).join(' ')
+    return os ? `${model} · ${os}` : String(model)
+  } catch (e) {
+    return ''
+  }
+}
+
+/**
+ * 登录并保存令牌。
+ * server 单独传进来是因为登录时 storage 里还没有它。
+ */
+export function login(server, username, password) {
+  const base = normalizeServer(server)
+
+  return new Promise((resolve, reject) => {
+    uni.request({
+      url: base + '/api/admin/app/login',
+      method: 'POST',
+      header: { 'Content-Type': 'application/json' },
+      timeout: 15000,
+      data: { username, password, device: deviceName() },
+      success: (res) => {
+        if (res.statusCode === 200 && res.data && res.data.token) {
+          uni.setStorageSync(KEY_SERVER, base)
+          uni.setStorageSync(KEY_TOKEN, res.data.token)
+          uni.setStorageSync(KEY_LOGIN, res.data.login || username)
+          resolve(res.data)
+          return
+        }
+        if (res.statusCode === 401) {
+          reject(new Error('用户名或密码错误'))
+          return
+        }
+        if (res.statusCode === 404) {
+          reject(new Error('地址能通，但没有 App 登录接口 —— 服务端版本太旧，请先更新并重启'))
+          return
+        }
+        reject(new Error(messageOf(res) || `登录失败（${res.statusCode}）`))
+      },
+      fail: () => {
+        reject(new Error('连不上服务器，请检查地址、网络，以及服务端是否已启动'))
+      },
+    })
+  })
+}
+
+/** 退出：先告诉服务端吊销这个令牌，失败也照样清本地 */
+export function logout() {
+  const base = getServer()
+  const token = getToken()
+
+  return new Promise((resolve) => {
+    if (!base || !token) { clearAuth(); resolve(); return }
+
+    uni.request({
+      url: base + '/api/admin/app/logout',
+      method: 'POST',
+      header: { Authorization: 'Bearer ' + token },
+      timeout: 8000,
+      complete: () => { clearAuth(); resolve() },
+    })
+  })
+}
+
+function messageOf(res) {
+  return res && res.data && (res.data.message || res.data.error) || ''
+}
