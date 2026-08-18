@@ -13,9 +13,16 @@
 /* ── 1. 门户专用令牌 ─────────────────────────────────────── */
 
 :root {
-  /* 背景光晕的强度。暗色模式下要压低，否则整片糊成一团发光的雾 */
-  --portal-glow-a: .16;
-  --portal-glow-b: .12;
+  /* 网格渐变的整体强度。暗色下要压低，否则整片糊成一团发光的雾 */
+  --portal-mesh-opacity: .30;
+
+  /* 点阵 + 颗粒那一层。这个值很敏感，超过 .07 点阵就开始跟文字抢注意力 */
+  --portal-texture-opacity: .045;
+  --portal-grid: rgba(15, 23, 42, .55);
+
+  /* 站长设了背景图时，压在图上的那层底色有多厚。
+     由 portal.js 按后台设置覆盖，这里是没设时的默认 */
+  --portal-bg-dim: .55;
 
   /* 玻璃层：半透明表面 + 背后的模糊 */
   --portal-glass: rgba(255, 255, 255, .72);
@@ -33,8 +40,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --portal-glow-a: .20;
-    --portal-glow-b: .14;
+    --portal-mesh-opacity: .38;
+    --portal-texture-opacity: .055;
+    --portal-grid: rgba(255, 255, 255, .55);
     --portal-glass: rgba(24, 28, 36, .70);
     --portal-hover: rgba(255, 255, 255, .08);
     --tile-face: rgba(255, 255, 255, .05);
@@ -44,8 +52,9 @@
 }
 
 :root[data-theme="dark"] {
-  --portal-glow-a: .20;
-  --portal-glow-b: .14;
+  --portal-mesh-opacity: .38;
+  --portal-texture-opacity: .055;
+  --portal-grid: rgba(255, 255, 255, .55);
   --portal-glass: rgba(24, 28, 36, .70);
   --portal-hover: rgba(255, 255, 255, .08);
   --tile-face: rgba(255, 255, 255, .05);
@@ -68,54 +77,92 @@
 }
 
 /*
- * 背景的两团光晕。
+ * 背景一共三层，从下往上：
  *
- * 用固定定位的伪元素而不是给 body 上一张大渐变图：渐变图在长页面上会被
- * 拉伸变形，而 fixed 的伪元素滚动时纹丝不动，观感更像一层底衬。
+ *   .portal-bg        站长自选的背景图（没设就是空的，一个像素都不下载）
+ *   .portal-body::before   彩色网格渐变（mesh gradient）
+ *   .portal-body::after    点阵 + 颗粒噪点
  *
- * 色相取 --lav / --pink 而【不是】--primary：这套主题是单色设计，
- * --primary 和 --mint 在亮色下都被解析成近黑的 #1A1A1A，
- * 拿它当光晕只会得到一团灰圆盘压在角落里。--lav / --pink / --amber
- * 是仅有的在明暗两套配色下都保持真彩色的令牌。
+ * 为什么不做成一张图：图要么占几百 KB、要么在 4K 屏上糊，而且换主题色
+ * 就得重新导一张。这三层全是 CSS 和内联 SVG，零请求、任意分辨率都锐利，
+ * 还能跟着明暗模式自己变。站长真想要照片当底，用最底下那层。
+ *
+ * 色相只用 --lav / --pink / --amber：这套主题是单色设计，--primary 和
+ * --mint 在亮色下都被解析成近黑的 #1A1A1A，拿它们做背景只会得到一团灰。
  */
-.portal-body::before,
+
+/* 站长自选的背景图。默认没有图，这一层就是完全透明的一块，不影响任何东西 */
+.portal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  /* 图片和上面几层之间垫一层底色，压住图让文字始终读得清。
+     强度由站长在后台调，写进 --portal-bg-dim */
+  background-color: var(--bg);
+}
+
+.portal-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  opacity: var(--portal-bg-dim, .55);
+}
+
+/*
+ * 网格渐变。
+ *
+ * 四团光叠在一起，比原来两团有层次：左上和右下是主色调，中间偏右一小团
+ * 暖色打破对称，底部一条横向的冷光把页脚那片压住。
+ *
+ * 每团都用 radial-gradient 收到 transparent，而不是「实心圆 + 大 blur」——
+ * 实心圆哪怕 blur 到 90px，边界仍然是一圈看得出来的弧，屏幕上就是个
+ * 灰圆盘压在角落里，不像光。渐变自带衰减，本身就是软的。
+ */
+.portal-body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;   /* 别挡住底下的点击 */
+  opacity: var(--portal-mesh-opacity);
+  background:
+    radial-gradient(46vw 46vw at 12% -8%,  var(--lav, #8B5CF6),   transparent 70%),
+    radial-gradient(40vw 40vw at 92% 108%, var(--pink, #EC4899),  transparent 70%),
+    radial-gradient(26vw 26vw at 84% 18%,  var(--amber, #F59E0B), transparent 72%),
+    radial-gradient(70vw 30vw at 50% 118%, var(--lav, #8B5CF6),   transparent 75%);
+}
+
+/*
+ * 点阵 + 颗粒。
+ *
+ * 点阵给页面一点可测量的秩序感，纯渐变背景会显得空。
+ * 颗粒（SVG feTurbulence）的作用不只是好看：大面积平缓渐变在 8 位色深的
+ * 屏幕上会出现一圈圈色带，撒一层噪点正好把台阶打散。
+ *
+ * 用 mask 让这一层从顶部往下淡出：点阵铺满整屏会盖过内容，
+ * 只在视线最先落到的上半屏出现就够了。
+ */
 .portal-body::after {
   content: '';
   position: fixed;
-  pointer-events: none;   /* 别挡住底下的点击 */
+  inset: 0;
   z-index: 0;
-  /*
-   * 用径向渐变到全透明，而不是「实心圆 + 大 blur」。
-   * 实心圆哪怕 blur 到 90px，边界仍然是一圈能看出来的弧 ——
-   * 屏幕上就是一个灰扑扑的大圆盘压在角落里，不像光。
-   * 渐变自带衰减，配一点 blur 抹掉色带就够了。
-   */
-  filter: blur(30px);
+  pointer-events: none;
+  background-image:
+    radial-gradient(var(--portal-grid) 1px, transparent 1px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 26px 26px, 140px 140px;
+  opacity: var(--portal-texture-opacity);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 88%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 88%);
 }
 
-.portal-body::before {
-  width: 90vw;
-  height: 90vw;
-  min-width: 560px;
-  min-height: 560px;
-  top: -36vw;
-  left: -24vw;
-  background: radial-gradient(circle closest-side, var(--lav, #8B5CF6), transparent 100%);
-  opacity: var(--portal-glow-a);
-}
-
-.portal-body::after {
-  width: 80vw;
-  height: 80vw;
-  min-width: 480px;
-  min-height: 480px;
-  bottom: -34vw;
-  right: -26vw;
-  background: radial-gradient(circle closest-side, var(--pink, #EC4899), transparent 100%);
-  opacity: var(--portal-glow-b);
-}
-
-/* 内容全部浮在光晕之上 */
+/* 内容全部浮在背景之上 */
 .portal-header,
 .portal-main,
 .portal-footer { position: relative; z-index: 1; }
@@ -193,87 +240,12 @@
 }
 .portal-header__logo span { color: var(--text); }
 
-/*
- * 应用快捷入口。
- *
- * 顶栏三段式：左边站点标识、中间应用导航、右边账号与主题。
- * 导航用 flex:1 吃掉中间的空间并靠左排，站点名和导航之间因此有一段
- * 稳定的留白，应用增减时右边那组按钮的位置不会跟着跳。
- */
-.portal-nav {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: 8px;
-  min-width: 0;
-  /* 应用多到放不下时横向滚动，而不是换行把顶栏撑成两层 */
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.portal-nav::-webkit-scrollbar { display: none; }
-
-.portal-nav__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex-shrink: 0;
-  padding: 7px 11px;
-  border-radius: var(--radius);
-  color: var(--text-muted);
-  text-decoration: none;
-  font-size: .85rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: color var(--transition), background var(--transition);
-}
-.portal-nav__item:hover {
-  color: var(--text);
-  background: var(--portal-hover);
-}
-
-/* 图标始终带应用自己的颜色，文字保持中性 —— 一排彩色文字会很吵 */
-.portal-nav__icon {
-  display: inline-flex;
-  color: var(--app-color, var(--primary));
-  opacity: .85;
-}
-.portal-nav__item:hover .portal-nav__icon { opacity: 1; }
-
-/* 窄屏藏起来：首页的图标网格就在下面，重复一遍只会把站点名挤没 */
-@media (max-width: 720px) {
-  .portal-nav { display: none; }
-}
-
 .portal-header__actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }
-
-.portal-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: color var(--transition), background var(--transition);
-}
-.portal-icon-btn:hover {
-  color: var(--text);
-  background: var(--portal-hover);
-}
-
-/* 亮色模式显示月亮（点了变暗），暗色模式显示太阳 */
-.portal-icon-btn .icon-sun { display: none; }
-[data-theme="dark"] .portal-icon-btn .icon-moon { display: none; }
-[data-theme="dark"] .portal-icon-btn .icon-sun  { display: block; }
 
 .portal-account {
   display: inline-flex;
@@ -324,20 +296,80 @@
   padding: 56px 20px 64px;
 }
 
-.portal-hero { text-align: center; margin-bottom: 44px; }
+.portal-hero {
+  text-align: center;
+  margin-bottom: 40px;
+  /* 整块淡入上浮。门户打开时先出标题、再出图标，视线有个落点顺序 */
+  animation: portal-rise .5s cubic-bezier(.2, .7, .3, 1) both;
+}
 
 .portal-hero__title {
-  margin: 0 0 8px;
-  font-size: clamp(1.9rem, 5.5vw, 2.9rem);
+  margin: 0 0 10px;
+  /* 大一档并收紧字距：门户没什么内容，标题就是这一屏的重心 */
+  font-size: clamp(2.1rem, 6vw, 3.4rem);
   font-weight: 700;
-  letter-spacing: -.025em;
-  line-height: 1.15;
+  letter-spacing: -.032em;
+  line-height: 1.1;
 }
 
 .portal-hero__subtitle {
   margin: 0;
   color: var(--text-muted);
   font-size: .95rem;
+  letter-spacing: .01em;
+}
+
+/* 标题下那道渐变短线。两端淡出，不是一条生硬的横杠 */
+.portal-hero__rule {
+  display: block;
+  width: 64px;
+  height: 2px;
+  margin: 22px auto 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg,
+              transparent,
+              var(--lav, #8B5CF6),
+              var(--pink, #EC4899),
+              transparent);
+  opacity: .55;
+}
+
+/* ── 分区标题 ────────────────────────────────────────────── */
+
+.portal-section {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 0 4px;
+  animation: portal-rise .5s cubic-bezier(.2, .7, .3, 1) both;
+  animation-delay: .06s;
+}
+
+.portal-section__label {
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.portal-section__count {
+  font-size: .78rem;
+  color: var(--text-subtle);
+}
+
+/* 标签右边那条延伸到底的细线，把这一行收成一个真正的分区 */
+.portal-section::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--tile-ring), transparent);
+}
+
+@keyframes portal-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
 }
 
 
@@ -364,6 +396,9 @@
   font: inherit;
   border-radius: 16px;
   transition: transform .2s var(--bounce);
+  /* 错峰淡入，延迟由 portal.js 按序号写进 --tile-delay */
+  animation: portal-rise .45s cubic-bezier(.2, .7, .3, 1) both;
+  animation-delay: calc(.12s + var(--tile-delay, 0ms));
 }
 .app-tile:hover  { transform: translateY(-4px); }
 .app-tile:active { transform: translateY(-1px) scale(.96); }
@@ -393,8 +428,18 @@
   border: 1px solid var(--tile-ring);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, .06);
-  transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+  /*
+   * 三层阴影堆出玻璃的厚度：
+   *   贴边的一道暗影 —— 砖和背景之间的接触
+   *   下方的柔影     —— 悬浮高度
+   *   内侧顶部的白线 —— 受光面，玻璃质感全靠它，去掉就是一块平贴纸
+   */
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, .06),
+    0 6px 16px -6px rgba(15, 23, 42, .12),
+    inset 0 1px 0 rgba(255, 255, 255, .55);
+  transition: background var(--transition), border-color var(--transition),
+              box-shadow var(--transition), transform .2s var(--bounce);
   overflow: hidden;
 }
 
@@ -402,7 +447,26 @@
   background: var(--tile-face-hover);
   /* 悬停时才把主色提到边框上，静止状态保持克制 */
   border-color: var(--app-color, var(--primary));
-  box-shadow: 0 8px 22px -6px var(--app-color, var(--primary));
+  box-shadow:
+    0 10px 26px -8px var(--app-color, var(--primary)),
+    inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+
+/* 图标本身比砖多走一点，砖和图标之间产生一点纵深 */
+.app-tile:hover .app-tile__icon svg { transform: scale(1.06); }
+.app-tile__icon svg { transition: transform .2s var(--bounce); }
+
+/* 暗色下没有「受光的白边」这回事，那道内白线要压到几乎看不见 */
+[data-theme="dark"] .app-tile__icon {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, .3),
+    0 6px 16px -6px rgba(0, 0, 0, .5),
+    inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+[data-theme="dark"] .app-tile:hover .app-tile__icon {
+  box-shadow:
+    0 10px 26px -8px var(--app-color, var(--primary)),
+    inset 0 1px 0 rgba(255, 255, 255, .12);
 }
 
 /*
@@ -576,6 +640,18 @@
   .modal-backdrop, .modal-card--in { animation: none; }
   .app-tile, .app-tile__icon { transition: none; }
   .app-tile:hover { transform: none; }
+  .app-tile:hover .app-tile__icon svg { transform: none; }
+
+  /*
+   * 入场动画整个取消。注意不能只写 animation:none —— 这几条用的是
+   * both 填充模式，起始帧是 opacity:0，取消动画会把元素永久留在透明状态。
+   * 必须同时把可见性写回来。
+   */
+  .portal-hero, .portal-section, .app-tile {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .modal-card__header {

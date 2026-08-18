@@ -27,35 +27,22 @@
   --shadow-md:    0 2px 4px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .08);
   --shadow-lg:    0 4px 8px rgba(15, 23, 42, .05), 0 20px 48px rgba(15, 23, 42, .12);
   --topbar-bg:    rgba(255, 255, 255, .82);
+  /* 点缀色，只用在搭建器里「正在拖到这儿」这类瞬时反馈上，多了就花 */
+  --accent:       #0891b2;
   --mono: "Cascadia Code", Consolas, "JetBrains Mono", "Courier New", monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg:           #0d1117;
-    --surface:      #161b22;
-    --hover:        #1c222b;
-    --border:       #2b323c;
-    --border-strong:#3d4551;
-    --text:         #e6edf3;
-    --text-dim:     #8d96a2;
-    --text-faint:   #6e7885;
-    --primary:      #3b82f6;
-    --primary-deep: #2563eb;
-    --primary-soft: rgba(59, 130, 246, .14);
-    --ring:         rgba(59, 130, 246, .32);
-    --danger:       #f87171;
-    --danger-soft:  rgba(248, 113, 113, .12);
-    --ok:           #4ade80;
-    --ok-soft:      rgba(74, 222, 128, .13);
-    --warn:         #fbbf24;
-    --warn-soft:    rgba(251, 191, 36, .13);
-    --shadow-sm:    0 1px 3px rgba(0, 0, 0, .35);
-    --shadow-md:    0 8px 24px rgba(0, 0, 0, .4);
-    --shadow-lg:    0 20px 48px rgba(0, 0, 0, .55);
-    --topbar-bg:    rgba(22, 27, 34, .85);
-  }
-}
+/*
+ * 后台固定浅色，不跟随系统的深色偏好。
+ *
+ * 这里原本有一整套 prefers-color-scheme: dark 的令牌覆盖，问题是它只认
+ * 系统设置、后台里没有任何开关能推翻它 —— 站长的系统一开深色，后台就跟着变，
+ * 而他刚在前台把主题切成浅色。两处不一致，人却找不到在哪儿改。
+ *
+ * 前台的明暗切换是站点功能（读者要），后台是工作台（一个人用），
+ * 与其给它半套跟着系统跑的深色，不如只保留一套确定的浅色。
+ * 将来真要做深色，应该是后台自己的开关写 data-theme，而不是这段媒体查询。
+ */
 
 * { box-sizing: border-box; }
 
@@ -252,7 +239,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 22px;
+  /* 高度和侧边栏 Logo 区共用一个令牌，见 --topbar-h 处的说明 */
+  height: var(--topbar-h);
+  flex-shrink: 0;
+  padding: 0 22px;
   background: var(--topbar-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -260,51 +250,123 @@ body {
 }
 .topbar__left, .topbar__right { display: flex; align-items: center; gap: 14px; }
 
-.topbar__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 14.5px;
-  letter-spacing: .01em;
-}
-.topbar__brand::before {
-  content: "Z";
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+/* 顶栏左端的站点标记。「你在哪儿」交给左边的菜单树，这里只是个锚点 */
+.topbar__logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: 700 14px/1 Georgia, serif;
+  font: 700 15px/1 Georgia, serif;
   color: #fff;
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 100%);
   box-shadow: 0 2px 6px rgba(37, 99, 235, .3);
+  user-select: none;
 }
 
-.topbar__link, .topbar__user { color: var(--text-dim); text-decoration: none; font-size: 13px; }
-.topbar__link {
-  padding: 4px 10px;
-  border-radius: 99px;
-  transition: color .12s, background .12s;
-}
-.topbar__link:hover { color: var(--primary); background: var(--primary-soft); }
+/* ── 顶栏用户菜单 ─────────────────────────────────────── */
 
-.topbar__user {
-  padding: 3px 12px;
+.usermenu { position: relative; }
+
+.usermenu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
   border: 1px solid var(--border);
   border-radius: 99px;
   background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.usermenu__trigger:hover { border-color: var(--border-strong); background: var(--hover); }
+.usermenu__trigger[aria-expanded="true"] { border-color: var(--primary); }
+
+.usermenu__avatar {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  background: var(--surface-2, #eef1f6);
 }
-.topbar__user:not(:empty)::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ok);
-  box-shadow: 0 0 0 3px var(--ok-soft);
+.usermenu__avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 没头像时用首字母色块。渐变让它比一块死色好看一点 */
+.usermenu__avatar--letter {
+  color: #fff;
+  font: 700 12px/1 -apple-system, sans-serif;
+  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+}
+
+.usermenu__name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.usermenu__caret {
+  color: var(--text-faint);
+  transition: transform .18s;
+}
+.usermenu__trigger[aria-expanded="true"] .usermenu__caret { transform: rotate(180deg); }
+
+/* ── 下拉 ─────────────────────────────────────────────── */
+
+.usermenu__pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 172px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  z-index: 40;
+  animation: usermenu-in .14s ease;
+}
+@keyframes usermenu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.usermenu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.usermenu__item:hover { background: var(--hover); }
+.usermenu__item svg { color: var(--text-dim); flex-shrink: 0; }
+
+.usermenu__item--danger:hover { background: var(--danger-soft); color: var(--danger); }
+.usermenu__item--danger:hover svg { color: var(--danger); }
+
+.usermenu__sep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--border);
 }
 
 .container { max-width: 1180px; margin: 0 auto; padding: 24px 22px 48px; }
@@ -736,22 +798,6 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 
 /* ── 顶栏切换 ─────────────────────────────────────────── */
 
-.tabs { display: flex; gap: 2px; }
-.tab {
-  border: none;
-  background: transparent;
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 12px;
-  border-radius: 99px;
-  cursor: pointer;
-  transition: background .15s, color .15s;
-}
-.tab:hover { background: var(--hover); color: var(--text); }
-.tab.is-active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
-.tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
-
 /* ── 区块标题 ─────────────────────────────────────────── */
 
 .toolbar { align-items: flex-start; }
@@ -1043,63 +1089,17 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 .menu-pick:focus-within { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 /* ══════════════════════════════════════════════════════════
-   深色工作台
-   ──────────────────────────────────────────────────────────
-   后台从「浅蓝白管理界面」改成「深色搭建工作台」：和浅色的博客前台
-   拉开距离，长时间盯着画布也不刺眼。
-
-   实现方式是【重新指向 token】而不是重写组件 —— 上面所有 .btn/.table/
-   .modal/.chip 读的全是这些变量，改这里就整体换肤。放在文件最末尾，
-   顺序上盖过前面的浅色定义和 prefers-color-scheme 那一段。
-   ══════════════════════════════════════════════════════════ */
-
-:root {
-  --bg:           #0d1017;
-  --surface:      #151a22;
-  --hover:        #1b222c;
-  --border:       #242c38;
-  --border-strong:#38455a;
-  --text:         #e7edf5;
-  --text-dim:     #93a1b5;
-  --text-faint:   #6b7a8f;
-
-  /* 靛紫主色：和前台那套柔蓝区分开，一眼能认出「这是后台」 */
-  --primary:      #7c8cff;
-  --primary-deep: #6675ff;
-  --primary-soft: rgba(124, 140, 255, .15);
-  --ring:         rgba(124, 140, 255, .32);
-  /* 点缀色，只用在少数强调处，多了就花 */
-  --accent:       #22d3ee;
-
-  --danger:       #ff6b6b;
-  --danger-soft:  rgba(255, 107, 107, .13);
-  --ok:           #4ade80;
-  --ok-soft:      rgba(74, 222, 128, .13);
-  --warn:         #fbbf24;
-  --warn-soft:    rgba(251, 191, 36, .13);
-
-  --shadow-sm:    0 1px 3px rgba(0, 0, 0, .4);
-  --shadow-md:    0 8px 24px rgba(0, 0, 0, .45);
-  --shadow-lg:    0 20px 48px rgba(0, 0, 0, .6);
-  --topbar-bg:    rgba(13, 16, 23, .78);
-}
-
-/* 品牌标记跟着主色走 */
-.topbar__brand::before { background: linear-gradient(135deg, var(--primary), var(--accent)); }
-
-/* 深色下纯描边的输入框有点糊，垫一层比页底更暗的面才立得住 */
-.meta-input, .search, .title-input, .body-input, .field input, .page-select {
-  background: #10151d;
-}
-
-/* ══════════════════════════════════════════════════════════
    页面搭建器：左区块库 / 中画布 / 右属性面板
    ══════════════════════════════════════════════════════════ */
 
 /* 搭建器要正好占满顶栏以下的高度。不写 calc(100vh - 顶栏高)：
-   顶栏高度会随标签换行变化，减错几个像素就露出一条缝。
-   改成让 #app-view 撑满视口、搭建器吃掉剩余空间，多高都对。 */
-#app-view { display: flex; flex-direction: column; min-height: 100vh; }
+   顶栏高度会随内容变化，减错几个像素就露出一条缝。
+   改成 #app-view 撑满视口 → .admin-shell 吃掉剩余 → 搭建器吃掉内容区，
+   一路都是 flex 分配，多高都对。 */
+#app-view { display: flex; flex-direction: column; height: 100vh; }
+
+/* 搭建器自己有三栏各自滚动，外层内容区就不能再滚，否则会出现双滚动条 */
+.admin-content:has(> #pages-view:not([hidden])) { overflow: hidden; }
 
 .builder {
   position: relative;
@@ -1185,7 +1185,7 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   min-height: 0;
   /* 点阵底纹：和实心面板拉开层次，一眼看出这里是「画布」 */
   background:
-    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .045) 1px, transparent 0) 0 0 / 18px 18px,
+    radial-gradient(circle at 1px 1px, rgba(15, 23, 42, .07) 1px, transparent 0) 0 0 / 18px 18px,
     var(--bg);
 }
 
@@ -1393,7 +1393,7 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   margin-left: 5px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #e5484d;
+  background: var(--danger);
   color: #fff;
   font-size: 11px;
   line-height: 16px;
@@ -1429,11 +1429,11 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 
 /* 表格里的次要说明文字 */
 .cell-sub {
-  color: var(--muted, #8b949e);
+  color: var(--text-dim);
   font-size: 12px;
 }
 .cell-desc {
-  color: var(--muted, #8b949e);
+  color: var(--text-dim);
   font-size: 12px;
   max-width: 240px;
   overflow: hidden;
@@ -1450,9 +1450,9 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   font-weight: 600;
   border: 1px solid currentColor;
 }
-.pill--ok    { color: #2da44e; }
-.pill--warn  { color: #bf8700; }
-.pill--muted { color: #8b949e; }
+.pill--ok    { color: var(--ok); }
+.pill--warn  { color: var(--warn); }
+.pill--muted { color: var(--text-faint); }
 
 .meta-input--area {
   resize: vertical;
@@ -1475,9 +1475,9 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border: 1px solid var(--border, #d0d7de);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--card, #fff);
+  background: var(--surface);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -1485,7 +1485,7 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   transition: border-color .15s, box-shadow .15s;
 }
 .home-tile:hover {
-  border-color: var(--accent, #2563eb);
+  border-color: var(--accent);
   box-shadow: 0 2px 10px rgba(15, 23, 42, .08);
 }
 
@@ -1513,7 +1513,7 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 .home-tile__hint {
   display: block;
   margin-top: 2px;
-  color: var(--muted, #8b949e);
+  color: var(--text-dim);
   font-size: 12px;
 }
 
@@ -1524,26 +1524,348 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 
 .toolbar__actions { display: flex; gap: 8px; }
 
-/* ── 二层顶栏 ───────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════
+   骨架：深色侧边栏 + 顶栏 + 标签页 + 内容区
+   ──────────────────────────────────────────────────────────
+   照 JeecgBoot / Ant Design Pro 那套排布：侧边栏通高在最左，
+   顶栏和标签页在它右边。四件事凑成那个熟悉的手感 ——
+   顶部 Logo 区、可折叠成图标条、面包屑、多标签页。
 
-.topbar__back {
+   侧边栏深色而内容区仍是浅色：这是那套后台的默认皮肤，
+   深色的一竖条把导航和内容切得很干净，长时间用不容易走错列。
+   ══════════════════════════════════════════════════════════ */
+
+:root {
+  /* 侧边栏自成一套配色，不跟内容区的浅色令牌混用 */
+  --nav-bg:        #001529;
+  --nav-bg-deep:   #000c17;
+  --nav-text:      rgba(255, 255, 255, .68);
+  --nav-text-on:   #ffffff;
+  --nav-hover:     rgba(255, 255, 255, .08);
+  --nav-faint:     rgba(255, 255, 255, .32);
+  /* 顶栏与侧边栏 Logo 区共用这个高度。写死一个值而不是各自靠内容撑：
+     顶栏的高度由里面那个按钮决定，Logo 区没有按钮，两边自然长不到一样高，
+     底边错开几像素在深浅交界处特别显眼。 */
+  --topbar-h:      54px;
+  --nav-w:         216px;
+  --nav-w-mini:    64px;
+}
+
+.admin-shell {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  /* 不写 min-height:0，里面的滚动容器会把外层撑破而不是自己滚 */
+  min-height: 0;
+}
+
+.admin-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  /* min-width:0 是给宽表格准备的：没有它表格会把整行撑宽，把侧边栏挤出屏幕 */
+  min-width: 0;
+  min-height: 0;
+}
+
+.admin-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ── 侧边栏 ───────────────────────────────────────────── */
+
+.sidenav {
+  width: var(--nav-w);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--nav-bg);
+  transition: width .2s;
+  overflow: hidden;
+}
+
+.sidenav__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--topbar-h);   /* 和顶栏共用高度，两条底边才对得齐 */
+  padding: 0 16px;
+  flex-shrink: 0;
+  background: var(--nav-bg-deep);
+  color: var(--nav-text-on);
+}
+
+.sidenav__mark {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin-right: 2px;
-  border: 1px solid var(--border, #d0d7de);
-  border-radius: 8px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
+  font: 700 14px/1 Georgia, serif;
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+  user-select: none;
 }
-.topbar__back:hover { border-color: var(--accent, #2563eb); color: var(--accent, #2563eb); }
 
-/* 配置不是一个页签视图，是个弹窗入口，样式上和左边那几个页签拉开一点 */
-.tab--config { margin-left: 10px; opacity: .8; }
-.tab--config:hover { opacity: 1; }
+.sidenav__name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+.sidenav__menu {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px 0 24px;
+}
+
+/* 深色里默认的滚动条是白亮的一条，很跳 */
+.sidenav__menu::-webkit-scrollbar { width: 6px; }
+.sidenav__menu::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .14);
+  border-radius: 3px;
+}
+
+.snav-group {
+  margin: 14px 16px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  color: var(--nav-faint);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ── 菜单项 ───────────────────────────────────────────── */
+
+.snav-leaf,
+.snav-node__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  color: var(--nav-text);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.snav-leaf:hover,
+.snav-node__head:hover { background: var(--nav-hover); color: var(--nav-text-on); }
+.snav-leaf:focus-visible,
+.snav-node__head:focus-visible { outline: 1px solid var(--primary); outline-offset: -2px; }
+
+.snav-node__head { font-weight: 500; color: var(--nav-text-on); }
+
+/* 选中项整条上主色，Ant Design 菜单的标志性样子 */
+.snav-leaf.is-active {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 500;
+}
+.snav-leaf.is-active:hover { background: var(--primary); }
+
+.snav-leaf__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 15px;
+  justify-content: center;
+}
+
+/* 应用子项没有各自的图标，用一个小圆点占住同样的缩进，文字才对得齐 */
+.snav-leaf__icon--dot::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .5;
+}
+
+.snav-leaf__text,
+.snav-node__title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.snav-node__chevron {
+  flex-shrink: 0;
+  color: var(--nav-faint);
+  transition: transform .18s;
+}
+.snav-node__chevron::before { content: '▾'; font-size: 10px; }
+.snav-node.is-collapsed .snav-node__chevron { transform: rotate(-90deg); }
+
+.snav-node__off {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--nav-faint);
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 99px;
+  padding: 0 5px;
+}
+
+/* 子项区比父项更暗，层级一眼可见 —— Ant Design 的子菜单也是这么处理的 */
+.snav-node__children { background: var(--nav-bg-deep); }
+.snav-node__children .snav-leaf { padding-left: 26px; }
+.snav-node.is-collapsed .snav-node__children { display: none; }
+
+.snav-leaf .tab__badge { margin-left: auto; }
+
+/* ── 折叠成图标条 ─────────────────────────────────────── */
+
+.is-collapsed > .sidenav { width: var(--nav-w-mini); }
+
+/* 文字全部收掉，只留图标并居中 */
+.is-collapsed .sidenav__name,
+.is-collapsed .snav-group,
+.is-collapsed .snav-leaf__text,
+.is-collapsed .snav-node__title,
+.is-collapsed .snav-node__chevron,
+.is-collapsed .snav-node__off,
+.is-collapsed .snav-leaf .tab__badge { display: none; }
+
+.is-collapsed .sidenav__logo,
+.is-collapsed .snav-leaf,
+.is-collapsed .snav-node__head { justify-content: center; padding: 0; }
+
+/*
+ * 折叠时子项一律收起。
+ *
+ * 64px 宽放不下缩进后的圆点，硬留着就是一列对不齐的点；
+ * 父节点这时已经接过高亮（.has-active），位置信息不会丢。
+ */
+.is-collapsed .snav-node__children { display: none; }
+.is-collapsed .snav-node.has-active > .snav-node__head {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* ── 顶栏 ─────────────────────────────────────────────── */
+
+.topbar__collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.topbar__collapse:hover { background: var(--hover); color: var(--text); }
+
+/* ── 面包屑 ───────────────────────────────────────────── */
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+  min-width: 0;
+}
+.crumb__item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crumb__item.is-current { color: var(--text); font-weight: 500; }
+.crumb__sep { color: var(--text-faint); }
+
+/* ── 多标签页 ─────────────────────────────────────────── */
+
+.tabbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  /* 标签多了横向滚动，绝不换行把这一条撑成两层 */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabbar::-webkit-scrollbar { display: none; }
+
+.tabbar__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.tabbar__tab:hover { color: var(--primary); border-color: var(--primary); }
+
+.tabbar__tab.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.tabbar__tab.is-active:hover { color: #fff; }
+
+.tabbar__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 1;
+  opacity: .6;
+  transition: background .15s, opacity .15s;
+}
+.tabbar__close:hover { background: rgba(0, 0, 0, .12); opacity: 1; }
+.tabbar__tab.is-active .tabbar__close:hover { background: rgba(255, 255, 255, .25); }
+
+/* ── 窄屏 ─────────────────────────────────────────────── */
+
+@media (max-width: 860px) {
+  /* 小屏一律用图标条：216px 的菜单在 375px 上会吃掉一半屏幕 */
+  .sidenav { width: var(--nav-w-mini); }
+  .sidenav__name,
+  .snav-group,
+  .snav-leaf__text,
+  .snav-node__title,
+  .snav-node__chevron,
+  .snav-node__off { display: none; }
+  .sidenav__logo,
+  .snav-leaf,
+  .snav-node__head { justify-content: center; padding: 0; }
+  .snav-node__children { display: none; }
+
+  /* 这时折叠按钮没有意义 —— 已经是最窄形态 */
+  .topbar__collapse { display: none; }
+  .topbar { padding: 0 14px; }
+}
 
 /* ── 空状态 ─────────────────────────────────────────────── */
 
@@ -1552,4 +1874,44 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   padding: 72px 20px;
 }
 .blank-state__title { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
-.blank-state__hint  { color: var(--muted, #8b949e); font-size: 13px; margin: 0 0 20px; }
+.blank-state__hint  { color: var(--text-dim); font-size: 13px; margin: 0 0 20px; }
+
+/* ── 门户外观：背景图预览 ───────────────────────────────── */
+
+/*
+ * 预览框按门户的真实画法叠：图在底、一层按强度调透明度的底色压在上面。
+ * 只显示原图的话，站长得在后台和前台之间来回切才能把强度调准。
+ */
+.bg-preview {
+  position: relative;
+  height: 180px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bg-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  opacity: var(--bg-dim, 0);
+}
+
+.bg-preview__hint {
+  position: relative;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+/* 有图时那句「没有背景图」就该消失 */
+.bg-preview:not(.bg-preview--empty) .bg-preview__hint { display: none; }
+
+/* 滑块占满一行，别缩成小小一截 */
+#bg-dim { width: 100%; max-width: 420px; }

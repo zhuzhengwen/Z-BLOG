@@ -24,6 +24,7 @@ public class AdminSiteController {
 
     private final AppService apps;
     private final UserAdminService accounts;
+    private final com.zblog.account.PortalSettings portal;
     private final MenuService menus;
     private final LabelAdminService labels;
     private final PhotoService photos;
@@ -32,10 +33,12 @@ public class AdminSiteController {
     private final UploadService uploads;
 
     public AdminSiteController(AppService apps, UserAdminService accounts,
+                               com.zblog.account.PortalSettings portal,
                                MenuService menus, LabelAdminService labels, PhotoService photos,
                                ProfileService profile, PageService pages, UploadService uploads) {
         this.apps = apps;
         this.accounts = accounts;
+        this.portal = portal;
         this.menus = menus;
         this.labels = labels;
         this.photos = photos;
@@ -238,6 +241,43 @@ public class AdminSiteController {
     public Map<String, Object> deleteApp(@PathVariable Long id) {
         apps.delete(id);
         return ok();
+    }
+
+    // ── 登录与注册（站点级） ────────────────────────────────
+
+    @GetMapping("/portal-auth")
+    public Map<String, Object> getPortalAuth() {
+        return portal.forPortal();
+    }
+
+    /**
+     * 开不开放注册、注册页提示语。
+     *
+     * 这两项 V9 之前挂在「我的」那个应用上。账号是全站的，换个应用不会换一批
+     * 用户，放在应用底下会让人以为停用那个应用就等于关掉了注册。
+     */
+    @PutMapping("/portal-auth")
+    public Map<String, Object> updatePortalAuth(@RequestBody Map<String, Object> body) {
+        Object allow = body.get("allowRegister");
+        Object notice = body.get("notice");
+        return portal.update(
+                allow == null ? null : Boolean.valueOf(String.valueOf(allow)),
+                notice == null ? null : String.valueOf(notice));
+    }
+
+    @GetMapping("/portal-appearance")
+    public Map<String, Object> getPortalAppearance() {
+        return portal.appearance();
+    }
+
+    /** 门户背景图与压暗强度 */
+    @PutMapping("/portal-appearance")
+    public Map<String, Object> updatePortalAppearance(@RequestBody Map<String, Object> body) {
+        Object image = body.get("bgImage");
+        Object dim = body.get("bgDim");
+        return portal.updateAppearance(
+                image == null ? null : String.valueOf(image),
+                dim == null ? null : Integer.valueOf(String.valueOf(dim)));
     }
 
     // ── 用户审核 ────────────────────────────────────────────

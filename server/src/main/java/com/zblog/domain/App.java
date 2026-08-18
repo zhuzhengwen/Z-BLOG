@@ -24,9 +24,6 @@ import java.time.Instant;
 @Setter
 public class App {
 
-    /** 登录入口所在的模块。删掉它整个站就没法登录了，AppService 因此禁止删除 */
-    public static final String MODULE_ME = "me";
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

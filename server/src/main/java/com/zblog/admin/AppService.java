@@ -50,7 +50,7 @@ public class AppService {
      * 这是唯一需要同步改两处的地方。
      */
     private static final Set<String> MODULES = new HashSet<String>(Arrays.asList(
-            "blog", "photos", "page", "link", "me"));
+            "blog", "photos", "page", "link"));
 
     private static final Set<String> VISIBILITIES = new HashSet<String>(Arrays.asList(
             "public", "user", "owner"));
@@ -155,13 +155,7 @@ public class AppService {
 
     @Transactional
     public void delete(Long id) {
-        App app = mustFind(id);
-        if (App.MODULE_ME.equals(app.getModule())) {
-            // 删了它门户上就没有登录入口了，站长会把自己锁在外面
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "「我的」是登录入口，不能删除；如果不想显示，把它停用即可");
-        }
-        apps.delete(app);
+        apps.delete(mustFind(id));
     }
 
     /** 按给定的 id 顺序重排；没提到的项保持原样排在后面，语义同 MenuService#reorder */

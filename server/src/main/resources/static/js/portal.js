@@ -16,6 +16,8 @@
     apps: [],
     me: null,        // 未登录时是 null
     profile: null,
+    auth: null,       // 站点级的登录/注册设置，来自 /api/site/config 的 auth 段
+    appearance: null, // 背景图等外观设置，同上
     /** 「我的」抽屉当前在哪一屏：login / register / profile */
     meView: 'login',
   };
@@ -75,16 +77,6 @@
     };
   }
 
-  // ── 亮/暗模式 ───────────────────────────────────────────
-
-  // 键名和 blog.html 里那段防闪烁脚本保持一致，两个页面共用同一个偏好
-  function toggleTheme() {
-    const root = document.documentElement;
-    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    localStorage.setItem('zblog-theme', next);
-  }
-
   // ── 图标网格 ────────────────────────────────────────────
 
   function renderApps() {
@@ -98,57 +90,19 @@
     }
     empty.hidden = true;
 
+    // 每块砖都是一个真正的链接，点了就去那个功能 —— 不再有「点了不跳转、
+    // 就地弹面板」的特例，那是「我的」还在网格里时的遗留。
     grid.innerHTML = state.apps.map(tileHtml).join('');
 
-    grid.querySelectorAll('[data-app-key]').forEach((el) => {
-      el.addEventListener('click', (e) => {
-        const app = state.apps.find((a) => a.appKey === el.dataset.appKey);
-        if (!app) return;
-        // inline 模块（「我的」）不跳转，就地开抽屉
-        if (isInline(app)) {
-          e.preventDefault();
-          openMeSheet();
-        }
-      });
+    const count = $('appCount');
+    if (count) count.textContent = state.apps.length + ' 个';
+
+    // 入场动画的错峰延迟。写成内联变量而不是 :nth-child 规则：
+    // 应用数量是动态的，CSS 里得为每个序号写一条，加到第 12 个就忘了。
+    // 上限 8 档 —— 再往后延迟长到像卡住了。
+    grid.querySelectorAll('.app-tile').forEach((tile, i) => {
+      tile.style.setProperty('--tile-delay', Math.min(i, 8) * 45 + 'ms');
     });
-  }
-
-  /**
-   * 顶栏的应用快捷入口。
-   *
-   * 和图标网格同一份 state.apps，所以站长在后台加一个应用，导航和网格一起变，
-   * 不存在「网格里有、导航里没有」这种要单独维护的第二份菜单。
-   *
-   * 「我的」不进这里：它的入口是右上角那个账号按钮，出现两次只会让人犹豫点哪个。
-   */
-  function renderNav() {
-    const nav = $('portalNav');
-    const items = state.apps.filter((a) => !isInline(a));
-
-    nav.innerHTML = items.map((app) => {
-      const href = window.ZModules.entryOf(app);
-      const type = window.ZModules.get(app.module);
-      const conf = window.ZModules.configWithDefaults(app);
-      const icon = app.icon || (type ? type.icon : '');
-
-      // 导航里一律用单色图标；emoji 和自定义图片在这个尺寸下认不出来，
-      // 认不出的就退回该模块的默认图标，至少形状是对的
-      const glyph = window.ZIcons.render(
-        window.ZIcons.has(icon) ? icon : (type && type.icon), 16);
-
-      const newTab = app.module === 'link' && conf.newTab !== false;
-      const target = newTab ? ' target="_blank" rel="noopener noreferrer"' : '';
-
-      return '<a class="portal-nav__item" href="' + escapeHtml(href || '#') + '"' + target +
-        ' style="--app-color:#' + escapeHtml(app.color || '64748b') + '">' +
-        '<span class="portal-nav__icon">' + glyph + '</span>' +
-        '<span>' + escapeHtml(app.title) + '</span></a>';
-    }).join('');
-  }
-
-  function isInline(app) {
-    const type = window.ZModules.get(app.module);
-    return !!(type && type.inline);
   }
 
   /**
@@ -248,10 +202,15 @@
     document.body.style.overflow = '';
   }
 
-  /** 「我的」那个应用上配的东西，比如要不要开放注册 */
-  function meConfig() {
-    const app = state.apps.find((a) => a.module === 'me');
-    return app ? window.ZModules.configWithDefaults(app) : { allowRegister: true, notice: '' };
+  /**
+   * 登录与注册的站点设置。
+   *
+   * 这两项过去挂在「我的」那个应用的 config 上；「我的」不再是应用之后，
+   * 它们成了站点级设置，由 /api/site/config 的 auth 段带下来。
+   * 拿不到就按开放注册处理，和后端 PortalSettings 的兜底保持一致。
+   */
+  function authConfig() {
+    return state.auth || { allowRegister: true, notice: '' };
   }
 
   function renderSheet() {
@@ -277,7 +236,7 @@
   }
 
   function loginHtml() {
-    const allowRegister = meConfig().allowRegister !== false;
+    const allowRegister = authConfig().allowRegister !== false;
     return '' +
       '<form class="pform" id="loginForm">' +
         field('用户名', '<input class="pform__input" id="loginUser" autocomplete="username" required>') +
@@ -291,7 +250,7 @@
   }
 
   function registerHtml() {
-    const conf = meConfig();
+    const conf = authConfig();
     const notice = conf.notice
       ? '<p class="pform__hint">' + escapeHtml(conf.notice) + '</p>'
       : '<p class="pform__hint">注册后需要站长审核通过才能登录。</p>';
@@ -311,27 +270,33 @@
       '<p class="pform__switch" style="margin-top:16px">已经有账号了？<button type="button" id="toLogin">登录</button></p>';
   }
 
+  /**
+   * 「我的」里只有一个入口：进入站点后台。
+   *
+   * 这里刻意不再列「我的博客 / 我的相册」——那些是应用，门户首页的图标网格
+   * 已经是它们的入口，在这儿再摆一份只会让人以为是两个不同的地方。
+   * 「我的」回答的是「我是谁、我能去哪儿管东西」。
+   */
   function profileHtml() {
     const me = state.me;
     const avatar = me.avatarUrl
       ? '<img class="me-card__avatar" src="' + escapeHtml(me.avatarUrl) + '" alt="">'
       : '<div class="me-card__avatar">' + window.ZIcons.render('user', 24) + '</div>';
 
-    // 站长多一个后台入口；普通用户只有自己空间里的内容
-    const ownerLinks = me.owner
-      ? link('/admin', 'settings', '站点后台', '管理应用、菜单、用户')
-      : '';
+    // 后台是站长专属的。普通用户点进来只看到自己是谁 —— 与其给一个点了
+    // 就 403 的入口，不如明说这里没有他能管的东西。
+    const entries = me.owner
+      ? '<div class="me-links">' +
+          link('/admin', 'settings', '进入站点后台', '管理应用、内容与用户') +
+        '</div>'
+      : '<p class="pform__hint">你的账号没有站点管理权限。</p>';
 
     return '' +
       '<div class="me-card">' + avatar +
         '<div><div class="me-card__name">' + escapeHtml(me.name || me.login) + '</div>' +
         '<div class="me-card__login">@' + escapeHtml(me.login) + '</div></div>' +
       '</div>' +
-      '<div class="me-links">' +
-        link('blog.html?u=' + encodeURIComponent(me.login), 'note', '我的博客', '我自己空间里的文章') +
-        link('photos.html?u=' + encodeURIComponent(me.login), 'image', '我的相册', '') +
-        ownerLinks +
-      '</div>' +
+      entries +
       '<div style="margin-top:16px">' +
         '<button class="pform__btn pform__btn--ghost" type="button" id="logoutBtn">退出登录</button>' +
       '</div>';
@@ -454,6 +419,8 @@
       state.apps = config.apps || [];
       state.me = config.me || null;
       state.profile = config.profile || null;
+      state.auth = config.auth || null;
+      state.appearance = config.appearance || null;
     } catch (e) {
       state.apps = [];
       state.me = null;
@@ -461,9 +428,35 @@
     }
 
     renderApps();
-    renderNav();
     renderAccount();
     renderSiteInfo();
+    renderBackground();
+  }
+
+  /**
+   * 站长自选的背景图。
+   *
+   * 没设图就什么都不做 —— 那一层保持空白，浏览器不会为它发任何请求，
+   * 页面上剩下的就是纯 CSS 的网格渐变和点阵，那本身就是完整的设计。
+   *
+   * 压暗强度写成 CSS 变量而不是直接设 opacity：CSS 里那层遮罩是伪元素，
+   * JS 够不着，用变量正好跨过这一层。
+   */
+  function renderBackground() {
+    const layer = $('portalBg');
+    const look = state.appearance || {};
+
+    if (look.bgImage) {
+      // url() 里的引号和反斜杠要转义，否则一个带引号的文件名就能把样式截断
+      const safe = String(look.bgImage).replace(/["\\]/g, '\\$&');
+      layer.style.backgroundImage = 'url("' + safe + '")';
+    } else {
+      layer.style.backgroundImage = '';
+    }
+
+    const dim = Number(look.bgDim);
+    document.documentElement.style.setProperty(
+      '--portal-bg-dim', (isFinite(dim) ? Math.max(0, Math.min(100, dim)) : 55) / 100);
   }
 
   function renderSiteInfo() {
@@ -480,7 +473,6 @@
   function init() {
     $('footerYear').textContent = new Date().getFullYear();
 
-    $('themeToggle').addEventListener('click', toggleTheme);
     $('accountBtn').addEventListener('click', () => openMeSheet());
     $('sheetClose').addEventListener('click', closeMeSheet);
 

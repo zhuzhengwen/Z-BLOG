@@ -30,9 +30,13 @@
 
   <!-- 设计令牌来自 style.css，门户只加自己的一层 -->
   <link rel="stylesheet" href="css/style.css?v=20260818">
-  <link rel="stylesheet" href="css/portal.css?v=20260818d">
+  <link rel="stylesheet" href="css/portal.css?v=20260820a">
 </head>
 <body class="portal-body">
+
+<!-- 站长自选的背景图。没设背景图时这层是空的，不发任何请求；
+     地址和压暗强度由 portal.js 从 /api/site/config 的 appearance 段写进内联样式。 -->
+<div class="portal-bg" id="portalBg"></div>
 
 <header class="portal-header">
   <a class="portal-header__logo" href="/">
@@ -43,17 +47,13 @@
     <span id="portalTitle">Z-BLOG</span>
   </a>
 
-  <!-- 应用快捷入口。和下面的图标网格同一份数据，portal.js 渲染。
-       窄屏隐藏 —— 首页的网格就在眼前，重复一遍只会挤掉标题。 -->
-  <nav class="portal-nav" id="portalNav" aria-label="应用导航"></nav>
-
+  <!--
+    顶栏只有这一个按钮，它的两种形态就是「登录」和「我的」：
+      未登录 —— 显示「登录」，点了开登录框
+      已登录 —— 显示昵称和头像，点了开「我的」
+    内容由 portal.js#renderAccount 接管。
+  -->
   <div class="portal-header__actions">
-    <button class="portal-icon-btn" id="themeToggle" title="切换亮/暗模式" aria-label="切换亮暗模式">
-      <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-    </button>
-
-    <!-- 未登录显示「登录」，登录后换成头像；由 portal.js 接管 -->
     <button class="portal-account" id="accountBtn">
       <span id="accountLabel">登录</span>
     </button>
@@ -65,7 +65,13 @@
   <section class="portal-hero">
     <h1 class="portal-hero__title" id="heroTitle">Z-BLOG</h1>
     <p class="portal-hero__subtitle" id="heroSubtitle">记录与分享</p>
+    <span class="portal-hero__rule" aria-hidden="true"></span>
   </section>
+
+  <div class="portal-section">
+    <span class="portal-section__label">全部应用</span>
+    <span class="portal-section__count" id="appCount"></span>
+  </div>
 
   <!-- 图标网格。骨架先占位，portal.js 拿到 /api/site/apps 之后替换 -->
   <section class="app-grid" id="appGrid" aria-label="应用">
@@ -105,9 +111,9 @@
 <div id="toast" class="toast"></div>
 
 <!-- 单色图标库 + 模块注册表：门户和后台共用同一份，必须排在 portal.js 之前 -->
-<script src="js/icons.js?v=20260818d"></script>
-<script src="js/modules.js?v=20260818d"></script>
-<script src="js/portal.js?v=20260818d"></script>
+<script src="js/icons.js?v=20260820a"></script>
+<script src="js/modules.js?v=20260820a"></script>
+<script src="js/portal.js?v=20260820a"></script>
 
 </body>
 </html>

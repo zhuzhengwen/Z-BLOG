@@ -98,7 +98,7 @@ function showLogin() {
  * 和门户共用同一份定义，这里不写死任何模块名。
  */
 const VIEWS = ['home', 'apps', 'blank', 'pages', 'list', 'edit',
-               'menus', 'labels', 'photos', 'users', 'profile'];
+               'menus', 'labels', 'photos', 'users', 'appearance', 'portalauth', 'profile'];
 
 /** 每个视图进来要做什么。集中在一处，省得每个入口各写一遍加载调用 */
 const VIEW_LOADERS = {
@@ -110,6 +110,8 @@ const VIEW_LOADERS = {
   users: loadUsers,
   profile: loadProfile,
   apps: loadApps,
+  portalauth: loadPortalAuth,
+  appearance: loadAppearance,
 };
 
 /**
@@ -125,24 +127,152 @@ const SITE_ENTRIES = [
   // 而 home 那一页还会接管前台首页。挂在应用底下就等于没有任何 page 类型
   // 应用时它就打不开了。
   { view: 'pages',   icon: 'page',     title: '页面',     hint: '用区块搭页面，供「自定义页面」应用引用' },
+  { view: 'appearance', icon: 'image', title: '门户外观', hint: '首页背景图与压暗强度' },
+  { view: 'portalauth', icon: 'user', title: '登录与注册', hint: '开不开放注册、注册页提示语' },
   { view: 'profile', icon: 'settings', title: '站点信息', hint: '站长资料，前台各处都在读它' },
 ];
 
-/** 当前进到了哪个应用；null 表示在首页 */
+/** 当前进到了哪个应用；null 表示在站点条目或总览里 */
 let currentApp = null;
+
+/**
+ * 树上当前高亮的叶子。
+ *
+ * 用独立的 key 而不是视图名：同一个视图会挂在树的多个位置 ——
+ * 「相册」既是博客的功能页也是相册应用的功能页 —— 按视图名高亮
+ * 会把两处一起点亮，看不出你到底是从哪条路径进来的。
+ */
+let activeLeaf = 'home';
 
 function showView(name) {
   VIEWS.forEach((v) => { $(v + '-view').hidden = v !== name; });
 
-  // 编辑器属于「文章」那一栏，高亮不跟着切走
-  const active = name === 'edit' ? 'list' : name;
-  document.querySelectorAll('#main-tabs .tab').forEach((t) => {
-    t.classList.toggle('is-active', t.dataset.view === active);
-  });
-
   const load = VIEW_LOADERS[name];
   if (load) load();
 }
+
+/**
+ * 菜单索引：leafKey → { title, view, appId, crumbs }。
+ *
+ * 面包屑和标签页都要知道「这一项叫什么、在树的哪个位置」，而这些信息
+ * 只有渲染菜单时才凑得齐（应用名来自 appsCache，页名来自 modules.js）。
+ * 与其让那两处各自再推导一遍，不如渲染时顺手记下来。
+ */
+let leafIndex = {};
+
+function highlightLeaf() {
+  document.querySelectorAll('#sidenav .snav-leaf').forEach((el) => {
+    el.classList.toggle('is-active', el.dataset.leaf === activeLeaf);
+  });
+  // 父节点跟着高亮：菜单收起时，你至少还看得出在哪个应用里
+  document.querySelectorAll('#sidenav .snav-node').forEach((node) => {
+    node.classList.toggle('has-active', !!node.querySelector('.snav-leaf.is-active'));
+  });
+}
+
+/** 所有导航都从这里走：菜单、总览磁贴、标签页，统一一个入口 */
+function navTo(leafKey, view, app) {
+  currentApp = app || null;
+  activeLeaf = leafKey;
+  highlightLeaf();
+  openTab(leafKey);
+  renderCrumb();
+  showView(view);
+}
+
+// ── 面包屑 ────────────────────────────────────────────────
+
+function renderCrumb() {
+  const el = $('crumb');
+  if (!el) return;
+
+  const entry = leafIndex[activeLeaf];
+  const parts = (entry && entry.crumbs) || ['总览'];
+
+  el.innerHTML = parts.map((p, i) =>
+    `<span class="crumb__item${i === parts.length - 1 ? ' is-current' : ''}">${escapeHtml(p)}</span>`
+  ).join('<span class="crumb__sep">/</span>');
+}
+
+// ── 多标签页 ──────────────────────────────────────────────
+//
+// JeecgBoot 那套后台最有用的一个习惯：打开过的页面留在顶部，
+// 切回去不用再去菜单里找。总览是首页，永远开着且关不掉。
+
+let openTabs = ['home'];
+
+function openTab(leafKey) {
+  if (!leafKey) return;
+  if (!openTabs.includes(leafKey)) openTabs.push(leafKey);
+  renderTabs();
+}
+
+function closeTab(leafKey) {
+  // 总览是首页，关掉就没有落脚点了
+  if (leafKey === 'home') return;
+
+  const i = openTabs.indexOf(leafKey);
+  if (i < 0) return;
+  openTabs.splice(i, 1);
+
+  // 关的是当前页时落到左边那个 —— 关标签的人多半想回到刚才来的地方
+  if (activeLeaf === leafKey) {
+    const fallback = openTabs[Math.max(0, i - 1)] || 'home';
+    goToLeaf(fallback);
+  } else {
+    renderTabs();
+  }
+}
+
+/** 按 leafKey 跳转，参数从菜单索引里查 —— 标签页和面包屑都走这条 */
+function goToLeaf(leafKey) {
+  const entry = leafIndex[leafKey];
+  if (!entry) return showHome();
+  if (leafKey === 'home') return showHome();
+
+  const app = entry.appId != null
+    ? appsCache.find((a) => a.id === entry.appId)
+    : null;
+  navTo(leafKey, entry.view, app);
+}
+
+function renderTabs() {
+  const bar = $('tabbar');
+  if (!bar) return;
+
+  bar.innerHTML = openTabs.map((key) => {
+    const entry = leafIndex[key];
+    if (!entry) return '';
+    const active = key === activeLeaf ? ' is-active' : '';
+    const close = key === 'home'
+      ? ''
+      : `<span class="tabbar__close" data-close="${escapeHtml(key)}" role="button" aria-label="关闭">×</span>`;
+    return `<button class="tabbar__tab${active}" type="button" data-tab="${escapeHtml(key)}">` +
+           `<span>${escapeHtml(entry.title)}</span>${close}</button>`;
+  }).join('');
+
+  // 切过去的标签可能在可视区外，滚过去
+  const activeEl = bar.querySelector('.tabbar__tab.is-active');
+  if (activeEl) activeEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+$('tabbar').addEventListener('click', (e) => {
+  const close = e.target.closest('[data-close]');
+  if (close) {
+    // 关闭按钮在标签内部，不拦住冒泡就会先关再切回来
+    e.stopPropagation();
+    closeTab(close.dataset.close);
+    return;
+  }
+  const tab = e.target.closest('[data-tab]');
+  if (tab) goToLeaf(tab.dataset.tab);
+});
+
+// ── 侧边栏折叠 ────────────────────────────────────────────
+
+$('collapse-btn').addEventListener('click', () => {
+  $('admin-shell').classList.toggle('is-collapsed');
+});
 
 function showApp() {
   $('login-view').hidden = true;
@@ -150,14 +280,12 @@ function showApp() {
   showHome();
 }
 
-// ── 第一层：首页 ──────────────────────────────────────────
+// ── 总览 ──────────────────────────────────────────────────
 
 function showHome() {
-  currentApp = null;
-  renderTopbar();
-  showView('home');
+  navTo('home', 'home');
   renderHomeGrids();
-  // 顺手把待审数量取回来，图标上那个小红点不进「用户」也能看见
+  // 顺手把待审数量取回来，「用户」旁边那个小红点不点进去也能看见
   loadUsers();
 }
 
@@ -174,6 +302,8 @@ async function renderHomeGrids() {
   } catch (e) {
     grid.innerHTML = `<p class="section-hint">${escapeHtml(e.message)}</p>`;
   }
+  // 应用列表就是菜单树的数据源，列表变了树跟着重建
+  renderSidebar();
 }
 
 function homeTileHtml(a) {
@@ -192,8 +322,9 @@ function homeTileHtml(a) {
 }
 
 function siteTileHtml(entry) {
+  // 待审徽标同时出现在总览磁贴和菜单树两处，所以用类不用 id —— id 会重复
   const badge = entry.view === 'users'
-    ? '<span class="tab__badge home-tile__badge" id="pending-badge" hidden></span>'
+    ? '<span class="tab__badge home-tile__badge js-pending-badge" hidden></span>'
     : '';
 
   return `<button class="home-tile" data-site-view="${entry.view}" type="button">
@@ -215,78 +346,151 @@ $('home-apps').addEventListener('click', (e) => {
 $('home-site').addEventListener('click', (e) => {
   const tile = e.target.closest('[data-site-view]');
   if (!tile) return;
-  enterSite(tile.dataset.siteView);
+  const view = tile.dataset.siteView;
+  navTo('site-' + view, view);
 });
 
-$('manage-apps-btn').addEventListener('click', () => {
-  currentApp = null;
-  renderTopbar('应用图标');
-  showView('apps');
+$('manage-apps-btn').addEventListener('click', () => navTo('site-apps', 'apps'));
+
+// ── 左侧菜单树 ────────────────────────────────────────────
+//
+// 树有两组：「应用」按 appsCache 动态生成，每个应用一个可折叠节点，
+// 子项来自 js/modules.js 的 adminTabs（和门户共用同一份定义）；
+// 「站点」是固定的几个站点级条目。顶栏从此只管全局动作（看门户、退出），
+// 「你在哪儿」这件事完全交给树的高亮。
+
+/** 收起的应用节点。默认全展开 —— 应用就两三个，收着反而多一步 */
+const collapsedNodes = new Set();
+
+function renderSidebar() {
+  const nav = $('sidenav');
+  if (!nav) return;
+
+  // 每次重建菜单都重建索引，两者永远同步
+  leafIndex = {};
+
+  const appNodes = appsCache.map((app) => {
+    const type = window.ZModules.get(app.module);
+    const tabs = (type && type.adminTabs) || [];
+    const collapsed = collapsedNodes.has(app.id);
+
+    const leaves = tabs.map((t) =>
+      leafHtml(`app-${app.id}-${t.view}`, t.title, {
+        view: t.view,
+        appId: app.id,
+        // 「相册」在树上会出现两次（博客的功能页 + 相册应用自己的），
+        // 标签页上只写「相册」看不出是哪一个，所以带上应用名。
+        // 应用名和页名相同时（相册应用的相册页）就不重复了。
+        tabTitle: t.title === app.title ? app.title : `${app.title}·${t.title}`,
+        crumbs: ['应用', app.title, t.title],
+      })
+    ).join('') + leafHtml(`app-${app.id}-config`, '配置', {
+      appId: app.id, action: 'config', icon: 'settings',
+    });
+
+    return `<div class="snav-node${collapsed ? ' is-collapsed' : ''}" data-node="${app.id}">
+      <button class="snav-node__head" type="button" title="${escapeHtml(app.title)}">
+        ${appChipHtml(app, type, 15)}
+        <span class="snav-node__title">${escapeHtml(app.title)}</span>
+        ${app.enabled ? '' : '<span class="snav-node__off">停用</span>'}
+        <span class="snav-node__chevron" aria-hidden="true"></span>
+      </button>
+      <div class="snav-node__children">${leaves}</div>
+    </div>`;
+  }).join('');
+
+  nav.innerHTML =
+    leafHtml('home', '总览', { view: 'home', icon: 'home', crumbs: ['总览'] }) +
+    '<p class="snav-group">应用</p>' +
+    appNodes +
+    leafHtml('new-app', '新建应用', { action: 'new-app', icon: 'plus' }) +
+    '<p class="snav-group">站点</p>' +
+    leafHtml('site-apps', '应用图标', { view: 'apps', icon: 'grid', crumbs: ['站点', '应用图标'] }) +
+    SITE_ENTRIES.map((s) => leafHtml('site-' + s.view, s.title, {
+      view: s.view, icon: s.icon, badge: s.view === 'users', crumbs: ['站点', s.title],
+    })).join('');
+
+  highlightLeaf();
+  renderTabs();
+  renderCrumb();
+}
+
+function leafHtml(key, title, opts) {
+  const o = opts || {};
+
+  // 只有真正能落地的页面才进索引 —— 「配置」「新建应用」是弹窗，
+  // 进了索引就会被开成一个永远空白的标签页
+  if (o.view) {
+    leafIndex[key] = {
+      title: o.tabTitle || title,
+      view: o.view,
+      appId: o.appId,
+      crumbs: o.crumbs || [title],
+    };
+  }
+
+  const icon = o.icon
+    ? `<span class="snav-leaf__icon">${window.ZIcons.render(o.icon, 15)}</span>`
+    : '<span class="snav-leaf__icon snav-leaf__icon--dot" aria-hidden="true"></span>';
+  const badge = o.badge ? '<span class="tab__badge js-pending-badge" hidden></span>' : '';
+  const attrs =
+    ` data-leaf="${key}"` +
+    (o.view ? ` data-view="${o.view}"` : '') +
+    (o.appId != null ? ` data-app-id="${o.appId}"` : '') +
+    (o.action ? ` data-action="${o.action}"` : '');
+  // 折叠成图标条之后文字没了，靠原生 title 提示这是什么
+  return `<button class="snav-leaf" type="button"${attrs} title="${escapeHtml(title)}">` +
+         `${icon}<span class="snav-leaf__text">${escapeHtml(title)}</span>${badge}</button>`;
+}
+
+$('sidenav').addEventListener('click', (e) => {
+  const head = e.target.closest('.snav-node__head');
+  if (head) {
+    const node = head.parentElement;
+    const id = Number(node.dataset.node);
+    node.classList.toggle('is-collapsed');
+    if (node.classList.contains('is-collapsed')) collapsedNodes.add(id);
+    else collapsedNodes.delete(id);
+    return;
+  }
+
+  const leaf = e.target.closest('.snav-leaf');
+  if (!leaf) return;
+
+  const app = leaf.dataset.appId
+    ? appsCache.find((a) => a.id === Number(leaf.dataset.appId))
+    : null;
+
+  // 配置和新建都是弹窗不是视图，开完弹窗高亮留在原地
+  if (leaf.dataset.action === 'config') {
+    if (app) openAppConfigDialog(app);
+    return;
+  }
+  if (leaf.dataset.action === 'new-app') {
+    openAppDialog(null);
+    return;
+  }
+
+  navTo(leaf.dataset.leaf, leaf.dataset.view, app);
 });
 
-$('back-home-btn').addEventListener('click', showHome);
-
-// ── 第二层：进入某个应用 / 站点条目 ───────────────────────
-
+/** 从总览磁贴进入某个应用：跳到它的第一个功能页 */
 function enterApp(app) {
-  currentApp = app;
   const type = window.ZModules.get(app.module);
   const tabs = (type && type.adminTabs) || [];
 
-  renderTopbar(app.title, tabs);
-
   if (tabs.length) {
-    showView(tabs[0].view);
-  } else {
-    // 外链、我的这类没有内容要管的应用，直接落在说明页上，只提供配置入口
-    $('blank-title').textContent = `「${app.title}」没有内容需要管理`;
-    $('blank-hint').textContent = type
-      ? `它是「${type.label}」类型，行为全部由配置决定。`
-      : '它的行为全部由配置决定。';
-    showView('blank');
-  }
-}
-
-function enterSite(view) {
-  currentApp = null;
-  const entry = SITE_ENTRIES.find((s) => s.view === view);
-  renderTopbar(entry ? entry.title : '');
-  showView(view);
-}
-
-/**
- * 顶栏。
- *
- * title 为空表示在首页：不显示返回键，标题是站点名，没有页签。
- * 传了 title 就是进了二层，左边出返回键，右边排这个应用自己的页签。
- */
-function renderTopbar(title, tabs) {
-  $('back-home-btn').hidden = !title;
-  $('topbar-brand').textContent = title || 'Z-BLOG 后台';
-
-  const nav = $('main-tabs');
-  nav.innerHTML = (tabs || []).map((t, i) =>
-    `<button class="tab${i === 0 ? ' is-active' : ''}" data-view="${t.view}">${escapeHtml(t.title)}</button>`
-  ).join('');
-
-  // 配置按钮只在进了某个应用时出现 —— 站点条目没有 config 这回事
-  if (currentApp) {
-    nav.insertAdjacentHTML('beforeend',
-      '<button class="tab tab--config" id="app-config-tab" type="button">⚙ 配置</button>');
-  }
-}
-
-$('main-tabs').addEventListener('click', (e) => {
-  const tab = e.target.closest('.tab');
-  if (!tab) return;
-
-  // 配置是个弹窗，不是一个视图，所以不参与页签高亮
-  if (tab.id === 'app-config-tab') {
-    if (currentApp) openAppConfigDialog(currentApp);
+    navTo(`app-${app.id}-${tabs[0].view}`, tabs[0].view, app);
     return;
   }
-  if (tab.dataset.view) showView(tab.dataset.view);
-});
+
+  // 外链这类没有内容要管的应用，落在说明页上，只提供配置入口
+  $('blank-title').textContent = `「${app.title}」没有内容需要管理`;
+  $('blank-hint').textContent = type
+    ? `它是「${type.label}」类型，行为全部由配置决定。`
+    : '它的行为全部由配置决定。';
+  navTo(`app-${app.id}-blank`, 'blank', app);
+}
 
 $('blank-config-btn').addEventListener('click', () => {
   if (currentApp) openAppConfigDialog(currentApp);
@@ -339,7 +543,9 @@ $('login-form').addEventListener('submit', async (e) => {
     }
 
     const me = await res.json();
-    $('current-user').textContent = me.login || '';
+    // formLogin 的成功响应只有 login/owner，没有头像。先用它把名字挂上，
+    // showApp() → boot 路径会再拉一次 /me 补齐头像，不必在这里多请求一次。
+    renderUser(me);
     $('login-pass').value = '';
     showApp();
   } catch (e3) {
@@ -350,6 +556,51 @@ $('login-form').addEventListener('submit', async (e) => {
   }
 });
 
+// ── 顶栏用户菜单 ──────────────────────────────────────────
+
+/**
+ * 顶栏右上角的头像 + 昵称。
+ *
+ * me 至少有 login；/me 接口还会带上 name 和 avatarUrl（formLogin 的响应
+ * 没有头像，先用名字占位，boot 那次 /me 会补齐）。没头像就用昵称首字母
+ * 拼一个色块，别留一个空的灰圈。
+ */
+function renderUser(me) {
+  if (!me) return;
+  const name = me.name || me.login || '';
+  $('usermenu-name').textContent = name;
+
+  const avatar = $('usermenu-avatar');
+  if (me.avatarUrl) {
+    avatar.innerHTML = `<img src="${escapeHtml(me.avatarUrl)}" alt="">`;
+    avatar.classList.remove('usermenu__avatar--letter');
+  } else {
+    // 取首个字符。中文名取第一个字，英文名取首字母大写
+    avatar.textContent = (name.trim()[0] || '?').toUpperCase();
+    avatar.classList.add('usermenu__avatar--letter');
+  }
+}
+
+function toggleUserMenu(open) {
+  const pop = $('usermenu-pop');
+  const next = open == null ? pop.hidden : open;
+  pop.hidden = !next;
+  $('usermenu-trigger').setAttribute('aria-expanded', String(next));
+}
+
+$('usermenu-trigger').addEventListener('click', (e) => {
+  e.stopPropagation();   // 别让这次点击立刻被下面的「点外面关闭」收走
+  toggleUserMenu();
+});
+
+// 点菜单外面、或按 Esc，关掉下拉
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#usermenu')) toggleUserMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') toggleUserMenu(false);
+});
+
 $('logout-btn').addEventListener('click', async () => {
   try {
     await fetch('/api/admin/logout', {
@@ -357,8 +608,12 @@ $('logout-btn').addEventListener('click', async () => {
       credentials: 'same-origin',
       headers: { 'X-XSRF-TOKEN': readCookie('XSRF-TOKEN') },
     });
-  } catch (e) { /* 就算失败也回登录页 */ }
-  showLogin();
+  } catch (e) { /* 就算失败也离开后台 */ }
+
+  // 回门户，不是留在后台的登录页。
+  // 退出之后站长的下一步基本都是「看看前台现在长什么样」，而不是马上再登一次；
+  // 停在登录页等于逼他再点一下地址栏。
+  location.href = '/';
 });
 
 // ── 列表 ──────────────────────────────────────────────────
@@ -816,7 +1071,7 @@ document.addEventListener('keydown', (e) => {
 (async function boot() {
   try {
     const me = await api('/me');
-    $('current-user').textContent = me.login || '';
+    renderUser(me);
     showApp();
   } catch (e) {
     showLogin();   // api() 在 401 时已经切过视图了，这里兜底
@@ -2046,6 +2301,8 @@ async function loadApps() {
   } catch (e) {
     tbody.innerHTML = `<tr><td colspan="8" class="empty">${escapeHtml(e.message)}</td></tr>`;
   }
+  // 这里也会改 appsCache（新建/删除应用后重新拉取），树要跟着变
+  renderSidebar();
 }
 
 function appRowHtml(a) {
@@ -2224,12 +2481,18 @@ async function loadUsers() {
   }
 }
 
-/** 待审数量挂在顶栏标签上，站长不进这一页也能看见有人在等 */
+/**
+ * 待审数量的小红点。
+ *
+ * 同时出现在菜单树的「用户」叶子和总览磁贴上，所以按类批量更新 ——
+ * 两处要是用同一个 id，getElementById 只会摸到先渲染的那一个，
+ * 另一处永远不亮。
+ */
 function updatePendingBadge(count) {
-  const badge = $('pending-badge');
-  if (!badge) return;
-  badge.textContent = count;
-  badge.hidden = !count;
+  document.querySelectorAll('.js-pending-badge').forEach((badge) => {
+    badge.textContent = count;
+    badge.hidden = !count;
+  });
 }
 
 function userRowHtml(u) {
@@ -2278,3 +2541,142 @@ $('user-rows').addEventListener('click', async (e) => {
 // 「管理图标」那张表里也放一个新建按钮：站长正在排序时想加一个，
 // 不该被逼着先退回首页
 $('new-app-btn-table').addEventListener('click', () => openAppDialog(null));
+
+// ══════════════════════════════════════════════════════════
+//  登录与注册（站点级）
+// ══════════════════════════════════════════════════════════
+//
+// 这两项 V9 之前挂在「我的」那个应用的 config 上。账号是全站的 ——
+// 换个应用不会换一批用户 —— 放在应用底下会让人以为停用那个应用
+// 就等于关掉了注册，所以搬到 settings 表，在这里管。
+
+async function loadPortalAuth() {
+  try {
+    const data = await api('/portal-auth');
+    $('auth-allow-register').checked = data.allowRegister !== false;
+    $('auth-notice').value = data.notice || '';
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+$('portalauth-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+
+  try {
+    await api('/portal-auth', {
+      method: 'PUT',
+      body: JSON.stringify({
+        allowRegister: $('auth-allow-register').checked,
+        notice: $('auth-notice').value,
+      }),
+    });
+    toast('已保存');
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ══════════════════════════════════════════════════════════
+//  门户外观
+// ══════════════════════════════════════════════════════════
+//
+// 只有背景图和压暗强度两项。门户的默认背景是纯 CSS 的渐变加点阵 ——
+// 不设图时一个字节的图片都不会下载，设了图那几层仍然叠在图上面，
+// 所以换不换图观感是连续的，不会像换了个皮肤。
+
+async function loadAppearance() {
+  try {
+    const data = await api('/portal-appearance');
+    $('bg-image').value = data.bgImage || '';
+    $('bg-dim').value = data.bgDim == null ? 55 : data.bgDim;
+    updateBgPreview();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+/**
+ * 预览。
+ *
+ * 用和门户同一套画法：图在下、一层按强度调透明度的底色压在上面。
+ * 不这么做的话站长在后台看到的是原图、到前台又是压过的，得来回切着调。
+ */
+function updateBgPreview() {
+  const url = $('bg-image').value.trim();
+  const dim = Number($('bg-dim').value);
+  const box = $('bg-preview');
+
+  $('bg-dim-value').textContent = dim + '%';
+
+  if (!url) {
+    box.style.backgroundImage = '';
+    box.style.setProperty('--bg-dim', '0');
+    box.classList.add('bg-preview--empty');
+    return;
+  }
+
+  box.classList.remove('bg-preview--empty');
+  // url() 里的引号和反斜杠要转义，否则一个带引号的文件名就能把样式截断
+  box.style.backgroundImage = 'url("' + url.replace(/["\\]/g, '\\$&') + '")';
+  box.style.setProperty('--bg-dim', String(dim / 100));
+}
+
+$('bg-image').addEventListener('input', updateBgPreview);
+$('bg-dim').addEventListener('input', updateBgPreview);
+
+$('bg-upload-btn').addEventListener('click', () => $('bg-input').click());
+
+$('bg-clear-btn').addEventListener('click', () => {
+  $('bg-image').value = '';
+  updateBgPreview();
+  $('bg-status').textContent = '已清空，别忘了保存';
+});
+
+$('bg-input').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+
+  const status = $('bg-status');
+  status.textContent = '上传中…';
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    const data = await api('/upload', { method: 'POST', body: form });
+    $('bg-image').value = data.url;
+    updateBgPreview();
+    status.textContent = '已上传，别忘了保存';
+  } catch (err) {
+    status.textContent = '';
+    toast(err.message, true);
+  }
+});
+
+$('appearance-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+
+  try {
+    await api('/portal-appearance', {
+      method: 'PUT',
+      body: JSON.stringify({
+        bgImage: $('bg-image').value.trim(),
+        bgDim: Number($('bg-dim').value),
+      }),
+    });
+    $('bg-status').textContent = '';
+    toast('已保存');
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});

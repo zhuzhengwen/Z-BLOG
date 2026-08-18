@@ -22,18 +22,34 @@ public class AdminController {
 
     private final AdminService service;
     private final UploadService uploads;
+    private final com.zblog.account.AccountService accounts;
 
-    public AdminController(AdminService service, UploadService uploads) {
+    public AdminController(AdminService service, UploadService uploads,
+                           com.zblog.account.AccountService accounts) {
         this.service = service;
         this.uploads = uploads;
+        this.accounts = accounts;
     }
 
-    /** 前端用它判断当前是否已登录 */
+    /**
+     * 当前登录者。前端拿它判断是否已登录，也拿它渲染顶栏的头像和昵称。
+     *
+     * 复用 AccountService.me()（返回 login/name/avatarUrl/owner），不自己
+     * 从 Authentication 里只掏一个 login —— 那样顶栏就永远只有用户名没有头像。
+     * 万一账号行刚好被删了 me() 会是空，此时退回 Authentication 的名字兜底。
+     */
     @GetMapping("/me")
     public Map<String, Object> me(Authentication authn) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("login", authn.getName());
-        return body;
+        return accounts.me()
+                .<Map<String, Object>>map(dto -> {
+                    Map<String, Object> body = new HashMap<>();
+                    body.put("login", dto.getLogin());
+                    body.put("name", dto.getName());
+                    body.put("avatarUrl", dto.getAvatarUrl());
+                    body.put("owner", dto.isOwner());
+                    return body;
+                })
+                .orElseGet(() -> Collections.singletonMap("login", authn.getName()));
     }
 
     /** 仅用于触发 CSRF cookie 下发，登录前调用 */

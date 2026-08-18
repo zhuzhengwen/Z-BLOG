@@ -174,15 +174,49 @@ class PortalAuthTest {
     }
 
     @Test
-    @WithMockUser(username = "zhuzhengwen", roles = {"ADMIN", "USER"})
-    @DisplayName("「我的」是登录入口，删不掉")
-    void meAppCannotBeDeleted() throws Exception {
-        Long id = apps.findByAppKey("me").orElseThrow(IllegalStateException::new).getId();
+    @DisplayName("「我的」不再是应用：应用列表里只剩真正要管的功能")
+    void meIsNotAnApp() throws Exception {
+        // V9 把它删了，配置搬进了 settings。它要是还在，门户网格和后台
+        // 应用列表里就会多出一个点进去无事可做的登录入口。
+        assertThat(apps.findByAppKey("me")).isNotPresent();
 
-        mvc.perform(delete("/api/admin/apps/" + id).with(csrf()))
-                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/site/apps"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.module=='me')]").doesNotExist())
+                .andExpect(jsonPath("$[?(@.appKey=='blog')]").exists())
+                .andExpect(jsonPath("$[?(@.appKey=='photos')]").exists());
+    }
 
-        assertThat(apps.findByAppKey("me")).isPresent();
+    @Test
+    @DisplayName("关掉注册之后，后端直接拒收 —— 不能只靠前端藏入口")
+    void closedRegistrationIsEnforcedServerSide() throws Exception {
+        mvc.perform(put("/api/admin/portal-auth").with(csrf())
+                        .with(org.springframework.security.test.web.servlet.request
+                                .SecurityMockMvcRequestPostProcessors.user("zhuzhengwen").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("allowRegister", Boolean.FALSE))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.allowRegister").value(false));
+
+        try {
+            mvc.perform(post("/api/auth/register").with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body(map("login", "sneaky", "password", "secret123"))))
+                    .andExpect(status().isForbidden());
+
+            assertThat(users.findByLogin("sneaky")).isNotPresent();
+
+            // 前台配置里也要如实反映，否则登录框还会显示注册入口
+            mvc.perform(get("/api/site/config"))
+                    .andExpect(jsonPath("$.auth.allowRegister").value(false));
+        } finally {
+            // 别把关掉的状态留给后面的用例
+            mvc.perform(put("/api/admin/portal-auth").with(csrf())
+                    .with(org.springframework.security.test.web.servlet.request
+                            .SecurityMockMvcRequestPostProcessors.user("zhuzhengwen").roles("ADMIN"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body(map("allowRegister", Boolean.TRUE))));
+        }
     }
 
     @Test

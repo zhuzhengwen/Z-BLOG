@@ -1,6 +1,7 @@
 package com.zblog.api;
 
 import com.zblog.account.AccountService;
+import com.zblog.account.PortalSettings;
 import com.zblog.account.Roles;
 import com.zblog.admin.AppDto;
 import com.zblog.admin.AppService;
@@ -47,17 +48,19 @@ public class SiteController {
     private final ProfileService profile;
     private final PageService pages;
     private final AccountService accounts;
+    private final PortalSettings portal;
     private final UserRepository users;
 
     public SiteController(AppService apps, MenuService menus, PhotoService photos,
                           ProfileService profile, PageService pages,
-                          AccountService accounts, UserRepository users) {
+                          AccountService accounts, PortalSettings portal, UserRepository users) {
         this.apps = apps;
         this.menus = menus;
         this.photos = photos;
         this.profile = profile;
         this.pages = pages;
         this.accounts = accounts;
+        this.portal = portal;
         this.users = users;
     }
 
@@ -148,8 +151,12 @@ public class SiteController {
         body.put("profile", profile.get());
         body.put("albums", photos.albums());
         body.put("pages", pages.listPublished());
-        // 门户要靠它决定「我的」显示头像还是「登录」
+        // 门户要靠它决定顶栏显示「登录」还是「我的」
         body.put("me", accounts.me().orElse(null));
+        // 登录框要靠它决定显不显示「还没有账号？注册」
+        body.put("auth", portal.forPortal());
+        // 背景图等外观设置
+        body.put("appearance", portal.appearance());
         return body;
     }
 

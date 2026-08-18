@@ -42,10 +42,12 @@ public class AccountService {
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final PortalSettings portal;
 
-    public AccountService(UserRepository users, PasswordEncoder passwordEncoder) {
+    public AccountService(UserRepository users, PasswordEncoder passwordEncoder, PortalSettings portal) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
+        this.portal = portal;
     }
 
     /**
@@ -56,6 +58,12 @@ public class AccountService {
      */
     @Transactional
     public AccountDto register(String login, String password, String name) {
+        // 关掉注册时，前端会把入口藏起来，但藏起来的入口 curl 一下照样能打 ——
+        // 真正的开关必须在这里。
+        if (!portal.allowRegister()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "本站暂不开放注册");
+        }
+
         String id = normalizeLogin(login);
 
         if (!LOGIN.matcher(id).matches()) {
