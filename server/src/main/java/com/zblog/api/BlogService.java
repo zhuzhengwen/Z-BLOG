@@ -52,11 +52,18 @@ public class BlogService {
         this.mapper = mapper;
     }
 
-    /** GET /repos/:owner/:repo/issues */
+    /** 不限空间的老签名，留给不关心归属的调用方 */
     public PageResult<IssueDto> listIssues(String state, String labelsParam, Long menuId,
                                            int page, int perPage,
                                            String sort, String direction) {
-        Specification<Post> spec = all();
+        return listIssues(null, state, labelsParam, menuId, page, perPage, sort, direction);
+    }
+
+    /** GET /repos/:owner/:repo/issues —— space 就是路径里那个 owner 段 */
+    public PageResult<IssueDto> listIssues(String space, String state, String labelsParam, Long menuId,
+                                           int page, int perPage,
+                                           String sort, String direction) {
+        Specification<Post> spec = inSpace(space);
 
         if (state != null && !"all".equals(state)) {
             spec = spec.and(PostSpecs.hasState(state));
@@ -122,11 +129,18 @@ public class BlogService {
         return found.map(mapper::toUser);
     }
 
-    /** GET /search/issues */
+    /** 不限空间的老签名 */
     public PageResult<IssueDto> search(String q, int page, int perPage) {
+        return search(null, q, page, perPage);
+    }
+
+    /** GET /search/issues —— space 语义同 listIssues */
+    public PageResult<IssueDto> search(String space, String q, int page, int perPage) {
         SearchQuery parsed = SearchQuery.parse(q);
 
-        Specification<Post> spec = all();
+        // 搜索的 URL 上没有 owner 段，空间只能从查询串里的 repo: 限定符拿
+        Specification<Post> spec = inSpace(
+                StringUtils.hasText(space) ? space : parsed.getRepoOwner());
         if (parsed.getState() != null) {
             spec = spec.and(PostSpecs.hasState(parsed.getState()));
         }
@@ -178,5 +192,25 @@ public class BlogService {
     /** 恒真条件，作为 and 链的起点（比 Specification.where(null) 更少版本坑） */
     private static Specification<Post> all() {
         return (root, query, cb) -> cb.conjunction();
+    }
+
+    /**
+     * 把「谁的空间」翻译成查询条件。
+     *
+     * space 是 /repos/:owner/:repo/ 里那个 owner 段。门户化之前它完全被忽略，
+     * 现在解析得到账号就按作者过滤，解析不到就退回不限 —— 老前端发的是
+     * config.js 里那个 GitHub 用户名，未必对应站内账号，一刀切过滤会让
+     * 升级后的首页变空白。
+     *
+     * 只认注册过的账号（有密码哈希）：评论作者也在 users 表里，但他们没有
+     * 自己的空间，拿他们的名字当 space 应该看到全站，而不是一个空列表。
+     */
+    private Specification<Post> inSpace(String space) {
+        if (!StringUtils.hasText(space)) return all();
+
+        return users.findByLogin(space.trim().toLowerCase(java.util.Locale.ROOT))
+                .filter(u -> StringUtils.hasText(u.getPasswordHash()))
+                .<Specification<Post>>map(u -> PostSpecs.byAuthor(u.getLogin()))
+                .orElseGet(BlogService::all);
     }
 }

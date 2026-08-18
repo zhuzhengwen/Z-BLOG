@@ -164,12 +164,17 @@ class GitHubAPI {
  * GitHub Pages 那套没有后端（apiBase 为空），直接返回空数组，
  * 照片墙照旧只显示文章里的图。
  */
-async function loadAlbumPhotos() {
+async function loadAlbumPhotos(album = '') {
   if (!CONFIG.apiBase) return [];
 
   try {
     const base = CONFIG.apiBase.replace(/\/$/, '');
-    const res = await fetch(`${base}/api/site/photos`);
+    // u 指定看谁的相册，不带就是站长的
+    const params = new URLSearchParams();
+    if (album) params.set("album", album);
+    if (CONFIG.space) params.set("u", CONFIG.space);
+    const qs = params.toString() ? "?" + params.toString() : "";
+    const res = await fetch(`${base}/api/site/photos${qs}`);
     if (!res.ok) return [];
 
     const data = await res.json();

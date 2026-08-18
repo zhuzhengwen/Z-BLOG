@@ -33,23 +33,43 @@ Java 8 的大版本。
 
 ---
 
-## 两套站并存
+## 单体结构
 
-同一个仓库里现在有两套可独立运行的博客，界面完全一样，数据来源不同：
+前端和后端在同一个 Maven 模块里，前端就放在 Spring Boot 的标准静态资源目录下：
 
-| | GitHub Pages 静态站 | Spring Boot 单体 |
-|---|---|---|
-| 入口 | 仓库根目录 `index.html` | `java -jar` 后访问 `http://localhost:8080` |
-| 数据 | GitHub Issues API | PostgreSQL |
-| 配置 | 根目录 `config.js`（`apiBase: ''`） | `server/src/main/frontend/config.js`（`apiBase: '/'`） |
-| 部署 | GitHub Pages | 一个 jar，自带 Tomcat 和页面 |
-| 限流 | 60次/小时 | 无 |
+```
+server/src/main/
+├── java/com/zblog/…              后端
+└── resources/
+    ├── db/migration/             Flyway 脚本
+    └── static/                   ← 前端全在这里，Boot 直接对外提供
+        ├── index.html            门户首页（应用图标网格）
+        ├── blog.html             博客（SPA，门户里的一个应用）
+        ├── photos.html           照片墙独立页
+        ├── config.js             前端配置（apiBase: '/'，同源）
+        ├── css/style.css
+        ├── js/                   api / render / blocks / app …
+        └── admin/                后台管理界面
+```
 
-**页面代码只有一份。** 构建时 `maven-resources-plugin` 从仓库根目录取
-`index.html` / `photos.html` / `css` / `js` 打进 jar 的 `static/`，所以两套站的
-界面不会各自演化。唯一被覆盖的是 `config.js` —— 单体需要同源的 `apiBase: '/'`。
+`java -jar zblog-server.jar` 起来就是完整的博客：页面、接口、后台、上传目录全在一个进程里，
+不需要另外部署静态文件，也不必配 nginx 转发。
 
-改前端样式时正常改根目录那份，重新 `mvn package` 单体就同步了。
+> 早期版本把页面放在仓库根目录，构建时用 `maven-resources-plugin` 复制进 jar，
+> 为的是和 GitHub Pages 那套静态站共用一份前端。代价是**改完源文件不重新构建就看不到效果**，
+> 排查起来极其费解，而且两边其实早就各自演化了。现在已经取消，前端只有 `static/` 这一份。
+
+**改完前端要让运行中的服务看到，得让 Maven 把 `resources/` 刷进 `target/classes/`：**
+
+```bash
+# 重启服务（自带这一步）
+mvn spring-boot:run
+
+# 或者服务不重启，只刷静态资源 —— 改 HTML/CSS/JS 时够用
+mvn process-resources
+```
+
+改了 Java 代码则必须重启。
 
 ---
 
@@ -227,6 +247,7 @@ $env:ZBLOG_ADMIN_PASSWORD="你的密码"; java -jar target/zblog-server-2.0.0.ja
 
 | | |
 |---|---|
+| 页面 | 区块化搭建器：左区块库、中画布、右属性面板，拖着拼页面 |
 | 文章列表 | 含草稿，支持搜索、分页、置顶标记 |
 | 编辑器 | Markdown 实时预览，快捷工具条，`Ctrl+S` 保存 |
 | 图片 | 点击上传或**直接粘贴**，自动插入 Markdown |
@@ -240,6 +261,38 @@ $env:ZBLOG_ADMIN_PASSWORD="你的密码"; java -jar target/zblog-server-2.0.0.ja
 顶栏的五个标签页对应这几块。手机管理 App（`zblog-admin-app/`）功能一致，
 入口在「设置 → 站点管理」。
 
+### 页面搭建器
+
+后台「页面」那一栏是个三栏工作台：左边区块库、中间画布、右边属性面板。
+点或拖一个区块进画布，在右侧配参数，保存后前台立刻是那个样子。
+
+**区块类型定义在 `js/blocks.js`，只有这一处。** 每个区块声明三样东西：
+`fields`（有哪些可配参数）、`summary`（画布上显示成什么样）、`render`（前台渲染成什么 HTML）。
+后台属性面板照着 `fields` 生成表单，前台照着 `render` 出页面 —— 加一个新区块只改这一个文件，
+不存在「前端加了字段后台忘了加」这种对不上的情况。**后端完全不认识区块类型**，
+`pages.layout` 只校验「是不是 JSON 数组、大不大」，别的原样存取。
+
+自带 8 个区块：欢迎横幅、提示条、富文本、自定义 HTML、文章列表、照片墙、站长名片、间距分隔线。
+其中文章列表可以按「全部 / 某个菜单下 / 某个标签」取数，照片墙按相册取数 —— 数据源都接的是
+前面几节那套后台数据，不必再单独配一遍。
+
+页面有草稿态：**没发布的页面前台一律 404**。`slug` 为 `home` 的页面是保留页，
+一旦发布就接管站点首页；没发布时前台仍按原来的文章列表渲染。升级后数据库里会预置一份
+首页草稿（欢迎横幅 + 文章列表），改顺手了再点发布，所以升级本身不会改变前台任何东西。
+
+菜单类型新增了 `page`，目标填页面的 slug，前台走 `#/p/{slug}`。
+
+预览用的是 iframe 套真实前台，不做第二套渲染 —— 所见即最终效果，代价是只能看到已保存的版本，
+有未保存改动时会提示一句。
+
+两点要知道：
+
+- **「自定义 HTML」区块不转义**，写进去什么就往页面里插什么。这是它存在的全部意义
+  （嵌第三方组件），能编辑它的只有登录后台的站长本人，等价于直接改模板。
+  但也因此：**别把后台账号给不完全信任的人**，那等于给了在前台执行任意脚本的权限。
+- 搭建器只做了 PC 端。手机管理 App 目前仍是文章、菜单、标签、相册、个人信息那五块，
+  页面搭建要在电脑上做。
+
 ### 菜单、相册与前台的关系
 
 - 导航菜单存在 `menus` 表，前台启动时读 `GET /api/site/config`，
@@ -249,7 +302,8 @@ $env:ZBLOG_ADMIN_PASSWORD="你的密码"; java -jar target/zblog-server-2.0.0.ja
   合并展示，按时间倒序。
 - 个人信息就是 `users` 表里 `is_owner` 的那一行，公开接口 `/users/{login}` 读的也是它。
 
-对应的公开只读接口：`/api/site/menus`、`/api/site/photos`、`/api/site/profile`、`/api/site/config`。
+对应的公开只读接口：`/api/site/menus`、`/api/site/photos`、`/api/site/profile`、
+`/api/site/pages`、`/api/site/pages/{slug}`、`/api/site/config`。
 
 ### 文章出现在哪个菜单下
 

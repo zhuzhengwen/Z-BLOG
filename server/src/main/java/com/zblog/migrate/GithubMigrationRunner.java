@@ -306,7 +306,12 @@ public class GithubMigrationRunner implements ApplicationRunner {
 
         user.setAvatarUrl(text(node, "avatar_url"));
         user.setHtmlUrl(text(node, "html_url"));
-        if (isOwner) user.setOwner(true);
+        if (isOwner) {
+            user.setOwner(true);
+            // 权限按 role 发（见 Roles#authoritiesOf），只翻 is_owner 会漏
+            user.setRole(com.zblog.account.Roles.OWNER);
+            user.setStatus(com.zblog.account.Roles.ACTIVE);
+        }
 
         if (detail != null) {
             user.setName(blankTo(text(detail, "name"), login));

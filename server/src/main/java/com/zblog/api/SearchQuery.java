@@ -32,15 +32,24 @@ public class SearchQuery {
      */
     private final Long menuId;
 
+    /**
+     * `repo:someone/blog` 里的 someone。
+     *
+     * 门户化之前这个限定符是整段丢掉的 —— 只有一个博客，谁的无所谓。
+     * 现在它是「在谁的空间里搜」：搜索接口的 URL 上没有 owner 段，
+     * 这里是唯一能拿到归属的地方。解析不出来就是 null，表示不限空间。
+     */
+    private final String repoOwner;
+
     private static final Pattern QUOTED_LABEL = Pattern.compile("label:\"([^\"]+)\"");
     private static final Pattern BARE_LABEL = Pattern.compile("label:(\\S+)");
     private static final Pattern MENU = Pattern.compile("menu:(\\d+)");
-    private static final Pattern REPO = Pattern.compile("repo:\\S+");
+    private static final Pattern REPO = Pattern.compile("repo:(\\S+)");
     private static final Pattern IS = Pattern.compile("is:(\\S+)");
 
     public static SearchQuery parse(String raw) {
         if (raw == null) {
-            return new SearchQuery("", Collections.<String>emptyList(), null, null);
+            return new SearchQuery("", Collections.<String>emptyList(), null, null, null);
         }
 
         List<String> labels = new ArrayList<>();
@@ -54,7 +63,14 @@ public class SearchQuery {
         // 正则只放行数字，走到这里一定能解析；多个 menu: 取第一个
         Long menuId = menuIds.isEmpty() ? null : Long.valueOf(menuIds.get(0));
 
-        text = REPO.matcher(text).replaceAll("");
+        List<String> repos = new ArrayList<>();
+        text = extractInto(REPO, text, repos);
+        // "owner/name" 取斜杠前那一段；只写了名字没写属主时当作不限空间
+        String repoOwner = null;
+        if (!repos.isEmpty()) {
+            String[] parts = repos.get(0).split("/", 2);
+            if (parts.length == 2 && !parts[0].isEmpty()) repoOwner = parts[0];
+        }
 
         String state = null;
         Matcher m = IS.matcher(text);
@@ -65,7 +81,7 @@ public class SearchQuery {
         text = IS.matcher(text).replaceAll("");
 
         text = text.replaceAll("\\s+", " ").trim();
-        return new SearchQuery(text, Collections.unmodifiableList(labels), state, menuId);
+        return new SearchQuery(text, Collections.unmodifiableList(labels), state, menuId, repoOwner);
     }
 
     /**

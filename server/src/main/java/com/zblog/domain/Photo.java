@@ -45,4 +45,14 @@ public class Photo {
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
+
+    /**
+     * 这张照片属于谁。NULL = 站点公共内容，等同于站长的空间 ——
+     * V7 迁移跑的时候库里未必已经有站长那一行，所以不能设 NOT NULL。
+     * 查询侧统一由 OwnerScope 把「NULL 或站长 id」当成同一个空间。
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private User owner;
+
 }

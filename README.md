@@ -36,21 +36,37 @@
 
 ## 目录结构
 
+本分支（`v2-springboot`）是**前后端一体的单体**：前端不在仓库根目录，
+而是在 Spring Boot 的标准静态资源目录里，和后端同属一个 Maven 模块。
+
 ```
 Z-BLOG/
-├── index.html              # PC 端主页（SPA）
-├── config.js               # 博客配置文件（必改）
-├── css/
-│   └── style.css           # PC 端样式
-├── js/
-│   ├── api.js              # GitHub API 封装（含缓存）
-│   ├── render.js           # 渲染函数（卡片、详情、时间线）
-│   ├── app.js              # PC 端主逻辑（路由、列表、搜索、音乐）
-│   ├── music.js            # 背景音乐播放器逻辑
-│   └── photos.js           # 照片墙逻辑
-└── .github/
-    └── workflows/
-        └── deploy.yml      # GitHub Actions 自动部署
+├── server/                             # 单体：一个 jar 跑起整个博客
+│   ├── pom.xml
+│   └── src/main/
+│       ├── java/com/zblog/             # 后端
+│       │   ├── api/                    #   GitHub Issues 兼容层 + 站点接口
+│       │   ├── admin/                  #   后台：文章/页面/菜单/标签/相册/个人信息
+│       │   ├── domain/ repo/ config/
+│       │   └── migrate/                #   --migrate / --set-password
+│       └── resources/
+│           ├── db/migration/           # Flyway 建表脚本
+│           └── static/                 # ← 前端全在这里
+│               ├── index.html          #   门户首页（应用图标网格）
+│               ├── blog.html           #   博客（SPA，门户里的一个应用）
+│               ├── photos.html         #   照片墙独立页
+│               ├── config.js           #   前端配置（apiBase: '/'）
+│               ├── css/style.css
+│               ├── js/
+│               │   ├── api.js          #   接口封装（含缓存）
+│               │   ├── render.js       #   渲染函数（卡片、详情、时间线）
+│               │   ├── blocks.js       #   区块注册表（搭建器 + 前台共用）
+│               │   ├── app.js          #   路由、列表、搜索、音乐
+│               │   ├── music.js
+│               │   └── photos.js
+│               └── admin/              #   后台管理界面
+├── zblog-admin-app/                    # 手机管理端（uni-app）
+└── uploads/                            # 上传的图片（运行时生成）
 ```
 
 ---
@@ -63,7 +79,10 @@ Z-BLOG/
 
 ### 第二步：修改配置文件
 
-编辑根目录 `config.js`：
+编辑 `server/src/main/resources/static/config.js`：
+
+> 本分支的站点标题、菜单、站长信息等已经改由**后台管理**（数据库）说了算，
+> 启动时从 `/api/site/config` 拉。这个文件里的同名字段只是接口拿不到时的兜底。
 
 ```js
 const CONFIG = {

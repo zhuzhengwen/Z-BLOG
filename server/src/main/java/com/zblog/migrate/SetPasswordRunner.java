@@ -84,6 +84,10 @@ public class SetPasswordRunner implements ApplicationRunner {
                 u.setLogin(ownerLogin);
                 u.setName(ownerLogin);
                 u.setOwner(true);
+                // role/status 得跟着一起写：门户化之后权限是按 role 发的，
+                // 只翻 is_owner 会让新建的站长拿到普通用户权限，进不去后台
+                u.setRole(com.zblog.account.Roles.OWNER);
+                u.setStatus(com.zblog.account.Roles.ACTIVE);
                 log.info("尚无站长账号，已新建: {}", ownerLogin);
                 return u;
             });

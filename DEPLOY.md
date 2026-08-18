@@ -1,6 +1,31 @@
 # 云服务器部署方案
 
-本项目为纯静态站点（HTML/CSS/JS），无需构建，直接部署静态文件即可。
+> ⚠️ **本分支（`v2-springboot`）已经是前后端一体的单体，下面这套「同步静态文件」的
+> 方案不再适用。** 页面现在打在 jar 里（`server/src/main/resources/static/`），
+> 仓库根目录没有 `index.html` 了，照着下面 rsync 只会同步出一个空站。
+>
+> 单体的部署方式见 **[server/README.md](server/README.md)**：本质上就是把
+> `zblog-server-2.0.0.jar` 传上去，配好 PostgreSQL 连接，`java -jar` 起一个进程，
+> 前台、后台、接口、上传目录全在里面。要挂域名和 HTTPS 的话，Nginx 只做反向代理：
+>
+> ```nginx
+> server {
+>     listen 80;
+>     server_name yourdomain.com;
+>
+>     location / {
+>         proxy_pass http://127.0.0.1:8080;
+>         proxy_set_header Host              $host;
+>         proxy_set_header X-Real-IP         $remote_addr;
+>         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+>         proxy_set_header X-Forwarded-Proto $scheme;
+>         # 后台上传图片，默认上限 10MB，这里要放开
+>         client_max_body_size 12m;
+>     }
+> }
+> ```
+>
+> 下面的内容保留给纯静态部署（`main` 分支那套）参考。
 
 ---
 

@@ -53,9 +53,33 @@ public class User {
     @Column(name = "is_owner", nullable = false)
     private Boolean owner = false;
 
-    /** 仅站长需要：登录后台用的密码哈希，评论作者留空 */
+    /** 登录密码哈希；只有注册过或站长设过密码的账号才有，评论作者留空 */
     @Column(name = "password_hash", length = 255)
     private String passwordHash;
+
+    /**
+     * 'owner'  站长，能进后台改站点配置
+     * 'reader' 注册用户，只能管自己空间里的内容
+     *
+     * 和 owner 那个布尔列是冗余的，但 owner 还被 GithubCompatController
+     * 的 /users/:login 读着，两者由 AccountService 一起维护。
+     */
+    @Column(nullable = false, length = 16)
+    private String role = "reader";
+
+    /**
+     * 'active'   可登录
+     * 'pending'  注册后待站长审核
+     * 'rejected' 站长驳回
+     *
+     * 存量行（评论作者）是 active，但它们没有 passwordHash，照样登不进来。
+     */
+    @Column(nullable = false, length = 16)
+    private String status = "active";
+
+    /** 站长做出审核动作的时间，仅供回溯 */
+    @Column(name = "reviewed_at")
+    private Instant reviewedAt;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();

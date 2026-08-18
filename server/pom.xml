@@ -100,54 +100,18 @@
       </plugin>
 
       <!--
-        把仓库根目录的前端页面打进 jar 的 static/ 里，让这个服务成为真正的单体：
-        java -jar 起来就是完整博客，不需要再单独部署静态文件或配 nginx。
+        前端就在 src/main/resources/static/ 下，Spring Boot 直接把它当静态资源目录，
+        不需要任何复制插件 —— 这才是单体该有的样子：
+        一个模块、一份源码、java -jar 起来就是完整博客。
 
-        刻意【不复制】前端源码到 server/ 下，而是构建时现取 —— 这样 GitHub Pages
-        那套站和本单体的界面永远一模一样，不会各自演化。
+        （早先的版本把页面放在仓库根目录，构建时用 maven-resources-plugin 复制进来，
+         为的是和 GitHub Pages 那套静态站共用同一份前端。代价是改完源文件不重新构建
+         就看不到效果，排查起来很费解，而且两边其实早就各自演化了。已经取消。）
 
-        唯一的例外是 config.js：根目录那份指向 GitHub Issues，
-        单体需要同源的 apiBase='/'，所以用 src/main/frontend/config.js 覆盖掉。
-        两个 resource 的先后顺序决定了覆盖关系，别调换。
+        注意：Maven 仍会把 resources/ 复制到 target/classes/，这是标准行为。
+        改完前端要么重启（spring-boot:run 自带这一步），要么单独刷一次：
+            mvn process-resources
       -->
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-resources-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>copy-frontend</id>
-            <phase>process-resources</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.basedir}/..</directory>
-                  <includes>
-                    <include>index.html</include>
-                    <include>photos.html</include>
-                    <include>css/**</include>
-                    <include>js/**</include>
-                  </includes>
-                  <!-- 关掉过滤：JS 里的 ${...} 不能被 Maven 当占位符替换 -->
-                  <filtering>false</filtering>
-                </resource>
-                <resource>
-                  <directory>${project.basedir}/src/main/frontend</directory>
-                  <includes>
-                    <include>config.js</include>
-                    <!-- 后台管理界面：只存在于单体里，GitHub Pages 那套没有后端 -->
-                    <include>admin/**</include>
-                  </includes>
-                  <filtering>false</filtering>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
     </plugins>
   </build>
 </project>

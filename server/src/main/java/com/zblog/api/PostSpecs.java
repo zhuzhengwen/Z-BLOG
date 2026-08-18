@@ -70,6 +70,18 @@ public final class PostSpecs {
     }
 
     /**
+     * 属于某个人的空间。
+     *
+     * 门户开放注册之后，「谁的博客」这件事第一次有了意义：
+     * /repos/{owner}/{repo}/issues 里那个一直被忽略的 owner 段，
+     * 现在就是空间的主人。owner 解析不到真实账号时调用方不会加这个条件，
+     * 于是老链接（owner 是 GitHub 用户名）仍旧看到全站文章。
+     */
+    public static Specification<Post> byAuthor(String login) {
+        return (root, query, cb) -> cb.equal(root.<com.zblog.domain.User>get("author").get("login"), login);
+    }
+
+    /**
      * 标题或正文包含关键词。
      * PostgreSQL 的 LIKE 是大小写敏感的，所以两边都 lower() 之后再比
      * （这点和 MySQL 不同，MySQL 靠列排序规则天然不敏感）。

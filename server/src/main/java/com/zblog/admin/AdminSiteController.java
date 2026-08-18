@@ -22,19 +22,55 @@ import java.util.Map;
 @RequestMapping("/api/admin")
 public class AdminSiteController {
 
+    private final AppService apps;
+    private final UserAdminService accounts;
     private final MenuService menus;
     private final LabelAdminService labels;
     private final PhotoService photos;
     private final ProfileService profile;
+    private final PageService pages;
     private final UploadService uploads;
 
-    public AdminSiteController(MenuService menus, LabelAdminService labels, PhotoService photos,
-                               ProfileService profile, UploadService uploads) {
+    public AdminSiteController(AppService apps, UserAdminService accounts,
+                               MenuService menus, LabelAdminService labels, PhotoService photos,
+                               ProfileService profile, PageService pages, UploadService uploads) {
+        this.apps = apps;
+        this.accounts = accounts;
         this.menus = menus;
         this.labels = labels;
         this.photos = photos;
         this.profile = profile;
+        this.pages = pages;
         this.uploads = uploads;
+    }
+
+    // ── 页面 ────────────────────────────────────────────────
+
+    @GetMapping("/pages")
+    public List<PageDto> listPages() {
+        return pages.listAll();
+    }
+
+    @GetMapping("/pages/{id}")
+    public PageDto getPage(@PathVariable Long id) {
+        return pages.get(id);
+    }
+
+    @PostMapping("/pages")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PageDto createPage(@RequestBody PageRequest req) {
+        return pages.create(req);
+    }
+
+    @PutMapping("/pages/{id}")
+    public PageDto updatePage(@PathVariable Long id, @RequestBody PageRequest req) {
+        return pages.update(id, req);
+    }
+
+    @DeleteMapping("/pages/{id}")
+    public Map<String, Object> deletePage(@PathVariable Long id) {
+        pages.delete(id);
+        return ok();
     }
 
     // ── 菜单 ────────────────────────────────────────────────
@@ -155,6 +191,73 @@ public class AdminSiteController {
     @PutMapping("/profile")
     public ProfileDto updateProfile(@RequestBody ProfileRequest req) {
         return profile.update(req);
+    }
+
+    // ── 应用（门户图标） ────────────────────────────────────
+
+    @GetMapping("/apps")
+    public List<AppDto> listApps() {
+        return apps.listAll();
+    }
+
+    @GetMapping("/apps/{id}")
+    public AppDto getApp(@PathVariable Long id) {
+        return apps.get(id);
+    }
+
+    @PostMapping("/apps")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AppDto createApp(@RequestBody AppRequest req) {
+        return apps.create(req);
+    }
+
+    @PutMapping("/apps/{id}")
+    public AppDto updateApp(@PathVariable Long id, @RequestBody AppRequest req) {
+        return apps.update(id, req);
+    }
+
+    /**
+     * 单独改某个应用的配置。
+     *
+     * 「每个菜单的配置是分开的」落到接口上就是这一条：后台为每个应用渲染
+     * 一个只属于它自己的面板，面板提交的就是这份 JSON，不会碰到图标、
+     * 排序这些同表但不同事的字段。
+     */
+    @PutMapping("/apps/{id}/config")
+    public AppDto updateAppConfig(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Object config = body.get("config");
+        return apps.updateConfig(id, config == null ? null : String.valueOf(config));
+    }
+
+    @PostMapping("/apps/reorder")
+    public List<AppDto> reorderApps(@RequestBody List<Long> ids) {
+        return apps.reorder(ids);
+    }
+
+    @DeleteMapping("/apps/{id}")
+    public Map<String, Object> deleteApp(@PathVariable Long id) {
+        apps.delete(id);
+        return ok();
+    }
+
+    // ── 用户审核 ────────────────────────────────────────────
+
+    @GetMapping("/users")
+    public Map<String, Object> listUsers() {
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("items", accounts.list());
+        body.put("pending", accounts.pendingCount());
+        return body;
+    }
+
+    @PostMapping("/users/{id}/approve")
+    public AdminUserDto approveUser(@PathVariable Long id) {
+        return accounts.approve(id);
+    }
+
+    @PostMapping("/users/{id}/reject")
+    public AdminUserDto rejectUser(@PathVariable Long id) {
+        return accounts.reject(id);
     }
 
     // ── 工具 ────────────────────────────────────────────────

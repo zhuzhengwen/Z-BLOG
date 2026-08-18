@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="个人门户：所有站点与功能的入口">
+  <title>Z-BLOG</title>
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232563eb'/><path d='M8 9h16L9 23h15' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>">
+
+  <!-- 防止主题闪烁：在 CSS 之前读取本地存储。和 blog.html 里那段是同一份，
+       两个页面共用 zblog-theme / zblog-color 这两个键，切一次到处生效。 -->
+  <script>
+    (function(){
+      var t = localStorage.getItem('zblog-theme');
+      var d = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (t === 'dark' || (!t && d)) document.documentElement.setAttribute('data-theme','dark');
+      else document.documentElement.setAttribute('data-theme','light');
+      var c = localStorage.getItem('zblog-color');
+      if (c) {
+        document.documentElement.style.setProperty('--primary', c);
+        document.documentElement.style.setProperty('--text-link', c);
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+
+  <!-- 设计令牌来自 style.css，门户只加自己的一层 -->
+  <link rel="stylesheet" href="css/style.css?v=20260818">
+  <link rel="stylesheet" href="css/portal.css?v=20260818d">
+</head>
+<body class="portal-body">
+
+<header class="portal-header">
+  <a class="portal-header__logo" href="/">
+    <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" rx="7" fill="currentColor"/>
+      <path d="M8 9h16L9 23h15" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span id="portalTitle">Z-BLOG</span>
+  </a>
+
+  <!-- 应用快捷入口。和下面的图标网格同一份数据，portal.js 渲染。
+       窄屏隐藏 —— 首页的网格就在眼前，重复一遍只会挤掉标题。 -->
+  <nav class="portal-nav" id="portalNav" aria-label="应用导航"></nav>
+
+  <div class="portal-header__actions">
+    <button class="portal-icon-btn" id="themeToggle" title="切换亮/暗模式" aria-label="切换亮暗模式">
+      <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+
+    <!-- 未登录显示「登录」，登录后换成头像；由 portal.js 接管 -->
+    <button class="portal-account" id="accountBtn">
+      <span id="accountLabel">登录</span>
+    </button>
+  </div>
+</header>
+
+<main class="portal-main">
+
+  <section class="portal-hero">
+    <h1 class="portal-hero__title" id="heroTitle">Z-BLOG</h1>
+    <p class="portal-hero__subtitle" id="heroSubtitle">记录与分享</p>
+  </section>
+
+  <!-- 图标网格。骨架先占位，portal.js 拿到 /api/site/apps 之后替换 -->
+  <section class="app-grid" id="appGrid" aria-label="应用">
+    <div class="app-tile app-tile--skeleton"><div class="app-tile__icon"></div><div class="skeleton skeleton--short"></div></div>
+    <div class="app-tile app-tile--skeleton"><div class="app-tile__icon"></div><div class="skeleton skeleton--short"></div></div>
+    <div class="app-tile app-tile--skeleton"><div class="app-tile__icon"></div><div class="skeleton skeleton--short"></div></div>
+    <div class="app-tile app-tile--skeleton"><div class="app-tile__icon"></div><div class="skeleton skeleton--short"></div></div>
+  </section>
+
+  <p class="portal-empty" id="portalEmpty" hidden>
+    还没有配置任何应用。站长登录后台的「应用」页就能添加。
+  </p>
+
+</main>
+
+<footer class="portal-footer">
+  <span>© <span id="footerYear"></span> <span id="footerTitle">Z-BLOG</span></span>
+  <a href="/admin" id="adminEntry" hidden>后台</a>
+</footer>
+
+<!-- ── 「我的」弹窗：登录 / 注册 / 个人中心 ────────────────
+     就地弹窗而不是单独一页：它随时可能从任何位置被点开，
+     跳走再跳回来会丢掉用户当前的位置。 -->
+<div class="modal-backdrop" id="sheetBackdrop" hidden></div>
+<div class="modal-wrap" id="meSheet" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="modal-card__header">
+      <h2 class="modal-card__title" id="sheetTitle">我的</h2>
+      <button class="modal-card__close" id="sheetClose" aria-label="关闭">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-card__body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- 单色图标库 + 模块注册表：门户和后台共用同一份，必须排在 portal.js 之前 -->
+<script src="js/icons.js?v=20260818d"></script>
+<script src="js/modules.js?v=20260818d"></script>
+<script src="js/portal.js?v=20260818d"></script>
+
+</body>
+</html>

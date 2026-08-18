@@ -134,7 +134,7 @@ class AdminSiteControllerTest {
     // ── 菜单 ──────────────────────────────────────────────
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("新建菜单：颜色统一成不带 # 的六位十六进制")
     void createMenuNormalizesColor() throws Exception {
         mvc.perform(post("/api/admin/menus").with(csrf())
@@ -147,7 +147,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("菜单缺名称或目标：400")
     void menuValidation() throws Exception {
         mvc.perform(post("/api/admin/menus").with(csrf())
@@ -162,7 +162,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("隐藏的菜单不出现在前台接口里")
     void hiddenMenuStaysHidden() throws Exception {
         Long id = menus.findAllByOrderBySortOrderAscIdAsc().get(0).getId();
@@ -183,7 +183,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("重排菜单：按传入的 id 顺序生效")
     void reorderMenus() throws Exception {
         Long first = menus.findAllByOrderBySortOrderAscIdAsc().get(0).getId();
@@ -198,7 +198,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("删除菜单")
     void deleteMenu() throws Exception {
         Long id = menus.findAllByOrderBySortOrderAscIdAsc().get(0).getId();
@@ -212,7 +212,7 @@ class AdminSiteControllerTest {
     // ── 标签 ──────────────────────────────────────────────
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("标签列表带使用数")
     void labelDetailCountsPosts() throws Exception {
         mvc.perform(get("/api/admin/labels/detail"))
@@ -222,7 +222,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("重名标签：409")
     void duplicateLabelRejected() throws Exception {
         mvc.perform(post("/api/admin/labels").with(csrf())
@@ -232,7 +232,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("标签改名是原地修改，文章的关联不丢")
     void renameLabelKeepsPosts() throws Exception {
         Long id = labels.findByName("article").get().getId();
@@ -252,7 +252,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("标签还在被文章使用时，不加 force 删不掉")
     void deleteUsedLabelNeedsForce() throws Exception {
         Long id = labels.findByName("article").get().getId();
@@ -274,7 +274,7 @@ class AdminSiteControllerTest {
     // ── 文章的菜单归属 ────────────────────────────────────
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("文章可以显式挂到菜单下，不必靠标签")
     void assignPostToMenuWithoutLabel() throws Exception {
         Long photoMenu = menus.findAllByOrderBySortOrderAscIdAsc().get(1).getId();   // 「相册」，绑 image 标签
@@ -297,7 +297,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("没挂菜单的老文章，仍然靠标签出现在对应菜单下")
     void labelStillImpliesMenu() throws Exception {
         Long articleMenu = menus.findAllByOrderBySortOrderAscIdAsc().get(0).getId();  // 「文章」，绑 article 标签
@@ -317,7 +317,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("菜单删掉后，文章不受影响，menu 参数退化成不筛选")
     void deletingMenuKeepsPosts() throws Exception {
         Long photoMenu = menus.findAllByOrderBySortOrderAscIdAsc().get(1).getId();
@@ -345,7 +345,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("传不存在的菜单 id：忽略，不报错也不写脏数据")
     void unknownMenuIdIgnored() throws Exception {
         mvc.perform(put("/api/admin/posts/7").with(csrf())
@@ -377,7 +377,7 @@ class AdminSiteControllerTest {
     // ── 相册 ──────────────────────────────────────────────
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("上传即入库，并按相册筛选")
     void uploadCreatesPhoto() throws Exception {
         MockMultipartFile file = new MockMultipartFile(
@@ -399,7 +399,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("拍摄日期接受 yyyy-MM-dd，乱填则 400")
     void photoTakenAtParsing() throws Exception {
         mvc.perform(post("/api/admin/photos").with(csrf())
@@ -415,7 +415,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("没有图片地址：400")
     void photoUrlRequired() throws Exception {
         mvc.perform(post("/api/admin/photos").with(csrf())
@@ -425,7 +425,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("删除照片")
     void deletePhoto() throws Exception {
         String res = mvc.perform(post("/api/admin/photos").with(csrf())
@@ -444,7 +444,7 @@ class AdminSiteControllerTest {
     // ── 个人信息 ──────────────────────────────────────────
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("改个人信息后，公开的 /users/{login} 立刻跟着变")
     void profileUpdateReflectsInPublicApi() throws Exception {
         mvc.perform(put("/api/admin/profile").with(csrf())
@@ -461,7 +461,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("头像地址自带查询串，前端拼 &s=40 才不会拼坏")
     void avatarKeepsQueryString() throws Exception {
         mvc.perform(put("/api/admin/profile").with(csrf())
@@ -472,7 +472,7 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("改密码：当前密码不对或新密码太短都会被拒")
     void passwordChangeRules() throws Exception {
         mvc.perform(put("/api/admin/profile").with(csrf())

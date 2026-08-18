@@ -47,7 +47,8 @@ public class GithubCompatController {
         int p = normalizePage(page);
         int pp = normalizePerPage(perPage);
 
-        PageResult<IssueDto> result = service.listIssues(state, labels, menu, p, pp, sort, direction);
+        // owner 段在门户化之前是被忽略的，现在它就是「谁的空间」
+        PageResult<IssueDto> result = service.listIssues(owner, state, labels, menu, p, pp, sort, direction);
 
         return ResponseEntity.ok()
                 .headers(h -> linkHeader(request, p, pp, result.getTotal())

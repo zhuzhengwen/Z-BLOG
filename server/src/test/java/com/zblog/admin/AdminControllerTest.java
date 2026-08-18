@@ -135,7 +135,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("已登录但缺 CSRF token：写操作被拒")
     void csrfRequired() throws Exception {
         mvc.perform(post("/api/admin/posts")
@@ -147,7 +147,7 @@ class AdminControllerTest {
     // ── 增删改 ────────────────────────────────────────────
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("新建文章：编号从 10000 起，避开 GitHub issue 号")
     void createUsesHighNumber() throws Exception {
         String res = mvc.perform(post("/api/admin/posts").with(csrf())
@@ -167,7 +167,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("标题为空：400")
     void titleRequired() throws Exception {
         mvc.perform(post("/api/admin/posts").with(csrf())
@@ -177,7 +177,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("编辑 GitHub 来源的文章后，来源转为 local")
     void editingFlipsSourceToLocal() throws Exception {
         assertThat(posts.findByNumber(7).get().getSource()).isEqualTo("github");
@@ -194,7 +194,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("删除文章")
     void deletePost() throws Exception {
         mvc.perform(delete("/api/admin/posts/7").with(csrf()))
@@ -204,7 +204,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("编辑不存在的文章：404")
     void editMissing() throws Exception {
         mvc.perform(put("/api/admin/posts/99999").with(csrf())
@@ -216,7 +216,7 @@ class AdminControllerTest {
     // ── 草稿可见性 ────────────────────────────────────────
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("草稿不出现在公开接口，但后台列表能看到")
     void draftsHiddenFromPublicApi() throws Exception {
         mvc.perform(post("/api/admin/posts").with(csrf())
@@ -237,7 +237,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("后台列表支持搜索")
     void searchInAdminList() throws Exception {
         mvc.perform(post("/api/admin/posts").with(csrf())
@@ -252,7 +252,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("标签列表返回全部已有标签")
     void listLabels() throws Exception {
         mvc.perform(get("/api/admin/labels"))

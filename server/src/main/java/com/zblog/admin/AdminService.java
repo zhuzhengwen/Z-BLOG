@@ -1,5 +1,6 @@
 package com.zblog.admin;
 
+import com.zblog.account.AccountService;
 import com.zblog.api.PageResult;
 import com.zblog.domain.Label;
 import com.zblog.domain.Menu;
@@ -46,14 +47,28 @@ public class AdminService {
     private final MenuRepository menus;
     private final CommentRepository comments;
     private final UserRepository users;
+    private final AccountService accounts;
 
     public AdminService(PostRepository posts, LabelRepository labels, MenuRepository menus,
-                        CommentRepository comments, UserRepository users) {
+                        CommentRepository comments, UserRepository users, AccountService accounts) {
         this.posts = posts;
         this.labels = labels;
         this.menus = menus;
         this.comments = comments;
         this.users = users;
+        this.accounts = accounts;
+    }
+
+    /**
+     * 只看某个人的文章。
+     *
+     * 站长走 /api/admin/posts 看全站（他要能改所有人的内容），
+     * 注册用户走 /api/me/posts，MeController 会把自己的 login 传进来。
+     * scope 传 null 就是不限，等价于门户化之前的行为。
+     */
+    public PageResult<AdminPostDto> listOwnedBy(String authorLogin, String q, String state,
+                                                int page, int perPage) {
+        return list(q, state, page, perPage, authorLogin);
     }
 
     /**
@@ -63,7 +78,18 @@ public class AdminService {
      * 传空表示不限，网页后台就是这么调的。
      */
     public PageResult<AdminPostDto> list(String q, String state, int page, int perPage) {
+        return list(q, state, page, perPage, null);
+    }
+
+    private PageResult<AdminPostDto> list(String q, String state, int page, int perPage,
+                                          String authorLogin) {
         Specification<Post> spec = (root, query, cb) -> cb.conjunction();
+
+        if (StringUtils.hasText(authorLogin)) {
+            final String login = authorLogin;
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.<User>get("author").get("login"), login));
+        }
 
         if (StringUtils.hasText(q)) {
             final String pattern = "%" + q.toLowerCase() + "%";
@@ -193,10 +219,53 @@ public class AdminService {
         return Math.max(LOCAL_NUMBER_BASE, max + 1);
     }
 
+    /**
+     * 新文章记在谁名下。
+     *
+     * 门户化之前这里写死站长 —— 那会儿也只有站长能登录。现在记的是当前登录者，
+     * 注册用户在自己空间里发的文章因此归自己。取不到登录者时（理论上不会发生，
+     * 这些接口都要求认证）退回站长，至少不会因为作者为空而 500。
+     */
     private User currentAuthor() {
-        return users.findFirstByOwnerTrue()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                        "找不到站长账号，请先跑 --migrate 或 --set-password"));
+        return accounts.currentUser()
+                .orElseGet(() -> users.findFirstByOwnerTrue()
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                                "找不到站长账号，请先跑 --migrate 或 --set-password")));
+    }
+
+    /**
+     * 取一篇文章并确认它属于指定作者。
+     *
+     * 找不到和不属于你，都回 404 而不是 403：403 等于告诉对方
+     * 「这个编号确实有文章，只是不是你的」，白送一个可以遍历的存在性探针。
+     */
+    private Post mustOwn(int number, String authorLogin) {
+        Post post = mustFind(number);
+        if (post.getAuthor() == null || !post.getAuthor().getLogin().equals(authorLogin)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在");
+        }
+        return post;
+    }
+
+    // ── 用户在自己空间里的读写，供 MeController 调用 ────────
+
+    public AdminPostDto getOwned(int number, String authorLogin) {
+        return toDto(mustOwn(number, authorLogin));
+    }
+
+    @Transactional
+    public AdminPostDto updateOwned(int number, AdminPostRequest req, String authorLogin) {
+        validate(req);
+        Post post = mustOwn(number, authorLogin);
+        apply(post, req);
+        return toDto(posts.save(post));
+    }
+
+    @Transactional
+    public void deleteOwned(int number, String authorLogin) {
+        Post post = mustOwn(number, authorLogin);
+        comments.deleteByPostId(post.getId());
+        posts.delete(post);
     }
 
     private static AdminPostDto toDto(Post post) {

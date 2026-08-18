@@ -84,46 +84,221 @@ function showLogin() {
   $('app-view').hidden = true;
 }
 
-/** 所有一级视图；edit-view 是文章列表的子页面，不在顶栏出现 */
-const VIEWS = ['list', 'edit', 'menus', 'labels', 'photos', 'profile'];
+/**
+ * 后台的两层导航。
+ *
+ * 第一层是首页：一个应用一个图标，外加不属于任何应用的「站点」条目。
+ * 第二层是某个应用内部：顶栏换成返回键 + 应用名 + 【这个应用自己的】功能页签。
+ *
+ * 以前是把「页面/文章/菜单/标签/相册」全平铺在顶栏上 —— 那其实是博客
+ * 一个应用的内部结构，站长一旦多建几个应用，顶栏就变成一锅粥，
+ * 而且完全看不出哪一栏属于哪个应用。
+ *
+ * 每个应用有哪些功能页由 js/modules.js 的 adminTabs 说了算，
+ * 和门户共用同一份定义，这里不写死任何模块名。
+ */
+const VIEWS = ['home', 'apps', 'blank', 'pages', 'list', 'edit',
+               'menus', 'labels', 'photos', 'users', 'profile'];
 
-/** 切到某个视图并高亮对应的顶栏标签 */
+/** 每个视图进来要做什么。集中在一处，省得每个入口各写一遍加载调用 */
+const VIEW_LOADERS = {
+  list: loadPosts,
+  pages: loadPages,
+  menus: loadMenus,
+  labels: loadLabels,
+  photos: loadPhotos,
+  users: loadUsers,
+  profile: loadProfile,
+  apps: loadApps,
+};
+
+/**
+ * 不属于任何单个应用的东西。
+ *
+ * 用户是全站的：一个账号不隶属于某个应用，把它塞进「我的」那个应用底下
+ * 只会让人以为换个应用就是另一批用户。
+ */
+const SITE_ENTRIES = [
+  { view: 'users',   icon: 'users',    title: '用户',     hint: '注册账号的审核与停用' },
+  // 页面是站点级的内容库，不是某个应用的内部结构：一个「自定义页面」应用
+  // 只是【指向】其中一个 slug，同一个页面可以被好几个应用指过来，
+  // 而 home 那一页还会接管前台首页。挂在应用底下就等于没有任何 page 类型
+  // 应用时它就打不开了。
+  { view: 'pages',   icon: 'page',     title: '页面',     hint: '用区块搭页面，供「自定义页面」应用引用' },
+  { view: 'profile', icon: 'settings', title: '站点信息', hint: '站长资料，前台各处都在读它' },
+];
+
+/** 当前进到了哪个应用；null 表示在首页 */
+let currentApp = null;
+
 function showView(name) {
   VIEWS.forEach((v) => { $(v + '-view').hidden = v !== name; });
 
-  // 编辑器属于「文章」这一栏，高亮不跟着切走
+  // 编辑器属于「文章」那一栏，高亮不跟着切走
   const active = name === 'edit' ? 'list' : name;
   document.querySelectorAll('#main-tabs .tab').forEach((t) => {
     t.classList.toggle('is-active', t.dataset.view === active);
   });
+
+  const load = VIEW_LOADERS[name];
+  if (load) load();
 }
 
 function showApp() {
   $('login-view').hidden = true;
   $('app-view').hidden = false;
-  showList();
+  showHome();
 }
 
-function showList() {
-  showView('list');
-  loadPosts();
+// ── 第一层：首页 ──────────────────────────────────────────
+
+function showHome() {
+  currentApp = null;
+  renderTopbar();
+  showView('home');
+  renderHomeGrids();
+  // 顺手把待审数量取回来，图标上那个小红点不进「用户」也能看见
+  loadUsers();
 }
 
-function showEditor() {
-  showView('edit');
+async function renderHomeGrids() {
+  $('home-site').innerHTML = SITE_ENTRIES.map(siteTileHtml).join('');
+
+  const grid = $('home-apps');
+  grid.innerHTML = '<p class="section-hint">加载中…</p>';
+  try {
+    appsCache = await api('/apps');
+    grid.innerHTML = appsCache.length
+      ? appsCache.map(homeTileHtml).join('')
+      : '<p class="section-hint">还没有应用。点右上角新建一个。</p>';
+  } catch (e) {
+    grid.innerHTML = `<p class="section-hint">${escapeHtml(e.message)}</p>`;
+  }
+}
+
+function homeTileHtml(a) {
+  const type = window.ZModules.get(a.module);
+  const typeName = type ? type.label : a.module;
+  // 停用的应用在门户上看不见，后台得标出来，否则站长会以为线上就长这样
+  const off = a.enabled ? '' : ' home-tile--off';
+
+  return `<button class="home-tile${off}" data-app-id="${a.id}" type="button">
+    ${appChipHtml(a, type, 22)}
+    <span class="home-tile__text">
+      <span class="home-tile__title">${escapeHtml(a.title)}</span>
+      <span class="home-tile__hint">${escapeHtml(a.enabled ? typeName : typeName + ' · 已停用')}</span>
+    </span>
+  </button>`;
+}
+
+function siteTileHtml(entry) {
+  const badge = entry.view === 'users'
+    ? '<span class="tab__badge home-tile__badge" id="pending-badge" hidden></span>'
+    : '';
+
+  return `<button class="home-tile" data-site-view="${entry.view}" type="button">
+    <span class="app-chip">${window.ZIcons.render(entry.icon, 22)}</span>
+    <span class="home-tile__text">
+      <span class="home-tile__title">${escapeHtml(entry.title)}${badge}</span>
+      <span class="home-tile__hint">${escapeHtml(entry.hint)}</span>
+    </span>
+  </button>`;
+}
+
+$('home-apps').addEventListener('click', (e) => {
+  const tile = e.target.closest('[data-app-id]');
+  if (!tile) return;
+  const app = appsCache.find((a) => a.id === Number(tile.dataset.appId));
+  if (app) enterApp(app);
+});
+
+$('home-site').addEventListener('click', (e) => {
+  const tile = e.target.closest('[data-site-view]');
+  if (!tile) return;
+  enterSite(tile.dataset.siteView);
+});
+
+$('manage-apps-btn').addEventListener('click', () => {
+  currentApp = null;
+  renderTopbar('应用图标');
+  showView('apps');
+});
+
+$('back-home-btn').addEventListener('click', showHome);
+
+// ── 第二层：进入某个应用 / 站点条目 ───────────────────────
+
+function enterApp(app) {
+  currentApp = app;
+  const type = window.ZModules.get(app.module);
+  const tabs = (type && type.adminTabs) || [];
+
+  renderTopbar(app.title, tabs);
+
+  if (tabs.length) {
+    showView(tabs[0].view);
+  } else {
+    // 外链、我的这类没有内容要管的应用，直接落在说明页上，只提供配置入口
+    $('blank-title').textContent = `「${app.title}」没有内容需要管理`;
+    $('blank-hint').textContent = type
+      ? `它是「${type.label}」类型，行为全部由配置决定。`
+      : '它的行为全部由配置决定。';
+    showView('blank');
+  }
+}
+
+function enterSite(view) {
+  currentApp = null;
+  const entry = SITE_ENTRIES.find((s) => s.view === view);
+  renderTopbar(entry ? entry.title : '');
+  showView(view);
+}
+
+/**
+ * 顶栏。
+ *
+ * title 为空表示在首页：不显示返回键，标题是站点名，没有页签。
+ * 传了 title 就是进了二层，左边出返回键，右边排这个应用自己的页签。
+ */
+function renderTopbar(title, tabs) {
+  $('back-home-btn').hidden = !title;
+  $('topbar-brand').textContent = title || 'Z-BLOG 后台';
+
+  const nav = $('main-tabs');
+  nav.innerHTML = (tabs || []).map((t, i) =>
+    `<button class="tab${i === 0 ? ' is-active' : ''}" data-view="${t.view}">${escapeHtml(t.title)}</button>`
+  ).join('');
+
+  // 配置按钮只在进了某个应用时出现 —— 站点条目没有 config 这回事
+  if (currentApp) {
+    nav.insertAdjacentHTML('beforeend',
+      '<button class="tab tab--config" id="app-config-tab" type="button">⚙ 配置</button>');
+  }
 }
 
 $('main-tabs').addEventListener('click', (e) => {
   const tab = e.target.closest('.tab');
   if (!tab) return;
 
-  const view = tab.dataset.view;
-  if (view === 'list')        showList();
-  else if (view === 'menus')  { showView('menus');  loadMenus();  }
-  else if (view === 'labels') { showView('labels'); loadLabels(); }
-  else if (view === 'photos') { showView('photos'); loadPhotos(); }
-  else if (view === 'profile'){ showView('profile'); loadProfile(); }
+  // 配置是个弹窗，不是一个视图，所以不参与页签高亮
+  if (tab.id === 'app-config-tab') {
+    if (currentApp) openAppConfigDialog(currentApp);
+    return;
+  }
+  if (tab.dataset.view) showView(tab.dataset.view);
 });
+
+$('blank-config-btn').addEventListener('click', () => {
+  if (currentApp) openAppConfigDialog(currentApp);
+});
+
+function showList() {
+  showView('list');
+}
+
+function showEditor() {
+  showView('edit');
+}
 
 // ── 登录 ──────────────────────────────────────────────────
 
@@ -713,6 +888,10 @@ function fieldHtml(f) {
       <label class="meta-label" for="${id}">${escapeHtml(f.label)}</label>
     </div>${hint}</div>`;
 
+  } else if (f.type === 'textarea') {
+    control = `<textarea class="meta-input meta-input--area" id="${id}"
+                 placeholder="${escapeHtml(f.placeholder || '')}" rows="3">${escapeHtml(val)}</textarea>`;
+
   } else if (f.type === 'color') {
     const hex = /^[0-9a-fA-F]{6}$/.test(val) ? val : '64748b';
     control = `<div class="color-pick">
@@ -1226,3 +1405,876 @@ $('profile-form').addEventListener('submit', async (e) => {
     btn.textContent = '保存';
   }
 });
+
+/* ══════════════════════════════════════════════════════════
+   页面搭建器
+   ──────────────────────────────────────────────────────────
+   左边区块库、中间画布、右边属性面板。
+
+   区块有哪些类型、各自什么字段，全部读 js/blocks.js 里的 BLOCK_TYPES ——
+   那也是前台渲染用的同一份定义，所以属性面板里能配的，前台一定认得。
+   ══════════════════════════════════════════════════════════ */
+
+const builder = {
+  list: [],        // 全部页面（列表用）
+  page: null,      // 当前编辑的页面
+  layout: [],      // 当前页面的区块数组
+  selected: null,  // 选中的区块 id
+  dirty: false,
+  menus: [],       // menu 型字段的下拉数据
+  albums: [],      // album 型字段的下拉数据
+};
+
+// ── 加载 ──────────────────────────────────────────────────
+
+async function loadPages() {
+  try {
+    builder.list = await api('/pages');
+  } catch (e) {
+    toast(e.message, true);
+    return;
+  }
+
+  renderBlockLib();
+  renderPageSelect();
+
+  // 优先停在首页上，那是最常改的一张
+  const home = builder.list.find((p) => p.slug === 'home');
+  const target = builder.page
+    ? builder.list.find((p) => p.id === builder.page.id) || home || builder.list[0]
+    : home || builder.list[0];
+
+  if (target) openPage(target.id);
+  else renderCanvas();
+
+  // 数据源下拉要用，拉一次缓存住
+  loadBuilderSources();
+}
+
+async function loadBuilderSources() {
+  try { builder.menus = await api('/menus'); } catch (e) { builder.menus = []; }
+  try {
+    const data = await api('/photos');
+    builder.albums = data.albums || [];
+  } catch (e) { builder.albums = []; }
+}
+
+async function openPage(id) {
+  if (builder.dirty && !confirm('当前页面有未保存的改动，切走就丢了。确定继续？')) {
+    renderPageSelect();   // 把下拉拨回原来那一项
+    return;
+  }
+
+  try {
+    const page = await api('/pages/' + id);
+    builder.page = page;
+    builder.layout = parseLayout(page.layout);
+    builder.selected = null;
+    builder.dirty = false;
+
+    $('page-published').checked = page.published;
+    renderPageSelect();
+    renderCanvas();
+    renderProps();
+    setMode('structure');
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+function renderPageSelect() {
+  $('page-select').innerHTML = builder.list.map((p) =>
+    `<option value="${p.id}"${builder.page && p.id === builder.page.id ? ' selected' : ''}>` +
+    `${escapeHtml(p.title)}${p.published ? '' : '（草稿）'}</option>`).join('');
+}
+
+// ── 区块库 ────────────────────────────────────────────────
+
+function renderBlockLib() {
+  const byGroup = {};
+  Object.keys(BLOCK_TYPES).forEach((type) => {
+    const def = BLOCK_TYPES[type];
+    (byGroup[def.group] = byGroup[def.group] || []).push({ type, def });
+  });
+
+  $('block-lib').innerHTML = BLOCK_GROUPS
+    .filter((g) => byGroup[g])
+    .map((g) => `<div class="lib__group">${escapeHtml(g)}</div>` + byGroup[g].map(({ type, def }) => `
+      <button class="lib-item" draggable="true" data-type="${escapeHtml(type)}" title="${escapeHtml(def.desc)}">
+        <span class="lib-item__icon">${def.icon}</span>
+        <span>
+          <span class="lib-item__name">${escapeHtml(def.name)}</span>
+          <span class="lib-item__desc">${escapeHtml(def.desc)}</span>
+        </span>
+      </button>`).join(''))
+    .join('');
+}
+
+$('block-lib').addEventListener('click', (e) => {
+  const item = e.target.closest('.lib-item');
+  if (item) addBlock(item.dataset.type, builder.layout.length);
+});
+
+$('block-lib').addEventListener('dragstart', (e) => {
+  const item = e.target.closest('.lib-item');
+  if (!item) return;
+  // 从库里拖 = 新建；从画布上拖 = 移动。用不同的 key 区分
+  e.dataTransfer.setData('text/block-type', item.dataset.type);
+  e.dataTransfer.effectAllowed = 'copy';
+});
+
+function addBlock(type, at) {
+  if (!BLOCK_TYPES[type] || !builder.page) return;
+
+  const block = {
+    // 时间戳加随机后缀，够一个页面内不重复了
+    id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    type,
+    visible: true,
+    props: blockDefaults(type),
+  };
+
+  builder.layout.splice(Math.max(0, Math.min(at, builder.layout.length)), 0, block);
+  builder.selected = block.id;
+  markDirty();
+  renderCanvas();
+  renderProps();
+}
+
+// ── 画布 ──────────────────────────────────────────────────
+
+function renderCanvas() {
+  const canvas = $('canvas-structure');
+
+  if (!builder.page) {
+    canvas.innerHTML = `<div class="canvas-empty">
+      <span class="canvas-empty__big">🗂</span>
+      还没有页面
+      <div class="canvas-empty__hint">点上面的 ＋ 建一个</div>
+    </div>`;
+    return;
+  }
+
+  if (!builder.layout.length) {
+    canvas.innerHTML = `<div class="canvas-empty">
+      <span class="canvas-empty__big">🧩</span>
+      这个页面还是空的
+      <div class="canvas-empty__hint">从左边点一个区块加进来，或者直接拖过来</div>
+    </div>
+    <div class="canvas-drop" data-drop="0"></div>`;
+    return;
+  }
+
+  canvas.innerHTML = builder.layout.map(blockCardHtml).join('') +
+    `<div class="canvas-drop" data-drop="${builder.layout.length}"></div>`;
+}
+
+function blockCardHtml(block, i) {
+  const def = BLOCK_TYPES[block.type];
+  const name = def ? def.name : '未知区块';
+  const icon = def ? def.icon : '❓';
+
+  return `
+  <div class="bcard${block.id === builder.selected ? ' is-active' : ''}${block.visible === false ? ' is-hidden' : ''}"
+       data-id="${escapeHtml(block.id)}" data-index="${i}" draggable="true">
+    <span class="bcard__grip" title="拖动排序">⋮⋮</span>
+    <span class="bcard__icon">${icon}</span>
+    <span class="bcard__body">
+      <span class="bcard__name">${escapeHtml(name)}</span>
+      <span class="bcard__sum">${escapeHtml(blockSummary(block))}</span>
+    </span>
+    <span class="bcard__acts">
+      <button class="bcard__act" data-act="toggle" title="${block.visible === false ? '显示' : '隐藏'}">${block.visible === false ? '🚫' : '👁'}</button>
+      <button class="bcard__act" data-act="copy" title="复制一份">⧉</button>
+      <button class="bcard__act is-danger" data-act="remove" title="删除">✕</button>
+    </span>
+  </div>`;
+}
+
+$('canvas-structure').addEventListener('click', (e) => {
+  const card = e.target.closest('.bcard');
+  if (!card) return;
+
+  const id = card.dataset.id;
+  const at = builder.layout.findIndex((b) => b.id === id);
+  const act = e.target.closest('[data-act]');
+
+  if (!act) {
+    builder.selected = id;
+    renderCanvas();
+    renderProps();
+    return;
+  }
+
+  if (act.dataset.act === 'toggle') {
+    builder.layout[at].visible = builder.layout[at].visible === false;
+  } else if (act.dataset.act === 'copy') {
+    const copy = JSON.parse(JSON.stringify(builder.layout[at]));
+    copy.id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    builder.layout.splice(at + 1, 0, copy);
+    builder.selected = copy.id;
+  } else if (act.dataset.act === 'remove') {
+    builder.layout.splice(at, 1);
+    if (builder.selected === id) builder.selected = null;
+  }
+
+  markDirty();
+  renderCanvas();
+  renderProps();
+});
+
+// 拖拽：库里拖进来是新建，画布内拖是换位置
+let dragFrom = null;
+
+$('canvas-structure').addEventListener('dragstart', (e) => {
+  const card = e.target.closest('.bcard');
+  if (!card) return;
+  dragFrom = Number(card.dataset.index);
+  card.classList.add('is-dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  // Firefox 不设点数据就不触发 drop
+  e.dataTransfer.setData('text/plain', card.dataset.id);
+});
+
+$('canvas-structure').addEventListener('dragend', () => {
+  dragFrom = null;
+  $('canvas-structure').querySelectorAll('.is-dragging, .is-over')
+    .forEach((el) => el.classList.remove('is-dragging', 'is-over'));
+});
+
+$('canvas-structure').addEventListener('dragover', (e) => {
+  const target = e.target.closest('.bcard, .canvas-drop');
+  if (!target) return;
+  e.preventDefault();
+
+  $('canvas-structure').querySelectorAll('.is-over').forEach((el) => el.classList.remove('is-over'));
+  target.classList.add('is-over');
+});
+
+$('canvas-structure').addEventListener('drop', (e) => {
+  const target = e.target.closest('.bcard, .canvas-drop');
+  if (!target) return;
+  e.preventDefault();
+  target.classList.remove('is-over');
+
+  const at = target.classList.contains('canvas-drop')
+    ? Number(target.dataset.drop)
+    : Number(target.dataset.index);
+
+  const newType = e.dataTransfer.getData('text/block-type');
+  if (newType) {
+    addBlock(newType, at);
+    return;
+  }
+
+  if (dragFrom == null || dragFrom === at) return;
+
+  const [moved] = builder.layout.splice(dragFrom, 1);
+  // 往后拖时，抽走自己会让目标位置前移一格
+  builder.layout.splice(dragFrom < at ? at - 1 : at, 0, moved);
+  dragFrom = null;
+
+  markDirty();
+  renderCanvas();
+});
+
+// ── 属性面板 ──────────────────────────────────────────────
+
+function selectedBlock() {
+  return builder.layout.find((b) => b.id === builder.selected) || null;
+}
+
+function renderProps() {
+  const panel = $('prop-panel');
+  const block = selectedBlock();
+
+  $('prop-back').hidden = !block;
+
+  if (!builder.page) {
+    $('prop-title').textContent = '页面设置';
+    panel.innerHTML = `<p class="props__empty">先建一个页面吧。</p>`;
+    return;
+  }
+
+  if (!block) {
+    $('prop-title').textContent = '页面设置';
+    panel.innerHTML = pagePropsHtml();
+    return;
+  }
+
+  const def = BLOCK_TYPES[block.type];
+  if (!def) {
+    $('prop-title').textContent = '未知区块';
+    panel.innerHTML = `<p class="props__empty">认不出「${escapeHtml(block.type)}」这个区块，
+      多半是从更新的版本降级回来的。删掉它，或者升回去再编辑。</p>`;
+    return;
+  }
+
+  $('prop-title').textContent = def.name;
+  const props = Object.assign(blockDefaults(block.type), block.props || {});
+
+  panel.innerHTML = `<div class="props__section">${escapeHtml(def.desc)}</div>` +
+    def.fields
+      // showIf 让「数据源选了菜单才显示菜单下拉」这种联动成为可能
+      .filter((f) => !f.showIf || f.showIf(props))
+      .map((f) => propFieldHtml(f, props[f.key]))
+      .join('');
+}
+
+function pagePropsHtml() {
+  const p = builder.page;
+  const isHome = p.slug === 'home';
+
+  return `
+    <div class="props__section">这个页面本身</div>
+    <div class="meta-item">
+      <label class="meta-label" for="pg-title">标题</label>
+      <input class="meta-input" type="text" id="pg-title" value="${escapeHtml(p.title)}">
+    </div>
+    <div class="meta-item">
+      <label class="meta-label" for="pg-slug">地址</label>
+      <input class="meta-input" type="text" id="pg-slug" value="${escapeHtml(p.slug)}"${isHome ? ' disabled' : ''}>
+      <p class="field-hint">${isHome
+        ? '首页的地址固定，发布后接管站点首页。'
+        : '前台访问 #/p/' + escapeHtml(p.slug) + '，只能用小写字母、数字和连字符。'}</p>
+    </div>
+    <div class="meta-item">
+      <label class="meta-label" for="pg-desc">备注</label>
+      <input class="meta-input" type="text" id="pg-desc" value="${escapeHtml(p.description)}">
+      <p class="field-hint">只给自己看，前台不显示。</p>
+    </div>
+    <div class="props__section">操作</div>
+    <p class="props__empty">
+      想让菜单指向这个页面：去「菜单」那一栏新建一项，类型选「页面」，目标填
+      <code>${escapeHtml(p.slug)}</code>。
+    </p>
+    ${isHome ? '' : `<button class="btn btn--ghost btn--block" id="pg-delete">删除这个页面</button>`}`;
+}
+
+function propFieldHtml(f, value) {
+  const id = 'pf-' + f.key;
+  const val = value == null ? '' : String(value);
+  const hint = f.hint ? `<p class="field-hint">${escapeHtml(f.hint)}</p>` : '';
+  let control;
+
+  if (f.type === 'select' || f.type === 'menu' || f.type === 'album') {
+    let options = f.options || [];
+    if (f.type === 'menu') {
+      options = [{ value: '', label: '（选一个菜单）' }]
+        .concat(builder.menus.map((m) => ({ value: String(m.id), label: m.title })));
+    } else if (f.type === 'album') {
+      options = [{ value: '', label: '全部相册' }]
+        .concat(builder.albums.map((a) => ({ value: a, label: a })));
+    }
+    control = `<select class="meta-input" id="${id}" data-key="${escapeHtml(f.key)}">` +
+      options.map((o) => `<option value="${escapeHtml(o.value)}"${String(o.value) === val ? ' selected' : ''}>${escapeHtml(o.label)}</option>`).join('') +
+      `</select>`;
+
+  } else if (f.type === 'switch') {
+    return `<div class="meta-item"><div class="switch-row">
+      <label class="switch"><input type="checkbox" id="${id}" data-key="${escapeHtml(f.key)}"${value ? ' checked' : ''}><span></span></label>
+      <label class="meta-label" for="${id}">${escapeHtml(f.label)}</label>
+    </div>${hint}</div>`;
+
+  } else if (f.type === 'textarea') {
+    control = `<textarea class="meta-input" id="${id}" data-key="${escapeHtml(f.key)}"
+      rows="${f.rows || 6}" style="resize:vertical;line-height:1.6">${escapeHtml(val)}</textarea>`;
+
+  } else if (f.type === 'image') {
+    control = `<div class="img-field">
+        <input class="meta-input" type="text" id="${id}" data-key="${escapeHtml(f.key)}" value="${escapeHtml(val)}" placeholder="/uploads/… 或 https://">
+        <button class="btn btn--ghost" type="button" data-upload-for="${escapeHtml(f.key)}">上传</button>
+      </div>
+      ${val ? `<img class="img-preview" src="${escapeHtml(val)}" alt="">` : ''}`;
+
+  } else {
+    control = `<input class="meta-input" type="${f.type === 'number' ? 'number' : 'text'}" id="${id}"
+      data-key="${escapeHtml(f.key)}" value="${escapeHtml(val)}"
+      ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''}>`;
+  }
+
+  return `<div class="meta-item">
+    <label class="meta-label" for="${id}">${escapeHtml(f.label)}</label>
+    ${control}${hint}
+  </div>`;
+}
+
+/** 属性面板里任何一个输入变化都走这里 */
+$('prop-panel').addEventListener('input', (e) => {
+  const el = e.target;
+
+  // 页面自身的三个字段
+  if (el.id === 'pg-title' || el.id === 'pg-slug' || el.id === 'pg-desc') {
+    const key = { 'pg-title': 'title', 'pg-slug': 'slug', 'pg-desc': 'description' }[el.id];
+    builder.page[key] = el.value;
+    if (key === 'title') renderPageSelect();
+    markDirty();
+    return;
+  }
+
+  const key = el.dataset.key;
+  const block = selectedBlock();
+  if (!key || !block) return;
+
+  block.props = block.props || {};
+  block.props[key] = el.type === 'checkbox' ? el.checked
+                   : el.type === 'number' ? (el.value === '' ? null : Number(el.value))
+                   : el.value;
+
+  markDirty();
+  refreshCard(block);
+
+  // 选择类字段可能带联动（showIf），整块重画一次面板
+  if (el.tagName === 'SELECT' || el.type === 'checkbox') renderProps();
+});
+
+$('prop-panel').addEventListener('change', (e) => {
+  if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT') {
+    e.target.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+});
+
+$('prop-panel').addEventListener('click', async (e) => {
+  if (e.target.id === 'pg-delete') {
+    if (!confirm(`确定删除页面「${builder.page.title}」？此操作不可撤销。`)) return;
+    try {
+      await api('/pages/' + builder.page.id, { method: 'DELETE' });
+      toast('已删除');
+      builder.page = null;
+      builder.dirty = false;
+      loadPages();
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
+
+  const upload = e.target.closest('[data-upload-for]');
+  if (upload) pickImageFor(upload.dataset.uploadFor);
+});
+
+/** 图片字段的「上传」：借用现成的 /upload 接口，回填地址 */
+function pickImageFor(key) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file) return;
+
+    const block = selectedBlock();
+    if (!block) return;
+
+    toast('上传中…');
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const data = await api('/upload', { method: 'POST', body: form });
+
+      block.props[key] = data.url;
+      markDirty();
+      refreshCard(block);
+      renderProps();
+      toast('已插入');
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  input.click();
+}
+
+$('prop-back').addEventListener('click', () => {
+  builder.selected = null;
+  renderCanvas();
+  renderProps();
+});
+
+/** 只更新那一张卡片的摘要，不整块重绘 —— 输入时重绘会打断打字 */
+function refreshCard(block) {
+  const card = $('canvas-structure').querySelector(`.bcard[data-id="${block.id}"]`);
+  if (!card) return;
+  card.querySelector('.bcard__sum').textContent = blockSummary(block);
+}
+
+// ── 保存 / 预览 ───────────────────────────────────────────
+
+function markDirty() {
+  builder.dirty = true;
+  $('page-save-btn').textContent = '保存 •';
+}
+
+function markClean() {
+  builder.dirty = false;
+  $('page-save-btn').textContent = '保存';
+}
+
+async function savePage() {
+  if (!builder.page) return;
+
+  const btn = $('page-save-btn');
+  btn.disabled = true;
+  btn.textContent = '保存中…';
+
+  try {
+    const saved = await api('/pages/' + builder.page.id, {
+      method: 'PUT',
+      body: JSON.stringify({
+        slug: builder.page.slug,
+        title: builder.page.title,
+        description: builder.page.description,
+        layout: JSON.stringify(builder.layout),
+        published: $('page-published').checked,
+      }),
+    });
+
+    builder.page = saved;
+    builder.list = await api('/pages');
+    renderPageSelect();
+    markClean();
+    toast(saved.published ? '已保存并发布' : '已保存（草稿状态，前台还看不到）');
+
+    if (currentMode() === 'preview') refreshPreview();
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.disabled = false;
+    if (builder.dirty) markDirty();
+  }
+}
+
+$('page-save-btn').addEventListener('click', savePage);
+$('page-published').addEventListener('change', markDirty);
+$('page-select').addEventListener('change', (e) => openPage(Number(e.target.value)));
+
+$('new-page-btn').addEventListener('click', () => {
+  const fields = [
+    { key: 'title', label: '页面标题', value: '', placeholder: '关于我' },
+    { key: 'slug', label: '地址', value: '', placeholder: 'about-me',
+      hint: '前台访问 #/p/地址，只能用小写字母、数字和连字符。' },
+  ];
+
+  openModal('新建页面', fields, async () => {
+    const payload = readModal(fields);
+    payload.layout = '[]';
+    payload.published = false;
+
+    const created = await api('/pages', { method: 'POST', body: JSON.stringify(payload) });
+    builder.list = await api('/pages');
+    builder.dirty = false;
+    toast('已创建，往里加区块吧');
+    openPage(created.id);
+  });
+});
+
+// ── 预览 ──────────────────────────────────────────────────
+
+function currentMode() {
+  const on = $('canvas-modes').querySelector('.seg__btn.is-on');
+  return on ? on.dataset.mode : 'structure';
+}
+
+function setMode(mode) {
+  $('canvas-modes').querySelectorAll('.seg__btn')
+    .forEach((b) => b.classList.toggle('is-on', b.dataset.mode === mode));
+
+  $('canvas-structure').hidden = mode !== 'structure';
+  $('canvas-preview').hidden = mode !== 'preview';
+
+  if (mode === 'preview') refreshPreview();
+}
+
+/**
+ * 预览直接加载真实前台，不做第二套渲染 —— 所见即最终效果。
+ * 代价是只能看到【已保存】的版本，所以有未保存改动时先提醒一句。
+ */
+function refreshPreview() {
+  if (!builder.page) return;
+
+  if (builder.dirty) toast('预览的是已保存的版本，改动记得先保存');
+
+  const path = builder.page.slug === 'home' ? '/#/' : '/#/p/' + builder.page.slug;
+  // 加个时间戳绕开 iframe 缓存，否则保存后刷不出新内容
+  $('canvas-preview').src = path + (path.includes('?') ? '&' : '?') + 't=' + Date.now();
+}
+
+$('canvas-modes').addEventListener('click', (e) => {
+  const btn = e.target.closest('.seg__btn');
+  if (btn) setMode(btn.dataset.mode);
+});
+
+$('page-open-btn').addEventListener('click', () => {
+  if (!builder.page) return;
+  const path = builder.page.slug === 'home' ? '/#/' : '/#/p/' + builder.page.slug;
+  window.open(path, '_blank', 'noopener');
+});
+
+// Ctrl/Cmd + S 在搭建器里也要能存
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('pages-view').hidden) {
+    e.preventDefault();
+    savePage();
+  }
+});
+
+// 有未保存改动时关页面提醒一句
+window.addEventListener('beforeunload', (e) => {
+  if (!builder.dirty || $('pages-view').hidden) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+
+// ══════════════════════════════════════════════════════════
+//  应用（门户图标）
+// ══════════════════════════════════════════════════════════
+//
+// 「每个菜单有相应的管理页，每个菜单的配置是分开的」落到实现上就是这一节：
+// 一行 apps 记录 = 门户上一个图标；它的 module 指向 js/modules.js 里的一个
+// 类型定义，类型说了它能配什么字段。这里照着那份定义渲染表单，
+// 不为每个模块手写一遍 HTML —— 新增模块类型时这个文件一行都不用改。
+
+let appsCache = [];
+
+async function loadApps() {
+  const tbody = $('app-rows');
+  tbody.innerHTML = skeletonRows(4);
+
+  try {
+    appsCache = await api('/apps');
+    tbody.innerHTML = appsCache.length
+      ? appsCache.map(appRowHtml).join('')
+      : '<tr><td colspan="8" class="empty">还没有应用。点右上角新建一个。</td></tr>';
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">${escapeHtml(e.message)}</td></tr>`;
+  }
+}
+
+function appRowHtml(a) {
+  const type = window.ZModules.get(a.module);
+  const typeName = type ? type.label : a.module;
+  const visibility = { public: '所有人', user: '登录后', owner: '仅站长' }[a.visibility] || a.visibility;
+
+  return `<tr data-id="${a.id}">
+    <td class="cell-sort">${a.sortOrder}</td>
+    <td>${appChipHtml(a, type)}</td>
+    <td class="cell-title">${escapeHtml(a.title)}<br><span class="cell-sub">${escapeHtml(a.appKey)}</span></td>
+    <td>${escapeHtml(typeName)}</td>
+    <td>${escapeHtml(visibility)}</td>
+    <td class="cell-desc">${escapeHtml(a.description || '')}</td>
+    <td>${a.enabled ? '是' : '否'}</td>
+    <td class="cell-act">
+      <button class="btn btn--sm" data-act="config">配置</button>
+      <button class="btn btn--sm" data-act="edit">编辑</button>
+      <button class="btn btn--sm btn--danger" data-act="del">删除</button>
+    </td>
+  </tr>`;
+}
+
+/**
+ * 列表里那个图标缩略。
+ *
+ * 解析顺序和门户的 portal.js#iconHtml 一致：图片地址 → 图标名 → emoji。
+ * 两边必须一致，否则后台看到的和门户上真实渲染的不是一回事。
+ */
+function appChipHtml(a, type, size) {
+  const icon = a.icon || (type ? type.icon : '');
+  const style = ` style="--app-color:#${escapeHtml(a.color)}"`;
+  const s = size || 17;
+
+  if (/^(https?:)?\/\//.test(icon) || icon.charAt(0) === '/') {
+    return `<span class="app-chip app-chip--image"${style}><img src="${escapeHtml(icon)}" alt=""></span>`;
+  }
+  if (!icon || window.ZIcons.has(icon)) {
+    return `<span class="app-chip"${style}>${window.ZIcons.render(icon || (type && type.icon), s)}</span>`;
+  }
+  return `<span class="app-chip app-chip--emoji"${style}>${escapeHtml(icon)}</span>`;
+}
+
+/** 新建/编辑图标本身：名字、类型、图标、颜色、可见性。配置在另一个弹窗里改 */
+function openAppDialog(app) {
+  const creating = !app;
+  const fields = [
+    { key: 'title', label: '名称', value: app ? app.title : '', placeholder: '博客' },
+    { key: 'module', label: '类型', type: 'select', value: app ? app.module : 'link',
+      options: window.ZModules.options().map((o) => ({ value: o.value, label: o.label + ' — ' + o.summary })),
+      hint: creating ? '建好之后类型还能改，但配置项会跟着换一套。' : '' },
+    { key: 'icon', label: '图标', value: app ? app.icon : '', half: true,
+      placeholder: 'note', list: window.ZIcons.names(),
+      hint: '从下拉里挑一个单色图标（推荐）。也接受一个 emoji，或上传图片后填它的地址。' },
+    { key: 'color', label: '底色', type: 'color', value: app ? app.color : '2563eb', half: true },
+    { key: 'description', label: '说明', value: app ? app.description : '',
+      hint: '鼠标停在图标上时显示' },
+    { key: 'visibility', label: '谁可见', type: 'select', value: app ? app.visibility : 'public',
+      options: [
+        { value: 'public', label: '所有人' },
+        { value: 'user', label: '登录后才显示' },
+        { value: 'owner', label: '只有我看得到' },
+      ] },
+    { key: 'enabled', label: '在门户上显示', type: 'switch', value: app ? String(app.enabled) : 'true' },
+  ];
+
+  // appKey 是路由键，建后不能改 —— 改了别人存的书签就断了
+  if (creating) {
+    fields.unshift({ key: 'appKey', label: '标识', value: '', placeholder: 'blog',
+      hint: '小写字母、数字、连字符。用于地址，建好之后不能改。' });
+  }
+
+  openModal(creating ? '新建应用' : '编辑应用', fields, async () => {
+    const body = readModal(fields);
+    if (creating) {
+      await api('/apps', { method: 'POST', body: JSON.stringify(body) });
+    } else {
+      await api('/apps/' + app.id, { method: 'PUT', body: JSON.stringify(body) });
+    }
+    closeModal();
+    toast(creating ? '应用已创建' : '已保存');
+    loadApps();
+  });
+}
+
+/**
+ * 某个应用自己的配置面板。
+ *
+ * 表单字段完全来自 js/modules.js 里该模块的 fields 声明，
+ * 提交时只 PUT config 这一个字段，不会碰到图标、排序这些同表但不同事的东西。
+ */
+function openAppConfigDialog(app) {
+  const type = window.ZModules.get(app.module);
+  if (!type) {
+    toast('不认识的模块类型：' + app.module, true);
+    return;
+  }
+
+  const current = window.ZModules.configWithDefaults(app);
+  const fields = type.fields.map((f) => ({
+    key: f.key,
+    label: f.label,
+    type: f.type === 'boolean' ? 'switch'
+        : f.type === 'number' ? 'number'
+        : f.type === 'textarea' ? 'textarea'
+        : f.type === 'select' ? 'select'
+        : 'text',
+    options: f.options,
+    value: f.type === 'boolean' ? String(current[f.key] !== false) : current[f.key],
+    hint: f.hint,
+  }));
+
+  if (!fields.length) {
+    toast('这个模块没有可配置的项');
+    return;
+  }
+
+  openModal(app.title + ' · 配置', fields, async () => {
+    // 表单里没出现过的键原样带回去，别让一次保存把它们抹掉
+    const merged = Object.assign({}, window.ZModules.config(app), readModal(fields));
+    await api('/apps/' + app.id + '/config', {
+      method: 'PUT',
+      body: JSON.stringify({ config: JSON.stringify(merged) }),
+    });
+    closeModal();
+    toast('配置已保存');
+    loadApps();
+  });
+}
+
+$('new-app-btn').addEventListener('click', () => openAppDialog(null));
+
+$('app-rows').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+
+  const id = Number(e.target.closest('tr').dataset.id);
+  const app = appsCache.find((a) => a.id === id);
+  if (!app) return;
+
+  if (btn.dataset.act === 'edit')   return openAppDialog(app);
+  if (btn.dataset.act === 'config') return openAppConfigDialog(app);
+
+  if (!confirm(`确定删除应用「${app.title}」？门户上的这个图标会消失，应用里的内容不受影响。`)) return;
+  try {
+    await api('/apps/' + id, { method: 'DELETE' });
+    toast('已删除');
+    loadApps();
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
+
+// ══════════════════════════════════════════════════════════
+//  用户审核
+// ══════════════════════════════════════════════════════════
+//
+// 门户开放注册，注册进来的账号落成 pending，在这里批准之后才能登录。
+// 批准的用户只能管自己空间里的内容（/api/me/**），碰不到站点配置。
+
+async function loadUsers() {
+  const tbody = $('user-rows');
+  tbody.innerHTML = skeletonRows(4);
+
+  try {
+    const data = await api('/users');
+    const items = data.items || [];
+
+    tbody.innerHTML = items.length
+      ? items.map(userRowHtml).join('')
+      : '<tr><td colspan="6" class="empty">还没有注册用户。</td></tr>';
+
+    updatePendingBadge(data.pending || 0);
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(e.message)}</td></tr>`;
+  }
+}
+
+/** 待审数量挂在顶栏标签上，站长不进这一页也能看见有人在等 */
+function updatePendingBadge(count) {
+  const badge = $('pending-badge');
+  if (!badge) return;
+  badge.textContent = count;
+  badge.hidden = !count;
+}
+
+function userRowHtml(u) {
+  const role = u.role === 'owner' ? '站长' : '用户';
+  const status = { active: '正常', pending: '待审核', rejected: '已停用' }[u.status] || u.status;
+  const statusClass = { active: 'ok', pending: 'warn', rejected: 'muted' }[u.status] || '';
+
+  // 站长那一行不给按钮：把自己驳回就再也进不来了，没有撤销路径
+  const actions = u.role === 'owner'
+    ? '<span class="cell-sub">站长账号</span>'
+    : (u.status === 'pending'
+        ? '<button class="btn btn--sm btn--primary" data-act="approve">批准</button>' +
+          '<button class="btn btn--sm btn--danger" data-act="reject">驳回</button>'
+        : (u.status === 'active'
+            ? '<button class="btn btn--sm btn--danger" data-act="reject">停用</button>'
+            : '<button class="btn btn--sm" data-act="approve">恢复</button>'));
+
+  return `<tr data-id="${u.id}">
+    <td class="cell-title">${escapeHtml(u.login)}</td>
+    <td>${escapeHtml(u.name || '')}</td>
+    <td>${role}</td>
+    <td><span class="pill pill--${statusClass}">${status}</span></td>
+    <td>${u.createdAt ? formatDate(u.createdAt) : ''}</td>
+    <td class="cell-act">${actions}</td>
+  </tr>`;
+}
+
+$('user-rows').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+
+  const id = Number(e.target.closest('tr').dataset.id);
+  const act = btn.dataset.act;
+
+  if (act === 'reject' && !confirm('确定拒绝/停用这个账号？他将无法登录。')) return;
+
+  try {
+    await api(`/users/${id}/${act}`, { method: 'POST' });
+    toast(act === 'approve' ? '已批准' : '已停用');
+    loadUsers();
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
+
+// 「管理图标」那张表里也放一个新建按钮：站长正在排序时想加一个，
+// 不该被逼着先退回首页
+$('new-app-btn-table').addEventListener('click', () => openAppDialog(null));

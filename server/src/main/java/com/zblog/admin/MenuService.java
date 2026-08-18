@@ -96,7 +96,7 @@ public class MenuService {
 
     private void apply(Menu menu, MenuRequest req) {
         menu.setTitle(req.getTitle().trim());
-        menu.setKind("link".equals(req.getKind()) ? "link" : "label");
+        menu.setKind(kindOf(req.getKind()));
         menu.setTarget(req.getTarget() == null ? "" : req.getTarget().trim());
         menu.setIcon(req.getIcon() == null ? "" : req.getIcon().trim());
         menu.setColor(normalizeColor(req.getColor()));
@@ -115,12 +115,29 @@ public class MenuService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "菜单名称过长");
         }
         if (!StringUtils.hasText(req.getTarget())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "link".equals(req.getKind()) ? "链接地址不能为空" : "请填写对应的标签名");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, targetHint(req.getKind()));
         }
         if (req.getTarget().trim().length() > 255) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "目标过长");
         }
+    }
+
+    /**
+     * 菜单指向什么：
+     *   label —— 一个标签名，点开筛该标签下的文章（也是默认）
+     *   link  —— 一个 URL，站内站外都行
+     *   page  —— 一个搭建页面的 slug，前台走 #/p/{slug}
+     */
+    private static String kindOf(String raw) {
+        if ("link".equals(raw)) return "link";
+        if ("page".equals(raw)) return "page";
+        return "label";
+    }
+
+    private static String targetHint(String kind) {
+        if ("link".equals(kind)) return "链接地址不能为空";
+        if ("page".equals(kind)) return "请选择要打开的页面";
+        return "请填写对应的标签名";
     }
 
     private Menu mustFind(Long id) {

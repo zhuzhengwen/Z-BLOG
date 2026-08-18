@@ -70,13 +70,14 @@ class App {
 
       if (Array.isArray(data.menus) && data.menus.length) {
         this.categories = data.menus.map(m => ({
-          // 'link' 型没有对应标签，用 title 占位，只是拿来当 data-cat 的键
-          label: m.kind === 'link' ? m.title : m.target,
+          // 'label' 之外的类型没有对应标签，用 title 占位当 data-cat 的键
+          label: m.kind === 'label' ? m.target : m.title,
           name:  m.title,
           icon:  m.icon || '',
           color: '#' + m.color,
           desc:  m.description || '',
           href:  m.kind === 'link' ? m.target : null,
+          pageSlug: m.kind === 'page' ? m.target : null,
           // 带上菜单 id，列表就能按「显式挂在该菜单 或 带该菜单的标签」来查
           menuId: m.id,
         }));
@@ -84,18 +85,23 @@ class App {
       }
 
       if (data.profile) {
+        this.profile = data.profile;
         if (data.profile.name)      CONFIG.siteAuthor = data.profile.name;
         if (data.profile.avatarUrl) CONFIG.siteAvatar = data.profile.avatarUrl;
         if (data.profile.bio)       CONFIG.siteDesc   = data.profile.bio;
       }
+
+      // 已发布的搭建页面；首页是否被接管、菜单能不能指向页面，都看这份索引
+      this.pages = Array.isArray(data.pages) ? data.pages : [];
     } catch (e) {
       // 后端不可达，用本地配置顶上
     }
   }
 
-  /** 菜单的跳转地址：外链型直接用后台填的，标签型仍走 hash 路由 */
+  /** 菜单的跳转地址：外链型直接用后台填的，页面型走 #/p/，标签型仍是老路由 */
   _catHref(c) {
     if (c.href) return c.href;
+    if (c.pageSlug) return `#/p/${c.pageSlug}`;
     return c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
   }
 
@@ -297,6 +303,10 @@ class App {
 
     if (parts[0] === 'about') {
       this._showAbout();
+    } else if (parts[0] === 'p' && parts[1]) {
+      this.activeTag = null;
+      this.currentCategory = null;
+      this._showBuiltPage(decodeURIComponent(parts[1]));
     } else if (parts[0] === 'post' && parts[1]) {
       this._showPost(parseInt(parts[1]));
     } else if (parts[0] === 'category' && parts[1]) {
@@ -323,12 +333,67 @@ class App {
       this.currentCategory = null;
       this._setActiveNav(null);
       this._showSearch(params.get('q') || '');
+    } else if (this._hasBuiltHome()) {
+      // 后台发布了首页就交给搭建器，没发布则一切照旧
+      this.activeTag = null;
+      this.currentCategory = null;
+      this._showBuiltPage('home');
+      this._setActiveNav('all');
     } else {
       this.page = pageNum;
       this.activeTag = null;
       this.currentCategory = null;
       this._showList(null);
       this._setActiveNav('all');
+    }
+  }
+
+  // ── 搭建出来的页面 ─────────────────────────────────────
+
+  _hasBuiltHome() {
+    return (this.pages || []).some(p => p.slug === 'home');
+  }
+
+  /**
+   * 渲染一个由区块搭成的页面。
+   *
+   * 区块定义在 js/blocks.js，和后台属性面板共用一份。这里只负责
+   * 取数据、丢给 renderBlocks、把结果塞进 #main。
+   */
+  async _showBuiltPage(slug) {
+    this._slideMain('left');
+    document.documentElement.removeAttribute('data-view');
+
+    const main = document.getElementById('main');
+    main.innerHTML = `<div class="post-list">${renderSkeletons(3)}</div>`;
+
+    if (!CONFIG.apiBase) {
+      // 静态站没有后端，页面数据无从取起
+      main.innerHTML = renderEmpty('这个页面需要自建后端才能显示');
+      return;
+    }
+
+    try {
+      const base = CONFIG.apiBase.replace(/\/$/, '');
+      const res = await fetch(`${base}/api/site/pages/${encodeURIComponent(slug)}`);
+
+      if (!res.ok) {
+        main.innerHTML = renderEmpty(res.status === 404 ? '页面不存在或还没发布' : `加载失败（${res.status}）`);
+        return;
+      }
+
+      const page = await res.json();
+      document.title = slug === 'home' ? this._siteTitle() : `${page.title} - ${this._siteTitle()}`;
+
+      const html = await renderBlocks(parseLayout(page.layout), {
+        api: this.api,
+        categories: this.categories,
+        profile: this.profile,
+      });
+
+      main.innerHTML = html || renderEmpty('这个页面还没有任何区块');
+    } catch (e) {
+      main.innerHTML = renderEmpty('加载失败：' + e.message);
     }
   }
 

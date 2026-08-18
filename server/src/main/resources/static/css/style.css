@@ -2635,3 +2635,154 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
     color: #FFD584;
   }
 }
+
+/* ══════════════════════════════════════════════════════════
+   搭建区块
+   后台拖出来的页面由这些区块拼成，定义见 js/blocks.js。
+   一律复用上面的 token，站长换主题色时这里跟着变。
+   ══════════════════════════════════════════════════════════ */
+
+.blk + .blk { margin-top: 22px; }
+
+/* 认不出或渲染失败的区块：给一句人话，别让整页塌掉 */
+.blk-error {
+  padding: 14px 18px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: .875rem;
+  background: var(--surface-2);
+}
+
+/* 区块小标题 */
+.blk-head {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: .01em;
+}
+
+/* ── 欢迎横幅 ─────────────────────────────────────────── */
+
+.blk-hero {
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--mint-soft) 0%, var(--surface) 100%);
+  background-size: cover;
+  background-position: center;
+  padding: 40px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+}
+.blk-hero--small  { min-height: 120px; }
+.blk-hero--medium { min-height: 200px; }
+.blk-hero--large  { min-height: 320px; }
+.blk-hero--center { text-align: center; align-items: center; }
+.blk-hero--left   { text-align: left; align-items: flex-start; }
+
+.blk-hero__title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+.blk-hero__sub {
+  margin: 10px 0 0;
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+/* 配了背景图就压一层暗色遮罩，文字翻白，否则浅色字压在照片上没法看 */
+.blk-hero[data-has-bg] .blk-hero__title,
+.blk-hero[data-has-bg] .blk-hero__sub { color: #fff; }
+.blk-hero[data-has-bg] .blk-hero__sub { opacity: .9; }
+
+/* ── 提示条 ───────────────────────────────────────────── */
+
+.blk-notice {
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--mint);
+  background: var(--mint-soft);
+  font-size: .9rem;
+  color: var(--text);
+}
+.blk-notice--ok   { border-left-color: #57A773; background: rgba(87, 167, 115, .1); }
+.blk-notice--warn { border-left-color: var(--amber); background: var(--amber-soft); }
+.blk-notice__link { color: inherit; text-decoration: none; }
+.blk-notice__link:hover .blk-notice__text { text-decoration: underline; }
+
+/* ── 富文本 ───────────────────────────────────────────── */
+
+.blk-rich {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+  box-shadow: var(--shadow-sm);
+  line-height: 1.75;
+}
+.blk-rich--narrow { max-width: 40em; margin: 0 auto; }
+.blk-rich > :first-child { margin-top: 0; }
+.blk-rich > :last-child  { margin-bottom: 0; }
+
+/* ── 站长名片 ─────────────────────────────────────────── */
+
+.blk-me {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 22px 26px;
+  box-shadow: var(--shadow-sm);
+}
+.blk-me__avatar {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+.blk-me__body { min-width: 0; }
+.blk-me__name { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+.blk-me__bio  { margin: 6px 0 0; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+.blk-me__meta {
+  margin-top: 10px;
+  display: flex; flex-wrap: wrap; gap: 14px;
+  font-size: .8rem; color: var(--text-subtle);
+}
+.blk-me__meta-item { color: inherit; text-decoration: none; }
+a.blk-me__meta-item:hover { color: var(--text-link); }
+
+/* ── 照片墙区块 ───────────────────────────────────────── */
+
+/* 列数由行内 style 给，这里只把默认的底部留白收掉 */
+.blk-wall { padding-bottom: 0; }
+
+/* ── 间距 / 分隔线 ────────────────────────────────────── */
+
+.blk-divider--small  { height: 12px; }
+.blk-divider--medium { height: 28px; }
+.blk-divider--large  { height: 56px; }
+.blk-divider {
+  display: flex;
+  align-items: center;
+}
+.blk-divider__line {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .blk-hero { padding: 28px 20px; }
+  .blk-hero__title { font-size: 1.5rem; }
+  .blk-hero--large { min-height: 220px; }
+  .blk-me { flex-direction: column; text-align: center; }
+  .blk-rich { padding: 18px 20px; }
+  /* 搭建器里配的列数在手机上一律压到 3 列，否则一格只有指甲盖大 */
+  .blk-wall { grid-template-columns: repeat(3, 1fr) !important; }
+}

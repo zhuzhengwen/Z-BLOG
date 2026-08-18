@@ -1,6 +1,7 @@
 package com.zblog.admin;
 
 import com.zblog.domain.Photo;
+import com.zblog.domain.User;
 import com.zblog.repo.PhotoRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -36,10 +37,37 @@ public class PhotoService {
         return found.stream().map(PhotoDto::of).collect(Collectors.toList());
     }
 
+    /**
+     * 某个人空间里的照片。
+     *
+     * space 是空间主人。站长的空间额外带上 owner_id 为空的历史照片 ——
+     * 那些是 V7 之前传的，没有归属，当作站点公共内容。
+     */
+    public List<PhotoDto> listInSpace(User space, String album) {
+        if (space == null) return list(album);
+
+        boolean includeUnowned = Boolean.TRUE.equals(space.getOwner());
+        List<Photo> found = StringUtils.hasText(album)
+                ? photos.findInSpaceByAlbum(space.getId(), includeUnowned, album.trim())
+                : photos.findInSpace(space.getId(), includeUnowned);
+
+        return found.stream().map(PhotoDto::of).collect(Collectors.toList());
+    }
+
     /** 现有的相册名，供后台下拉选择 */
     public List<String> albums() {
+        return albumsOf(photos.findAllByOrderByAlbumAscSortOrderAscIdDesc());
+    }
+
+    /** 某个人空间里的相册名 */
+    public List<String> albumsInSpace(User space) {
+        if (space == null) return albums();
+        return albumsOf(photos.findInSpace(space.getId(), Boolean.TRUE.equals(space.getOwner())));
+    }
+
+    private static List<String> albumsOf(List<Photo> source) {
         Set<String> names = new LinkedHashSet<>();
-        for (Photo p : photos.findAllByOrderByAlbumAscSortOrderAscIdDesc()) {
+        for (Photo p : source) {
             if (StringUtils.hasText(p.getAlbum())) names.add(p.getAlbum());
         }
         return new ArrayList<>(names);
@@ -47,6 +75,12 @@ public class PhotoService {
 
     @Transactional
     public PhotoDto create(PhotoRequest req) {
+        return create(req, null);
+    }
+
+    /** owner 传 null 表示不归属任何人（站点公共内容） */
+    @Transactional
+    public PhotoDto create(PhotoRequest req, User owner) {
         if (req == null || !StringUtils.hasText(req.getUrl())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "图片地址不能为空");
         }
@@ -54,6 +88,7 @@ public class PhotoService {
         Photo photo = new Photo();
         photo.setCreatedAt(Instant.now());
         photo.setUrl(req.getUrl().trim());
+        photo.setOwner(owner);
         apply(photo, req);
 
         return PhotoDto.of(photos.save(photo));
@@ -61,7 +96,18 @@ public class PhotoService {
 
     @Transactional
     public PhotoDto update(Long id, PhotoRequest req) {
-        Photo photo = mustFind(id);
+        return update(id, req, null);
+    }
+
+    /**
+     * requiredOwner 非空时，只允许改自己的照片。
+     *
+     * 不属于你时返回 404 而不是 403：403 等于确认了这个 id 存在，
+     * 白送一个可以遍历的存在性探针。
+     */
+    @Transactional
+    public PhotoDto update(Long id, PhotoRequest req, User requiredOwner) {
+        Photo photo = requiredOwner == null ? mustFind(id) : mustOwn(id, requiredOwner);
 
         // url 允许不传：后台改标题时没必要把地址也回传一遍
         if (StringUtils.hasText(req.getUrl())) {
@@ -74,9 +120,26 @@ public class PhotoService {
 
     @Transactional
     public void delete(Long id) {
+        delete(id, null);
+    }
+
+    @Transactional
+    public void delete(Long id, User requiredOwner) {
         // 只删库里的记录，磁盘上的文件留着：同一张图可能已经被插进文章正文，
         // 顺手删文件会让那些文章裂图。清磁盘是另一件事，得单独做。
-        photos.delete(mustFind(id));
+        photos.delete(requiredOwner == null ? mustFind(id) : mustOwn(id, requiredOwner));
+    }
+
+    private Photo mustOwn(Long id, User owner) {
+        Photo photo = mustFind(id);
+        boolean mine = photo.getOwner() != null && photo.getOwner().getId().equals(owner.getId());
+        // 无主照片归站长，所以站长也能改它们
+        boolean unownedAndImOwner = photo.getOwner() == null && Boolean.TRUE.equals(owner.getOwner());
+
+        if (!mine && !unownedAndImOwner) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "照片不存在");
+        }
+        return photo;
     }
 
     // ── 内部 ────────────────────────────────────────────────

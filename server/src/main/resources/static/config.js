@@ -1,11 +1,11 @@
 /**
- * Z-BLOG 配置 —— Spring Boot 单体专用
+ * Z-BLOG 配置
  *
- * 构建时由 maven-resources-plugin 覆盖到 static/config.js，
- * 顶掉仓库根目录那份（那份是给 GitHub Pages 静态站用的）。
+ * 和页面一起放在 src/main/resources/static/ 下，Spring Boot 直接当静态资源提供，
+ * 没有任何构建期复制 —— 改这里，重启（或 mvn process-resources）后即生效。
  *
- * 页面本身（index.html / css / js）不复制，同样是构建时从根目录取，
- * 所以两套站的界面永远一模一样，不会各自长歪。
+ * 注意：菜单、站长信息这些现在以后台数据库里的为准，启动时从
+ * /api/site/config 拉。这个文件里的同名字段只是接口拿不到时的兜底。
  */
 const CONFIG = {
   // ========== 数据来源 ==========
@@ -49,3 +49,20 @@ const CONFIG = {
   // ========== 缓存时长（毫秒）==========
   cacheDuration: 5 * 60 * 1000,
 };
+
+/**
+ * 看谁的空间。
+ *
+ * 门户化之后每个注册用户都有自己的空间，博客和相册通过 ?u=login 指定看谁的，
+ * 不带就是站长的。这里把它折进 CONFIG.owner —— 接口路径本来就是
+ * /repos/{owner}/{repo}/issues，那个 owner 段过去一直被后端忽略，
+ * 现在它就是空间的主人（见 BlogService#inSpace）。
+ *
+ * 放在这个文件是因为 blog.html 和 photos.html 都会加载它，而它们各自
+ * 构造 GitHubAPI 的时机都在这之后。
+ */
+(function () {
+  const u = new URLSearchParams(location.search).get('u');
+  CONFIG.space = u ? u.trim().toLowerCase() : '';
+  if (CONFIG.space) CONFIG.owner = CONFIG.space;
+})();

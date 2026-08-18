@@ -1,0 +1,117 @@
+package com.zblog.account;
+
+import com.zblog.admin.AdminPostDto;
+import com.zblog.admin.AdminPostRequest;
+import com.zblog.admin.AdminService;
+import com.zblog.admin.PhotoDto;
+import com.zblog.admin.PhotoRequest;
+import com.zblog.admin.PhotoService;
+import com.zblog.api.PageResult;
+import com.zblog.domain.User;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 登录用户管理【自己空间里】的内容。
+ *
+ * 和 /api/admin/** 的关系：那边是站长的全站视角，能看能改所有人的东西；
+ * 这边每个方法都把当前登录者的身份传进 Service，越权在 Service 层挡掉，
+ * 而不是靠这里少查一点。站长自己也走这条路管自己的内容 —— 他同样有 ROLE_USER。
+ *
+ * 鉴权由 SecurityConfig 的 /api/me/** hasRole('USER') 兜住。
+ */
+@RestController
+@RequestMapping("/api/me")
+public class MeController {
+
+    private final AccountService accounts;
+    private final AdminService posts;
+    private final PhotoService photos;
+
+    public MeController(AccountService accounts, AdminService posts, PhotoService photos) {
+        this.accounts = accounts;
+        this.posts = posts;
+        this.photos = photos;
+    }
+
+    // ── 我的文章 ────────────────────────────────────────────
+
+    @GetMapping("/posts")
+    public Map<String, Object> listPosts(@RequestParam(required = false) String q,
+                                         @RequestParam(required = false) String state,
+                                         @RequestParam(defaultValue = "1") int page,
+                                         @RequestParam(name = "per_page", defaultValue = "20") int perPage) {
+        User me = accounts.requireUser();
+        PageResult<AdminPostDto> result = posts.listOwnedBy(me.getLogin(), q, state, page, perPage);
+
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("items", result.getItems());
+        body.put("total", result.getTotal());
+        return body;
+    }
+
+    @GetMapping("/posts/{number}")
+    public AdminPostDto getPost(@PathVariable int number) {
+        return posts.getOwned(number, accounts.requireUser().getLogin());
+    }
+
+    /**
+     * 新建文章。作者是当前登录者 —— AdminService#currentAuthor 会去取，
+     * 所以这里不必也不能由请求体指定作者。
+     */
+    @PostMapping("/posts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminPostDto createPost(@RequestBody AdminPostRequest req) {
+        accounts.requireUser();
+        return posts.create(req);
+    }
+
+    @PutMapping("/posts/{number}")
+    public AdminPostDto updatePost(@PathVariable int number, @RequestBody AdminPostRequest req) {
+        return posts.updateOwned(number, req, accounts.requireUser().getLogin());
+    }
+
+    @DeleteMapping("/posts/{number}")
+    public Map<String, Object> deletePost(@PathVariable int number) {
+        posts.deleteOwned(number, accounts.requireUser().getLogin());
+        return ok();
+    }
+
+    // ── 我的相册 ────────────────────────────────────────────
+
+    @GetMapping("/photos")
+    public Map<String, Object> listPhotos(@RequestParam(required = false) String album) {
+        User me = accounts.requireUser();
+
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("items", photos.listInSpace(me, album));
+        body.put("albums", photos.albumsInSpace(me));
+        return body;
+    }
+
+    @PostMapping("/photos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PhotoDto createPhoto(@RequestBody PhotoRequest req) {
+        return photos.create(req, accounts.requireUser());
+    }
+
+    @PutMapping("/photos/{id}")
+    public PhotoDto updatePhoto(@PathVariable Long id, @RequestBody PhotoRequest req) {
+        return photos.update(id, req, accounts.requireUser());
+    }
+
+    @DeleteMapping("/photos/{id}")
+    public Map<String, Object> deletePhoto(@PathVariable Long id) {
+        photos.delete(id, accounts.requireUser());
+        return ok();
+    }
+
+    private static Map<String, Object> ok() {
+        return Collections.<String, Object>singletonMap("ok", Boolean.TRUE);
+    }
+}

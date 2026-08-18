@@ -73,6 +73,16 @@ public class AppAuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "用户名或密码错误");
         }
 
+        // 账号状态在密码之后才查，顺序和网页端一致：密码本来就填错的人
+        // 应该看到"密码错误"，而不是被告知这个账号存在且正在等审核。
+        // 用 403 而不是 401 —— 凭据没问题，是这个账号现在不让进。
+        if (!user.isAccountNonLocked()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "账号正在等待站长审核，通过后即可登录");
+        }
+        if (!user.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "账号已被停用，请联系站长");
+        }
+
         // 顺手清掉过期记录，免得这张表越堆越大
         tokens.deleteExpired(Instant.now());
 

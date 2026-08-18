@@ -38,17 +38,21 @@
 
 <!-- ── 主界面 ─────────────────────────────────────────────── -->
 <div id="app-view" hidden>
+  <!--
+    顶栏只有两种形态，由 admin.js 切换：
+      在首页时   —— 只有站点标识
+      进了某个应用 —— 返回键 + 应用名 + 这个应用自己的功能页签
+    过去那一排「页面/文章/菜单/标签/相册」是把博客一个应用的内部结构
+    平铺到了全站层级，应用一多就没法看了。
+  -->
   <header class="topbar">
     <div class="topbar__left">
-      <strong class="topbar__brand">Z-BLOG 后台</strong>
-      <nav class="tabs" id="main-tabs">
-        <button class="tab is-active" data-view="list">文章</button>
-        <button class="tab" data-view="menus">菜单</button>
-        <button class="tab" data-view="labels">标签</button>
-        <button class="tab" data-view="photos">相册</button>
-        <button class="tab" data-view="profile">个人信息</button>
-      </nav>
-      <a class="topbar__link" href="/" target="_blank" rel="noopener">查看博客 ↗</a>
+      <button class="topbar__back" id="back-home-btn" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <strong class="topbar__brand" id="topbar-brand">Z-BLOG 后台</strong>
+      <nav class="tabs" id="main-tabs"></nav>
+      <a class="topbar__link" href="/" target="_blank" rel="noopener">查看门户 ↗</a>
     </div>
     <div class="topbar__right">
       <span class="topbar__user" id="current-user"></span>
@@ -56,8 +60,42 @@
     </div>
   </header>
 
+  <!-- ── 首页：一个应用一个图标 ─────────────────────────── -->
+  <main id="home-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">应用</h2>
+        <p class="section-hint">门户首页上的图标。点一个进去，管它自己的内容和配置。</p>
+      </div>
+      <div class="toolbar__actions">
+        <button class="btn" id="manage-apps-btn">管理图标</button>
+        <button class="btn btn--primary" id="new-app-btn">＋ 新建应用</button>
+      </div>
+    </div>
+
+    <div class="home-grid" id="home-apps"></div>
+
+    <div class="toolbar toolbar--tight">
+      <div class="toolbar__text">
+        <h2 class="section-title">站点</h2>
+        <p class="section-hint">不属于任何单个应用的设置。</p>
+      </div>
+    </div>
+
+    <div class="home-grid" id="home-site"></div>
+  </main>
+
+  <!-- 没有内容需要管理的应用（比如外链）进来时落在这儿 -->
+  <main id="blank-view" class="container" hidden>
+    <div class="blank-state">
+      <p class="blank-state__title" id="blank-title">这个应用没有内容需要管理</p>
+      <p class="blank-state__hint" id="blank-hint">它的行为全部由配置决定。</p>
+      <button class="btn btn--primary" id="blank-config-btn">打开配置</button>
+    </div>
+  </main>
+
   <!-- 列表 -->
-  <main id="list-view" class="container">
+  <main id="list-view" class="container" hidden>
     <div class="toolbar">
       <div class="search-box">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -151,7 +189,120 @@
     </div>
   </main>
 
+  <!-- ── 页面搭建器 ─────────────────────────────────────── -->
+  <main id="pages-view" class="builder" hidden>
+
+    <!-- 左：区块库 -->
+    <aside class="builder__col builder__lib">
+      <div class="col-head">
+        <span class="col-head__title">区块库</span>
+        <span class="col-head__hint">点一下加到页尾</span>
+      </div>
+      <div class="lib" id="block-lib"></div>
+    </aside>
+
+    <!-- 中：画布 -->
+    <section class="builder__canvas">
+      <div class="canvas-bar">
+        <select class="page-select" id="page-select" aria-label="选择页面"></select>
+        <button class="btn btn--ghost" id="new-page-btn" title="新建页面">＋</button>
+
+        <div class="seg" id="canvas-modes">
+          <button class="seg__btn is-on" data-mode="structure">结构</button>
+          <button class="seg__btn" data-mode="preview">预览</button>
+        </div>
+
+        <span class="canvas-bar__spacer"></span>
+
+        <label class="pub">
+          <span class="pub__text">发布</span>
+          <span class="switch">
+            <input type="checkbox" id="page-published">
+            <span></span>
+          </span>
+        </label>
+        <button class="btn btn--ghost" id="page-open-btn" title="在新标签打开">↗</button>
+        <button class="btn btn--primary" id="page-save-btn" title="快捷键 Ctrl+S">保存</button>
+      </div>
+
+      <div class="canvas" id="canvas-structure"></div>
+
+      <!-- 预览就是把真实前台塞进 iframe，所见即最终效果，不做第二套渲染 -->
+      <iframe class="canvas-frame" id="canvas-preview" title="页面预览" hidden></iframe>
+    </section>
+
+    <!-- 右：属性面板 -->
+    <aside class="builder__col builder__props">
+      <div class="col-head">
+        <span class="col-head__title" id="prop-title">页面设置</span>
+        <button class="btn--link" id="prop-back" hidden>← 页面设置</button>
+      </div>
+      <div class="props" id="prop-panel"></div>
+    </aside>
+  </main>
+
   <!-- 菜单 -->
+  <!-- 应用（门户图标） -->
+  <main id="apps-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">应用</h2>
+        <p class="section-hint">
+          门户首页上的图标，按这里的顺序排列。每个应用有自己独立的配置，互不影响；
+          「我的」是登录入口，可以停用但删不掉。
+        </p>
+      </div>
+      <button class="btn btn--primary" id="new-app-btn-table">＋ 新建应用</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+        <tr>
+          <th class="col-sort">排序</th>
+          <th>图标</th>
+          <th>名称</th>
+          <th class="col-state">类型</th>
+          <th class="col-state">谁可见</th>
+          <th class="col-labels">说明</th>
+          <th class="col-state">启用</th>
+          <th class="col-act"></th>
+        </tr>
+        </thead>
+        <tbody id="app-rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- 用户审核 -->
+  <main id="users-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">用户</h2>
+        <p class="section-hint">
+          门户上注册的账号先落成「待审核」，批准之后才能登录。
+          批准的用户只能管自己空间里的内容，碰不到站点配置。
+        </p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>用户名</th>
+          <th>昵称</th>
+          <th class="col-state">角色</th>
+          <th class="col-state">状态</th>
+          <th>注册时间</th>
+          <th class="col-act"></th>
+        </tr>
+        </thead>
+        <tbody id="user-rows"></tbody>
+      </table>
+    </div>
+  </main>
+
   <main id="menus-view" class="container" hidden>
     <div class="toolbar">
       <div class="toolbar__text">
@@ -321,6 +472,12 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+<!-- 区块注册表：和前台渲染器是同一份文件，属性面板照着它生成表单 -->
+<script src="/js/blocks.js"></script>
+<!-- 单色图标库 -->
+<script src="/js/icons.js"></script>
+<!-- 模块注册表：门户和后台共用同一份，决定每个应用能配什么 -->
+<script src="/js/modules.js"></script>
 <script src="/admin/admin.js"></script>
 </body>
 </html>

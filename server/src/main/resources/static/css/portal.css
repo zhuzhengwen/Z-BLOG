@@ -1,0 +1,734 @@
+/* ================================================================
+   门户首页 —— 图标网格
+   ================================================================
+   设计令牌全部来自 style.css（--bg / --surface / --text / --radius …），
+   这里只加门户自己的一层。改配色请改 style.css 的 :root，不要在这里
+   硬编码颜色，否则暗色模式会漏掉一半。
+
+   唯一的例外是下面 §1 的几个门户专用令牌：它们是门户特有的层次（玻璃、
+   图标砖、光晕强度），style.css 里没有对应概念，明暗两套都在 §1 一起定义。
+   ================================================================ */
+
+
+/* ── 1. 门户专用令牌 ─────────────────────────────────────── */
+
+:root {
+  /* 背景光晕的强度。暗色模式下要压低，否则整片糊成一团发光的雾 */
+  --portal-glow-a: .16;
+  --portal-glow-b: .12;
+
+  /* 玻璃层：半透明表面 + 背后的模糊 */
+  --portal-glass: rgba(255, 255, 255, .72);
+
+  /* 顶栏里可点元素的悬停底色。不能用 --tile-face-hover：
+     那是接近纯白的，铺在同样发白的玻璃顶栏上等于没有反馈 */
+  --portal-hover: rgba(15, 23, 42, .06);
+
+  /* 图标砖的底色。用极淡的中性面而不是实心彩色 ——
+     单色图标本身已经带颜色了，砖再上满色会互相打架 */
+  --tile-face: rgba(255, 255, 255, .78);
+  --tile-face-hover: rgba(255, 255, 255, .95);
+  --tile-ring: rgba(15, 23, 42, .07);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --portal-glow-a: .20;
+    --portal-glow-b: .14;
+    --portal-glass: rgba(24, 28, 36, .70);
+    --portal-hover: rgba(255, 255, 255, .08);
+    --tile-face: rgba(255, 255, 255, .05);
+    --tile-face-hover: rgba(255, 255, 255, .10);
+    --tile-ring: rgba(255, 255, 255, .09);
+  }
+}
+
+:root[data-theme="dark"] {
+  --portal-glow-a: .20;
+  --portal-glow-b: .14;
+  --portal-glass: rgba(24, 28, 36, .70);
+  --portal-hover: rgba(255, 255, 255, .08);
+  --tile-face: rgba(255, 255, 255, .05);
+  --tile-face-hover: rgba(255, 255, 255, .10);
+  --tile-ring: rgba(255, 255, 255, .09);
+}
+
+
+/* ── 2. 页面与背景 ───────────────────────────────────────── */
+
+.portal-body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-serif);
+  position: relative;
+  overflow-x: hidden;
+}
+
+/*
+ * 背景的两团光晕。
+ *
+ * 用固定定位的伪元素而不是给 body 上一张大渐变图：渐变图在长页面上会被
+ * 拉伸变形，而 fixed 的伪元素滚动时纹丝不动，观感更像一层底衬。
+ *
+ * 色相取 --lav / --pink 而【不是】--primary：这套主题是单色设计，
+ * --primary 和 --mint 在亮色下都被解析成近黑的 #1A1A1A，
+ * 拿它当光晕只会得到一团灰圆盘压在角落里。--lav / --pink / --amber
+ * 是仅有的在明暗两套配色下都保持真彩色的令牌。
+ */
+.portal-body::before,
+.portal-body::after {
+  content: '';
+  position: fixed;
+  pointer-events: none;   /* 别挡住底下的点击 */
+  z-index: 0;
+  /*
+   * 用径向渐变到全透明，而不是「实心圆 + 大 blur」。
+   * 实心圆哪怕 blur 到 90px，边界仍然是一圈能看出来的弧 ——
+   * 屏幕上就是一个灰扑扑的大圆盘压在角落里，不像光。
+   * 渐变自带衰减，配一点 blur 抹掉色带就够了。
+   */
+  filter: blur(30px);
+}
+
+.portal-body::before {
+  width: 90vw;
+  height: 90vw;
+  min-width: 560px;
+  min-height: 560px;
+  top: -36vw;
+  left: -24vw;
+  background: radial-gradient(circle closest-side, var(--lav, #8B5CF6), transparent 100%);
+  opacity: var(--portal-glow-a);
+}
+
+.portal-body::after {
+  width: 80vw;
+  height: 80vw;
+  min-width: 480px;
+  min-height: 480px;
+  bottom: -34vw;
+  right: -26vw;
+  background: radial-gradient(circle closest-side, var(--pink, #EC4899), transparent 100%);
+  opacity: var(--portal-glow-b);
+}
+
+/* 内容全部浮在光晕之上 */
+.portal-header,
+.portal-main,
+.portal-footer { position: relative; z-index: 1; }
+
+
+/* ── 3. 顶栏 ─────────────────────────────────────────────── */
+
+.portal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  /* iPhone 刘海屏的安全区，配合 viewport-fit=cover */
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  position: sticky;
+  top: 0;
+  z-index: 20;
+
+  background: var(--portal-glass);
+  /* 毛玻璃。不支持 backdrop-filter 的浏览器退化成半透明纯色，仍然可读 */
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+}
+
+/*
+ * 顶栏的彩色底纹。
+ *
+ * 用伪元素 + opacity 而不是直接把带透明度的颜色写进 background：
+ * 令牌里存的是不带 alpha 的十六进制，要在 CSS 里给它加透明度只能靠
+ * color-mix 或相对颜色语法，而伪元素这招在哪儿都能跑。
+ *
+ * z-index:-1 在顶栏这个层叠上下文里，绘制顺序排在顶栏自身背景【之后】、
+ * 文字之前 —— 正好是「铺在玻璃上、压在内容下」的那一层。
+ */
+.portal-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg,
+              var(--lav, #8B5CF6) 0%,
+              transparent 42%,
+              var(--pink, #EC4899) 100%);
+  opacity: .10;
+  pointer-events: none;
+}
+
+/* 底部那道分隔线：两端淡出，比一条通铺的实线松弛 */
+.portal-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+              transparent,
+              var(--lav, #8B5CF6) 30%,
+              var(--pink, #EC4899) 70%,
+              transparent);
+  opacity: .30;
+  pointer-events: none;
+}
+
+.portal-header__logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--primary);
+  text-decoration: none;
+}
+.portal-header__logo span { color: var(--text); }
+
+/*
+ * 应用快捷入口。
+ *
+ * 顶栏三段式：左边站点标识、中间应用导航、右边账号与主题。
+ * 导航用 flex:1 吃掉中间的空间并靠左排，站点名和导航之间因此有一段
+ * 稳定的留白，应用增减时右边那组按钮的位置不会跟着跳。
+ */
+.portal-nav {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  min-width: 0;
+  /* 应用多到放不下时横向滚动，而不是换行把顶栏撑成两层 */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.portal-nav::-webkit-scrollbar { display: none; }
+
+.portal-nav__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: .85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color var(--transition), background var(--transition);
+}
+.portal-nav__item:hover {
+  color: var(--text);
+  background: var(--portal-hover);
+}
+
+/* 图标始终带应用自己的颜色，文字保持中性 —— 一排彩色文字会很吵 */
+.portal-nav__icon {
+  display: inline-flex;
+  color: var(--app-color, var(--primary));
+  opacity: .85;
+}
+.portal-nav__item:hover .portal-nav__icon { opacity: 1; }
+
+/* 窄屏藏起来：首页的图标网格就在下面，重复一遍只会把站点名挤没 */
+@media (max-width: 720px) {
+  .portal-nav { display: none; }
+}
+
+.portal-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.portal-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition), background var(--transition);
+}
+.portal-icon-btn:hover {
+  color: var(--text);
+  background: var(--portal-hover);
+}
+
+/* 亮色模式显示月亮（点了变暗），暗色模式显示太阳 */
+.portal-icon-btn .icon-sun { display: none; }
+[data-theme="dark"] .portal-icon-btn .icon-moon { display: none; }
+[data-theme="dark"] .portal-icon-btn .icon-sun  { display: block; }
+
+.portal-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--tile-ring);
+  border-radius: var(--radius-pill);
+  background: var(--tile-face);
+  color: var(--text);
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color var(--transition), color var(--transition), background var(--transition);
+}
+.portal-account:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--tile-face-hover);
+}
+
+.portal-account__avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  /* 头像加载失败时不至于塌成 0 高 */
+  background: var(--surface-3);
+}
+
+/* 未登录时按钮里是个人形图标 + 「登录」 */
+.portal-account__icon {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+.portal-account:hover .portal-account__icon { color: inherit; }
+
+
+/* ── 4. 主体 ─────────────────────────────────────────────── */
+
+.portal-main {
+  flex: 1;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 56px 20px 64px;
+}
+
+.portal-hero { text-align: center; margin-bottom: 44px; }
+
+.portal-hero__title {
+  margin: 0 0 8px;
+  font-size: clamp(1.9rem, 5.5vw, 2.9rem);
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.15;
+}
+
+.portal-hero__subtitle {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: .95rem;
+}
+
+
+/* ── 5. 图标网格 ─────────────────────────────────────────── */
+
+.app-grid {
+  display: grid;
+  /* auto-fill + minmax：手机一行 3~4 个，桌面自动铺开，不用写断点 */
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 18px 10px;
+}
+
+.app-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  font: inherit;
+  border-radius: 16px;
+  transition: transform .2s var(--bounce);
+}
+.app-tile:hover  { transform: translateY(-4px); }
+.app-tile:active { transform: translateY(-1px) scale(.96); }
+.app-tile:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/*
+ * 图标砖。
+ *
+ * 砖面是中性的半透明玻璃，图标本身用应用的主色 —— 单色图标的重点是
+ * 「一个颜色的线条」，砖再刷满同色会把线条吃掉，图标就糊了。
+ * 主色只在描边、悬停时的外圈和底部的光晕上出现，够认，不吵。
+ */
+.app-tile__icon {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 19px;      /* iOS 那种连续圆角的观感 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 颜色由 JS 按每个应用的 color 写成内联 --app-color */
+  color: var(--app-color, var(--primary));
+  background: var(--tile-face);
+  border: 1px solid var(--tile-ring);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, .06);
+  transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+  overflow: hidden;
+}
+
+.app-tile:hover .app-tile__icon {
+  background: var(--tile-face-hover);
+  /* 悬停时才把主色提到边框上，静止状态保持克制 */
+  border-color: var(--app-color, var(--primary));
+  box-shadow: 0 8px 22px -6px var(--app-color, var(--primary));
+}
+
+/*
+ * 暗色模式下把图标提亮一档。
+ *
+ * 应用的主色是站长照着亮色背景挑的，同一个色号（比如默认的 #2563eb）
+ * 落到近黑的底上对比度只有 3.4:1 左右，细线条会发闷。
+ * 用 filter 而不是换一套色号：色相是站长的选择，这里只调明度，
+ * 而且新建的应用不管填什么颜色都自动受益，不用维护第二份调色板。
+ */
+[data-theme="dark"] .app-tile__icon svg { filter: brightness(1.4) saturate(.92); }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .app-tile__icon svg { filter: brightness(1.4) saturate(.92); }
+}
+
+/* 砖里那层几乎看不见的主色底，让不同应用之间有区分又不刺眼 */
+.app-tile__icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: .07;
+  transition: opacity var(--transition);
+}
+.app-tile:hover .app-tile__icon::before { opacity: .13; }
+
+.app-tile__icon svg { position: relative; }
+
+/* 用了自定义图片的图标：图片铺满，不套上面那层色底 */
+.app-tile__icon img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.app-tile__icon--image::before { display: none; }
+
+/* 仍然用 emoji 的老数据：字号调大到和线性图标视觉体量相当 */
+.app-tile__icon--emoji {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.app-tile__label {
+  font-size: .82rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.3;
+  /* 名字长了就截断，否则一个应用会把整行撑高 */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-tile--skeleton { pointer-events: none; }
+.app-tile--skeleton .app-tile__icon {
+  box-shadow: none;
+  border-color: transparent;
+  background: var(--surface-2);
+}
+.app-tile--skeleton .app-tile__icon::before { display: none; }
+
+.portal-empty {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: .9rem;
+  padding: 48px 0;
+}
+
+
+/* ── 6. 页脚 ─────────────────────────────────────────────── */
+
+.portal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 22px 20px;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  color: var(--text-subtle);
+  font-size: .8rem;
+}
+.portal-footer a { color: var(--text-muted); text-decoration: none; }
+.portal-footer a:hover { color: var(--primary); }
+
+
+/* ── 7. 「我的」弹窗 ─────────────────────────────────────── */
+
+/*
+ * hidden 属性必须赢过下面那些 display。
+ *
+ * [hidden] 的 display:none 来自浏览器默认样式表，特异性只有一个属性选择器；
+ * .modal-wrap 里的 display:flex 是类选择器，直接把它盖掉 —— 结果就是弹窗
+ * 从页面加载起就一直摆在那儿，而且因为从没被 renderSheet() 填过内容，
+ * 显示的是一张空卡片、标题还停在 HTML 里的静态默认值。
+ * 遮罩没这个问题只是因为它压根没写 display，纯属运气。
+ */
+.modal-wrap[hidden],
+.modal-backdrop[hidden] { display: none; }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(15, 23, 42, .45);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: portal-fade .18s ease;
+}
+
+/*
+ * 居中弹窗。
+ *
+ * 外层负责居中和滚动，卡片本身不设 fixed —— 内容比屏幕高时（小屏横屏、
+ * 或字体放大过），fixed + transform 居中的卡片会有一截永远够不到，
+ * 交给外层 overflow-y 滚就没这个问题。
+ */
+.modal-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 见下面 [hidden] 那条 —— display:flex 会把 hidden 属性顶掉 */
+  padding: 24px 16px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  /* 让点击空白处关闭：卡片自己会 stopPropagation */
+  cursor: pointer;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px -12px rgba(15, 23, 42, .35);
+  cursor: default;
+  /* 卡片自身不滚，由 .modal-wrap 滚，圆角才不会被内容切掉 */
+  overflow: hidden;
+}
+
+/*
+ * 入场动画挂在这个类上，不挂在 .modal-card 上。
+ *
+ * 卡片是常驻 DOM、靠 hidden 显隐的，动画写在基础类上只会在页面首次渲染时
+ * 跑那一次 —— 而那会儿它还是 display:none，结果是动画既没被看见，
+ * 计算出来的 transform 还停在首帧（scale(.96) 偏移 12px），
+ * 弹窗从此永远差那么一点没对正。
+ * 每次打开由 JS 摘掉再加回这个类来重放，见 portal.js#openMeSheet。
+ */
+.modal-card--in { animation: portal-pop .22s var(--bounce); }
+
+@keyframes portal-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes portal-pop {
+  from { opacity: 0; transform: translateY(12px) scale(.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 用户把系统动效关掉了就别动 */
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop, .modal-card--in { animation: none; }
+  .app-tile, .app-tile__icon { transition: none; }
+  .app-tile:hover { transform: none; }
+}
+
+.modal-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+}
+
+.modal-card__title { margin: 0; font-size: 1.1rem; font-weight: 700; }
+
+.modal-card__close {
+  border: 0;
+  background: none;
+  color: var(--text-subtle);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  border-radius: var(--radius-sm);
+}
+.modal-card__close:hover { color: var(--text); background: var(--surface-2); }
+
+.modal-card__body { padding: 0 20px 22px; }
+
+
+/* ── 8. 弹窗里的表单 ─────────────────────────────────────── */
+
+.pform { display: flex; flex-direction: column; gap: 14px; }
+
+.pform__field { display: flex; flex-direction: column; gap: 6px; }
+
+.pform__label { font-size: .8rem; font-weight: 600; color: var(--text-muted); }
+
+.pform__input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: .92rem;
+  font-family: inherit;
+  transition: border-color var(--transition), background var(--transition);
+}
+.pform__input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.pform__hint { font-size: .76rem; color: var(--text-subtle); line-height: 1.55; margin: 0; }
+
+.pform__btn {
+  width: 100%;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: #fff;
+  font-size: .92rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background var(--transition), opacity var(--transition);
+}
+.pform__btn:hover { background: var(--primary-hover); }
+.pform__btn:disabled { opacity: .55; cursor: default; }
+
+.pform__btn--ghost {
+  background: none;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.pform__btn--ghost:hover { background: var(--surface-2); color: var(--text); }
+
+.pform__error {
+  color: var(--pink);
+  font-size: .82rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.pform__switch {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 16px 0 0;
+  font-size: .82rem;
+  color: var(--text-muted);
+}
+.pform__switch button {
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.pform__switch button:hover { text-decoration: underline; }
+
+
+/* ── 9. 个人中心 ─────────────────────────────────────────── */
+
+.me-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.me-card__avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-3);
+  color: var(--text-subtle);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.me-card__name { font-weight: 700; font-size: 1rem; }
+.me-card__login { color: var(--text-muted); font-size: .8rem; }
+
+.me-links { display: flex; flex-direction: column; gap: 8px; }
+
+.me-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  width: 100%;
+  transition: border-color var(--transition), background var(--transition);
+}
+.me-link:hover { border-color: var(--primary); background: var(--surface-2); }
+
+.me-link__icon { display: inline-flex; color: var(--primary); flex-shrink: 0; }
+.me-link__text { flex: 1; min-width: 0; }
+.me-link__hint { display: block; font-weight: 400; }
+.me-link__arrow { color: var(--text-subtle); flex-shrink: 0; }
