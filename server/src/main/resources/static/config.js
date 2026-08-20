@@ -40,6 +40,8 @@ const CONFIG = {
   ],
 
   // ========== 网站备案信息 ==========
+  // 有后端时以后台「站点 → 备案信息」里填的为准，下面这份只是
+  // 纯静态部署（GitHub Pages，没有 /api/site/config 可问）时的兜底。
   beian: {
     icp:         '',
     police:      '',

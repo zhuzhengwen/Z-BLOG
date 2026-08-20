@@ -281,6 +281,25 @@ public class AdminSiteController {
                 dim == null ? null : Integer.valueOf(String.valueOf(dim)));
     }
 
+    // ── 备案信息（站点级） ──────────────────────────────────
+
+    @GetMapping("/beian")
+    public Map<String, Object> getBeian() {
+        return portal.beian();
+    }
+
+    /** ICP 号、公安备案号、公安备案编号；三项都可以单独留空 */
+    @PutMapping("/beian")
+    public Map<String, Object> updateBeian(@RequestBody Map<String, Object> body) {
+        return portal.updateBeian(
+                str(body.get("icp")), str(body.get("police")), str(body.get("policeCode")));
+    }
+
+    /** null 传下去表示「这次不改这一项」，所以不能一律 String.valueOf */
+    private static String str(Object v) {
+        return v == null ? null : String.valueOf(v);
+    }
+
     // ── 用户审核 ────────────────────────────────────────────
 
     @GetMapping("/users")

@@ -232,6 +232,8 @@
       <span id="busuanzi_container_site_uv">访客 <span id="busuanzi_value_site_uv">-</span> 人</span> ·
       <span id="busuanzi_container_site_pv">浏览 <span id="busuanzi_value_site_pv">-</span> 次</span>
     </p>
+    <!-- 备案号。后台没填就整行不出现，由 js/beian.js 决定 -->
+    <div class="footer__beian" id="footerBeian" hidden></div>
   </div>
 </footer>
 
@@ -257,7 +259,8 @@
 <script src="js/api.js"></script>
 <script src="js/render.js"></script>
 <script src="js/theme.js"></script>
-<script src="js/photos.js?v=20260821"></script>
+<script src="js/beian.js?v=20260822a"></script>
+<script src="js/photos.js?v=20260822b"></script>
 <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script>
   document.getElementById('siteTitle').textContent = CONFIG.siteTitle;

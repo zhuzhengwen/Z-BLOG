@@ -28,6 +28,10 @@ public class PortalSettings {
     static final String KEY_BG_IMAGE = "portal.bg_image";
     static final String KEY_BG_DIM = "portal.bg_dim";
 
+    static final String KEY_BEIAN_ICP = "site.beian_icp";
+    static final String KEY_BEIAN_POLICE = "site.beian_police";
+    static final String KEY_BEIAN_POLICE_CODE = "site.beian_police_code";
+
     /** 压在背景图上那层底色的默认厚度，和 portal.css 里 --portal-bg-dim 的兜底一致 */
     private static final int DEFAULT_BG_DIM = 55;
 
@@ -110,6 +114,45 @@ public class PortalSettings {
 
     private static int clamp(int value) {
         return Math.max(0, Math.min(100, value));
+    }
+
+    // ── 备案信息 ────────────────────────────────────────────
+
+    /**
+     * ICP 与公安网备案号。
+     *
+     * 三项都是纯展示文本，前台页脚照着渲染，空的那项就不显示。
+     * 存在 settings 而不是写在 config.js 里：备案号是【这个部署】的属性，
+     * 换个服务器就得改，让站长为改一行文案去改静态文件再重新部署不合理。
+     *
+     * policeCode 是公安备案链接里的那串数字（不含省份和「号」字），
+     * 只有它能拼出跳转到备案信息页的地址；没填就退回公安部首页。
+     */
+    public Map<String, Object> beian() {
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("icp", text(KEY_BEIAN_ICP));
+        body.put("police", text(KEY_BEIAN_POLICE));
+        body.put("policeCode", text(KEY_BEIAN_POLICE_CODE));
+        return body;
+    }
+
+    @Transactional
+    public Map<String, Object> updateBeian(String icp, String police, String policeCode) {
+        if (icp != null) put(KEY_BEIAN_ICP, trimTo(icp, 128));
+        if (police != null) put(KEY_BEIAN_POLICE, trimTo(police, 128));
+        // 备案链接里只放得下数字，顺手把站长可能连带粘进来的
+        // 「京公网安备」「号」这些字剔掉，省得拼出一个打不开的地址
+        if (policeCode != null) put(KEY_BEIAN_POLICE_CODE, trimTo(policeCode.replaceAll("\\D", ""), 32));
+        return beian();
+    }
+
+    private String text(String key) {
+        return settings.findById(key).map(Setting::getValue).orElse("");
+    }
+
+    private static String trimTo(String raw, int max) {
+        String v = raw == null ? "" : raw.trim();
+        return v.length() > max ? v.substring(0, max) : v;
     }
 
     // ── 登录与注册 ──────────────────────────────────────────

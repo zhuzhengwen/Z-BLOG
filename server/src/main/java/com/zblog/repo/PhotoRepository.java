@@ -5,9 +5,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.List;
 
 public interface PhotoRepository extends JpaRepository<Photo, Long> {
+
+    /** 照片的上传时刻，和文章一起喂给热力贡献图 */
+    @Query("select p.createdAt from Photo p")
+    List<Instant> findAllCreatedAt();
 
     /** 相册内按 sortOrder 排，相册之间按名字排；同序时新的在前 */
     List<Photo> findAllByOrderByAlbumAscSortOrderAscIdDesc();

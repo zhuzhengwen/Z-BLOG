@@ -1,8 +1,14 @@
 /**
- * 门户首页。
+ * 门户首页 —— GitHub 个人主页版式。
  *
- * 职责就两件：把 /api/site/config 拿到的应用渲染成图标网格，
- * 以及「我的」那个抽屉里的登录/注册/个人中心。
+ * 页面分三块，各自一个渲染函数，互不知道对方存在：
+ *   左栏  renderProfile      我是谁（来自后台「个人信息」）
+ *   右栏  renderApps         我有哪些应用（来自 apps 表）
+ *   下方  renderContributions + renderRecent   我做了什么
+ *
+ * 顶栏头像那个下拉是唯一的账号入口：未登录时里面是「登录 / 注册」，
+ * 登录后是「后台管理 / 退出登录」。后台没有自己的登录页 —— 它信任
+ * 这里建立的会话，没登录就被打回门户（见 admin.js#api 的 401 分支）。
  *
  * 图标点了去哪、某个模块能配什么，这里一概不知道 —— 全问 js/modules.js。
  * 加一个新模块类型不需要动这个文件。
@@ -18,7 +24,10 @@
     profile: null,
     auth: null,       // 站点级的登录/注册设置，来自 /api/site/config 的 auth 段
     appearance: null, // 背景图等外观设置，同上
-    /** 「我的」抽屉当前在哪一屏：login / register / profile */
+    beian: null,        // 页脚的备案号，来自 /api/site/config 的 beian 段
+    contrib: null,      // 当前这一屏的贡献数据
+    contribYear: null,  // 看的是哪一年；null = 默认的「最近一年」滚动窗口
+    /** 弹窗当前在哪一屏：login / register */
     meView: 'login',
   };
 
@@ -77,7 +86,163 @@
     };
   }
 
-  // ── 图标网格 ────────────────────────────────────────────
+  /** 顶栏和菜单里那几个 icons.js 没有的图标，就地内联 */
+  const SVG = {
+    search: '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 1 1-1.06 1.06zM11.5 7a4.5 4.5 0 1 0-9 0 4.5 4.5 0 0 0 9 0"/></svg>',
+    sun: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>',
+    moon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>',
+    signOut: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5h3.5A1.5 1.5 0 0 1 20 6v12a1.5 1.5 0 0 1-1.5 1.5H15"/><path d="M10 8.5 6.5 12 10 15.5M6.5 12H16"/></svg>',
+    signIn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5H5.5A1.5 1.5 0 0 0 4 6v12a1.5 1.5 0 0 0 1.5 1.5H9"/><path d="m14 8.5 3.5 3.5-3.5 3.5M17.5 12H8"/></svg>',
+    location: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>',
+  };
+
+  function icon(name, size) {
+    return window.ZIcons.render(name, size || 16);
+  }
+
+  // ── 顶栏：头像下拉 ──────────────────────────────────────
+
+  function renderUser() {
+    const face = $('userFace');
+    const me = state.me;
+
+    if (me && me.avatarUrl) {
+      face.innerHTML = '<img src="' + escapeHtml(me.avatarUrl) + '" alt="">';
+    } else if (me) {
+      // 没头像就用昵称首字母，别留一个空的灰圈
+      face.textContent = (me.name || me.login || '?').trim().charAt(0).toUpperCase();
+    } else {
+      face.innerHTML = icon('user', 18);
+    }
+
+    $('adminEntry').hidden = !(me && me.owner);
+    $('editProfileBtn').hidden = !(me && me.owner);
+    renderUserMenu();
+  }
+
+  /**
+   * 下拉里放什么，只看两件事：登没登录、是不是站长。
+   *
+   * 「后台管理」只给站长 —— 普通用户点进去一律 403，与其给一个注定
+   * 失败的入口，不如不给。
+   */
+  function renderUserMenu() {
+    const menu = $('userMenu');
+    const me = state.me;
+
+    if (!me) {
+      const allowRegister = authConfig().allowRegister !== false;
+      menu.innerHTML =
+        '<div class="gh-menu__head">还没有登录<b>登录后可管理自己的内容</b></div>' +
+        '<div class="gh-menu__sep"></div>' +
+        menuItem('button', 'login', SVG.signIn, '登录') +
+        (allowRegister ? menuItem('button', 'register', icon('plus'), '注册账号') : '');
+      return;
+    }
+
+    menu.innerHTML =
+      '<div class="gh-menu__head">已登录为<b>' + escapeHtml(me.name || me.login) + '</b></div>' +
+      '<div class="gh-menu__sep"></div>' +
+      (me.owner
+        ? menuItem('link', '/admin', icon('settings'), '后台管理') +
+          menuItem('link', '/admin#profile', icon('user'), '编辑个人资料')
+        : '') +
+      menuItem('link', 'blog.html?u=' + encodeURIComponent(me.login), icon('note'), '我的博客') +
+      '<div class="gh-menu__sep"></div>' +
+      menuItem('button', 'logout', SVG.signOut, '退出登录');
+  }
+
+  /** kind='link' 时 target 是地址，='button' 时是 data-action */
+  function menuItem(kind, target, iconHtml, label) {
+    const body = iconHtml + '<span>' + escapeHtml(label) + '</span>';
+    return kind === 'link'
+      ? '<a class="gh-menu__item" role="menuitem" href="' + escapeHtml(target) + '">' + body + '</a>'
+      : '<button class="gh-menu__item" role="menuitem" type="button" data-action="' +
+        escapeHtml(target) + '">' + body + '</button>';
+  }
+
+  function toggleMenu(open) {
+    const menu = $('userMenu');
+    const next = open === undefined ? menu.hidden : open;
+    menu.hidden = !next;
+    $('userBtn').setAttribute('aria-expanded', String(next));
+  }
+
+  // ── 左栏：个人资料 ──────────────────────────────────────
+
+  function renderProfile() {
+    const p = state.profile || {};
+    const name = p.name || p.login || 'Z-BLOG';
+
+    $('profileAvatar').innerHTML = p.avatarUrl
+      ? '<img src="' + escapeHtml(p.avatarUrl) + '" alt="' + escapeHtml(name) + '">'
+      : icon('user', 96);
+
+    $('profileName').textContent = name;
+    $('profileLogin').textContent = p.login || '';
+
+    const bio = $('profileBio');
+    bio.textContent = p.bio || '';
+    bio.hidden = !p.bio;
+
+    // 三个数：应用、今年的贡献、关注者。为零的那项直接不显示 ——
+    // 一个大写的「0 关注者」比不写更难看
+    const stats = [];
+    if (state.apps.length) {
+      stats.push('<span><b>' + state.apps.length + '</b> 个应用</span>');
+    }
+    if (state.contrib && state.contrib.total) {
+      stats.push('<span><b>' + state.contrib.total + '</b> 次贡献</span>');
+    }
+    if (p.followers) {
+      stats.push('<span>' + icon('users', 14) + '<b>' + p.followers + '</b> 关注者</span>');
+    }
+    $('profileStats').innerHTML = stats.join('');
+
+    const meta = [];
+    if (p.location) {
+      meta.push('<li>' + SVG.location + '<span>' + escapeHtml(p.location) + '</span></li>');
+    }
+    if (p.blog) {
+      const href = /^https?:\/\//.test(p.blog) ? p.blog : 'https://' + p.blog;
+      meta.push('<li>' + icon('link', 16) + '<a href="' + escapeHtml(href) +
+        '" target="_blank" rel="noopener noreferrer">' + escapeHtml(p.blog) + '</a></li>');
+    }
+    if (p.htmlUrl) {
+      meta.push('<li>' + icon('globe', 16) + '<a href="' + escapeHtml(p.htmlUrl) +
+        '" target="_blank" rel="noopener noreferrer">' + escapeHtml(p.htmlUrl) + '</a></li>');
+    }
+    $('profileMeta').innerHTML = meta.join('');
+
+    $('portalTitle').textContent = name;
+    $('footerTitle').textContent = name;
+    document.title = name;
+  }
+
+  // ── 页签 ────────────────────────────────────────────────
+
+  /** 「概览」是本页，后面每个应用一条 —— 顶栏就能直接切到博客、相册 */
+  function renderTabs() {
+    const tabs = ['<a class="gh-tab gh-tab--active" href="/">' + icon('book', 16) + '概览</a>'];
+
+    state.apps.forEach((app) => {
+      const href = window.ZModules.entryOf(app);
+      if (!href) return;
+      const type = window.ZModules.get(app.module);
+      tabs.push('<a class="gh-tab" href="' + escapeHtml(href) + '">' +
+        icon(iconName(app, type), 16) + escapeHtml(app.title) + '</a>');
+    });
+
+    $('portalTabs').innerHTML = tabs.join('');
+  }
+
+  /** 页签只放单色图标，图片和 emoji 在 16px 上糊成一团，退回模块默认图标 */
+  function iconName(app, type) {
+    const raw = app.icon || (type ? type.icon : 'grid');
+    return window.ZIcons.has(raw) ? raw : (type ? type.icon : 'grid');
+  }
+
+  // ── 右栏：应用卡片 ──────────────────────────────────────
 
   function renderApps() {
     const grid = $('appGrid');
@@ -86,102 +251,276 @@
     if (!state.apps.length) {
       grid.innerHTML = '';
       empty.hidden = false;
+      $('appCount').textContent = '';
       return;
     }
+
     empty.hidden = true;
-
-    // 每块砖都是一个真正的链接，点了就去那个功能 —— 不再有「点了不跳转、
-    // 就地弹面板」的特例，那是「我的」还在网格里时的遗留。
-    grid.innerHTML = state.apps.map(tileHtml).join('');
-
-    const count = $('appCount');
-    if (count) count.textContent = state.apps.length + ' 个';
-
-    // 入场动画的错峰延迟。写成内联变量而不是 :nth-child 规则：
-    // 应用数量是动态的，CSS 里得为每个序号写一条，加到第 12 个就忘了。
-    // 上限 8 档 —— 再往后延迟长到像卡住了。
-    grid.querySelectorAll('.app-tile').forEach((tile, i) => {
-      tile.style.setProperty('--tile-delay', Math.min(i, 8) * 45 + 'ms');
-    });
+    grid.innerHTML = state.apps.map(cardHtml).join('');
+    $('appCount').textContent = state.apps.length + ' 个';
   }
 
   /**
-   * 图标砖的内容。
-   *
-   * icon 这一列按三档解析，顺序不能反：
+   * 图标按三档解析，顺序不能反：
    *   以 / 或 http 开头   → 当图片地址
    *   命中 icons.js 的名字 → 渲染那个单色 SVG（默认与推荐）
    *   其它                → 原样输出，也就是 emoji（V8 之前的老数据）
-   *
-   * 主色不刷在砖面上，而是交给 CSS 当 --app-color 用在描边和光晕上 ——
-   * 单色图标的重点是那一根线，砖面再上满色会把线吃掉。
    */
   function iconHtml(app, type) {
-    const icon = app.icon || (type ? type.icon : '');
-    const color = '#' + escapeHtml(app.color || '64748b');
-    const style = ' style="--app-color:' + color + '"';
+    const raw = app.icon || (type ? type.icon : '');
 
-    if (/^(https?:)?\/\//.test(icon) || icon.charAt(0) === '/') {
-      return '<span class="app-tile__icon app-tile__icon--image"' + style + '>' +
-        '<img src="' + escapeHtml(icon) + '" alt=""></span>';
+    if (/^(https?:)?\/\//.test(raw) || raw.charAt(0) === '/') {
+      return '<span class="repo-card__icon"><img src="' + escapeHtml(raw) + '" alt=""></span>';
     }
-    if (!icon || window.ZIcons.has(icon)) {
-      return '<span class="app-tile__icon"' + style + '>' +
-        window.ZIcons.render(icon || (type && type.icon), 30) + '</span>';
+    if (!raw || window.ZIcons.has(raw)) {
+      return '<span class="repo-card__icon">' + icon(raw || (type && type.icon), 16) + '</span>';
     }
-    return '<span class="app-tile__icon app-tile__icon--emoji"' + style + '>' +
-      escapeHtml(icon) + '</span>';
+    return '<span class="repo-card__icon repo-card__icon--emoji">' + escapeHtml(raw) + '</span>';
   }
 
-  function tileHtml(app) {
+  function cardHtml(app) {
     const href = window.ZModules.entryOf(app);
     const type = window.ZModules.get(app.module);
     const conf = window.ZModules.configWithDefaults(app);
-
-    const title = escapeHtml(app.description || (type ? type.summary : ''));
+    const color = '#' + escapeHtml(app.color || '64748b');
 
     // 外链在新标签页开，站内的就地跳 —— 站外网站接管整个标签页会让人回不来
     const newTab = app.module === 'link' && conf.newTab !== false;
     const target = newTab ? ' target="_blank" rel="noopener noreferrer"' : '';
 
+    const visibility = { user: '登录可见', owner: '仅站长' }[app.visibility];
+
     const body =
-      iconHtml(app, type) +
-      '<span class="app-tile__label">' + escapeHtml(app.title) + '</span>';
+      '<div class="repo-card__top">' +
+        iconHtml(app, type) +
+        '<span class="repo-card__name">' + escapeHtml(app.title) + '</span>' +
+        (visibility ? '<span class="repo-card__badge">' + visibility + '</span>' : '') +
+      '</div>' +
+      '<p class="repo-card__desc">' +
+        escapeHtml(app.description || (type ? type.summary : '')) +
+      '</p>' +
+      '<div class="repo-card__foot">' +
+        '<span class="repo-card__dot">' + escapeHtml(type ? type.label : app.module) + '</span>' +
+      '</div>';
 
-    // 能跳转的用 <a>（可以中键新开、可以复制地址），不能跳的用 <button>
+    // 能跳转的用 <a>（可以中键新开、可以复制地址），不能跳的用 <div>
     return href
-      ? '<a class="app-tile" data-app-key="' + escapeHtml(app.appKey) + '"' +
-        ' href="' + escapeHtml(href) + '"' + target + ' title="' + title + '">' + body + '</a>'
-      : '<button class="app-tile" data-app-key="' + escapeHtml(app.appKey) + '"' +
-        ' type="button" title="' + title + '">' + body + '</button>';
+      ? '<a class="repo-card" style="--app-color:' + color + '" href="' + escapeHtml(href) + '"' +
+        target + '>' + body + '</a>'
+      : '<div class="repo-card" style="--app-color:' + color + '">' + body + '</div>';
   }
 
-  // ── 顶栏的登录状态 ──────────────────────────────────────
+  // ── 热力贡献图 ──────────────────────────────────────────
 
-  function renderAccount() {
-    const btn = $('accountBtn');
-    const adminEntry = $('adminEntry');
+  // 只标三行，和 GitHub 一样 —— 七行全标的话字比格子还密
+  const WEEKDAYS = ['', '周一', '', '周三', '', '周五', ''];
+  const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月',
+                  '7月', '8月', '9月', '10月', '11月', '12月'];
 
-    if (state.me) {
-      // 有头像就用头像，没有就退回人形图标 —— 别留一个空的灰圈
-      const avatar = state.me.avatarUrl
-        ? '<img class="portal-account__avatar" src="' + escapeHtml(state.me.avatarUrl) + '" alt="">'
-        : '<span class="portal-account__icon">' + window.ZIcons.render('user', 18) + '</span>';
-
-      btn.innerHTML = '<span id="accountLabel">' +
-        escapeHtml(state.me.name || state.me.login) + '</span>' + avatar;
-      adminEntry.hidden = !state.me.owner;
-    } else {
-      btn.innerHTML = '<span id="accountLabel">登录</span>' +
-        '<span class="portal-account__icon">' + window.ZIcons.render('user', 18) + '</span>';
-      adminEntry.hidden = true;
+  /** year 传空 = 默认视图（截至今天的最近 53 周） */
+  async function loadContributions(year) {
+    try {
+      const url = year
+        ? '/api/site/contributions?from=' + year + '-01-01&to=' + year + '-12-31'
+        : '/api/site/contributions';
+      state.contrib = await request(url);
+      state.contribYear = year || null;
+    } catch (e) {
+      state.contrib = null;
     }
+    renderContributions();
+    // 侧栏那行统计里有「N 次贡献」，数据回来了要跟着更新
+    renderProfile();
   }
 
-  // ── 「我的」抽屉 ────────────────────────────────────────
+  /**
+   * 整张图是【一个】网格，不是三个拼起来的。
+   *
+   * 之前月份行、星期列、格子区各是一个网格，靠「都用 11px + 3px 间距」
+   * 对齐 —— 只要有一处的字号或间距变了，三层就会各错开一点点。
+   * 现在共用一套轨道，每个元素自己写死落在第几行第几列，对不齐是不可能的：
+   *
+   *     列 1        = 星期标签
+   *     列 2..N+1   = 第 1..N 周
+   *     行 1        = 月份标签（横跨它自己那几周，字才有地方写）
+   *     行 2..8     = 周日..周六
+   */
+  function renderContributions() {
+    const graph = $('contribGraph');
+    const data = state.contrib;
 
-  function openMeSheet(view) {
-    state.meView = view || (state.me ? 'profile' : 'login');
+    if (!data) {
+      graph.innerHTML = '<p class="activity__empty">贡献数据暂时读不到</p>';
+      $('contribYears').innerHTML = '';
+      return;
+    }
+
+    const counts = {};
+    let max = 0;
+    (data.days || []).forEach((d) => {
+      counts[d.date] = d;
+      if (d.count > max) max = d.count;
+    });
+
+    // 起点回退到所在周的周日、终点推到所在周的周六，这样首尾两列都是整周
+    const start = parseYmd(data.from);
+    start.setDate(start.getDate() - start.getDay());
+    const end = parseYmd(data.to);
+    end.setDate(end.getDate() + (6 - end.getDay()));
+
+    const today = parseYmd(data.today);
+    const windowStart = parseYmd(data.from);
+    const windowEnd = parseYmd(data.to);
+
+    const cells = [];
+    const monthStart = [];   // [{ label, column }]，按出现顺序
+    let column = 0;
+
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      if (d.getDay() === 0) column++;
+
+      // 窗口之外（补整周补出来的）和还没到的日子都不画格子。
+      // 不画而不是画一个透明格：显式定位的网格不需要占位元素，
+      // 少掉的那一百多个 span 也就不必存在了。
+      if (d < windowStart || d > windowEnd || d > today) continue;
+
+      const key = ymd(d);
+      const hit = counts[key];
+      const n = hit ? hit.count : 0;
+
+      cells.push('<span class="contrib__cell" style="grid-column:' + (column + 1) +
+        ';grid-row:' + (d.getDay() + 2) + '" data-level="' + level(n, max) +
+        '" data-date="' + key + '" data-count="' + n + '"></span>');
+
+      // 每月第一个【画出来的】日子给这个月开一个标签
+      if (!monthStart.length || monthStart[monthStart.length - 1].month !== d.getMonth()) {
+        monthStart.push({ month: d.getMonth(), label: MONTHS[d.getMonth()], column: column });
+      }
+    }
+
+    const weeks = column;
+
+    // 标签横跨自己那几周，到下个月为止。头一个月如果只剩一两周就不标了 ——
+    // 半个月的宽度写不下「12月」，只会和后面那个挤在一起
+    const months = monthStart.map((m, i) => {
+      const next = monthStart[i + 1];
+      const span = (next ? next.column : weeks + 1) - m.column;
+      if (span < 3) return '';
+      return '<span class="contrib__month" style="grid-column:' + (m.column + 1) +
+        '/span ' + span + '">' + m.label + '</span>';
+    });
+
+    graph.style.setProperty('--weeks', weeks);
+    graph.innerHTML =
+      months.join('') +
+      WEEKDAYS.map((w, i) => (w
+        ? '<span class="contrib__wd" style="grid-row:' + (i + 2) + '">' + w + '</span>'
+        : '')).join('') +
+      cells.join('');
+
+    const year = state.contribYear;
+    $('contribTitle').textContent = data.total + ' 次贡献' +
+      (year ? '（' + year + ' 年）' : '（最近一年）');
+
+    // 「最近一年」和各个年份并排，当前那个高亮 —— 和 GitHub 的年份栏一样
+    $('contribYears').innerHTML =
+      '<button class="contrib__year' + (year ? '' : ' contrib__year--active') +
+      '" type="button" data-year="">最近一年</button>' +
+      (data.years || []).map((y) =>
+        '<button class="contrib__year' + (y === year ? ' contrib__year--active' : '') +
+        '" type="button" data-year="' + y + '">' + y + '</button>').join('');
+  }
+
+  /** 'YYYY-MM-DD' → 本地时区的当天零点。直接 new Date(str) 会按 UTC 解析，差一天 */
+  function parseYmd(s) {
+    const parts = String(s || '').split('-');
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  }
+
+  /** 0 是空格子；有内容的按当年最大值分四档，这样冷清的年份也看得出起伏 */
+  function level(count, max) {
+    if (!count) return 0;
+    return Math.min(4, Math.ceil((count / Math.max(1, max)) * 4));
+  }
+
+  function ymd(d) {
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function bindContribTips() {
+    const graph = $('contribGraph');
+    const tip = $('contribTip');
+
+    graph.addEventListener('mousemove', (e) => {
+      const cell = e.target.closest('.contrib__cell[data-date]');
+      if (!cell) { tip.hidden = true; return; }
+
+      const n = Number(cell.dataset.count);
+      const [y, m, d] = cell.dataset.date.split('-');
+      tip.textContent = (n ? n + ' 次贡献' : '没有贡献') +
+        ' · ' + y + ' 年 ' + Number(m) + ' 月 ' + Number(d) + ' 日';
+
+      tip.hidden = false;
+      // 贴在格子上方居中；夹在视口里，最左最右那一列不会被截掉
+      const box = cell.getBoundingClientRect();
+      const half = tip.offsetWidth / 2;
+      tip.style.left = Math.max(half + 6,
+        Math.min(window.innerWidth - half - 6, box.left + box.width / 2)) - half + 'px';
+      tip.style.top = (box.top - tip.offsetHeight - 8) + 'px';
+    });
+
+    graph.addEventListener('mouseleave', () => { tip.hidden = true; });
+
+    $('contribYears').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-year]');
+      if (btn) loadContributions(btn.dataset.year ? Number(btn.dataset.year) : null);
+    });
+  }
+
+  // ── 最近发布 ────────────────────────────────────────────
+
+  /**
+   * 走 GitHub 兼容层那条老路径。owner 段就是空间的主人（见 BlogService#inSpace），
+   * repo 段后端根本不看，随便填一个占位即可。
+   */
+  async function renderRecent() {
+    const list = $('recentList');
+    const login = (state.profile && state.profile.login) || '';
+
+    let posts = [];
+    try {
+      posts = await request('/repos/' + encodeURIComponent(login || 'me') +
+        '/blog/issues?per_page=6&page=1') || [];
+    } catch (e) {
+      posts = [];
+    }
+
+    if (!posts.length) {
+      list.innerHTML = '<li class="activity__empty">还没有发布过文章</li>';
+      return;
+    }
+
+    list.innerHTML = posts.map((p) =>
+      '<li class="activity__item">' +
+        '<a class="activity__link" href="blog.html#/post/' + encodeURIComponent(p.number) + '">' +
+          '<span class="activity__icon">' + icon('note', 16) + '</span>' +
+          '<span class="activity__title">' + escapeHtml(p.title) + '</span>' +
+          '<span class="activity__date">' + escapeHtml(shortDate(p.created_at)) + '</span>' +
+        '</a>' +
+      '</li>').join('');
+  }
+
+  function shortDate(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日';
+  }
+
+  // ── 登录 / 注册弹窗 ─────────────────────────────────────
+
+  function openSheet(view) {
+    state.meView = view || 'login';
     $('sheetBackdrop').hidden = false;
     $('meSheet').hidden = false;
     document.body.style.overflow = 'hidden';
@@ -196,7 +535,7 @@
     card.classList.add('modal-card--in');
   }
 
-  function closeMeSheet() {
+  function closeSheet() {
     $('sheetBackdrop').hidden = true;
     $('meSheet').hidden = true;
     document.body.style.overflow = '';
@@ -205,8 +544,6 @@
   /**
    * 登录与注册的站点设置。
    *
-   * 这两项过去挂在「我的」那个应用的 config 上；「我的」不再是应用之后，
-   * 它们成了站点级设置，由 /api/site/config 的 auth 段带下来。
    * 拿不到就按开放注册处理，和后端 PortalSettings 的兜底保持一致。
    */
   function authConfig() {
@@ -217,12 +554,6 @@
     const body = $('sheetBody');
     const title = $('sheetTitle');
 
-    if (state.meView === 'profile' && state.me) {
-      title.textContent = '我的';
-      body.innerHTML = profileHtml();
-      bindProfile();
-      return;
-    }
     if (state.meView === 'register') {
       title.textContent = '注册';
       body.innerHTML = registerHtml();
@@ -236,9 +567,9 @@
   }
 
   /** 表单顶部的欢迎条：一个渐变图章 + 主副标题，把冷冰冰的表单暖一下 */
-  function welcome(icon, title, sub) {
+  function welcome(iconName, title, sub) {
     return '<div class="pform__welcome">' +
-      '<span class="pform__welcome-badge">' + window.ZIcons.render(icon, 20) + '</span>' +
+      '<span class="pform__welcome-badge">' + icon(iconName, 20) + '</span>' +
       '<span class="pform__welcome-text"><b>' + escapeHtml(title) + '</b>' +
       escapeHtml(sub) + '</span>' +
       '</div>';
@@ -284,11 +615,11 @@
   }
 
   /** 带前置图标的输入行。control 是 <input> 那段 HTML，hint 可选（已含标签） */
-  function iconField(label, icon, control, hint) {
+  function iconField(label, iconName, control, hint) {
     return '<div class="pform__field">' +
       '<label class="pform__label">' + escapeHtml(label) + '</label>' +
       '<div class="pform__control">' +
-        '<span class="pform__ico">' + window.ZIcons.render(icon, 16) + '</span>' +
+        '<span class="pform__ico">' + icon(iconName, 16) + '</span>' +
         control +
       '</div>' +
       (hint || '') +
@@ -300,57 +631,15 @@
     return '<div class="pform__field">' +
       '<label class="pform__label">' + escapeHtml(label) + '</label>' +
       '<div class="pform__control">' +
-        '<span class="pform__ico">' + window.ZIcons.render('lock', 16) + '</span>' +
+        '<span class="pform__ico">' + icon('lock', 16) + '</span>' +
         '<input class="pform__input pform__input--pw" id="' + id + '" type="password"' +
           ' autocomplete="' + autocomplete + '" placeholder="' + escapeHtml(placeholder) + '" required>' +
         '<button type="button" class="pform__eye" data-eye="' + id + '" aria-label="显示密码" tabindex="-1">' +
-          window.ZIcons.render('eye', 16) + '</button>' +
+          icon('eye', 16) + '</button>' +
       '</div>' +
       (hint || '') +
       '</div>';
   }
-
-  /**
-   * 「我的」里只有一个入口：进入站点后台。
-   *
-   * 这里刻意不再列「我的博客 / 我的相册」——那些是应用，门户首页的图标网格
-   * 已经是它们的入口，在这儿再摆一份只会让人以为是两个不同的地方。
-   * 「我的」回答的是「我是谁、我能去哪儿管东西」。
-   */
-  function profileHtml() {
-    const me = state.me;
-    const avatar = me.avatarUrl
-      ? '<img class="me-card__avatar" src="' + escapeHtml(me.avatarUrl) + '" alt="">'
-      : '<div class="me-card__avatar">' + window.ZIcons.render('user', 24) + '</div>';
-
-    // 后台是站长专属的。普通用户点进来只看到自己是谁 —— 与其给一个点了
-    // 就 403 的入口，不如明说这里没有他能管的东西。
-    const entries = me.owner
-      ? '<div class="me-links">' +
-          link('/admin', 'settings', '进入站点后台', '管理应用、内容与用户') +
-        '</div>'
-      : '<p class="pform__hint">你的账号没有站点管理权限。</p>';
-
-    return '' +
-      '<div class="me-card">' + avatar +
-        '<div><div class="me-card__name">' + escapeHtml(me.name || me.login) + '</div>' +
-        '<div class="me-card__login">@' + escapeHtml(me.login) + '</div></div>' +
-      '</div>' +
-      entries +
-      '<div style="margin-top:16px">' +
-        '<button class="pform__btn pform__btn--ghost" type="button" id="logoutBtn">退出登录</button>' +
-      '</div>';
-  }
-
-  function link(href, icon, title, hint) {
-    return '<a class="me-link" href="' + escapeHtml(href) + '">' +
-      '<span class="me-link__icon">' + window.ZIcons.render(icon, 18) + '</span>' +
-      '<span class="me-link__text">' + escapeHtml(title) +
-      (hint ? '<span class="me-link__hint pform__hint">' + escapeHtml(hint) + '</span>' : '') +
-      '</span><span class="me-link__arrow">›</span></a>';
-  }
-
-  // ── 抽屉里的动作 ────────────────────────────────────────
 
   /**
    * 密码显隐切换。绑在 sheetBody 上做事件委托 —— 表单每次切换都重渲染，
@@ -369,7 +658,7 @@
       const show = input.type === 'password';
       input.type = show ? 'text' : 'password';
       btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
-      btn.innerHTML = window.ZIcons.render(show ? 'eye-off' : 'eye', 16);
+      btn.innerHTML = icon(show ? 'eye-off' : 'eye', 16);
     });
   }
 
@@ -399,15 +688,19 @@
         });
 
         await refresh();
-        state.meView = 'profile';
-        renderSheet();
+        closeSheet();
+
+        // 从后台被打回来的（/?next=/admin），登完直接送回去
+        const next = nextTarget();
+        if (next) { location.href = next; return; }
+
         toast('登录成功');
       } catch (ex) {
         err.textContent = ex.message;
         err.hidden = false;
       } finally {
         btn.disabled = false;
-        btn.textContent = '登录';
+        btn.textContent = '登 录';
       }
     });
   }
@@ -483,23 +776,50 @@
         err.hidden = false;
       } finally {
         btn.disabled = false;
-        btn.textContent = '注册';
+        btn.textContent = '注 册';
       }
     });
   }
 
-  function bindProfile() {
-    $('logoutBtn').addEventListener('click', async () => {
-      try {
-        await request('/api/admin/logout', { method: 'POST' });
-      } catch (ex) {
-        // 退出失败通常是 session 本来就没了，按已退出处理即可
-      }
-      await refresh();
-      state.meView = 'login';
-      renderSheet();
-      toast('已退出登录');
-    });
+  /**
+   * ?next= 指定的回跳目标。
+   *
+   * 只认【站内绝对路径】：以单个 / 开头、第二个字符不是 / 或 \。
+   * 放宽到任意 URL 就等于送出一个开放重定向 —— 别人发一条
+   * /?next=https://钓鱼站 的链接，用户在自己信任的域名上登完就被送走了。
+   */
+  function nextTarget() {
+    const raw = new URLSearchParams(location.search).get('next') || '';
+    return /^\/[^/\\]/.test(raw) ? raw : '';
+  }
+
+  async function logout() {
+    try {
+      await request('/api/admin/logout', { method: 'POST' });
+    } catch (ex) {
+      // 退出失败通常是 session 本来就没了，按已退出处理即可
+    }
+    await refresh();
+    toast('已退出登录');
+  }
+
+  // ── 深浅色 ──────────────────────────────────────────────
+
+  function currentTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  }
+
+  function renderThemeBtn() {
+    // 按钮画的是「点了会变成什么」，不是当前状态
+    $('themeBtn').innerHTML = currentTheme() === 'dark' ? SVG.sun : SVG.moon;
+  }
+
+  function toggleTheme() {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    // 和 blog.html 共用这个键，切一次到处生效
+    try { localStorage.setItem('zblog-theme', next); } catch (e) { /* 隐私模式 */ }
+    renderThemeBtn();
   }
 
   // ── 启动 ────────────────────────────────────────────────
@@ -518,23 +838,30 @@
       state.profile = config.profile || null;
       state.auth = config.auth || null;
       state.appearance = config.appearance || null;
+      state.beian = config.beian || null;
     } catch (e) {
       state.apps = [];
       state.me = null;
       toast('没能读到站点配置', true);
     }
 
+    renderProfile();
     renderApps();
-    renderAccount();
-    renderSiteInfo();
+    renderTabs();
+    renderUser();
     renderBackground();
+    renderBeian();
+  }
+
+  /** 页脚的备案号。渲染交给 js/beian.js，三个前台页面共用同一份 */
+  function renderBeian() {
+    window.ZBeian.render('footerBeian', state.beian);
   }
 
   /**
    * 站长自选的背景图。
    *
-   * 没设图就什么都不做 —— 那一层保持空白，浏览器不会为它发任何请求，
-   * 页面上剩下的就是纯 CSS 的网格渐变和点阵，那本身就是完整的设计。
+   * 没设图就什么都不做 —— 那一层保持空白，浏览器不会为它发任何请求。
    *
    * 压暗强度写成 CSS 变量而不是直接设 opacity：CSS 里那层遮罩是伪元素，
    * JS 够不着，用变量正好跨过这一层。
@@ -556,34 +883,57 @@
       '--portal-bg-dim', (isFinite(dim) ? Math.max(0, Math.min(100, dim)) : 55) / 100);
   }
 
-  function renderSiteInfo() {
-    const name = (state.profile && (state.profile.name || state.profile.login)) || 'Z-BLOG';
-    const bio = (state.profile && state.profile.bio) || '';
-
-    $('portalTitle').textContent = name;
-    $('heroTitle').textContent = name;
-    $('footerTitle').textContent = name;
-    document.title = name;
-    if (bio) $('heroSubtitle').textContent = bio;
-  }
-
   function init() {
     $('footerYear').textContent = new Date().getFullYear();
+    $('searchForm').querySelector('.gh-search__ico').innerHTML = SVG.search;
+    renderThemeBtn();
 
-    $('accountBtn').addEventListener('click', () => openMeSheet());
-    $('sheetClose').addEventListener('click', closeMeSheet);
+    $('themeBtn').addEventListener('click', toggleTheme);
 
+    // 头像下拉
+    $('userBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
+    $('userMenu').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;                       // 链接项照常跳转
+      toggleMenu(false);
+      if (btn.dataset.action === 'logout') logout();
+      else openSheet(btn.dataset.action);     // login / register
+    });
+    document.addEventListener('click', () => toggleMenu(false));
+
+    // 弹窗
+    $('sheetClose').addEventListener('click', closeSheet);
     // 点空白关闭。判断 e.target 是不是外层本身 —— 遮罩被这一层盖住了，
     // 绑在遮罩上永远不会触发；而不加这个判断的话，点卡片内部也会冒泡上来关掉弹窗。
     $('meSheet').addEventListener('click', (e) => {
-      if (e.target === e.currentTarget) closeMeSheet();
+      if (e.target === e.currentTarget) closeSheet();
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !$('meSheet').hidden) closeMeSheet();
+      if (e.key === 'Escape') { closeSheet(); toggleMenu(false); }
+      // GitHub 的 / 快捷键：不在输入框里时按一下就聚焦搜索
+      if (e.key === '/' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+        e.preventDefault();
+        $('searchInput').focus();
+      }
     });
 
-    refresh();
+    // 搜索交给博客那套 hash 路由，门户自己不做搜索页
+    $('searchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = $('searchInput').value.trim();
+      if (q) location.href = 'blog.html#/search?q=' + encodeURIComponent(q);
+    });
+
+    bindContribTips();
+
+    // 三件事互不依赖，同时发出去 —— 串起来会让首屏白等两个来回
+    refresh().then(() => {
+      renderRecent();
+      // 被后台打回来的（会话过期），直接把登录框摆在他面前
+      if (!state.me && nextTarget()) openSheet('login');
+    });
+    loadContributions();
   }
 
   if (document.readyState === 'loading') {

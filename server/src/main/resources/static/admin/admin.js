@@ -55,7 +55,7 @@ function formatDate(iso) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** 统一的请求封装：自动带 CSRF，401 时回到登录页 */
+/** 统一的请求封装：自动带 CSRF，401 时打回门户 */
 async function api(path, options = {}) {
   const opts = Object.assign({ credentials: 'same-origin', headers: {} }, options);
 
@@ -70,7 +70,7 @@ async function api(path, options = {}) {
   const res = await fetch('/api/admin' + path, opts);
 
   if (res.status === 401) {
-    showLogin();
+    bounceToPortal();
     throw new Error('未登录');
   }
   if (!res.ok) {
@@ -87,9 +87,20 @@ async function api(path, options = {}) {
 
 // ── 视图切换 ──────────────────────────────────────────────
 
-function showLogin() {
-  $('login-view').hidden = false;
-  $('app-view').hidden = true;
+/**
+ * 没登录就回门户。
+ *
+ * 后台【没有】自己的登录页：账号是全站的，门户顶栏那个头像下拉就是唯一的
+ * 登录入口。后台再摆一份表单等于同一件事有两处实现，改一处漏一处；
+ * 而且站长从门户点「后台管理」进来时本来就已经登过了，那份表单只有在
+ * 会话过期时才会露面 —— 为这一种情况维护一整屏 UI 不划算。
+ *
+ * 带上 next：回门户登完之后自动送回来，不必自己再找一次入口。
+ */
+function bounceToPortal() {
+  if (bounceToPortal._done) return;   // 一次刷新里可能有好几个请求同时 401
+  bounceToPortal._done = true;
+  location.replace('/?next=' + encodeURIComponent(location.pathname + location.hash));
 }
 
 /**
@@ -106,7 +117,7 @@ function showLogin() {
  * 和门户共用同一份定义，这里不写死任何模块名。
  */
 const VIEWS = ['home', 'apps', 'blank', 'pages', 'list', 'edit',
-               'menus', 'labels', 'photos', 'users', 'appearance', 'portalauth', 'profile'];
+               'menus', 'labels', 'photos', 'users', 'appearance', 'portalauth', 'beian', 'profile'];
 
 /** 每个视图进来要做什么。集中在一处，省得每个入口各写一遍加载调用 */
 const VIEW_LOADERS = {
@@ -120,6 +131,7 @@ const VIEW_LOADERS = {
   apps: loadApps,
   portalauth: loadPortalAuth,
   appearance: loadAppearance,
+  beian: loadBeian,
 };
 
 /**
@@ -137,6 +149,7 @@ const SITE_ENTRIES = [
   { view: 'pages',   icon: 'page',     title: '页面',     hint: '用区块搭页面，供「自定义页面」应用引用' },
   { view: 'appearance', icon: 'image', title: '门户外观', hint: '首页背景图与压暗强度' },
   { view: 'portalauth', icon: 'user', title: '登录与注册', hint: '开不开放注册、注册页提示语' },
+  { view: 'beian',   icon: 'check',    title: '备案信息', hint: 'ICP 与公安备案号，显示在前台页脚' },
   { view: 'profile', icon: 'settings', title: '站点信息', hint: '站长资料，前台各处都在读它' },
 ];
 
@@ -283,7 +296,6 @@ $('collapse-btn').addEventListener('click', () => {
 });
 
 function showApp() {
-  $('login-view').hidden = true;
   $('app-view').hidden = false;
   showHome();
 }
@@ -312,6 +324,26 @@ async function renderHomeGrids() {
   }
   // 应用列表就是菜单树的数据源，列表变了树跟着重建
   renderSidebar();
+  landOnHash();
+}
+
+/**
+ * 带 # 进来时直接落到那一页。
+ *
+ * 门户上「编辑个人资料」指的是 /admin#profile —— 从那儿点进来的人
+ * 想看的是那一栏，不是总览。只在【第一次】菜单树建好时生效：
+ * 之后每次重建菜单都再跳一次的话，站长手动切走的页面会被弹回来。
+ */
+function landOnHash() {
+  if (landOnHash._done) return;
+  const key = (location.hash || '').replace(/^#/, '').trim();
+  if (!key) return;
+  landOnHash._done = true;
+
+  // 站点级条目的 leafKey 带 site- 前缀，应用页的是 app-{id}-{view}，
+  // 两种写法都收 —— 外面传进来的只是一个视图名
+  if (leafIndex['site-' + key]) goToLeaf('site-' + key);
+  else if (leafIndex[key]) goToLeaf(key);
 }
 
 function homeTileHtml(a) {
@@ -518,65 +550,12 @@ function showEditor() {
   showView('edit');
 }
 
-// ── 登录 ──────────────────────────────────────────────────
-
-$('login-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const err = $('login-error');
-  err.hidden = true;
-
-  const submitBtn = e.target.querySelector('button[type="submit"]');
-  submitBtn.disabled = true;
-  submitBtn.textContent = '登录中…';
-  const resetBtn = () => { submitBtn.disabled = false; submitBtn.textContent = '登录'; };
-
-  // 先摸一次接口，确保拿到 XSRF-TOKEN cookie
-  try { await fetch('/api/admin/csrf', { credentials: 'same-origin' }); } catch (e2) { /* 忽略 */ }
-
-  // Spring Security 的 formLogin 收表单编码，不是 JSON
-  const form = new URLSearchParams();
-  form.set('username', $('login-user').value);
-  form.set('password', $('login-pass').value);
-
-  try {
-    const res = await fetch('/api/admin/login', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'X-XSRF-TOKEN': readCookie('XSRF-TOKEN'),
-      },
-      body: form.toString(),
-    });
-
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      err.textContent = body.message || '登录失败';
-      err.hidden = false;
-      return;
-    }
-
-    const me = await res.json();
-    // formLogin 的成功响应只有 login/owner，没有头像。先用它把名字挂上，
-    // showApp() → boot 路径会再拉一次 /me 补齐头像，不必在这里多请求一次。
-    renderUser(me);
-    $('login-pass').value = '';
-    showApp();
-  } catch (e3) {
-    err.textContent = '网络错误：' + e3.message;
-    err.hidden = false;
-  } finally {
-    resetBtn();
-  }
-});
-
 // ── 顶栏用户菜单 ──────────────────────────────────────────
 
 /**
  * 顶栏右上角的头像 + 昵称。
  *
- * me 至少有 login；/me 接口还会带上 name 和 avatarUrl（formLogin 的响应
- * 没有头像，先用名字占位，boot 那次 /me 会补齐）。没头像就用昵称首字母
+ * me 来自 /me，带 login / name / avatarUrl。没头像就用昵称首字母
  * 拼一个色块，别留一个空的灰圈。
  */
 function renderUser(me) {
@@ -1088,7 +1067,7 @@ document.addEventListener('keydown', (e) => {
     renderUser(me);
     showApp();
   } catch (e) {
-    showLogin();   // api() 在 401 时已经切过视图了，这里兜底
+    bounceToPortal();   // api() 在 401 时已经跳过了，这里兜底其它错误
   }
 })();
 
@@ -2657,6 +2636,50 @@ $('portalauth-form').addEventListener('submit', async (e) => {
         notice: $('auth-notice').value,
       }),
     });
+    toast('已保存');
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ══════════════════════════════════════════════════════════
+//  备案信息（站点级）
+// ══════════════════════════════════════════════════════════
+//
+// 备案号是【这个部署】的属性 —— 换个服务器、换个主体就要改，
+// 所以放在 settings 表里由站长自己填，而不是写死在 config.js。
+// 前台三个页面的页脚共用 js/beian.js 渲染。
+
+async function loadBeian() {
+  try {
+    const data = await api('/beian');
+    $('beian-icp').value = data.icp || '';
+    $('beian-police').value = data.police || '';
+    $('beian-police-code').value = data.policeCode || '';
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+$('beian-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+
+  try {
+    // 后端会把编号里的非数字剔掉，保存后回填一次，让站长看见实际存下来的值
+    const saved = await api('/beian', {
+      method: 'PUT',
+      body: JSON.stringify({
+        icp: $('beian-icp').value,
+        police: $('beian-police').value,
+        policeCode: $('beian-police-code').value,
+      }),
+    });
+    $('beian-police-code').value = saved.policeCode || '';
     toast('已保存');
   } catch (err) {
     toast(err.message, true);

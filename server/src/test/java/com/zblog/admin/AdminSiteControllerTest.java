@@ -495,4 +495,61 @@ class AdminSiteControllerTest {
 
         assertThat(encoder.matches("brandnew1", users.findFirstByOwnerTrue().get().getPasswordHash())).isTrue();
     }
+
+    // ── 备案信息 ────────────────────────────────────────────
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("备案信息：存下来后公开接口读得到，编号只留数字")
+    void beianRoundTrip() throws Exception {
+        mvc.perform(put("/api/admin/beian").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map(
+                                "icp", "  浙ICP备12345678号-1 ",
+                                "police", "浙公网安备 33010402000001号",
+                                // 站长很可能连汉字一起粘进来，那样拼出的查询链接是打不开的
+                                "policeCode", "浙公网安备33010402000001号"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.icp").value("浙ICP备12345678号-1"))
+                .andExpect(jsonPath("$.policeCode").value("33010402000001"));
+
+        // 前台页脚读的是 /api/site/config，不是后台那个接口
+        mvc.perform(get("/api/site/config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.beian.icp").value("浙ICP备12345678号-1"))
+                .andExpect(jsonPath("$.beian.police").value("浙公网安备 33010402000001号"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("备案信息：没传的字段保持原样，传空字符串才是清空")
+    void beianPartialUpdate() throws Exception {
+        mvc.perform(put("/api/admin/beian").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("icp", "沪ICP备1号", "police", "沪公网安备2号"))))
+                .andExpect(status().isOk());
+
+        // 只改 icp，police 不该被抹掉
+        mvc.perform(put("/api/admin/beian").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("icp", "沪ICP备9号"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.icp").value("沪ICP备9号"))
+                .andExpect(jsonPath("$.police").value("沪公网安备2号"));
+
+        mvc.perform(put("/api/admin/beian").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("police", ""))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.police").value(""));
+    }
+
+    @Test
+    @DisplayName("备案信息：没登录改不了")
+    void beianNeedsOwner() throws Exception {
+        mvc.perform(put("/api/admin/beian").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("icp", "谁都能改？"))))
+                .andExpect(status().isUnauthorized());
+    }
 }

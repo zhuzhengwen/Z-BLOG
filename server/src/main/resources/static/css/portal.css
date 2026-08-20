@@ -1,93 +1,91 @@
 /* ================================================================
-   门户首页 —— 图标网格
+   门户首页 —— GitHub 个人主页版式
    ================================================================
+   左边是「我是谁」，右边是「我做了什么」：应用卡片 + 热力贡献图 +
+   最近发布。这是 GitHub profile 的信息结构，照搬它是因为它已经把
+   「一个人的主页该先说什么」这件事解决过了。
+
    设计令牌全部来自 style.css（--bg / --surface / --text / --radius …），
    这里只加门户自己的一层。改配色请改 style.css 的 :root，不要在这里
    硬编码颜色，否则暗色模式会漏掉一半。
 
-   唯一的例外是下面 §1 的几个门户专用令牌：它们是门户特有的层次（玻璃、
-   图标砖、光晕强度），style.css 里没有对应概念，明暗两套都在 §1 一起定义。
+   例外是下面 §1 的几个门户专用令牌：顶栏的深色底、贡献格子的五档绿，
+   style.css 里没有对应概念，明暗两套都在 §1 一起定义。
    ================================================================ */
 
 
 /* ── 1. 门户专用令牌 ─────────────────────────────────────── */
 
 :root {
-  /* 网格渐变的整体强度 */
-  --portal-mesh-opacity: .32;
-
-  /* 点阵 + 颗粒那一层 */
-  --portal-texture-opacity: .04;
-  --portal-grid: rgba(15, 23, 42, .45);
+  /* 顶栏。GitHub 的顶栏在亮色下也是深的，这里沿用 —— 深色条把页面
+     "顶住"，下面那片浅色内容才立得起来 */
+  --gh-top-bg: #1f2328;
+  --gh-top-fg: #f0f6fc;
+  --gh-top-muted: rgba(240, 246, 252, .7);
+  --gh-top-field: rgba(240, 246, 252, .08);
+  --gh-top-border: rgba(240, 246, 252, .18);
 
   /* 站长设了背景图时，压在图上的那层底色有多厚 */
   --portal-bg-dim: .55;
 
-  /* 玻璃层 */
-  --portal-glass: rgba(255, 255, 255, .60);
-
-  /* 顶栏悬停底色 */
-  --portal-hover: rgba(15, 23, 42, .06);
-
-  /* 图标砖 */
-  --tile-face: rgba(255, 255, 255, .72);
-  --tile-face-hover: rgba(255, 255, 255, .92);
-  --tile-ring: rgba(15, 23, 42, .07);
-
-  /* 浮光球的底色 */
-  --orb-a: var(--lav, #8B5CF6);
-  --orb-b: var(--pink, #EC4899);
-  --orb-c: var(--amber, #F59E0B);
+  /* 贡献格子的五档。0 是空格子，1~4 由浅到深 */
+  --contrib-0: #ebedf0;
+  --contrib-1: #9be9a8;
+  --contrib-2: #40c463;
+  --contrib-3: #30a14e;
+  --contrib-4: #216e39;
+  --contrib-line: rgba(27, 31, 35, .06);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --portal-mesh-opacity: .35;
-    --portal-texture-opacity: .05;
-    --portal-grid: rgba(255, 255, 255, .45);
-    --portal-glass: rgba(24, 28, 36, .65);
-    --portal-hover: rgba(255, 255, 255, .08);
-    --tile-face: rgba(255, 255, 255, .05);
-    --tile-face-hover: rgba(255, 255, 255, .11);
-    --tile-ring: rgba(255, 255, 255, .09);
+    --gh-top-bg: #16181c;
+    --contrib-0: rgba(255, 255, 255, .06);
+    --contrib-1: #0e4429;
+    --contrib-2: #006d32;
+    --contrib-3: #26a641;
+    --contrib-4: #39d353;
+    --contrib-line: rgba(255, 255, 255, .07);
   }
 }
 
 :root[data-theme="dark"] {
-  --portal-mesh-opacity: .35;
-  --portal-texture-opacity: .05;
-  --portal-grid: rgba(255, 255, 255, .45);
-  --portal-glass: rgba(24, 28, 36, .65);
-  --portal-hover: rgba(255, 255, 255, .08);
-  --tile-face: rgba(255, 255, 255, .05);
-  --tile-face-hover: rgba(255, 255, 255, .11);
-  --tile-ring: rgba(255, 255, 255, .09);
+  --gh-top-bg: #16181c;
+  --contrib-0: rgba(255, 255, 255, .06);
+  --contrib-1: #0e4429;
+  --contrib-2: #006d32;
+  --contrib-3: #26a641;
+  --contrib-4: #39d353;
+  --contrib-line: rgba(255, 255, 255, .07);
 }
 
 
-/* ── 2. 页面与背景 ───────────────────────────────────────── */
+/* ── 2. 页面骨架 ─────────────────────────────────────────── */
+
+/* hidden 属性只由浏览器默认样式实现（display:none），任何一条作者样式的
+   display 都能盖掉它 —— .gh-btn 的 inline-flex 就干过这事，未登录时
+   「编辑个人资料」照样显示在那儿。显隐全靠 el.hidden，这里把它钉死。 */
+[hidden] { display: none !important; }
 
 .portal-body {
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-serif);
-  position: relative;
-  overflow-x: hidden;
+  font-family: 'Inter', var(--font-serif);
+  display: flex;
+  flex-direction: column;
 }
 
-/* 站长自选的背景图 */
+/* 站长自选的背景图。没设图时这一层是空的，浏览器不会为它发任何请求 */
 .portal-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
-  pointer-events: none;
   background-position: center;
   background-size: cover;
-  background-repeat: no-repeat;
-  background-color: var(--bg);
+  background-attachment: fixed;
+  pointer-events: none;
 }
 
 .portal-bg::after {
@@ -95,563 +93,822 @@
   position: absolute;
   inset: 0;
   background: var(--bg);
-  opacity: var(--portal-bg-dim, .55);
+  opacity: var(--portal-bg-dim);
 }
 
 /*
- * 背景渐变 —— 慢呼吸动画。
- * 四团色光做 20 秒循环漂移，让背景不是死的。
- */
-.portal-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: var(--portal-mesh-opacity);
-  background:
-    radial-gradient(50vw 50vw at 15% -5%,  var(--lav, #8B5CF6),   transparent 70%),
-    radial-gradient(45vw 45vw at 88% 105%, var(--pink, #EC4899),  transparent 70%),
-    radial-gradient(28vw 28vw at 80% 15%,  var(--amber, #F59E0B), transparent 72%),
-    radial-gradient(60vw 28vw at 50% 115%, var(--lav, #8B5CF6),   transparent 75%);
-  animation: mesh-drift 20s ease-in-out infinite alternate;
-}
-
-@keyframes mesh-drift {
-  0%   { transform: translate(0, 0) scale(1); }
-  50%  { transform: translate(-1.5%, 1%) scale(1.03); }
-  100% { transform: translate(1%, -1.5%) scale(1); }
-}
-
-/* 点阵 + 颗粒噪点 */
-.portal-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(var(--portal-grid) 1px, transparent 1px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 26px 26px, 140px 140px;
-  opacity: var(--portal-texture-opacity);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 88%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 38%, transparent 88%);
-}
-
-/* 浮光球 —— 三个半透明色块慢速漂浮，为页面增加层次和呼吸感 */
-.portal-orbs {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.portal-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: .18;
-  will-change: transform;
-}
-
-.portal-orb--a {
-  width: 340px;
-  height: 340px;
-  top: -60px;
-  left: -40px;
-  background: var(--orb-a);
-  animation: orb-float-a 16s ease-in-out infinite alternate;
-}
-
-.portal-orb--b {
-  width: 280px;
-  height: 280px;
-  bottom: -40px;
-  right: -30px;
-  background: var(--orb-b);
-  animation: orb-float-b 18s ease-in-out infinite alternate;
-}
-
-.portal-orb--c {
-  width: 200px;
-  height: 200px;
-  top: 30%;
-  right: 18%;
-  background: var(--orb-c);
-  animation: orb-float-c 14s ease-in-out infinite alternate;
-}
-
-@keyframes orb-float-a {
-  0%   { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(60px, 40px) scale(1.15); }
-}
-@keyframes orb-float-b {
-  0%   { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(-50px, -35px) scale(1.1); }
-}
-@keyframes orb-float-c {
-  0%   { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(-30px, 50px) scale(.9); }
-}
-
-[data-theme="dark"] .portal-orb { opacity: .12; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .portal-orb { opacity: .12; }
-}
-
-/* 内容全部浮在背景之上 */
-.portal-header,
-.portal-main,
-.portal-footer { position: relative; z-index: 1; }
+  这几层都要浮在背景图之上。z-index 不能【全给 1】：那样它们就是四个平级的
+  层叠上下文，头像下拉虽然自己写着 z-index:60，但它被关在 .gh-top 这一层里，
+  和 .gh-tabs 比的是父层的 1 对 1 —— 同级同值时后写的赢，于是页签栏盖住了
+  下拉，菜单看得见却点不着。顶栏必须整层高过下面几层。
+*/
+.gh-top  { position: relative; z-index: 50; }
+.gh-tabs { position: relative; z-index: 20; }
+.gh-main, .gh-foot { position: relative; z-index: 1; }
 
 
 /* ── 3. 顶栏 ─────────────────────────────────────────────── */
 
-.portal-header {
+.gh-top {
+  background: var(--gh-top-bg);
+  color: var(--gh-top-fg);
+  padding: 0 16px;
+}
+
+.gh-top__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  height: 62px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
-  padding: 10px 24px;
-  padding-top: calc(10px + env(safe-area-inset-top, 0px));
-  position: sticky;
-  top: 0;
-  z-index: 20;
-
-  background: var(--portal-glass);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, .12);
 }
 
-[data-theme="dark"] .portal-header {
-  border-bottom-color: rgba(255, 255, 255, .06);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .portal-header {
-    border-bottom-color: rgba(255, 255, 255, .06);
-  }
+.gh-top__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gh-top-fg);
+  text-decoration: none;
+  flex-shrink: 0;
 }
 
-/* 底部渐变线 —— 极细，两端淡出 */
-.portal-header::after {
-  content: '';
+.gh-top__name { font-weight: 600; font-size: .98rem; }
+
+/* 搜索框。窄屏收起 —— 顶栏一共就这么宽，三样东西里它最不急 */
+.gh-search {
+  position: relative;
+  flex: 1;
+  max-width: 340px;
+  display: flex;
+  align-items: center;
+}
+
+.gh-search__ico {
   position: absolute;
-  left: 5%;
-  right: 5%;
-  bottom: 0;
-  height: 1px;
-  background: linear-gradient(90deg,
-              transparent,
-              var(--lav, #8B5CF6) 30%,
-              var(--pink, #EC4899) 70%,
-              transparent);
-  opacity: .25;
+  left: 10px;
+  display: inline-flex;
+  color: var(--gh-top-muted);
   pointer-events: none;
 }
 
-.portal-header__logo {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 9px;
-  font-weight: 700;
-  font-size: 1rem;
-  font-family: 'Space Grotesk', var(--font-serif);
-  color: var(--primary);
-  text-decoration: none;
-  letter-spacing: -.02em;
-}
-.portal-header__logo span { color: var(--text); }
-
-.portal-header__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.portal-account {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--tile-ring);
-  border-radius: var(--radius-pill);
-  background: var(--tile-face);
-  color: var(--text);
-  font-size: .82rem;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-  transition: border-color var(--transition), color var(--transition),
-              background var(--transition), box-shadow var(--transition);
-}
-.portal-account:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: var(--tile-face-hover);
-  box-shadow: 0 2px 12px -4px var(--primary);
-}
-
-.portal-account__avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--surface-3);
-}
-
-.portal-account__icon {
-  display: inline-flex;
-  color: var(--text-muted);
-}
-.portal-account:hover .portal-account__icon { color: inherit; }
-
-
-/* ── 4. 主体 ─────────────────────────────────────────────── */
-
-.portal-main {
-  flex: 1;
+.gh-search__input {
   width: 100%;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 48px 24px 72px;
-}
-
-/* ── Hero ─── */
-
-.portal-hero {
-  text-align: center;
-  margin-bottom: 52px;
-  animation: portal-rise .6s cubic-bezier(.2, .7, .3, 1) both;
-}
-
-/*
- * 标题：渐变文字 + 大字号 + Space Grotesk。
- * 渐变只在支持 background-clip: text 的浏览器生效（覆盖面 > 97%），
- * 不支持时退化为纯色 --text，不影响可读性。
- */
-.portal-hero__title {
-  margin: 0 0 12px;
-  font-size: clamp(2.6rem, 7vw, 4rem);
-  font-weight: 700;
-  font-family: 'Space Grotesk', var(--font-serif);
-  letter-spacing: -.04em;
-  line-height: 1.05;
-  color: var(--text);
-  background: linear-gradient(135deg,
-              var(--text) 0%,
-              var(--lav, #8B5CF6) 45%,
-              var(--pink, #EC4899) 75%,
-              var(--amber, #F59E0B) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-size: 200% 200%;
-  animation: gradient-shift 6s ease-in-out infinite alternate;
-}
-
-@keyframes gradient-shift {
-  0%   { background-position: 0% 50%; }
-  100% { background-position: 100% 50%; }
-}
-
-/* 暗色下渐变起点用浅色，否则开头那段是黑字透明底、什么都看不见 */
-[data-theme="dark"] .portal-hero__title {
-  background: linear-gradient(135deg,
-              #e0e0e0 0%,
-              var(--lav, #B0A2D6) 45%,
-              var(--pink, #E88A92) 75%,
-              var(--amber, #E5B36A) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-size: 200% 200%;
-  animation: gradient-shift 6s ease-in-out infinite alternate;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .portal-hero__title {
-    background: linear-gradient(135deg,
-                #e0e0e0 0%,
-                var(--lav, #B0A2D6) 45%,
-                var(--pink, #E88A92) 75%,
-                var(--amber, #E5B36A) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-size: 200% 200%;
-    animation: gradient-shift 6s ease-in-out infinite alternate;
-  }
-}
-
-.portal-hero__subtitle {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 1.05rem;
-  letter-spacing: .02em;
-  font-weight: 400;
-}
-
-/* 标题下的装饰线 —— 渐变 + 呼吸光晕 */
-.portal-hero__rule {
-  display: block;
-  width: 80px;
-  height: 2px;
-  margin: 24px auto 0;
-  border-radius: 2px;
-  background: linear-gradient(90deg,
-              transparent,
-              var(--lav, #8B5CF6),
-              var(--pink, #EC4899),
-              transparent);
-  opacity: .5;
-  position: relative;
-}
-
-.portal-hero__rule::after {
-  content: '';
-  position: absolute;
-  inset: -4px -10px;
+  height: 34px;
+  padding: 0 34px 0 32px;
   border-radius: 6px;
-  background: inherit;
-  filter: blur(8px);
-  opacity: .6;
+  border: 1px solid var(--gh-top-border);
+  background: var(--gh-top-field);
+  color: var(--gh-top-fg);
+  font-size: .85rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color .15s, background .15s;
 }
 
-/* ── 分区标题 ────────────────────────────────────────────── */
+.gh-search__input::placeholder { color: var(--gh-top-muted); }
+.gh-search__input:focus {
+  border-color: var(--primary);
+  background: rgba(240, 246, 252, .12);
+}
 
-.portal-section {
+.gh-search__kbd {
+  position: absolute;
+  right: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--gh-top-border);
+  border-radius: 4px;
+  font-size: .7rem;
+  color: var(--gh-top-muted);
+  pointer-events: none;
+}
+
+.gh-top__actions {
+  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 0 4px;
-  animation: portal-rise .5s cubic-bezier(.2, .7, .3, 1) both;
-  animation-delay: .06s;
+  gap: 6px;
 }
 
-.portal-section__label {
-  font-size: .72rem;
+.gh-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--gh-top-muted);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+
+.gh-icon-btn:hover { background: var(--gh-top-field); color: var(--gh-top-fg); }
+
+
+/* ── 4. 头像下拉 ─────────────────────────────────────────── */
+
+.gh-user { position: relative; }
+
+.gh-user__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 3px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  transition: background .15s;
+}
+
+.gh-user__btn:hover { background: var(--gh-top-field); }
+
+.gh-user__face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--gh-top-field);
+  color: var(--gh-top-fg);
+  font-size: .8rem;
   font-weight: 700;
-  letter-spacing: .14em;
-  color: var(--text-muted);
-  text-transform: uppercase;
 }
 
-.portal-section__count {
-  font-size: .72rem;
-  color: var(--text-subtle);
-  opacity: .7;
+.gh-user__face img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 小三角。用边框画而不是塞一个 SVG —— 它只有 4px 高，SVG 在这个尺寸上
+   反而会因为描边取整而歪 */
+.gh-user__caret {
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+  border-top-color: var(--gh-top-muted);
+  margin-top: 3px;
 }
 
-.portal-section::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, var(--tile-ring), transparent 80%);
+.gh-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  min-width: 232px;
+  padding: 6px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  animation: gh-menu-in .12s ease-out;
 }
 
-@keyframes portal-rise {
-  from { opacity: 0; transform: translateY(12px); }
+
+@keyframes gh-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
   to   { opacity: 1; transform: none; }
 }
 
-
-/* ── 5. 图标网格 ─────────────────────────────────────────── */
-
-.app-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 20px 14px;
+.gh-menu__head {
+  padding: 8px 16px 10px;
+  font-size: .82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
 }
 
-.app-tile {
+.gh-menu__head b { display: block; color: var(--text); font-size: .9rem; }
+
+.gh-menu__sep { height: 1px; margin: 6px 0; background: var(--border); }
+
+.gh-menu__item {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 14px 6px 12px;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 16px;
   border: 0;
-  background: none;
-  color: inherit;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: .86rem;
+  text-align: left;
   text-decoration: none;
   cursor: pointer;
-  font: inherit;
-  border-radius: 20px;
-  transition: transform .25s var(--bounce);
-  animation: portal-rise .5s cubic-bezier(.2, .7, .3, 1) both;
-  animation-delay: calc(.12s + var(--tile-delay, 0ms));
-}
-.app-tile:hover  { transform: translateY(-6px); }
-.app-tile:active { transform: translateY(-2px) scale(.97); }
-.app-tile:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
 }
 
-/*
- * 图标砖 —— 更大（72px），更深的玻璃感。
- * 静止时克制；悬停时主色从底部泛起光晕。
- */
-.app-tile__icon {
-  position: relative;
-  width: 72px;
-  height: 72px;
-  border-radius: 22px;
+.gh-menu__item:hover { background: var(--primary); color: #fff; }
+.gh-menu__item:hover svg { color: inherit; }
+.gh-menu__item svg { color: var(--text-muted); flex-shrink: 0; }
+
+
+/* ── 5. 页签导航 ─────────────────────────────────────────── */
+
+.gh-tabs {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gh-tabs::-webkit-scrollbar { display: none; }
+
+.gh-tabs__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  gap: 6px;
+  min-height: 48px;
+  align-items: flex-end;
+}
+
+.gh-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: .86rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .15s, border-color .15s;
+}
+
+.gh-tab:hover { color: var(--text); border-bottom-color: var(--border); }
+
+.gh-tab--active {
+  color: var(--text);
+  font-weight: 600;
+  border-bottom-color: #fd8c73;
+}
+
+.gh-tab svg { color: var(--text-subtle); }
+.gh-tab--active svg { color: var(--text-muted); }
+
+.gh-tab__count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-muted);
+  font-size: .74rem;
+  line-height: 18px;
+}
+
+
+/* ── 6. 主体两栏 ─────────────────────────────────────────── */
+
+.gh-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+/* 侧栏跟着滚：右边的内容比左边长得多，个人信息滚出屏幕之后
+   页面就失去了「这是谁的主页」这个上下文 */
+.gh-side {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gh-avatar {
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 296px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--app-color, var(--primary));
-  background: var(--tile-face);
-  border: 1px solid var(--tile-ring);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow:
-    0 1px 3px rgba(15, 23, 42, .06),
-    0 8px 20px -8px rgba(15, 23, 42, .10),
-    inset 0 1px 0 rgba(255, 255, 255, .5);
-  transition: background .25s ease, border-color .25s ease,
-              box-shadow .35s ease, transform .25s var(--bounce);
-  overflow: hidden;
+  color: var(--text-subtle);
 }
 
-.app-tile:hover .app-tile__icon {
-  background: var(--tile-face-hover);
-  border-color: color-mix(in srgb, var(--app-color, var(--primary)) 50%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--app-color, var(--primary)) 20%, transparent),
-    0 14px 32px -10px var(--app-color, var(--primary)),
-    inset 0 1px 0 rgba(255, 255, 255, .65);
+.gh-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.gh-side__names { display: flex; flex-direction: column; gap: 2px; }
+
+.gh-side__name {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.01em;
 }
 
-.app-tile:hover .app-tile__icon svg { transform: scale(1.08); }
-.app-tile__icon svg {
-  transition: transform .25s var(--bounce);
-  position: relative;
+.gh-side__login {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 300;
+  color: var(--text-muted);
+  line-height: 1.25;
 }
 
-/* 暗色修正 */
-[data-theme="dark"] .app-tile__icon {
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, .3),
-    0 8px 20px -8px rgba(0, 0, 0, .45),
-    inset 0 1px 0 rgba(255, 255, 255, .06);
-}
-[data-theme="dark"] .app-tile:hover .app-tile__icon {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--app-color, var(--primary)) 25%, transparent),
-    0 14px 32px -10px var(--app-color, var(--primary)),
-    inset 0 1px 0 rgba(255, 255, 255, .1);
+.gh-side__bio {
+  margin: 0;
+  font-size: .95rem;
+  line-height: 1.6;
+  color: var(--text);
 }
 
-/* 暗色图标提亮 */
-[data-theme="dark"] .app-tile__icon svg { filter: brightness(1.4) saturate(.92); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .app-tile__icon svg { filter: brightness(1.4) saturate(.92); }
-  :root:not([data-theme="light"]) .app-tile__icon {
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, .3),
-      0 8px 20px -8px rgba(0, 0, 0, .45),
-      inset 0 1px 0 rgba(255, 255, 255, .06);
-  }
-}
-
-/* 砖内的淡色底，用 currentColor 继承应用主色 */
-.app-tile__icon::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-  opacity: .06;
-  transition: opacity .25s ease;
-}
-.app-tile:hover .app-tile__icon::before { opacity: .12; }
-
-/* 砖底的主色光晕 —— 悬停时才显现 */
-.app-tile__icon::after {
-  content: '';
-  position: absolute;
-  bottom: -30%;
-  left: 10%;
-  right: 10%;
-  height: 60%;
-  background: currentColor;
-  border-radius: 50%;
-  filter: blur(16px);
-  opacity: 0;
-  transition: opacity .35s ease;
-  pointer-events: none;
-}
-.app-tile:hover .app-tile__icon::after { opacity: .25; }
-
-/* 自定义图片 */
-.app-tile__icon img {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.app-tile__icon--image::before { display: none; }
-.app-tile__icon--image::after  { display: none; }
-
-/* emoji 兼容 */
-.app-tile__icon--emoji {
-  font-size: 30px;
-  line-height: 1;
-}
-
-.app-tile__label {
-  font-size: .82rem;
+.gh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: .85rem;
   font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.gh-btn:hover { background: var(--surface-3); border-color: var(--text-subtle); }
+.gh-btn--block { width: 100%; }
+
+.gh-side__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: .86rem;
+  color: var(--text-muted);
+}
+
+.gh-side__stats b { color: var(--text); font-weight: 600; }
+
+.gh-side__stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gh-side__meta {
+  list-style: none;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: .86rem;
+  color: var(--text-muted);
+}
+
+.gh-side__meta li { display: flex; align-items: center; gap: 8px; }
+.gh-side__meta svg { color: var(--text-subtle); flex-shrink: 0; }
+.gh-side__meta a { color: var(--text); text-decoration: none; word-break: break-all; }
+.gh-side__meta a:hover { color: var(--primary); text-decoration: underline; }
+
+
+/* ── 7. 分区标题 ─────────────────────────────────────────── */
+
+.gh-content { display: flex; flex-direction: column; min-width: 0; }
+
+.gh-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.gh-section-head--tight { margin-top: 28px; }
+
+.gh-section-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.gh-section-count { font-size: .82rem; color: var(--text-muted); }
+
+.gh-empty {
+  margin: 0;
+  padding: 28px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
   text-align: center;
-  line-height: 1.3;
-  max-width: 100%;
+  color: var(--text-muted);
+  font-size: .88rem;
+}
+
+
+/* ── 8. 应用卡片 ─────────────────────────────────────────── */
+
+.repo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.repo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 118px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+
+.repo-card:hover {
+  border-color: var(--text-subtle);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.repo-card__top { display: flex; align-items: center; gap: 8px; }
+
+.repo-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--app-color, var(--text-muted));
+  background: color-mix(in srgb, var(--app-color, #64748b) 12%, transparent);
+  flex-shrink: 0;
+}
+
+.repo-card__icon img { width: 18px; height: 18px; object-fit: cover; border-radius: 4px; }
+.repo-card__icon--emoji { font-size: .95rem; }
+
+.repo-card__name {
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--text-link);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color .2s ease;
-}
-.app-tile:hover .app-tile__label {
-  color: var(--app-color, var(--primary));
 }
 
-/* 骨架屏 */
-.app-tile--skeleton { pointer-events: none; }
-.app-tile--skeleton .app-tile__icon {
-  box-shadow: none;
-  border-color: transparent;
-  background: var(--surface-2);
-}
-.app-tile--skeleton .app-tile__icon::before { display: none; }
-.app-tile--skeleton .app-tile__icon::after  { display: none; }
+.repo-card:hover .repo-card__name { text-decoration: underline; }
 
-.portal-empty {
-  text-align: center;
+.repo-card__badge {
+  margin-left: auto;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: .7rem;
+  line-height: 19px;
   color: var(--text-muted);
-  font-size: .9rem;
-  padding: 48px 0;
+  flex-shrink: 0;
 }
 
+.repo-card__desc {
+  margin: 0;
+  font-size: .82rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 
-/* ── 6. 页脚 ─────────────────────────────────────────────── */
-
-.portal-footer {
+.repo-card__foot {
+  margin-top: auto;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 14px;
-  padding: 24px 20px;
-  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  color: var(--text-subtle);
-  font-size: .78rem;
-  letter-spacing: .02em;
+  font-size: .74rem;
+  color: var(--text-muted);
 }
-.portal-footer a { color: var(--text-muted); text-decoration: none; }
-.portal-footer a:hover { color: var(--primary); }
+
+.repo-card__dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.repo-card__dot::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--app-color, #64748b);
+}
+
+.repo-card--skeleton {
+  pointer-events: none;
+  gap: 12px;
+  justify-content: center;
+}
+
+
+/* ── 9. 热力贡献图 ───────────────────────────────────────── */
+
+.contrib {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head  years'
+    'panel years';
+  gap: 0 16px;
+  align-items: start;
+}
+
+.contrib__head { grid-area: head; margin-bottom: 12px; }
+
+.contrib__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.contrib__panel {
+  grid-area: panel;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 16px;
+  min-width: 0;
+}
+
+/* 一年 53 列在窄屏放不下。横向滚动 —— 缩小格子会让它彻底看不清 */
+.contrib__scroll { overflow-x: auto; scrollbar-width: thin; }
+
+/*
+  整张图共用一套轨道：第 1 列是星期标签，之后每周一列；第 1 行是月份标签，
+  之后每天一行。月份、星期、格子都由 JS 写死落在第几行第几列 ——
+  三层各建一个网格再靠相同的尺寸「碰巧对上」，改一次字号就会错位。
+
+  --weeks 由 JS 写在元素上（这一屏画了多少周）。
+*/
+/* 格子宽度可伸缩：撑满面板，但不小于 9px。写死 11px 的话，右栏比 GitHub 窄，
+   53 周正好差几十像素放不下，桌面上也要横滚一段，看着像没排整齐。
+   窄屏上到了 9px 就不再缩，改为横滚（外面那层 .contrib__scroll 管这事）。 */
+.contrib__graph {
+  display: grid;
+  grid-template-columns: 30px repeat(var(--weeks, 53), minmax(9px, 1fr));
+  grid-template-rows: 16px repeat(7, auto);
+  gap: 3px;
+  min-width: min-content;
+}
+
+.contrib__month {
+  grid-row: 1;
+  align-self: end;
+  font-size: .72rem;
+  line-height: 1;
+  color: var(--text-muted);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.contrib__wd {
+  grid-column: 1;
+  align-self: center;
+  font-size: .7rem;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+/* 基准尺寸是给图例那五个色块用的；图里的格子由下面那条改成可伸缩的方块 */
+.contrib__cell {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--contrib-0);
+  outline: 1px solid var(--contrib-line);
+  outline-offset: -1px;
+}
+
+.contrib__graph .contrib__cell {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.contrib__cell[data-level="1"] { background: var(--contrib-1); }
+.contrib__cell[data-level="2"] { background: var(--contrib-2); }
+.contrib__cell[data-level="3"] { background: var(--contrib-3); }
+.contrib__cell[data-level="4"] { background: var(--contrib-4); }
+.contrib__cell:hover { outline: 1px solid var(--text); }
+
+.contrib__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: .74rem;
+  color: var(--text-muted);
+}
+
+.contrib__legend { display: flex; align-items: center; gap: 3px; }
+.contrib__legend span:first-child { margin-right: 3px; }
+.contrib__legend span:last-child  { margin-left: 3px; }
+
+.contrib__years {
+  grid-area: years;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 32px;
+}
+
+.contrib__year {
+  padding: 4px 12px;
+  min-width: 86px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: .84rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.contrib__year:hover { background: var(--surface-2); }
+
+.contrib__year--active {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 悬浮提示。跟着鼠标走，所以位置由 JS 写在 style 上 */
+.contrib__tip {
+  position: fixed;
+  z-index: 200;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: .75rem;
+  line-height: 1.5;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+}
+
+
+
+/* ── 10. 最近发布 ────────────────────────────────────────── */
+
+.activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.activity__item + .activity__item { border-top: 1px solid var(--border); }
+
+.activity__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.activity__link:hover { background: var(--surface-2); }
+
+.activity__icon { display: inline-flex; color: var(--text-subtle); flex-shrink: 0; }
+
+.activity__title {
+  flex: 1;
+  min-width: 0;
+  font-size: .88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity__link:hover .activity__title { color: var(--text-link); }
+
+.activity__date { font-size: .76rem; color: var(--text-muted); flex-shrink: 0; }
+
+.activity__empty {
+  padding: 20px 16px;
+  font-size: .85rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+
+/* ── 11. 页脚 ────────────────────────────────────────────── */
+
+.gh-foot {
+  border-top: 1px solid var(--border);
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: .8rem;
+  color: var(--text-muted);
+}
+
+.gh-foot__line {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+/* 备案号：两条之间用间距分开，窄屏折行 */
+.gh-foot__beian {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  font-size: .76rem;
+}
+
+/* 单条备案链接的样式 .beian-item 在 style.css 里，博客页脚用的是同一份 */
+.gh-foot__beian .beian-item { color: var(--text-subtle); }
+.gh-foot__beian .beian-item:hover { color: var(--primary); }
+
+.gh-foot a { color: var(--text-muted); text-decoration: none; }
+.gh-foot a:hover { color: var(--primary); }
+
+
+/* ── 12. 窄屏 ────────────────────────────────────────────── */
+
+@media (max-width: 1012px) {
+  .gh-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  /* 单栏之后侧栏不再 sticky，而且头像缩到一行里 —— 一张 296px 的
+     大圆头像占掉手机整屏的一半，下面的应用就全在首屏之外了 */
+  .gh-side {
+    position: static;
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-areas:
+      'avatar names'
+      'bio    bio'
+      'edit   edit'
+      'stats  stats'
+      'meta   meta';
+    gap: 12px 16px;
+    align-items: center;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .gh-avatar      { grid-area: avatar; }
+  .gh-side__names { grid-area: names; }
+  .gh-side__bio   { grid-area: bio; }
+  #editProfileBtn { grid-area: edit; }
+  .gh-side__stats { grid-area: stats; }
+  .gh-side__meta  { grid-area: meta; }
+
+  .gh-side__name  { font-size: 1.3rem; }
+  .gh-side__login { font-size: 1.05rem; }
+
+  .contrib {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'panel' 'years';
+  }
+
+  .contrib__years {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-top: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .gh-search { display: none; }
+  .gh-top__inner { height: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .repo-card, .gh-menu { transition: none; animation: none; }
+  .repo-card:hover { transform: none; }
+}
 
 
 /* ── 7. 「我的」弹窗 ─────────────────────────────────────── */
@@ -709,19 +966,6 @@
 /* 减弱动效模式 */
 @media (prefers-reduced-motion: reduce) {
   .modal-backdrop, .modal-card--in { animation: none; }
-  .app-tile, .app-tile__icon { transition: none; }
-  .app-tile:hover { transform: none; }
-  .app-tile:hover .app-tile__icon svg { transform: none; }
-
-  .portal-hero, .portal-section, .app-tile {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  .portal-body::before { animation: none; }
-  .portal-orb { animation: none; }
-  .portal-hero__title { animation: none; background-size: 100% 100%; }
 }
 
 .modal-card__header {

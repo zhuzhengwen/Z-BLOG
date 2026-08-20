@@ -14,6 +14,7 @@ import com.zblog.admin.ProfileDto;
 import com.zblog.admin.ProfileService;
 import com.zblog.domain.User;
 import com.zblog.repo.UserRepository;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -50,10 +52,12 @@ public class SiteController {
     private final AccountService accounts;
     private final PortalSettings portal;
     private final UserRepository users;
+    private final ContributionService contributions;
 
     public SiteController(AppService apps, MenuService menus, PhotoService photos,
                           ProfileService profile, PageService pages,
-                          AccountService accounts, PortalSettings portal, UserRepository users) {
+                          AccountService accounts, PortalSettings portal, UserRepository users,
+                          ContributionService contributions) {
         this.apps = apps;
         this.menus = menus;
         this.photos = photos;
@@ -62,6 +66,7 @@ public class SiteController {
         this.accounts = accounts;
         this.portal = portal;
         this.users = users;
+        this.contributions = contributions;
     }
 
     // ── 门户 ────────────────────────────────────────────────
@@ -135,6 +140,19 @@ public class SiteController {
     }
 
     /**
+     * 热力贡献图：一段区间里每天发了多少东西。
+     *
+     * from/to 都不传就是截至今天的最近 53 周（默认视图）；年份按钮传的是
+     * 那一年的头尾两天。响应里带着 years 列表，前端不必再猜哪些年份有内容。
+     */
+    @GetMapping("/contributions")
+    public Map<String, Object> contributions(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return contributions.range(from, to);
+    }
+
+    /**
      * 一次拿齐，省得前端开好几个请求。
      *
      * 前端拿不到这个接口（比如部署在 GitHub Pages 上，压根没有后端）时
@@ -157,6 +175,9 @@ public class SiteController {
         body.put("auth", portal.forPortal());
         // 背景图等外观设置
         body.put("appearance", portal.appearance());
+        // 页脚的备案号。前台每个页面都要显示，跟着这一份配置一起下发，
+        // 不必为三个字符串再开一次请求
+        body.put("beian", portal.beian());
         return body;
     }
 

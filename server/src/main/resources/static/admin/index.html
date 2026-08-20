@@ -9,32 +9,9 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%232563eb'/%3E%3Ctext%20x='16'%20y='23'%20font-size='19'%20font-weight='700'%20text-anchor='middle'%20fill='white'%20font-family='Georgia,serif'%3EZ%3C/text%3E%3C/svg%3E">
   <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
        写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
-  <link rel="stylesheet" href="/admin/admin.css?v=20260820b">
+  <link rel="stylesheet" href="/admin/admin.css?v=20260822b">
 </head>
 <body>
-
-<!-- ── 登录 ───────────────────────────────────────────────── -->
-<div id="login-view" class="login-wrap" hidden>
-  <form class="login-card" id="login-form">
-    <div class="login-logo" aria-hidden="true">Z</div>
-    <h1 class="login-title">Z-BLOG 后台</h1>
-    <p class="login-sub">登录以管理文章与图片</p>
-    <label class="field">
-      <span>用户名</span>
-      <input type="text" id="login-user" autocomplete="username" required>
-    </label>
-    <label class="field">
-      <span>密码</span>
-      <input type="password" id="login-pass" autocomplete="current-password" required>
-    </label>
-    <p class="login-error" id="login-error" hidden></p>
-    <button class="btn btn--primary btn--block" type="submit">登录</button>
-    <p class="login-hint">
-      还没设过密码？在服务器上执行：<br>
-      <code>java -jar zblog-server.jar --set-password</code>
-    </p>
-  </form>
-</div>
 
 <!-- ── 主界面 ─────────────────────────────────────────────── -->
 <div id="app-view" hidden>
@@ -507,6 +484,45 @@
     </form>
   </main>
 
+  <main id="beian-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">备案信息</h2>
+        <p class="section-hint">
+          填了就显示在前台每一页的页脚（门户、博客、照片墙），并按备案要求
+          链到对应的查询页；留空则那一条不显示。
+        </p>
+      </div>
+    </div>
+
+    <form class="card" id="beian-form">
+      <div class="meta-item">
+        <label class="meta-label" for="beian-icp">ICP 备案号</label>
+        <input class="meta-input" type="text" id="beian-icp" placeholder="例如：浙ICP备12345678号-1">
+        <p class="field-hint">工信部发的那个号，会链到 beian.miit.gov.cn。</p>
+      </div>
+
+      <div class="meta-item">
+        <label class="meta-label" for="beian-police">公安备案号</label>
+        <input class="meta-input" type="text" id="beian-police" placeholder="例如：浙公网安备 33010402000001号">
+        <p class="field-hint">连「浙公网安备」和「号」一起填，前台原样显示。</p>
+      </div>
+
+      <div class="meta-item">
+        <label class="meta-label" for="beian-police-code">公安备案编号</label>
+        <input class="meta-input" type="text" id="beian-police-code" placeholder="例如：33010402000001">
+        <p class="field-hint">
+          上面那串号里的【纯数字】部分，用来拼查询链接。粘贴时带上汉字也没关系，
+          保存时会自动只留数字。不填的话公安那条只能链到首页。
+        </p>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">保存</button>
+      </div>
+    </form>
+  </main>
+
   <main id="profile-view" class="container" hidden>
     <div class="toolbar">
       <div class="toolbar__text">
@@ -613,7 +629,7 @@
 <!-- 单色图标库 -->
 <script src="/js/icons.js?v=20260820d"></script>
 <!-- 模块注册表：门户和后台共用同一份，决定每个应用能配什么 -->
-<script src="/js/modules.js?v=20260820d"></script>
-<script src="/admin/admin.js?v=20260820b"></script>
+<script src="/js/modules.js?v=20260822a"></script>
+<script src="/admin/admin.js?v=20260822b"></script>
 </body>
 </html>

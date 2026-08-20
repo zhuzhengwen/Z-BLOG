@@ -1,6 +1,6 @@
 /**
  * 照片墙逻辑
- * - 加载所有 image 标签的 Issues
+ * - 图片来自两处：所有文章正文里的图 + 后台相册上传的图
  * - 年份 + 月份双层筛选 + 关键词搜索
  * - 方形九宫格展示，骨架加载，增强版灯箱
  */
@@ -47,18 +47,42 @@ function thumbUrl(src) { return compressImg(src, 400); }
 // ── 启动 ───────────────────────────────────────────────────
 async function init() {
   setSiteRuntime();
+  loadBeian();
   await loadAllPhotos();
   bindFilter();
   bindKeyboard();
+}
+
+/**
+ * 页脚的备案号。
+ *
+ * 不 await：照片墙的主要内容是图，备案号晚半秒出现没人察觉，
+ * 但让它挡在图片加载前面就白等一个来回。接口不可达（GitHub Pages
+ * 那种纯静态部署）时退回 config.js 里的静态配置。
+ */
+function loadBeian() {
+  const fallback = () => window.ZBeian.render('footerBeian', CONFIG.beian);
+
+  if (!CONFIG.apiBase) return fallback();
+
+  fetch(CONFIG.apiBase.replace(/\/$/, '') + '/api/site/config')
+    .then(res => (res.ok ? res.json() : null))
+    .then(data => window.ZBeian.render('footerBeian', (data && data.beian) || CONFIG.beian))
+    .catch(fallback);
 }
 
 // ── 加载所有图片 ────────────────────────────────────────────
 async function loadAllPhotos() {
   const wall = document.getElementById('photoWall');
   try {
+    // 【所有】文章里的图，不再只看带 image 标签的那些。
+    //
+    // 相册就是「博客的另一种展示」：一张图配在哪篇文章里不影响它是不是照片，
+    // 而要求站长为了让图进相册就给文章打上 image 标签，等于让展示需求
+    // 反过来绑架内容分类。后台上传的照片在下面合并进来，两个来源凑齐一面墙。
     let page = 1, issues = [];
     while (true) {
-      const batch = await api.getIssues({ page, perPage: 100, label: 'image' });
+      const batch = await api.getIssues({ page, perPage: 100 });
       issues = issues.concat(batch);
       if (batch.length < 100) break;
       page++;
@@ -86,7 +110,7 @@ async function loadAllPhotos() {
     allPhotos.sort((a, b) => b.ts - a.ts);
 
     if (!allPhotos.length) {
-      wall.innerHTML = renderEmpty('暂无图片，可在后台相册上传，或创建带 image 标签的帖子');
+      wall.innerHTML = renderEmpty('暂无图片。可以在后台相册上传，或在文章正文里插图');
       document.getElementById('photoCount').textContent = '共 0 张图片';
       return;
     }

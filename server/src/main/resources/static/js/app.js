@@ -91,6 +91,13 @@ class App {
         if (data.profile.bio)       CONFIG.siteDesc   = data.profile.bio;
       }
 
+      // 备案号以后台填的为准，config.js 里那份只是没有后端时的兜底。
+      // 三项都空就不覆盖 —— 站长还没在后台填过时，静态配置里可能是有值的
+      if (data.beian && (data.beian.icp || data.beian.police)) {
+        CONFIG.beian = data.beian;
+        this._renderBeian();
+      }
+
       // 已发布的搭建页面；首页是否被接管、菜单能不能指向页面，都看这份索引
       this.pages = Array.isArray(data.pages) ? data.pages : [];
     } catch (e) {
@@ -153,39 +160,12 @@ class App {
     return CONFIG.siteTitle;
   }
 
-// ── 备案信息 ────────────────────────────────────────────
+  // ── 备案信息 ────────────────────────────────────────────
+  //
+  // 渲染在 js/beian.js 里，门户和照片墙用的是同一份 —— 备案查询的地址
+  // 变过一次（www.beian.gov.cn → beian.mps.gov.cn），三处各写一份必漏。
   _renderBeian() {
-    const el = document.getElementById('footerBeian');
-    if (!el) return;
-    const b = CONFIG.beian || {};
-    const items = [];
-
-    // ICP 备案
-    if (b.icp) {
-      items.push(`
-        <a class="beian-item" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
-          </svg>
-          ${b.icp}
-        </a>`);
-    }
-
-    // 公安网备案
-    if (b.police) {
-      const link = b.policeCode
-        ? `http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=${b.policeCode}`
-        : 'http://www.beian.gov.cn/';
-      items.push(`
-        <a class="beian-item" href="${link}" target="_blank" rel="noopener">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          </svg>
-          ${b.police}
-        </a>`);
-    }
-
-    el.innerHTML = items.join('');
+    window.ZBeian.render('footerBeian', CONFIG.beian);
   }
 
   // ── 主题色 ─────────────────────────────────────────────
