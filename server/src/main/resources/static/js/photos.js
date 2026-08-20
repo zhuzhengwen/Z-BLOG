@@ -13,17 +13,34 @@ let selectedMonth = null;
 let lbIndex       = 0;
 
 // ── 通用图片压缩代理 ────────────────────────────────────────
-function compressImg(url, width = 400, quality = 82) {
+/**
+ * 缩略图地址。
+ *
+ * 三种情况不走 wsrv.nl 代理：
+ *   1. 本站上传的图（以 / 开头的相对路径）—— 代理拿到的是一个裸路径，
+ *      根本不知道要去哪个域名取，一定 404。
+ *   2. data: URI —— 已经是内联数据。
+ *   3. 自建后端模式（CONFIG.apiBase 非空）且图来自 github.com —— 新版
+ *      user-attachments 是鉴权 URL，wsrv.nl 无登录态拿不到原图。
+ *
+ * 剩下的（第三方可公开访问的图片）才代理压缩。
+ */
+function compressImg(url, width, quality) {
+  width   = width   || 400;
+  quality = quality || 82;
   if (!url || url.startsWith('data:')) return url;
-  // 仅旧版 user-images.githubusercontent.com 支持 ?width= 原生缩放；
-  // 新版 Issue 附件用的 private-user-images.githubusercontent.com 不支持（会原样返回几 MB 的原图），
-  // 必须走 wsrv.nl 压缩。用精确域名匹配，避免 private-user-images 被 includes() 误判命中旧版分支。
+  // 本站上传（/uploads/…）—— 直接用原路径
+  if (url.charAt(0) === '/') return url;
   try {
-    if (new URL(url).hostname === 'user-images.githubusercontent.com') {
-      return url + (url.includes('?') ? '&' : '?') + `width=${width}`;
+    var host = new URL(url).hostname;
+    // 旧版 user-images 支持原生缩放
+    if (host === 'user-images.githubusercontent.com') {
+      return url + (url.includes('?') ? '&' : '?') + 'width=' + width;
     }
-  } catch {}
-  return `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=${width}&q=${quality}&output=webp`;
+    // 自建后端时 github.com 附件是鉴权的，代理不行，直连
+    if (CONFIG.apiBase && host.endsWith('github.com')) return url;
+  } catch (e) {}
+  return 'https://wsrv.nl/?url=' + encodeURIComponent(url) + '&w=' + width + '&q=' + quality + '&output=webp';
 }
 function thumbUrl(src) { return compressImg(src, 400); }
 

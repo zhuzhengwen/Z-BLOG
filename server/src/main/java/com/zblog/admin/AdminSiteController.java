@@ -1,5 +1,6 @@
 package com.zblog.admin;
 
+import com.zblog.api.PageResult;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -283,11 +284,23 @@ public class AdminSiteController {
     // ── 用户审核 ────────────────────────────────────────────
 
     @GetMapping("/users")
-    public Map<String, Object> listUsers() {
+    public Map<String, Object> listUsers(@RequestParam(required = false) String q,
+                                         @RequestParam(required = false) String status,
+                                         @RequestParam(defaultValue = "1") int page,
+                                         @RequestParam(name = "per_page", defaultValue = "20") int perPage) {
+        PageResult<AdminUserDto> result = accounts.list(q, status, page, perPage);
         Map<String, Object> body = new HashMap<String, Object>();
-        body.put("items", accounts.list());
+        body.put("items", result.getItems());
+        body.put("total", result.getTotal());
         body.put("pending", accounts.pendingCount());
         return body;
+    }
+
+    /** 站长手动新建账号 */
+    @PostMapping("/users")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminUserDto createUser(@RequestBody CreateUserRequest req) {
+        return accounts.create(req.getLogin(), req.getPassword(), req.getName(), req.getStatus());
     }
 
     @PostMapping("/users/{id}/approve")
@@ -304,5 +317,23 @@ public class AdminSiteController {
 
     private static Map<String, Object> ok() {
         return Collections.singletonMap("ok", Boolean.TRUE);
+    }
+
+    /** 站长手动新建用户的请求体 */
+    public static class CreateUserRequest {
+        private String login;
+        private String password;
+        private String name;
+        /** active（默认，建了就能用）或 pending（建成待审） */
+        private String status;
+
+        public String getLogin()          { return login; }
+        public void setLogin(String v)    { this.login = v; }
+        public String getPassword()       { return password; }
+        public void setPassword(String v) { this.password = v; }
+        public String getName()           { return name; }
+        public void setName(String v)     { this.name = v; }
+        public String getStatus()         { return status; }
+        public void setStatus(String v)   { this.status = v; }
     }
 }

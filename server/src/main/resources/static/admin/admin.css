@@ -376,6 +376,8 @@ body {
 .toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
 
 .search-box { position: relative; flex: 1; display: flex; }
+/* 用户页：标题和搜索框挤在一个 toolbar 里，搜索框定个宽度别跟标题抢地盘 */
+.search-box--fixed { flex: 0 0 260px; }
 .search-box svg {
   position: absolute;
   left: 12px;
@@ -1536,18 +1538,18 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
    ══════════════════════════════════════════════════════════ */
 
 :root {
-  /* 侧边栏自成一套配色，不跟内容区的浅色令牌混用 */
-  --nav-bg:        #001529;
-  --nav-bg-deep:   #000c17;
-  --nav-text:      rgba(255, 255, 255, .68);
-  --nav-text-on:   #ffffff;
-  --nav-hover:     rgba(255, 255, 255, .08);
-  --nav-faint:     rgba(255, 255, 255, .32);
+  /* 侧边栏浅色方案，和内容区一个调子但靠边框区分 */
+  --nav-bg:        #ffffff;
+  --nav-bg-deep:   #f6f8fa;
+  --nav-text:      #64748b;
+  --nav-text-on:   #1e293b;
+  --nav-hover:     #f1f5f9;
+  --nav-faint:     #94a3b8;
   /* 顶栏与侧边栏 Logo 区共用这个高度。写死一个值而不是各自靠内容撑：
      顶栏的高度由里面那个按钮决定，Logo 区没有按钮，两边自然长不到一样高，
      底边错开几像素在深浅交界处特别显眼。 */
   --topbar-h:      54px;
-  --nav-w:         216px;
+  --nav-w:         232px;
   --nav-w-mini:    64px;
 }
 
@@ -1582,41 +1584,12 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   display: flex;
   flex-direction: column;
   background: var(--nav-bg);
+  border-right: 1px solid var(--border);
   transition: width .2s;
   overflow: hidden;
 }
 
-.sidenav__logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: var(--topbar-h);   /* 和顶栏共用高度，两条底边才对得齐 */
-  padding: 0 16px;
-  flex-shrink: 0;
-  background: var(--nav-bg-deep);
-  color: var(--nav-text-on);
-}
-
-.sidenav__mark {
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border-radius: 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font: 700 14px/1 Georgia, serif;
-  color: #fff;
-  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
-  user-select: none;
-}
-
-.sidenav__name {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: .02em;
-  white-space: nowrap;
-}
+/* logo 区域已移除 */
 
 .sidenav__menu {
   flex: 1;
@@ -1625,15 +1598,30 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   padding: 8px 0 24px;
 }
 
-/* 深色里默认的滚动条是白亮的一条，很跳 */
+/* 滚动条和浅色背景搭配 */
 .sidenav__menu::-webkit-scrollbar { width: 6px; }
 .sidenav__menu::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, .14);
+  background: rgba(15, 23, 42, .12);
   border-radius: 3px;
 }
 
+/*
+ * 菜单对齐靠三个统一的量，全树共用，改一处全跟着动：
+ *   --nav-pad   行的左内边距（图标左沿）
+ *   --nav-icon  图标列宽 —— 无论叶子的线图标、子项的圆点、还是应用的彩色块，
+ *               都塞进这个等宽的列并居中，文字起点因此永远对齐
+ *   --nav-gap   图标和文字之间的间距
+ * 过去应用块是写死的 30px、叶子图标 15px，两者差一倍，应用名比其它项
+ * 平白多缩进一截 —— 这就是「对齐模糊」的根源。
+ */
+.sidenav {
+  --nav-pad: 14px;
+  --nav-icon: 20px;
+  --nav-gap: 10px;
+}
+
 .snav-group {
-  margin: 14px 16px 6px;
+  margin: 14px var(--nav-pad) 6px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: .09em;
@@ -1648,15 +1636,17 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 .snav-node__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 40px;
-  padding: 0 16px;
+  gap: var(--nav-gap);
+  width: calc(100% - 16px);
+  min-height: 40px;
+  padding: 6px var(--nav-pad);
   border: none;
+  border-radius: 6px;
+  margin: 1px 8px;
   background: none;
   color: var(--nav-text);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
   white-space: nowrap;
@@ -1667,39 +1657,77 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 .snav-leaf:focus-visible,
 .snav-node__head:focus-visible { outline: 1px solid var(--primary); outline-offset: -2px; }
 
-.snav-node__head { font-weight: 500; color: var(--nav-text-on); }
+.snav-node__head { font-weight: 600; color: var(--nav-text-on); }
 
-/* 选中项整条上主色，Ant Design 菜单的标志性样子 */
+/* 选中项用主色底色，轻盈且清晰 */
 .snav-leaf.is-active {
-  background: var(--primary);
-  color: #fff;
-  font-weight: 500;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
 }
-.snav-leaf.is-active:hover { background: var(--primary); }
+.snav-leaf.is-active:hover { background: var(--primary-soft); }
+.snav-leaf.is-active .snav-leaf__hint { color: var(--primary); opacity: .7; }
 
+/* 图标列 */
 .snav-leaf__icon {
   display: inline-flex;
   flex-shrink: 0;
-  width: 15px;
+  width: var(--nav-icon);
   justify-content: center;
+  align-self: flex-start;
+  margin-top: 2px;
 }
 
-/* 应用子项没有各自的图标，用一个小圆点占住同样的缩进，文字才对得齐 */
+/* 应用节点头里的彩色块 */
+.snav-node__head .app-chip {
+  width: var(--nav-icon);
+  height: var(--nav-icon);
+  border-radius: 6px;
+  font-size: 12px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+/* 应用子项的小圆点 */
 .snav-leaf__icon--dot::before {
   content: '';
   width: 4px;
   height: 4px;
   border-radius: 50%;
   background: currentColor;
-  opacity: .5;
+  opacity: .6;
+}
+
+/* 文字区：标题 + 说明两行 */
+.snav-leaf__body,
+.snav-node__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
 .snav-leaf__text,
 .snav-node__title {
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 500;
+  line-height: 1.3;
 }
+
+.snav-leaf__hint,
+.snav-node__hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--nav-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+.snav-leaf:hover .snav-leaf__hint,
+.snav-node__head:hover .snav-node__hint { color: var(--nav-text); }
 
 .snav-node__chevron {
   flex-shrink: 0;
@@ -1714,14 +1742,36 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   font-size: 10px;
   font-weight: 400;
   color: var(--nav-faint);
-  border: 1px solid rgba(255, 255, 255, .18);
+  border: 1px solid var(--border);
   border-radius: 99px;
   padding: 0 5px;
 }
 
-/* 子项区比父项更暗，层级一眼可见 —— Ant Design 的子菜单也是这么处理的 */
-.snav-node__children { background: var(--nav-bg-deep); }
-.snav-node__children .snav-leaf { padding-left: 26px; }
+/*
+ * 子项区。
+ *
+ * 两件事让层级一眼可读：
+ *   1. 底色比父项更暗（Ant Design 子菜单同款）
+ *   2. 一条竖向引导线沿着父图标的中线往下走，把这一组子项「串」在父项下面 ——
+ *      光靠缩进容易看不出谁是谁的下级，一条线就不含糊了。这也是「对齐模糊」
+ *      的另一半：以前子项只是缩进 26px，没有任何东西说明它们从属于上面那个应用。
+ */
+.snav-node__children {
+  position: relative;
+  background: var(--nav-bg-deep);
+}
+.snav-node__children::before {
+  content: '';
+  position: absolute;
+  /* 对齐父图标列的中线：左margin(8px) + 左padding + 图标列一半 */
+  left: calc(8px + var(--nav-pad) + var(--nav-icon) / 2);
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: rgba(15, 23, 42, .10);
+}
+/* 子项比父项缩进一档 */
+.snav-node__children .snav-leaf { padding-left: calc(var(--nav-pad) + var(--nav-icon) + var(--nav-gap)); }
 .snav-node.is-collapsed .snav-node__children { display: none; }
 
 .snav-leaf .tab__badge { margin-left: auto; }
@@ -1730,18 +1780,16 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 
 .is-collapsed > .sidenav { width: var(--nav-w-mini); }
 
-/* 文字全部收掉，只留图标并居中 */
-.is-collapsed .sidenav__name,
+/* 文字全部收掉，只留图标 */
 .is-collapsed .snav-group,
-.is-collapsed .snav-leaf__text,
-.is-collapsed .snav-node__title,
+.is-collapsed .snav-leaf__body,
+.is-collapsed .snav-node__body,
 .is-collapsed .snav-node__chevron,
 .is-collapsed .snav-node__off,
 .is-collapsed .snav-leaf .tab__badge { display: none; }
 
-.is-collapsed .sidenav__logo,
 .is-collapsed .snav-leaf,
-.is-collapsed .snav-node__head { justify-content: center; padding: 0; }
+.is-collapsed .snav-node__head { justify-content: center; padding: 6px 0; margin: 1px 4px; width: calc(100% - 8px); min-height: 36px; }
 
 /*
  * 折叠时子项一律收起。
@@ -1751,8 +1799,8 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
  */
 .is-collapsed .snav-node__children { display: none; }
 .is-collapsed .snav-node.has-active > .snav-node__head {
-  background: var(--primary);
-  color: #fff;
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 /* ── 顶栏 ─────────────────────────────────────────────── */
@@ -1849,20 +1897,17 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 /* ── 窄屏 ─────────────────────────────────────────────── */
 
 @media (max-width: 860px) {
-  /* 小屏一律用图标条：216px 的菜单在 375px 上会吃掉一半屏幕 */
+  /* 小屏一律用图标条 */
   .sidenav { width: var(--nav-w-mini); }
-  .sidenav__name,
   .snav-group,
-  .snav-leaf__text,
-  .snav-node__title,
+  .snav-leaf__body,
+  .snav-node__body,
   .snav-node__chevron,
   .snav-node__off { display: none; }
-  .sidenav__logo,
   .snav-leaf,
-  .snav-node__head { justify-content: center; padding: 0; }
+  .snav-node__head { justify-content: center; padding: 6px 0; margin: 1px 4px; width: calc(100% - 8px); min-height: 36px; }
   .snav-node__children { display: none; }
 
-  /* 这时折叠按钮没有意义 —— 已经是最窄形态 */
   .topbar__collapse { display: none; }
   .topbar { padding: 0 14px; }
 }

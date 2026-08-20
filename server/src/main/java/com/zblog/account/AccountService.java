@@ -63,7 +63,20 @@ public class AccountService {
         if (!portal.allowRegister()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "本站暂不开放注册");
         }
+        // 自助注册落库即 pending，等站长审核
+        return createUser(login, password, name, Roles.PENDING);
+    }
 
+    /**
+     * 校验并落库一个新账号。register 和后台手动新建共用这一份 ——
+     * 校验规则（用户名格式、保留字、密码长度、撞车）只有一处，两条路径不会跑偏。
+     *
+     * 【不】在这里判断 allowRegister：那是自助注册的闸，register 自己先拦。
+     * 站长在后台手动建号本就不受那个开关约束。status 由调用方给：
+     * 注册用 pending，站长手建用 active（他亲手建的，不必再走一遍自审）。
+     */
+    @Transactional
+    public AccountDto createUser(String login, String password, String name, String status) {
         String id = normalizeLogin(login);
 
         if (!LOGIN.matcher(id).matches()) {
@@ -85,7 +98,7 @@ public class AccountService {
         user.setName(StringUtils.hasText(name) ? name.trim() : id);
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setRole(Roles.READER);
-        user.setStatus(Roles.PENDING);
+        user.setStatus(Roles.ACTIVE.equals(status) || Roles.REJECTED.equals(status) ? status : Roles.PENDING);
         user.setOwner(false);
         user.setCreatedAt(Instant.now());
         user.setUpdatedAt(Instant.now());

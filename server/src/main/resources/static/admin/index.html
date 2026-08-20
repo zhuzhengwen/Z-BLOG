@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%232563eb'/%3E%3Ctext%20x='16'%20y='23'%20font-size='19'%20font-weight='700'%20text-anchor='middle'%20fill='white'%20font-family='Georgia,serif'%3EZ%3C/text%3E%3C/svg%3E">
   <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
        写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
-  <link rel="stylesheet" href="/admin/admin.css?v=20260820d">
+  <link rel="stylesheet" href="/admin/admin.css?v=20260820b">
 </head>
 <body>
 
@@ -47,10 +47,6 @@
 
     <!-- 侧边栏通高，顶栏在它右边 —— JeecgBoot / Ant Design Pro 的经典排布 -->
     <aside class="sidenav" aria-label="后台导航">
-      <div class="sidenav__logo">
-        <span class="sidenav__mark" aria-hidden="true">Z</span>
-        <span class="sidenav__name">Z-BLOG</span>
-      </div>
       <!-- 菜单由 admin.js#renderSidebar 按应用列表动态生成 -->
       <nav class="sidenav__menu" id="sidenav"></nav>
     </aside>
@@ -317,6 +313,19 @@
           批准的用户只能管自己空间里的内容，碰不到站点配置。
         </p>
       </div>
+      <div class="search-box search-box--fixed">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3 3" stroke-linecap="round"/>
+        </svg>
+        <input class="search" type="search" id="user-search-input" placeholder="搜索用户名或昵称…">
+      </div>
+      <select class="meta-input meta-input--auto" id="user-status-filter" aria-label="按状态筛选">
+        <option value="">全部状态</option>
+        <option value="pending">待审核</option>
+        <option value="active">正常</option>
+        <option value="rejected">已停用</option>
+      </select>
+      <button class="btn btn--primary" id="new-user-btn">＋ 新建用户</button>
     </div>
 
     <div class="table-wrap">
@@ -333,6 +342,12 @@
         </thead>
         <tbody id="user-rows"></tbody>
       </table>
+    </div>
+
+    <div class="pager">
+      <button class="btn btn--ghost" id="user-prev-page">上一页</button>
+      <span id="user-page-info" class="pager__info"></span>
+      <button class="btn btn--ghost" id="user-next-page">下一页</button>
     </div>
   </main>
 
@@ -599,6 +614,6 @@
 <script src="/js/icons.js?v=20260820d"></script>
 <!-- 模块注册表：门户和后台共用同一份，决定每个应用能配什么 -->
 <script src="/js/modules.js?v=20260820d"></script>
-<script src="/admin/admin.js?v=20260820d"></script>
+<script src="/admin/admin.js?v=20260820b"></script>
 </body>
 </html>

@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "zblog",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set \"JAVA_HOME=C:\\Program Files\\Java\\jdk1.8.0_341\" && mvn -o -f server/pom.xml spring-boot:run -Dspring-boot.run.profiles=local -Dmaven.test.skip=true"],
+      "autoPort": true,
+      "port": 8080
+    }
+  ]
+}

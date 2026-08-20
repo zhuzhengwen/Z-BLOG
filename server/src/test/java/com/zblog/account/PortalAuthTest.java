@@ -254,7 +254,100 @@ class PortalAuthTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // ── 站长手动新建 / 按条件查找 ────────────────────────────
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = {"ADMIN", "USER"})
+    @DisplayName("站长手动新建的账号默认 active，建了就能直接登录，不用再自审")
+    void adminCreateUserIsActive() throws Exception {
+        mvc.perform(post("/api/admin/users").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("login", "manual1", "password", "secret123", "name", "手建"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("active"))
+                .andExpect(jsonPath("$.login").value("manual1"));
+
+        User u = users.findByLogin("manual1").orElseThrow(IllegalStateException::new);
+        assertThat(u.getStatus()).isEqualTo(Roles.ACTIVE);
+        assertThat(u.getPasswordHash()).isNotEqualTo("secret123");   // 必须是哈希
+
+        // 直接登录（无需审核）
+        mvc.perform(post("/api/admin/login").with(csrf())
+                        .param("username", "manual1").param("password", "secret123"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = {"ADMIN", "USER"})
+    @DisplayName("手动新建可指定待审，且撞车/弱密码复用注册那套校验")
+    void adminCreateValidation() throws Exception {
+        // 指定 pending
+        mvc.perform(post("/api/admin/users").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("login", "manual2", "password", "secret123", "status", "pending"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("pending"));
+
+        // 用户名撞车 → 409
+        mvc.perform(post("/api/admin/users").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("login", "manual2", "password", "another1"))))
+                .andExpect(status().isConflict());
+
+        // 弱密码 → 400
+        mvc.perform(post("/api/admin/users").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("login", "manual3", "password", "123"))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("新建用户是站长专属：注册用户 POST /api/admin/users 一律 403")
+    @WithMockUser(username = "reader", roles = "USER")
+    void createUserIsOwnerOnly() throws Exception {
+        mvc.perform(post("/api/admin/users").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("login", "sneaky", "password", "secret123"))))
+                .andExpect(status().isForbidden());
+        assertThat(users.findByLogin("sneaky")).isNotPresent();
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = {"ADMIN", "USER"})
+    @DisplayName("按关键词和状态查找用户")
+    void searchUsers() throws Exception {
+        create("alice", "secret123", "active");
+        create("alicia", "secret123", "pending");
+        create("bob", "secret123", "active");
+
+        // 关键词 alic → 命中 alice + alicia
+        mvc.perform(get("/api/admin/users").param("q", "alic"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2));
+
+        // 关键词 + 状态：alic 且 active → 只剩 alice
+        mvc.perform(get("/api/admin/users").param("q", "alic").param("status", "active"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].login").value("alice"));
+
+        // 只按状态：pending → alicia
+        mvc.perform(get("/api/admin/users").param("status", "pending"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.login=='alicia')]").exists())
+                .andExpect(jsonPath("$.items[?(@.login=='alice')]").doesNotExist());
+    }
+
     // ── 工具 ────────────────────────────────────────────────
+
+    private void create(String login, String password, String status) throws Exception {
+        mvc.perform(post("/api/admin/users").with(csrf())
+                        .with(org.springframework.security.test.web.servlet.request
+                                .SecurityMockMvcRequestPostProcessors.user("zhuzhengwen").roles("ADMIN", "USER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("login", login, "password", password, "status", status))))
+                .andExpect(status().isCreated());
+    }
 
     private void register(String login, String password) throws Exception {
         mvc.perform(post("/api/auth/register").with(csrf())

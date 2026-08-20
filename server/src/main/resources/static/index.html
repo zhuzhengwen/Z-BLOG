@@ -30,13 +30,20 @@
 
   <!-- 设计令牌来自 style.css，门户只加自己的一层 -->
   <link rel="stylesheet" href="css/style.css?v=20260818">
-  <link rel="stylesheet" href="css/portal.css?v=20260820a">
+  <link rel="stylesheet" href="css/portal.css?v=20260821c">
 </head>
 <body class="portal-body">
 
 <!-- 站长自选的背景图。没设背景图时这层是空的，不发任何请求；
      地址和压暗强度由 portal.js 从 /api/site/config 的 appearance 段写进内联样式。 -->
 <div class="portal-bg" id="portalBg"></div>
+
+<!-- 浮光球：三个半透明色块慢速漂浮，增加空间层次 -->
+<div class="portal-orbs" aria-hidden="true">
+  <div class="portal-orb portal-orb--a"></div>
+  <div class="portal-orb portal-orb--b"></div>
+  <div class="portal-orb portal-orb--c"></div>
+</div>
 
 <header class="portal-header">
   <a class="portal-header__logo" href="/">
@@ -111,9 +118,9 @@
 <div id="toast" class="toast"></div>
 
 <!-- 单色图标库 + 模块注册表：门户和后台共用同一份，必须排在 portal.js 之前 -->
-<script src="js/icons.js?v=20260820a"></script>
-<script src="js/modules.js?v=20260820a"></script>
-<script src="js/portal.js?v=20260820a"></script>
+<script src="js/icons.js?v=20260821b"></script>
+<script src="js/modules.js?v=20260821b"></script>
+<script src="js/portal.js?v=20260821b"></script>
 
 </body>
 </html>

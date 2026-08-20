@@ -127,7 +127,7 @@
     }
     if (!icon || window.ZIcons.has(icon)) {
       return '<span class="app-tile__icon"' + style + '>' +
-        window.ZIcons.render(icon || (type && type.icon), 28) + '</span>';
+        window.ZIcons.render(icon || (type && type.icon), 30) + '</span>';
     }
     return '<span class="app-tile__icon app-tile__icon--emoji"' + style + '>' +
       escapeHtml(icon) + '</span>';
@@ -235,39 +235,79 @@
     bindLogin();
   }
 
+  /** 表单顶部的欢迎条：一个渐变图章 + 主副标题，把冷冰冰的表单暖一下 */
+  function welcome(icon, title, sub) {
+    return '<div class="pform__welcome">' +
+      '<span class="pform__welcome-badge">' + window.ZIcons.render(icon, 20) + '</span>' +
+      '<span class="pform__welcome-text"><b>' + escapeHtml(title) + '</b>' +
+      escapeHtml(sub) + '</span>' +
+      '</div>';
+  }
+
   function loginHtml() {
     const allowRegister = authConfig().allowRegister !== false;
+    const site = (state.profile && (state.profile.name || state.profile.login)) || 'Z-BLOG';
     return '' +
+      welcome('user', '欢迎回来', '登录 ' + site) +
       '<form class="pform" id="loginForm">' +
-        field('用户名', '<input class="pform__input" id="loginUser" autocomplete="username" required>') +
-        field('密码', '<input class="pform__input" id="loginPass" type="password" autocomplete="current-password" required>') +
+        iconField('用户名', 'user',
+          '<input class="pform__input" id="loginUser" autocomplete="username" placeholder="用户名" required>') +
+        passwordField('密码', 'loginPass', 'current-password', '密码') +
         '<p class="pform__error" id="loginError" hidden></p>' +
-        '<button class="pform__btn" type="submit" id="loginSubmit">登录</button>' +
+        '<button class="pform__btn" type="submit" id="loginSubmit">登 录</button>' +
       '</form>' +
       (allowRegister
-        ? '<p class="pform__switch" style="margin-top:16px">还没有账号？<button type="button" id="toRegister">注册</button></p>'
-        : '<p class="pform__hint" style="margin-top:16px">当前不开放注册，账号请联系站长开通。</p>');
+        ? '<p class="pform__switch">还没有账号？<button type="button" id="toRegister">注册一个</button></p>'
+        : '<p class="pform__hint" style="text-align:center;margin-top:14px">当前不开放注册，账号请联系站长开通。</p>');
   }
 
   function registerHtml() {
     const conf = authConfig();
     const notice = conf.notice
-      ? '<p class="pform__hint">' + escapeHtml(conf.notice) + '</p>'
-      : '<p class="pform__hint">注册后需要站长审核通过才能登录。</p>';
+      ? escapeHtml(conf.notice)
+      : '注册后需要站长审核通过才能登录。';
 
     return '' +
+      welcome('star', '创建账号', notice) +
       '<form class="pform" id="registerForm">' +
-        field('用户名', '<input class="pform__input" id="regUser" autocomplete="username" required>',
-              '3~32 位，小写字母、数字、下划线或连字符。注册后不能改。') +
-        field('昵称', '<input class="pform__input" id="regName" autocomplete="nickname">',
-              '留空就用用户名。') +
-        field('密码', '<input class="pform__input" id="regPass" type="password" autocomplete="new-password" required>',
-              '至少 6 位。') +
-        notice +
+        iconField('用户名', 'user',
+          '<input class="pform__input" id="regUser" autocomplete="username" placeholder="3~32 位，字母数字_-" required>',
+          '<span id="regUserHint" class="pform__hint">用小写字母、数字、下划线或连字符，注册后不能改。</span>') +
+        iconField('昵称', 'heart',
+          '<input class="pform__input" id="regName" autocomplete="nickname" placeholder="留空就用用户名">') +
+        passwordField('密码', 'regPass', 'new-password', '至少 6 位',
+          '<span id="regPassHint" class="pform__hint">至少 6 位。</span>') +
         '<p class="pform__error" id="regError" hidden></p>' +
-        '<button class="pform__btn" type="submit" id="regSubmit">注册</button>' +
+        '<button class="pform__btn" type="submit" id="regSubmit" disabled>注 册</button>' +
       '</form>' +
-      '<p class="pform__switch" style="margin-top:16px">已经有账号了？<button type="button" id="toLogin">登录</button></p>';
+      '<p class="pform__switch">已经有账号了？<button type="button" id="toLogin">去登录</button></p>';
+  }
+
+  /** 带前置图标的输入行。control 是 <input> 那段 HTML，hint 可选（已含标签） */
+  function iconField(label, icon, control, hint) {
+    return '<div class="pform__field">' +
+      '<label class="pform__label">' + escapeHtml(label) + '</label>' +
+      '<div class="pform__control">' +
+        '<span class="pform__ico">' + window.ZIcons.render(icon, 16) + '</span>' +
+        control +
+      '</div>' +
+      (hint || '') +
+      '</div>';
+  }
+
+  /** 密码行：前置锁图标 + 右侧显隐切换（眼睛） */
+  function passwordField(label, id, autocomplete, placeholder, hint) {
+    return '<div class="pform__field">' +
+      '<label class="pform__label">' + escapeHtml(label) + '</label>' +
+      '<div class="pform__control">' +
+        '<span class="pform__ico">' + window.ZIcons.render('lock', 16) + '</span>' +
+        '<input class="pform__input pform__input--pw" id="' + id + '" type="password"' +
+          ' autocomplete="' + autocomplete + '" placeholder="' + escapeHtml(placeholder) + '" required>' +
+        '<button type="button" class="pform__eye" data-eye="' + id + '" aria-label="显示密码" tabindex="-1">' +
+          window.ZIcons.render('eye', 16) + '</button>' +
+      '</div>' +
+      (hint || '') +
+      '</div>';
   }
 
   /**
@@ -310,16 +350,31 @@
       '</span><span class="me-link__arrow">›</span></a>';
   }
 
-  function field(label, control, hint) {
-    return '<div class="pform__field">' +
-      '<label class="pform__label">' + escapeHtml(label) + '</label>' + control +
-      (hint ? '<span class="pform__hint">' + escapeHtml(hint) + '</span>' : '') +
-      '</div>';
-  }
-
   // ── 抽屉里的动作 ────────────────────────────────────────
 
+  /**
+   * 密码显隐切换。绑在 sheetBody 上做事件委托 —— 表单每次切换都重渲染，
+   * 委托一次就覆盖之后所有重渲染，不必每次 bind 都重新挂。
+   */
+  function bindPasswordToggles() {
+    const body = $('sheetBody');
+    if (body._eyeBound) return;
+    body._eyeBound = true;
+
+    body.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-eye]');
+      if (!btn) return;
+      const input = $(btn.dataset.eye);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+      btn.innerHTML = window.ZIcons.render(show ? 'eye-off' : 'eye', 16);
+    });
+  }
+
   function bindLogin() {
+    bindPasswordToggles();
     const toRegister = $('toRegister');
     if (toRegister) toRegister.addEventListener('click', () => { state.meView = 'register'; renderSheet(); });
 
@@ -358,7 +413,49 @@
   }
 
   function bindRegister() {
+    bindPasswordToggles();
     $('toLogin').addEventListener('click', () => { state.meView = 'login'; renderSheet(); });
+
+    // 实时校验：用户名格式、密码长度。两项都过了才点亮「注册」按钮 ——
+    // 与其让人填完提交再被后端打回，不如边填边告诉他哪儿不对。
+    // 规则和后端 AccountService 保持一致（3~32 位、小写字母数字下划线连字符）。
+    const LOGIN_RE = /^[a-z0-9][a-z0-9_-]{2,31}$/;
+    const user = $('regUser'), pass = $('regPass'), submit = $('regSubmit');
+
+    function setHint(el, text, ok) {
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle('pform__hint--ok', ok === true);
+      el.classList.toggle('pform__hint--err', ok === false);
+    }
+
+    function validate() {
+      const u = user.value.trim();
+      const p = pass.value;
+
+      let uOk = null;
+      if (u.length) {
+        uOk = LOGIN_RE.test(u);
+        setHint($('regUserHint'),
+          uOk ? '用户名可用' : '3~32 位，小写字母开头，只能用字母、数字、下划线、连字符',
+          uOk);
+      } else {
+        setHint($('regUserHint'), '用小写字母、数字、下划线或连字符，注册后不能改。', null);
+      }
+
+      let pOk = null;
+      if (p.length) {
+        pOk = p.length >= 6;
+        setHint($('regPassHint'), pOk ? '密码长度可以' : '还差 ' + (6 - p.length) + ' 位', pOk);
+      } else {
+        setHint($('regPassHint'), '至少 6 位。', null);
+      }
+
+      submit.disabled = !(uOk && pOk);
+    }
+
+    user.addEventListener('input', validate);
+    pass.addEventListener('input', validate);
 
     $('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();

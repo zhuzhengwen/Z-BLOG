@@ -47,10 +47,10 @@
       // 想换一张配图，不该被要求先退到首页再进另一个应用。
       // 「相册」应用管的是同一批数据，两个入口指向同一个视图，不是两份拷贝。
       adminTabs: [
-        { view: 'list', title: '文章' },
-        { view: 'menus', title: '栏目菜单' },
-        { view: 'labels', title: '标签' },
-        { view: 'photos', title: '相册' },
+        { view: 'list', title: '文章', hint: '撰写与管理博客文章' },
+        { view: 'menus', title: '栏目菜单', hint: '博客导航的分栏' },
+        { view: 'labels', title: '标签', hint: '文章分类标签' },
+        { view: 'photos', title: '相册', hint: '上传和整理照片' },
       ],
     },
 
@@ -64,7 +64,7 @@
         { key: 'album', label: '只看某个相册', type: 'text', def: '',
           hint: '留空显示全部相册' },
       ],
-      adminTabs: [{ view: 'photos', title: '相册' }],
+      adminTabs: [{ view: 'photos', title: '相册', hint: '上传和整理照片' }],
     },
 
     page: {

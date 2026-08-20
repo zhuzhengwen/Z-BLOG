@@ -15,6 +15,14 @@ const state = {
   editing: null,   // null = 新建，否则是文章 number
 };
 
+// 用户页自己的分页/筛选状态，和文章列表的 state 分开 —— 两边各翻各的页
+const userState = {
+  page: 1,
+  total: 0,
+  query: '',
+  status: '',
+};
+
 // ── 工具 ──────────────────────────────────────────────────
 
 const $ = (id) => document.getElementById(id);
@@ -378,21 +386,25 @@ function renderSidebar() {
       leafHtml(`app-${app.id}-${t.view}`, t.title, {
         view: t.view,
         appId: app.id,
-        // 「相册」在树上会出现两次（博客的功能页 + 相册应用自己的），
-        // 标签页上只写「相册」看不出是哪一个，所以带上应用名。
-        // 应用名和页名相同时（相册应用的相册页）就不重复了。
+        hint: t.hint || '',
         tabTitle: t.title === app.title ? app.title : `${app.title}·${t.title}`,
         crumbs: ['应用', app.title, t.title],
       })
     ).join('') + leafHtml(`app-${app.id}-config`, '配置', {
       appId: app.id, action: 'config', icon: 'settings',
+      hint: '图标、颜色与模块设置',
     });
+
+    const typeName = type ? type.label : app.module;
+    const nodeHint = app.description || typeName;
 
     return `<div class="snav-node${collapsed ? ' is-collapsed' : ''}" data-node="${app.id}">
       <button class="snav-node__head" type="button" title="${escapeHtml(app.title)}">
-        ${appChipHtml(app, type, 15)}
-        <span class="snav-node__title">${escapeHtml(app.title)}</span>
-        ${app.enabled ? '' : '<span class="snav-node__off">停用</span>'}
+        ${appChipHtml(app, type, 16)}
+        <span class="snav-node__body">
+          <span class="snav-node__title">${escapeHtml(app.title)}${app.enabled ? '' : ' <span class="snav-node__off">停用</span>'}</span>
+          <span class="snav-node__hint">${escapeHtml(nodeHint)}</span>
+        </span>
         <span class="snav-node__chevron" aria-hidden="true"></span>
       </button>
       <div class="snav-node__children">${leaves}</div>
@@ -400,14 +412,14 @@ function renderSidebar() {
   }).join('');
 
   nav.innerHTML =
-    leafHtml('home', '总览', { view: 'home', icon: 'home', crumbs: ['总览'] }) +
+    leafHtml('home', '总览', { view: 'home', icon: 'home', hint: '应用和站点一览', crumbs: ['总览'] }) +
     '<p class="snav-group">应用</p>' +
     appNodes +
-    leafHtml('new-app', '新建应用', { action: 'new-app', icon: 'plus' }) +
+    leafHtml('new-app', '新建应用', { action: 'new-app', icon: 'plus', hint: '添加一个图标到门户' }) +
     '<p class="snav-group">站点</p>' +
-    leafHtml('site-apps', '应用图标', { view: 'apps', icon: 'grid', crumbs: ['站点', '应用图标'] }) +
+    leafHtml('site-apps', '应用图标', { view: 'apps', icon: 'grid', hint: '门户图标的排列与管理', crumbs: ['站点', '应用图标'] }) +
     SITE_ENTRIES.map((s) => leafHtml('site-' + s.view, s.title, {
-      view: s.view, icon: s.icon, badge: s.view === 'users', crumbs: ['站点', s.title],
+      view: s.view, icon: s.icon, hint: s.hint, badge: s.view === 'users', crumbs: ['站点', s.title],
     })).join('');
 
   highlightLeaf();
@@ -430,17 +442,19 @@ function leafHtml(key, title, opts) {
   }
 
   const icon = o.icon
-    ? `<span class="snav-leaf__icon">${window.ZIcons.render(o.icon, 15)}</span>`
+    ? `<span class="snav-leaf__icon">${window.ZIcons.render(o.icon, 16)}</span>`
     : '<span class="snav-leaf__icon snav-leaf__icon--dot" aria-hidden="true"></span>';
   const badge = o.badge ? '<span class="tab__badge js-pending-badge" hidden></span>' : '';
+  const hint = o.hint
+    ? `<span class="snav-leaf__hint">${escapeHtml(o.hint)}</span>`
+    : '';
   const attrs =
     ` data-leaf="${key}"` +
     (o.view ? ` data-view="${o.view}"` : '') +
     (o.appId != null ? ` data-app-id="${o.appId}"` : '') +
     (o.action ? ` data-action="${o.action}"` : '');
-  // 折叠成图标条之后文字没了，靠原生 title 提示这是什么
   return `<button class="snav-leaf" type="button"${attrs} title="${escapeHtml(title)}">` +
-         `${icon}<span class="snav-leaf__text">${escapeHtml(title)}</span>${badge}</button>`;
+         `${icon}<span class="snav-leaf__body"><span class="snav-leaf__text">${escapeHtml(title)}</span>${hint}</span>${badge}</button>`;
 }
 
 $('sidenav').addEventListener('click', (e) => {
@@ -2468,12 +2482,24 @@ async function loadUsers() {
   tbody.innerHTML = skeletonRows(4);
 
   try {
-    const data = await api('/users');
+    const params = new URLSearchParams({ page: userState.page, per_page: PER_PAGE });
+    if (userState.query) params.set('q', userState.query);
+    if (userState.status) params.set('status', userState.status);
+
+    const data = await api('/users?' + params.toString());
     const items = data.items || [];
+    userState.total = data.total || 0;
 
     tbody.innerHTML = items.length
       ? items.map(userRowHtml).join('')
-      : '<tr><td colspan="6" class="empty">还没有注册用户。</td></tr>';
+      : `<tr><td colspan="6" class="empty">${
+          userState.query || userState.status ? '没有匹配的用户' : '还没有注册用户。'
+        }</td></tr>`;
+
+    const totalPages = Math.max(1, Math.ceil(userState.total / PER_PAGE));
+    $('user-page-info').textContent = `第 ${userState.page} / ${totalPages} 页 · 共 ${userState.total} 个`;
+    $('user-prev-page').disabled = userState.page <= 1;
+    $('user-next-page').disabled = userState.page >= totalPages;
 
     updatePendingBadge(data.pending || 0);
   } catch (e) {
@@ -2537,6 +2563,63 @@ $('user-rows').addEventListener('click', async (e) => {
     toast(err.message, true);
   }
 });
+
+// 用户页的查询与分页：输入防抖，和文章搜索同一套手感
+let userSearchTimer = null;
+$('user-search-input').addEventListener('input', (e) => {
+  clearTimeout(userSearchTimer);
+  userSearchTimer = setTimeout(() => {
+    userState.query = e.target.value.trim();
+    userState.page = 1;
+    loadUsers();
+  }, 300);
+});
+
+$('user-status-filter').addEventListener('change', () => {
+  userState.status = $('user-status-filter').value;
+  userState.page = 1;
+  loadUsers();
+});
+
+$('user-prev-page').addEventListener('click', () => { userState.page--; loadUsers(); });
+$('user-next-page').addEventListener('click', () => { userState.page++; loadUsers(); });
+
+/**
+ * 站长手动新建账号。
+ *
+ * 和门户的自助注册同一套后端校验（用户名格式、密码长度、撞车），区别只在
+ * 默认状态：这里默认「正常（立即可用）」—— 站长亲手建的号不必再走一遍自审。
+ * 要建成待审的，把状态切成「待审核」。
+ */
+function openCreateUserDialog() {
+  const fields = [
+    { key: 'login', label: '用户名', placeholder: '3~32 位，小写字母/数字/_/-',
+      hint: '同时是空间地址 /u/用户名，建后不能改。' },
+    { key: 'name', label: '昵称', placeholder: '留空就用用户名' },
+    { key: 'password', label: '初始密码', type: 'password', placeholder: '至少 6 位',
+      hint: '告诉本人后，可让他登录后自行修改。' },
+    { key: 'status', label: '初始状态', type: 'select', value: 'active', options: [
+        { value: 'active', label: '正常（立即可用）' },
+        { value: 'pending', label: '待审核' },
+      ] },
+  ];
+
+  openModal('新建用户', fields, async () => {
+    const body = readModal(fields);
+    if (!body.login || !body.password) {
+      toast('用户名和密码都要填', true);
+      return;
+    }
+    await api('/users', { method: 'POST', body: JSON.stringify(body) });
+    closeModal();
+    toast('用户已创建');
+    // 新账号 createdAt 最新，回第一页就能看见
+    userState.page = 1;
+    loadUsers();
+  });
+}
+
+$('new-user-btn').addEventListener('click', openCreateUserDialog);
 
 // 「管理图标」那张表里也放一个新建按钮：站长正在排序时想加一个，
 // 不该被逼着先退回首页
