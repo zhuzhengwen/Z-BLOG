@@ -145,13 +145,16 @@
       return;
     }
 
+    // 后台对两种人开放，但里面看到的东西不一样：站长管全站，
+    // 注册用户只有「我的文章 / 我的相册」。所以入口的名字也不同 ——
+    // 对一个只能管自己内容的人说「后台管理」是在许诺他没有的权限。
     menu.innerHTML =
       '<div class="gh-menu__head">已登录为<b>' + escapeHtml(me.name || me.login) + '</b></div>' +
       '<div class="gh-menu__sep"></div>' +
       (me.owner
         ? menuItem('link', '/admin', icon('settings'), '后台管理') +
           menuItem('link', '/admin#profile', icon('user'), '编辑个人资料')
-        : '') +
+        : menuItem('link', '/admin', icon('pen'), '写文章 / 管理内容')) +
       menuItem('link', 'blog.html?u=' + encodeURIComponent(me.login), icon('note'), '我的博客') +
       '<div class="gh-menu__sep"></div>' +
       menuItem('button', 'logout', SVG.signOut, '退出登录');

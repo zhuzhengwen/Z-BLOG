@@ -55,8 +55,35 @@ function formatDate(iso) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/**
+ * 当前登录者是不是站长。
+ *
+ * 后台分两档：
+ *   站长（owner）  看得到全部 —— 应用、用户、站点设置，以及所有人的内容
+ *   注册用户(reader) 只有「我的文章 / 我的相册」，走 /api/me/**
+ *
+ * 这一个布尔量决定菜单树长什么样、内容请求打到哪个前缀。它只管界面，
+ * 真正的防线在服务端：/api/admin/** 要 ROLE_ADMIN，/api/me/** 里
+ * 每个方法都把当前登录者传进 Service，越权在那里挡。
+ */
+let isOwner = false;
+
 /** 统一的请求封装：自动带 CSRF，401 时打回门户 */
 async function api(path, options = {}) {
+  return request('/api/admin' + path, options);
+}
+
+/**
+ * 内容请求（文章、相册、上传）：站长走全站视角，注册用户走自己的空间。
+ *
+ * 两条路径的形状是对齐的（同样的 DTO、同样的参数），所以调用点只写一次；
+ * 差别只有前缀，以及服务端在 /api/me 那边会把结果限制在自己名下。
+ */
+async function contentApi(path, options = {}) {
+  return request((isOwner ? '/api/admin' : '/api/me') + path, options);
+}
+
+async function request(url, options = {}) {
   const opts = Object.assign({ credentials: 'same-origin', headers: {} }, options);
 
   if (opts.method && opts.method !== 'GET') {
@@ -67,11 +94,16 @@ async function api(path, options = {}) {
     opts.headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch('/api/admin' + path, opts);
+  const res = await fetch(url, opts);
 
   if (res.status === 401) {
     bounceToPortal();
     throw new Error('未登录');
+  }
+  // 403 = 登录了但没权限。注册用户手输 /api/admin/... 会撞上这个，
+  // 打回门户比留在一个空白页面上强
+  if (res.status === 403) {
+    throw new Error('没有权限做这件事');
   }
   if (!res.ok) {
     let msg = `请求失败 (${res.status})`;
@@ -297,6 +329,14 @@ $('collapse-btn').addEventListener('click', () => {
 
 function showApp() {
   $('app-view').hidden = false;
+
+  if (!isOwner) {
+    // 注册用户没有「总览」可看 —— 那一页是应用和站点设置的入口。
+    // 直接落在他唯一关心的地方：自己的文章。
+    renderSidebar();
+    navTo('my-posts', 'list');
+    return;
+  }
   showHome();
 }
 
@@ -408,6 +448,24 @@ function renderSidebar() {
 
   // 每次重建菜单都重建索引，两者永远同步
   leafIndex = {};
+
+  // 注册用户只有自己的内容：应用是站点结构、用户和备案是站点设置，
+  // 那些接口他一个都调不通，摆在菜单里只会点一个 403 一个
+  if (!isOwner) {
+    nav.innerHTML =
+      '<p class="snav-group">我的内容</p>' +
+      leafHtml('my-posts', '我的文章', {
+        view: 'list', icon: 'note', hint: '写文章、管理草稿', crumbs: ['我的内容', '我的文章'],
+      }) +
+      leafHtml('my-photos', '我的相册', {
+        view: 'photos', icon: 'image', hint: '上传和整理照片', crumbs: ['我的内容', '我的相册'],
+      });
+
+    highlightLeaf();
+    renderTabs();
+    renderCrumb();
+    return;
+  }
 
   const appNodes = appsCache.map((app) => {
     const type = window.ZModules.get(app.module);
@@ -638,7 +696,7 @@ async function loadPosts() {
     const params = new URLSearchParams({ page: state.page, per_page: PER_PAGE });
     if (state.query) params.set('q', state.query);
 
-    const data = await api('/posts?' + params.toString());
+    const data = await contentApi('/posts?' + params.toString());
     state.total = data.total;
 
     if (!data.items.length) {
@@ -696,7 +754,7 @@ $('post-rows').addEventListener('click', async (e) => {
     const title = row.dataset.title || row.querySelector('.cell-title').textContent.trim();
     if (!confirm(`确定删除《${title}》？\n\n此操作不可撤销，评论也会一并删除。`)) return;
     try {
-      await api('/posts/' + number, { method: 'DELETE' });
+      await contentApi('/posts/' + number, { method: 'DELETE' });
       toast('已删除');
       loadPosts();
     } catch (err) {
@@ -799,7 +857,7 @@ async function openEditor(number) {
   } else {
     $('edit-badge').textContent = '加载中…';
     try {
-      const p = await api('/posts/' + number);
+      const p = await contentApi('/posts/' + number);
       $('post-title').value = p.title;
       $('post-body').value = p.body;
       $('post-labels').value = p.labels.join(', ');
@@ -833,7 +891,9 @@ async function loadMenuPicks(selected) {
   let list = [];
 
   try {
-    list = await api('/menus');
+    // 注册用户没有 /api/admin 的权限，改读公开的只读接口 —— 挑菜单
+    // 只需要看得到有哪些，不需要能改
+    list = isOwner ? await api('/menus') : await request('/api/site/menus');
   } catch (e) {
     // 菜单拉不到不该挡住写文章，留空就是了
     wrap.innerHTML = '';
@@ -879,7 +939,10 @@ $('menu-picks').addEventListener('change', (e) => {
 
 async function loadLabelChips() {
   try {
-    const names = await api('/labels');
+    // 同上：公开接口给的是对象列表，后台那个给的是名字数组，统一成名字
+    const names = isOwner
+      ? await api('/labels')
+      : (await request('/api/labels')).map((l) => l.name);
     $('label-chips').innerHTML = names
       .map((n) => `<span class="chip" data-name="${escapeHtml(n)}">+ ${escapeHtml(n)}</span>`)
       .join('');
@@ -934,7 +997,7 @@ async function save(publish) {
   activeBtn.textContent = publish ? '发布中…' : '保存中…';
 
   try {
-    const saved = await api(isNew ? '/posts' : '/posts/' + state.editing, {
+    const saved = await contentApi(isNew ? '/posts' : '/posts/' + state.editing, {
       method: isNew ? 'POST' : 'PUT',
       body: JSON.stringify(payload),
     });
@@ -1033,7 +1096,7 @@ async function uploadImage(file) {
     const form = new FormData();
     form.append('file', file);
 
-    const data = await api('/upload', { method: 'POST', body: form });
+    const data = await contentApi('/upload', { method: 'POST', body: form });
 
     const ta = $('post-body');
     const pos = ta.selectionStart;
@@ -1063,11 +1126,22 @@ document.addEventListener('keydown', (e) => {
 
 (async function boot() {
   try {
-    const me = await api('/me');
+    // 问公开的那个「我是谁」，不问 /api/admin/me —— 后者要 ROLE_ADMIN，
+    // 注册用户在这一步就会 403，然后被当成没登录弹回门户，
+    // 而他其实登录得好好的
+    // 未登录时它返回 200 + login:null（不是 401），账号本体在 user 里
+    const body = await request('/api/auth/me');
+    const me = body && body.user;
+    if (!me) {
+      bounceToPortal();
+      return;
+    }
+
+    isOwner = !!me.owner;
     renderUser(me);
     showApp();
   } catch (e) {
-    bounceToPortal();   // api() 在 401 时已经跳过了，这里兜底其它错误
+    bounceToPortal();
   }
 })();
 
@@ -1413,7 +1487,7 @@ async function loadPhotos() {
 
   try {
     const album = $('album-filter').value;
-    const data = await api('/photos' + (album ? '?album=' + encodeURIComponent(album) : ''));
+    const data = await contentApi('/photos' + (album ? '?album=' + encodeURIComponent(album) : ''));
     photoList = data.items || [];
     albumNames = data.albums || [];
 
@@ -1466,7 +1540,7 @@ function openPhotoModal(photo) {
   ];
 
   openModal('编辑照片', fields, async () => {
-    await api('/photos/' + photo.id, { method: 'PUT', body: JSON.stringify(readModal(fields)) });
+    await contentApi('/photos/' + photo.id, { method: 'PUT', body: JSON.stringify(readModal(fields)) });
     toast('已保存');
     loadPhotos();
   });
@@ -1500,7 +1574,7 @@ async function uploadPhotos(files) {
       form.append('title', file.name.replace(/\.[^.]+$/, ''));
       if (album) form.append('album', album);
 
-      await api('/photos/upload', { method: 'POST', body: form });
+      await contentApi('/photos/upload', { method: 'POST', body: form });
       done++;
     } catch (err) {
       toast(`${file.name}：${err.message}`, true);
@@ -1536,7 +1610,7 @@ $('photo-grid').addEventListener('click', async (e) => {
   } else if (btn.dataset.act === 'delete') {
     if (!confirm('确定从相册移除这张照片？\n\n文件本身还留在服务器上，已插进文章的图片不会裂。')) return;
     try {
-      await api('/photos/' + id, { method: 'DELETE' });
+      await contentApi('/photos/' + id, { method: 'DELETE' });
       toast('已删除');
       loadPhotos();
     } catch (err) { toast(err.message, true); }

@@ -3,6 +3,8 @@ package com.zblog.account;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zblog.domain.User;
 import com.zblog.repo.AppRepository;
+import com.zblog.repo.PhotoRepository;
+import com.zblog.repo.PostRepository;
 import com.zblog.repo.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -11,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
@@ -39,11 +42,18 @@ class PortalAuthTest {
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
     @Autowired AppRepository apps;
+    @Autowired PostRepository posts;
+    @Autowired PhotoRepository photos;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired ObjectMapper json;
 
     @BeforeEach
     void seed() {
+        // 内容先清：它们的作者/归属指向 users，不先删就删不掉用户。
+        // 有的用例会以注册用户的身份写文章、传照片（后台按角色分层那一组）。
+        posts.deleteAll();
+        photos.deleteAll();
+
         // 上一个用例注册出来的账号清掉，用例之间互不影响
         users.findAll().stream()
                 .filter(u -> !Boolean.TRUE.equals(u.getOwner()))
@@ -347,6 +357,73 @@ class PortalAuthTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(map("login", login, "password", password, "status", status))))
                 .andExpect(status().isCreated());
+    }
+
+
+    // ── 注册用户管自己的内容（后台按角色分层）──────────────
+
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("注册用户能管自己的内容：/api/me 那套是通的")
+    void readerManagesOwnContent() throws Exception {
+        activeReader("xiaoming");
+
+        mvc.perform(post("/api/me/posts").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "我的第一篇", "body", "你好", "state", "open"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("我的第一篇"));
+
+        mvc.perform(get("/api/me/posts"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].title").value("我的第一篇"));
+
+        mvc.perform(get("/api/me/photos"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("注册用户能上传：编辑器插图和相册各一个口")
+    void readerCanUpload() throws Exception {
+        activeReader("xiaoming");
+
+        MockMultipartFile png = new MockMultipartFile(
+                "file", "a.png", "image/png", new byte[]{(byte) 0x89, 'P', 'N', 'G'});
+
+        mvc.perform(multipart("/api/me/upload").file(png).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").exists())
+                .andExpect(jsonPath("$.markdown").exists());
+
+        mvc.perform(multipart("/api/me/photos/upload").file(png).with(csrf())
+                        .param("title", "一张照片"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("一张照片"));
+    }
+
+    @Test
+    @DisplayName("没登录连自己的内容也够不着：/api/me 是 401")
+    void anonymousCannotReachMyContent() throws Exception {
+        mvc.perform(get("/api/me/posts")).andExpect(status().isUnauthorized());
+        mvc.perform(multipart("/api/me/upload")
+                        .file(new MockMultipartFile("file", "a.png", "image/png", new byte[]{1}))
+                        .with(csrf()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    /** 让 @WithMockUser 那个名字在库里真的存在且可用 —— Service 会按登录名找人 */
+    private void activeReader(String login) {
+        if (users.findByLogin(login).isPresent()) return;
+        User u = new User();
+        u.setLogin(login);
+        u.setName(login);
+        u.setOwner(false);
+        u.setRole(Roles.READER);
+        u.setStatus(Roles.ACTIVE);
+        u.setPasswordHash(passwordEncoder.encode("readerpass"));
+        users.save(u);
     }
 
     private void register(String login, String password) throws Exception {

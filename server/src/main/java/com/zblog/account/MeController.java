@@ -6,10 +6,12 @@ import com.zblog.admin.AdminService;
 import com.zblog.admin.PhotoDto;
 import com.zblog.admin.PhotoRequest;
 import com.zblog.admin.PhotoService;
+import com.zblog.admin.UploadService;
 import com.zblog.api.PageResult;
 import com.zblog.domain.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -32,11 +34,14 @@ public class MeController {
     private final AccountService accounts;
     private final AdminService posts;
     private final PhotoService photos;
+    private final UploadService uploads;
 
-    public MeController(AccountService accounts, AdminService posts, PhotoService photos) {
+    public MeController(AccountService accounts, AdminService posts, PhotoService photos,
+                        UploadService uploads) {
         this.accounts = accounts;
         this.posts = posts;
         this.photos = photos;
+        this.uploads = uploads;
     }
 
     // ── 我的文章 ────────────────────────────────────────────
@@ -109,6 +114,43 @@ public class MeController {
     public Map<String, Object> deletePhoto(@PathVariable Long id) {
         photos.delete(id, accounts.requireUser());
         return ok();
+    }
+
+    // ── 上传 ────────────────────────────────────────────────
+    //
+    // 和 /api/admin 那两个上传口是同一件事，只是落到自己名下。
+    // 没有它们，注册用户在后台写文章时插不了图、往相册里也传不了照片 ——
+    // 一个不能配图的编辑器等于不能用。
+
+    /** 编辑器里插图：只存文件、返回地址，不进相册 */
+    @PostMapping("/upload")
+    public Map<String, Object> upload(@RequestParam("file") MultipartFile file) {
+        String url = uploads.store(file);
+
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("url", url);
+        // 方便前端直接插进 Markdown
+        body.put("markdown", "![](" + url + ")");
+        return body;
+    }
+
+    /** 传进【自己的】相册 */
+    @PostMapping("/photos/upload")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PhotoDto uploadPhoto(@RequestParam("file") MultipartFile file,
+                                @RequestParam(required = false) String title,
+                                @RequestParam(required = false) String album,
+                                @RequestParam(required = false) String description,
+                                @RequestParam(required = false) String takenAt) {
+
+        PhotoRequest req = new PhotoRequest();
+        req.setUrl(uploads.store(file));
+        req.setTitle(title == null ? "" : title);
+        req.setAlbum(album == null ? "" : album);
+        req.setDescription(description == null ? "" : description);
+        req.setTakenAt(takenAt);
+
+        return photos.create(req, accounts.requireUser());
     }
 
     private static Map<String, Object> ok() {
