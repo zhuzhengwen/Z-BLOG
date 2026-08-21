@@ -8,14 +8,8 @@
 // ── 通用图片压缩代理 ────────────────────────────────────────
 function compressImg(url, width = 400, quality = 82) {
   if (!url || url.startsWith('data:')) return url;
-  // 仅旧版 user-images.githubusercontent.com 支持 ?width= 原生缩放；
-  // 新版 Issue 附件用的 private-user-images.githubusercontent.com 不支持（会原样返回几 MB 的原图），
-  // 必须走 wsrv.nl 压缩。用精确域名匹配，避免 private-user-images 被 includes() 误判命中旧版分支。
-  try {
-    if (new URL(url).hostname === 'user-images.githubusercontent.com') {
-      return url + (url.includes('?') ? '&' : '?') + `width=${width}`;
-    }
-  } catch {}
+  // 本站上传的图（/uploads/…）是相对路径，代理拿到它不知道该去哪个域名取，一定 404
+  if (url.charAt(0) === '/') return url;
   return `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=${width}&q=${quality}&output=webp`;
 }
 
@@ -105,12 +99,27 @@ function extractExcerpt(markdown, maxLen = 120) {
 }
 
 // ── 从 Markdown 提取图片 URL ──────────────────────────────────
+//
+// 三种写法都认：Markdown 的 ![](…)、裸 <img src="…">，地址可以是
+// http(s) 也可以是站内上传的相对路径（/uploads/…）。
+// 早年只认 https:// 开头的绝对地址 —— 那时图片都挂在 GitHub 上；
+// 后台有了上传功能之后，站内图片全都匹配不到，照片墙里凭空少一半。
 function extractImages(markdown) {
   if (!markdown) return [];
-  const re = /!\[.*?\]\((https?:\/\/[^)]+)\)/g;
+
   const imgs = [];
+  const push = (src) => {
+    const url = (src || '').trim();
+    if (url && imgs.indexOf(url) < 0) imgs.push(url);
+  };
+
+  const mdRe = /!\[[^\]]*\]\(\s*(\/[^\s)]+|https?:\/\/[^\s)]+)/g;
+  const tagRe = /<img\b[^>]*?\bsrc\s*=\s*["'](\/[^"']+|https?:\/\/[^"']+)["']/gi;
+
   let m;
-  while ((m = re.exec(markdown)) !== null) imgs.push(m[1]);
+  while ((m = mdRe.exec(markdown)) !== null) push(m[1]);
+  while ((m = tagRe.exec(markdown)) !== null) push(m[1]);
+
   return imgs;
 }
 
@@ -268,14 +277,10 @@ function renderPostCard(issue, categories) {
     ${isImagePost && totalImages > 9 ? `<a class="moment-card__photos-link" href="#/photos">共 ${totalImages} 张 · 前往照片墙查看全部 →</a>` : ''}`;
   }
 
-  const author = issue.user || {};
-  const avatarUrl = author.avatar_url
-    ? `https://wsrv.nl/?url=${encodeURIComponent(author.avatar_url)}&w=80&h=80&fit=cover&output=webp`
-    : `https://github.com/${author.login || 'ghost'}.png`;
 
   return `
   <article class="moment-card${isImagePost ? ' moment-card--image' : ''}" data-number="${issue.number}">
-    <span class="moment-card__date-minimal">${formatISODate(issue.created_at)}</span>
+    <span class="moment-card__date-minimal">${formatISODate(issue.createdAt)}</span>
     <div class="moment-card__head">
       <div class="moment-card__title">${escapeHtml(issue.title)}</div>
       ${badgesHtml ? `<div class="moment-card__badges">${badgesHtml}</div>` : ''}
@@ -283,7 +288,7 @@ function renderPostCard(issue, categories) {
     ${excerpt ? `<div class="moment-card__excerpt">${escapeHtml(excerpt)}</div>` : ''}
     ${gridHtml}
     <div class="moment-card__footer">
-      <time class="moment-card__date">${formatDate(issue.created_at)}</time>
+      <time class="moment-card__date">${formatDate(issue.createdAt)}</time>
       <span class="moment-card__comments"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg> ${issue.comments}</span>
     </div>
   </article>`;
@@ -298,7 +303,7 @@ function renderTimeline(issues, categories) {
   return issues.map(issue => {
     const tags    = getTagsFromLabels(issue.labels, categories);
     const excerpt = extractExcerpt(issue.body);
-    const d       = new Date(issue.created_at);
+    const d       = new Date(issue.createdAt);
     const year    = d.getFullYear();
     const month   = d.getMonth() + 1;
     const dateStr = `${month}月${d.getDate()}日`;
@@ -398,41 +403,49 @@ function renderPostDetail(issue, categories) {
         </span>
       </h1>
       <div class="post-detail__meta">
-        <img class="post-detail__avatar" src="${issue.user.avatar_url}&s=40" alt="${issue.user.login}">
-        <span>${issue.user.login}</span>
+        ${renderAvatar(issue.author, 'post-detail__avatar')}
+        <span>${escapeHtml((issue.author || {}).name || (issue.author || {}).login || '')}</span>
         <span>·</span>
-        <time title="${formatFullDate(issue.created_at)}">${formatDate(issue.created_at)}</time>
+        <time title="${formatFullDate(issue.createdAt)}">${formatDate(issue.createdAt)}</time>
         <span>·</span>
         <span>💬 ${issue.comments} 条评论</span>
-        <a class="post-detail__github-link" href="${issue.html_url}" target="_blank" rel="noopener">
-          在 GitHub 查看
-        </a>
       </div>
       <div class="post-detail__meta-minimal">
         ${[cat ? `<a class="post-detail__meta-tag" href="#/category/${cat.label}">${escapeHtml(cat.name)}</a>` : '',
            ...tags.map(t => `<a class="post-detail__meta-tag" href="#/tag/${encodeURIComponent(t.name)}">${escapeHtml(t.name)}</a>`)
           ].filter(Boolean).join('<span class="post-detail__meta-comma">, </span>')}
         <span class="post-detail__meta-dot"> · </span>
-        <time class="post-detail__meta-date">${new Date(issue.created_at).toLocaleDateString('zh-CN', {year:'numeric',month:'long',day:'numeric'})}</time>
+        <time class="post-detail__meta-date">${new Date(issue.createdAt).toLocaleDateString('zh-CN', {year:'numeric',month:'long',day:'numeric'})}</time>
       </div>
     </header>
     <div class="post-detail__content markdown-body">
       ${content}
     </div>
-    <footer class="post-detail__footer">
-      <a class="btn btn--outline" href="${issue.html_url}" target="_blank" rel="noopener">
-        💬 在 GitHub 参与讨论 (${issue.comments})
-      </a>
-    </footer>
   </article>`;
+}
+
+/**
+ * 作者头像。
+ *
+ * 没设头像就用昵称首字母拼一个色块 —— 以前这里是拼 github.com/{login}.png，
+ * 那个地址对站内注册的账号根本不存在，渲染出来是一张碎图。
+ */
+function renderAvatar(author, className) {
+  const a = author || {};
+  const name = a.name || a.login || '?';
+
+  if (a.avatarUrl) {
+    return `<img class="${className}" src="${escapeHtml(a.avatarUrl)}" alt="${escapeHtml(name)}">`;
+  }
+  return `<span class="${className} ${className}--letter">${escapeHtml(name.charAt(0).toUpperCase())}</span>`;
 }
 
 // ── 关于我页面（独立版式，非文章详情）───────────────────────
 function renderAboutPage(issue) {
   const content = renderMarkdown(issue.body || '');
-  const updated = issue.updated_at && issue.updated_at !== issue.created_at
-    ? `更新于 ${formatDate(issue.updated_at)}`
-    : `发布于 ${formatDate(issue.created_at)}`;
+  const updated = issue.updatedAt && issue.updatedAt !== issue.createdAt
+    ? `更新于 ${formatDate(issue.updatedAt)}`
+    : `发布于 ${formatDate(issue.createdAt)}`;
 
   return `
   <article class="about-page">
@@ -441,7 +454,6 @@ function renderAboutPage(issue) {
     </div>
     <footer class="about-page__footer">
       <span>${updated}</span>
-      <a href="${issue.html_url}" target="_blank" rel="noopener">在 GitHub 编辑此页 →</a>
     </footer>
   </article>`;
 }

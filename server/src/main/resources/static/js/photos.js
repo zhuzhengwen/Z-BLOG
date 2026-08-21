@@ -5,8 +5,8 @@
  * - 方形九宫格展示，骨架加载，增强版灯箱
  */
 
-const api = new GitHubAPI(CONFIG);
-let allPhotos     = [];   // { src, title, date, fullDate, issueUrl, issueNum, year, month }
+const api = new ZApi(CONFIG);
+let allPhotos     = [];   // { src, title, date, fullDate, postNumber, year, month }
 let filtered      = [];
 let selectedYear  = null;
 let selectedMonth = null;
@@ -16,12 +16,10 @@ let lbIndex       = 0;
 /**
  * 缩略图地址。
  *
- * 三种情况不走 wsrv.nl 代理：
+ * 两种情况不走 wsrv.nl 代理：
  *   1. 本站上传的图（以 / 开头的相对路径）—— 代理拿到的是一个裸路径，
  *      根本不知道要去哪个域名取，一定 404。
  *   2. data: URI —— 已经是内联数据。
- *   3. 自建后端模式（CONFIG.apiBase 非空）且图来自 github.com —— 新版
- *      user-attachments 是鉴权 URL，wsrv.nl 无登录态拿不到原图。
  *
  * 剩下的（第三方可公开访问的图片）才代理压缩。
  */
@@ -31,15 +29,6 @@ function compressImg(url, width, quality) {
   if (!url || url.startsWith('data:')) return url;
   // 本站上传（/uploads/…）—— 直接用原路径
   if (url.charAt(0) === '/') return url;
-  try {
-    var host = new URL(url).hostname;
-    // 旧版 user-images 支持原生缩放
-    if (host === 'user-images.githubusercontent.com') {
-      return url + (url.includes('?') ? '&' : '?') + 'width=' + width;
-    }
-    // 自建后端时 github.com 附件是鉴权的，代理不行，直连
-    if (CONFIG.apiBase && host.endsWith('github.com')) return url;
-  } catch (e) {}
   return 'https://wsrv.nl/?url=' + encodeURIComponent(url) + '&w=' + width + '&q=' + quality + '&output=webp';
 }
 function thumbUrl(src) { return compressImg(src, 400); }
@@ -57,8 +46,8 @@ async function init() {
  * 页脚的备案号。
  *
  * 不 await：照片墙的主要内容是图，备案号晚半秒出现没人察觉，
- * 但让它挡在图片加载前面就白等一个来回。接口不可达（GitHub Pages
- * 那种纯静态部署）时退回 config.js 里的静态配置。
+ * 但让它挡在图片加载前面就白等一个来回。接口不可达时
+ * 退回 config.js 里的静态配置。
  */
 function loadBeian() {
   const fallback = () => window.ZBeian.render('footerBeian', CONFIG.beian);
@@ -82,22 +71,21 @@ async function loadAllPhotos() {
     // 反过来绑架内容分类。后台上传的照片在下面合并进来，两个来源凑齐一面墙。
     let page = 1, issues = [];
     while (true) {
-      const batch = await api.getIssues({ page, perPage: 100 });
+      const batch = await api.getPosts({ page, perPage: 100 });
       issues = issues.concat(batch);
       if (batch.length < 100) break;
       page++;
     }
 
     issues.forEach(issue => {
-      const d = new Date(issue.created_at);
+      const d = new Date(issue.createdAt);
       extractImages(issue.body || '').forEach(src => {
         allPhotos.push({
           src,
           title:    issue.title,
-          date:     formatDate(issue.created_at),
-          fullDate: formatFullDate(issue.created_at),
-          issueUrl: issue.html_url,
-          issueNum: issue.number,
+          date:     formatDate(issue.createdAt),
+          fullDate: formatFullDate(issue.createdAt),
+          postNumber: issue.number,
           year:     d.getFullYear(),
           month:    d.getMonth() + 1,
           ts:       d.getTime(),
@@ -232,8 +220,10 @@ function showLb() {
   const p = filtered[lbIndex]; if (!p) return;
   document.getElementById('lbImg').src = p.src;
   document.getElementById('lbTitle').textContent = p.title;
-  document.getElementById('lbMeta').innerHTML =
-    `${p.fullDate} · <a href="${p.issueUrl}" target="_blank" rel="noopener" style="color:rgba(255,255,255,.7)">在 GitHub 查看</a>`;
+  // 来自文章的图能点回原文；后台上传的照片不属于任何文章，只显示日期
+  document.getElementById('lbMeta').innerHTML = p.postNumber
+    ? `${p.fullDate} · <a href="blog.html#/post/${p.postNumber}" style="color:rgba(255,255,255,.7)">查看原文</a>`
+    : p.fullDate;
   document.getElementById('lbCounter').textContent = `${lbIndex + 1} / ${filtered.length}`;
 }
 function closeLb() {

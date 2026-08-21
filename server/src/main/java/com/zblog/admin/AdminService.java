@@ -37,8 +37,9 @@ public class AdminService {
     /**
      * 后台新建文章的起始编号。
      *
-     * 从 10000 开始是为了给 GitHub issue 号留出空间 —— 否则将来仓库里新开
-     * 一个 issue 再跑 --migrate，编号就可能和后台创建的文章撞车。
+     * 早年从 10000 起是为了避开导进来的 issue 号。导入这条路已经没有了，
+     * 但这个基数不能改小 —— 它是链接的一部分（#/post/12345），
+     * 换个起点会让新旧文章的编号区间重叠。
      */
     private static final int LOCAL_NUMBER_BASE = 10000;
 
@@ -164,9 +165,6 @@ public class AdminService {
         post.setPinned(Boolean.TRUE.equals(req.getPinned()));
         post.setUpdatedAt(Instant.now());
 
-        // 一经后台编辑就转为 local，之后 --migrate 不再覆盖它。
-        // 没有这一步，重跑迁移会把你在后台的修改全部冲掉。
-        post.setSource("local");
 
         Set<Label> attached = new LinkedHashSet<>();
         for (String raw : req.getLabels()) {
@@ -285,7 +283,6 @@ public class AdminService {
                 post.getTitle(),
                 post.getBody() == null ? "" : post.getBody(),
                 post.getState(),
-                post.getSource(),
                 Boolean.TRUE.equals(post.getPinned()),
                 post.getViews() == null ? 0 : post.getViews(),
                 post.getCommentsCount() == null ? 0 : post.getCommentsCount(),

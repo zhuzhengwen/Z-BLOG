@@ -390,8 +390,6 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .badge--open   { background: var(--ok-soft); color: var(--ok); }
 .badge--draft  { background: rgba(148, 163, 184, .16); color: var(--text-dim); }
-.badge--local  { background: var(--primary-soft); color: var(--primary); }
-.badge--github { background: rgba(148, 163, 184, .14); color: var(--text-dim); }
 
 .pager {
   display: flex;

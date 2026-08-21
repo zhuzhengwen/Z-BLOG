@@ -5,28 +5,51 @@
    最近发布。这是 GitHub profile 的信息结构，照搬它是因为它已经把
    「一个人的主页该先说什么」这件事解决过了。
 
-   设计令牌全部来自 style.css（--bg / --surface / --text / --radius …），
-   这里只加门户自己的一层。改配色请改 style.css 的 :root，不要在这里
-   硬编码颜色，否则暗色模式会漏掉一半。
-
-   例外是下面 §1 的几个门户专用令牌：顶栏的深色底、贡献格子的五档绿，
-   style.css 里没有对应概念，明暗两套都在 §1 一起定义。
+   §1 是【整层重新指向】：门户不用 style.css 那套 Yilia 蓝灰，而是把
+   --bg / --surface / --border / --text 这些令牌在 .portal-body 上重新
+   指到 GitHub Primer 的值。组件一行都不用改，博客那边也一点不受影响 ——
+   令牌是唯一的交接面。§2 之后的组件只用令牌，不写死颜色。
    ================================================================ */
 
 
-/* ── 1. 门户专用令牌 ─────────────────────────────────────── */
+/* ── 1. 令牌：GitHub Primer ──────────────────────────────── */
 
-:root {
-  /* 顶栏。GitHub 的顶栏在亮色下也是深的，这里沿用 —— 深色条把页面
-     "顶住"，下面那片浅色内容才立得起来 */
-  --gh-top-bg: #1f2328;
-  --gh-top-fg: #f0f6fc;
-  --gh-top-muted: rgba(240, 246, 252, .7);
-  --gh-top-field: rgba(240, 246, 252, .08);
-  --gh-top-border: rgba(240, 246, 252, .18);
+.portal-body {
+  /* 表面。GitHub 的页底是纯白，不是浅灰 —— 灰底白卡是「后台」的观感，
+     白底 + 一条 1px 边才是 GitHub 的密度 */
+  --bg: #ffffff;
+  --bg-2: #f6f8fa;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --surface-3: #eff2f5;
 
-  /* 站长设了背景图时，压在图上的那层底色有多厚 */
-  --portal-bg-dim: .55;
+  --border: #d1d9e0;
+  --border-light: #d8dee4;
+
+  --text: #1f2328;
+  --text-muted: #59636e;
+  --text-subtle: #818b98;
+  --text-link: #0969da;
+
+  --primary: #0969da;
+  --primary-hover: #0550ae;
+
+  /* GitHub 的阴影很浅，几乎只是一道压边 */
+  --shadow-sm: 0 1px 0 rgba(31, 35, 40, .04);
+  --shadow-md: 0 3px 6px rgba(140, 149, 159, .15);
+  --shadow-lg: 0 8px 24px rgba(140, 149, 159, .2);
+
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-lg: 12px;
+
+  /* 按钮：浅灰底 + 半透明黑描边，是 Primer 的标准次要按钮 */
+  --gh-btn-bg: #f6f8fa;
+  --gh-btn-bg-hover: #eff2f5;
+  --gh-btn-border: rgba(31, 35, 40, .15);
+
+  /* 当前页签底下那条橙线 */
+  --gh-underline: #fd8c73;
 
   /* 贡献格子的五档。0 是空格子，1~4 由浅到深 */
   --contrib-0: #ebedf0;
@@ -35,28 +58,60 @@
   --contrib-3: #30a14e;
   --contrib-4: #216e39;
   --contrib-line: rgba(27, 31, 35, .06);
+
+  /* 站长设了背景图时，压在图上的那层底色有多厚 */
+  --portal-bg-dim: .55;
+
+  /* 系统字体栈，和 GitHub 一样 —— 在每个平台上都是那个平台的界面字体，
+     所以看着像「这台电脑上的应用」而不是「一个网页」 */
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans',
+               'PingFang SC', 'Hiragino Sans GB', 'Microsoft Yahei', Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
+/* 暗色。data-theme 由 index.html 头部那段脚本写死，媒体查询只是兜底 */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --gh-top-bg: #16181c;
-    --contrib-0: rgba(255, 255, 255, .06);
-    --contrib-1: #0e4429;
-    --contrib-2: #006d32;
-    --contrib-3: #26a641;
-    --contrib-4: #39d353;
-    --contrib-line: rgba(255, 255, 255, .07);
-  }
+  :root:not([data-theme="light"]) .portal-body { color-scheme: dark; }
 }
 
-:root[data-theme="dark"] {
-  --gh-top-bg: #16181c;
-  --contrib-0: rgba(255, 255, 255, .06);
-  --contrib-1: #0e4429;
-  --contrib-2: #006d32;
-  --contrib-3: #26a641;
-  --contrib-4: #39d353;
-  --contrib-line: rgba(255, 255, 255, .07);
+:root[data-theme="dark"] .portal-body,
+:root:not([data-theme="light"]) .portal-body:where(.dark-by-system) { color-scheme: dark; }
+
+:root[data-theme="dark"] .portal-body {
+  --bg: #0d1117;
+  --bg-2: #151b23;
+  --surface: #0d1117;
+  --surface-2: #151b23;
+  --surface-3: #212830;
+
+  --border: #3d444d;
+  --border-light: #2f3742;
+
+  --text: #f0f6fc;
+  --text-muted: #9198a1;
+  --text-subtle: #6e7681;
+  --text-link: #4493f8;
+
+  --primary: #4493f8;
+  --primary-hover: #6cb6ff;
+
+  --shadow-sm: 0 1px 0 rgba(1, 4, 9, .3);
+  --shadow-md: 0 3px 6px rgba(1, 4, 9, .5);
+  --shadow-lg: 0 8px 24px rgba(1, 4, 9, .7);
+
+  --gh-btn-bg: #212830;
+  --gh-btn-bg-hover: #2a313c;
+  --gh-btn-border: #3d444d;
+
+  --gh-underline: #f78166;
+
+  --contrib-0: #151b23;
+  --contrib-1: #033a16;
+  --contrib-2: #196c2e;
+  --contrib-3: #2ea043;
+  --contrib-4: #56d364;
+  --contrib-line: rgba(255, 255, 255, .05);
 }
 
 
@@ -72,9 +127,9 @@
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', var(--font-serif);
   display: flex;
   flex-direction: column;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* 站长自选的背景图。没设图时这一层是空的，浏览器不会为它发任何请求 */
@@ -109,10 +164,13 @@
 
 /* ── 3. 顶栏 ─────────────────────────────────────────────── */
 
+/* 亮色下是白底 + 一条底边，暗色下跟着页面一起变深 —— 现在的 GitHub
+   就是这样。写死一条深色条是 2020 年前的 GitHub，摆在浅色页面上像贴了
+   一块黑胶布。 */
 .gh-top {
-  background: var(--gh-top-bg);
-  color: var(--gh-top-fg);
-  padding: 0 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
 }
 
 .gh-top__inner {
@@ -128,83 +186,93 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--gh-top-fg);
+  color: var(--text);
   text-decoration: none;
   flex-shrink: 0;
 }
 
-.gh-top__name { font-weight: 600; font-size: .98rem; }
+.gh-top__name { font-weight: 600; font-size: 14px; }
+
+/* 站标那个方块用主色，不跟着文字走：跟着走的话暗色模式下是白底白字，
+   里面那个「Z」直接消失 */
+.gh-top__logo svg rect { fill: var(--primary); }
 
 /* 搜索框。窄屏收起 —— 顶栏一共就这么宽，三样东西里它最不急 */
 .gh-search {
   position: relative;
   flex: 1;
-  max-width: 340px;
+  max-width: 320px;
   display: flex;
   align-items: center;
 }
 
 .gh-search__ico {
   position: absolute;
-  left: 10px;
+  left: 9px;
   display: inline-flex;
-  color: var(--gh-top-muted);
+  color: var(--text-muted);
   pointer-events: none;
 }
 
 .gh-search__input {
   width: 100%;
-  height: 34px;
-  padding: 0 34px 0 32px;
+  height: 30px;
+  padding: 0 30px 0 30px;
   border-radius: 6px;
-  border: 1px solid var(--gh-top-border);
-  background: var(--gh-top-field);
-  color: var(--gh-top-fg);
-  font-size: .85rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
   font-family: inherit;
   outline: none;
-  transition: border-color .15s, background .15s;
+  transition: border-color .15s, box-shadow .15s;
 }
 
-.gh-search__input::placeholder { color: var(--gh-top-muted); }
+.gh-search__input::placeholder { color: var(--text-muted); }
+
 .gh-search__input:focus {
   border-color: var(--primary);
-  background: rgba(240, 246, 252, .12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent);
 }
 
+/* 右端那个 / 提示，聚焦后就没用了，藏掉 */
 .gh-search__kbd {
   position: absolute;
-  right: 8px;
-  padding: 1px 6px;
-  border: 1px solid var(--gh-top-border);
+  right: 7px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
   border-radius: 4px;
-  font-size: .7rem;
-  color: var(--gh-top-muted);
+  font-size: 11px;
+  line-height: 17px;
+  color: var(--text-muted);
   pointer-events: none;
+  transition: opacity .15s;
 }
+
+.gh-search__input:focus + .gh-search__kbd { opacity: 0; }
 
 .gh-top__actions {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .gh-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--gh-top-muted);
+  color: var(--text-muted);
   cursor: pointer;
   transition: background .15s, color .15s;
 }
 
-.gh-icon-btn:hover { background: var(--gh-top-field); color: var(--gh-top-fg); }
+.gh-icon-btn:hover { background: var(--surface-2); color: var(--text); }
 
 
 /* ── 4. 头像下拉 ─────────────────────────────────────────── */
@@ -214,8 +282,8 @@
 .gh-user__btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 4px 3px 3px;
+  gap: 3px;
+  padding: 2px 3px 2px 2px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -223,20 +291,21 @@
   transition: background .15s;
 }
 
-.gh-user__btn:hover { background: var(--gh-top-field); }
+.gh-user__btn:hover { background: var(--surface-2); }
 
 .gh-user__face {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   overflow: hidden;
-  background: var(--gh-top-field);
-  color: var(--gh-top-fg);
-  font-size: .8rem;
-  font-weight: 700;
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--border) inset;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .gh-user__face img { width: 100%; height: 100%; object-fit: cover; }
@@ -247,7 +316,7 @@
   width: 0;
   height: 0;
   border: 4px solid transparent;
-  border-top-color: var(--gh-top-muted);
+  border-top-color: var(--text-muted);
   margin-top: 3px;
 }
 
@@ -256,15 +325,14 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 60;
-  min-width: 232px;
-  padding: 6px 0;
+  min-width: 240px;
+  padding: 4px 0;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: var(--shadow-lg);
   animation: gh-menu-in .12s ease-out;
 }
-
 
 @keyframes gh-menu-in {
   from { opacity: 0; transform: translateY(-4px); }
@@ -273,33 +341,33 @@
 
 .gh-menu__head {
   padding: 8px 16px 10px;
-  font-size: .82rem;
+  font-size: 12px;
   color: var(--text-muted);
   line-height: 1.5;
 }
 
-.gh-menu__head b { display: block; color: var(--text); font-size: .9rem; }
+.gh-menu__head b { display: block; color: var(--text); font-size: 14px; }
 
-.gh-menu__sep { height: 1px; margin: 6px 0; background: var(--border); }
+.gh-menu__sep { height: 1px; margin: 4px 0; background: var(--border); }
 
 .gh-menu__item {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 16px;
+  padding: 6px 16px;
   border: 0;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: .86rem;
+  font-size: 14px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
 
-.gh-menu__item:hover { background: var(--primary); color: #fff; }
-.gh-menu__item:hover svg { color: inherit; }
+/* GitHub 的菜单项 hover 是浅灰底，不是整条变蓝 —— 蓝底白字那是选中态 */
+.gh-menu__item:hover { background: var(--surface-2); }
 .gh-menu__item svg { color: var(--text-muted); flex-shrink: 0; }
 
 
@@ -308,7 +376,7 @@
 .gh-tabs {
   background: var(--bg);
   border-bottom: 1px solid var(--border);
-  padding: 0 16px;
+  padding: 0 32px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -319,41 +387,45 @@
   max-width: 1280px;
   margin: 0 auto;
   display: flex;
-  gap: 6px;
+  gap: 8px;
+  align-items: center;
   min-height: 48px;
-  align-items: flex-end;
 }
 
 .gh-tab {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px 12px;
+  padding: 8px 8px 12px;
+  margin-bottom: -1px;
   border-bottom: 2px solid transparent;
-  color: var(--text-muted);
-  font-size: .86rem;
+  border-radius: 6px 6px 0 0;
+  color: var(--text);
+  font-size: 14px;
   text-decoration: none;
   white-space: nowrap;
-  transition: color .15s, border-color .15s;
+  transition: background .15s, border-color .15s;
 }
 
-.gh-tab:hover { color: var(--text); border-bottom-color: var(--border); }
+.gh-tab:hover { background: var(--surface-2); border-bottom-color: var(--border); }
 
 .gh-tab--active {
-  color: var(--text);
   font-weight: 600;
-  border-bottom-color: #fd8c73;
+  border-bottom-color: var(--gh-underline);
 }
 
-.gh-tab svg { color: var(--text-subtle); }
-.gh-tab--active svg { color: var(--text-muted); }
+.gh-tab:hover.gh-tab--active { border-bottom-color: var(--gh-underline); }
 
+.gh-tab svg { color: var(--text-muted); }
+
+/* 页签右边那个计数胶囊，GitHub 用它显示仓库数、星标数 */
 .gh-tab__count {
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: 2em;
   background: var(--surface-3);
-  color: var(--text-muted);
-  font-size: .74rem;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
   line-height: 18px;
 }
 
@@ -365,10 +437,10 @@
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 24px 32px 64px;
   display: grid;
   grid-template-columns: 296px minmax(0, 1fr);
-  gap: 32px;
+  gap: 0 32px;
   align-items: start;
 }
 
@@ -382,6 +454,8 @@
   gap: 16px;
 }
 
+/* GitHub 的头像会往上顶出侧栏一截（负 margin），和右栏第一行内容错开，
+   视觉上「这个人」比「这些东西」高一级 */
 .gh-avatar {
   width: 100%;
   aspect-ratio: 1;
@@ -389,7 +463,7 @@
   border-radius: 50%;
   overflow: hidden;
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  box-shadow: 0 0 0 1px var(--border) inset;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -398,56 +472,61 @@
 
 .gh-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-.gh-side__names { display: flex; flex-direction: column; gap: 2px; }
+.gh-side__names { display: flex; flex-direction: column; gap: 0; }
 
 .gh-side__name {
   margin: 0;
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -.01em;
+  letter-spacing: -.02em;
 }
 
 .gh-side__login {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 20px;
   font-weight: 300;
   color: var(--text-muted);
-  line-height: 1.25;
+  line-height: 24px;
 }
 
 .gh-side__bio {
   margin: 0;
-  font-size: .95rem;
-  line-height: 1.6;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--text);
 }
 
+/* Primer 的次要按钮：浅底、半透明描边、一道极浅的压边阴影 */
 .gh-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 6px 14px;
-  border: 1px solid var(--border);
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--gh-btn-border);
   border-radius: 6px;
-  background: var(--surface-2);
+  background: var(--gh-btn-bg);
+  box-shadow: var(--shadow-sm);
   color: var(--text);
-  font-size: .85rem;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   transition: background .15s, border-color .15s;
 }
 
-.gh-btn:hover { background: var(--surface-3); border-color: var(--text-subtle); }
+.gh-btn:hover { background: var(--gh-btn-bg-hover); }
 .gh-btn--block { width: 100%; }
 
+/* 关注者那一行：数字重、单位轻，中间一个圆点分隔 */
 .gh-side__stats {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 16px;
-  font-size: .86rem;
+  font-size: 14px;
   color: var(--text-muted);
 }
 
@@ -459,22 +538,56 @@
   gap: 6px;
 }
 
+.gh-side__stats svg { color: var(--text-muted); }
+
 .gh-side__meta {
   list-style: none;
   margin: 0;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--border);
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: .86rem;
+  gap: 6px;
+  font-size: 14px;
   color: var(--text-muted);
 }
 
-.gh-side__meta li { display: flex; align-items: center; gap: 8px; }
-.gh-side__meta svg { color: var(--text-subtle); flex-shrink: 0; }
+.gh-side__meta li { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+.gh-side__meta svg { color: var(--text-muted); flex-shrink: 0; }
 .gh-side__meta a { color: var(--text); text-decoration: none; word-break: break-all; }
 .gh-side__meta a:hover { color: var(--primary); text-decoration: underline; }
+
+/* 侧栏里的小分区（栏目 / 成就那一类），标题 + 一排东西 */
+.gh-side__block {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.gh-side__block-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.gh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* 栏目胶囊：底色取那个栏目自己的主色，淡淡一层 */
+.gh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border-radius: 2em;
+  background: color-mix(in srgb, var(--chip-color, #59636e) 12%, transparent);
+  /* 混一点前景色进去：亮色下压暗、暗色下提亮，深绿这类颜色在两边都够对比 */
+  color: color-mix(in srgb, var(--chip-color, #59636e) 68%, var(--text));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 22px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.gh-chip:hover { background: color-mix(in srgb, var(--chip-color, #59636e) 22%, transparent); }
 
 
 /* ── 7. 分区标题 ─────────────────────────────────────────── */
@@ -483,37 +596,51 @@
 
 .gh-section-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   margin-bottom: 12px;
 }
 
-.gh-section-head--tight { margin-top: 28px; }
+.gh-section-head--tight { margin-top: 32px; }
 
+/* GitHub 的「Popular repositories」是 16px 常规字重，不是加粗大标题 ——
+   它是内容的说明，不是页面的主角 */
 .gh-section-title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 400;
 }
 
-.gh-section-count { font-size: .82rem; color: var(--text-muted); }
+.gh-section-count { font-size: 12px; color: var(--text-muted); }
+
+/* 右端那个动作（「管理应用」之类），对应 GitHub 的 Customize your pins */
+.gh-section-action {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-link);
+  text-decoration: none;
+}
+
+.gh-section-action:hover { text-decoration: underline; }
 
 .gh-empty {
   margin: 0;
-  padding: 28px;
-  border: 1px dashed var(--border);
-  border-radius: 8px;
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
   text-align: center;
   color: var(--text-muted);
-  font-size: .88rem;
+  font-size: 14px;
 }
 
 
 /* ── 8. 应用卡片 ─────────────────────────────────────────── */
 
+/* GitHub 的置顶仓库是两列，卡片之间只有一点点间距 */
 .repo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 16px;
 }
 
@@ -521,21 +648,19 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 118px;
+  min-height: 120px;
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--surface);
   color: inherit;
   text-decoration: none;
-  transition: border-color .15s, box-shadow .15s, transform .15s;
+  transition: border-color .15s;
 }
 
-.repo-card:hover {
-  border-color: var(--text-subtle);
-  box-shadow: var(--shadow-sm);
-  transform: translateY(-1px);
-}
+/* 不做位移和阴影：GitHub 的卡片 hover 只是边框略深一点。
+   一堆会浮起来的卡片是模板站的观感 */
+.repo-card:hover { border-color: var(--text-subtle); }
 
 .repo-card__top { display: flex; align-items: center; gap: 8px; }
 
@@ -543,19 +668,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  color: var(--app-color, var(--text-muted));
-  background: color-mix(in srgb, var(--app-color, #64748b) 12%, transparent);
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 
-.repo-card__icon img { width: 18px; height: 18px; object-fit: cover; border-radius: 4px; }
-.repo-card__icon--emoji { font-size: .95rem; }
+.repo-card__icon img { width: 16px; height: 16px; object-fit: cover; border-radius: 3px; }
+.repo-card__icon--emoji { font-size: 14px; }
 
 .repo-card__name {
-  font-size: .95rem;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-link);
   overflow: hidden;
@@ -565,24 +686,26 @@
 
 .repo-card:hover .repo-card__name { text-decoration: underline; }
 
+/* Public / 登录可见：细描边胶囊，12px，和 GitHub 一模一样的形状 */
 .repo-card__badge {
   margin-left: auto;
-  padding: 0 8px;
+  padding: 0 7px;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: .7rem;
-  line-height: 19px;
+  border-radius: 2em;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
   color: var(--text-muted);
   flex-shrink: 0;
 }
 
 .repo-card__desc {
   margin: 0;
-  font-size: .82rem;
-  line-height: 1.55;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--text-muted);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -591,11 +714,12 @@
   margin-top: auto;
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: .74rem;
+  gap: 16px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
+/* 语言色点。GitHub 用它标仓库主语言，这里标的是应用类型 */
 .repo-card__dot {
   display: inline-flex;
   align-items: center;
@@ -604,11 +728,20 @@
 
 .repo-card__dot::before {
   content: '';
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--app-color, #64748b);
+  background: var(--app-color, #59636e);
+  box-shadow: 0 0 0 1px rgba(31, 35, 40, .06) inset;
 }
+
+.repo-card__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.repo-card__stat svg { color: var(--text-muted); }
 
 .repo-card--skeleton {
   pointer-events: none;
@@ -630,24 +763,29 @@
   align-items: start;
 }
 
-.contrib__head { grid-area: head; margin-bottom: 12px; }
+.contrib__head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
 
 .contrib__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: 16px;
   font-weight: 400;
 }
 
 .contrib__panel {
   grid-area: panel;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--surface);
   padding: 16px;
   min-width: 0;
 }
 
-/* 一年 53 列在窄屏放不下。横向滚动 —— 缩小格子会让它彻底看不清 */
+/* 窄屏放不下 53 周时横滚 —— 再缩格子就彻底看不清了 */
 .contrib__scroll { overflow-x: auto; scrollbar-width: thin; }
 
 /*
@@ -657,9 +795,6 @@
 
   --weeks 由 JS 写在元素上（这一屏画了多少周）。
 */
-/* 格子宽度可伸缩：撑满面板，但不小于 9px。写死 11px 的话，右栏比 GitHub 窄，
-   53 周正好差几十像素放不下，桌面上也要横滚一段，看着像没排整齐。
-   窄屏上到了 9px 就不再缩，改为横滚（外面那层 .contrib__scroll 管这事）。 */
 .contrib__graph {
   display: grid;
   grid-template-columns: 30px repeat(var(--weeks, 53), minmax(9px, 1fr));
@@ -671,9 +806,9 @@
 .contrib__month {
   grid-row: 1;
   align-self: end;
-  font-size: .72rem;
+  font-size: 12px;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--text);
   overflow: hidden;
   white-space: nowrap;
 }
@@ -681,15 +816,15 @@
 .contrib__wd {
   grid-column: 1;
   align-self: center;
-  font-size: .7rem;
+  font-size: 12px;
   line-height: 1;
-  color: var(--text-muted);
+  color: var(--text);
 }
 
 /* 基准尺寸是给图例那五个色块用的；图里的格子由下面那条改成可伸缩的方块 */
 .contrib__cell {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 2px;
   background: var(--contrib-0);
   outline: 1px solid var(--contrib-line);
@@ -713,10 +848,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 12px;
-  font-size: .74rem;
+  margin-top: 8px;
+  font-size: 12px;
   color: var(--text-muted);
 }
+
+.contrib__learn { color: var(--text-link); text-decoration: none; }
+.contrib__learn:hover { text-decoration: underline; }
 
 .contrib__legend { display: flex; align-items: center; gap: 3px; }
 .contrib__legend span:first-child { margin-right: 3px; }
@@ -738,7 +876,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: .84rem;
+  font-size: 14px;
   text-align: left;
   cursor: pointer;
 }
@@ -748,18 +886,20 @@
 .contrib__year--active {
   background: var(--primary);
   color: #fff;
-  font-weight: 600;
+  font-weight: 500;
 }
+
+:root[data-theme="dark"] .contrib__year--active { color: #0d1117; }
 
 /* 悬浮提示。跟着鼠标走，所以位置由 JS 写在 style 上 */
 .contrib__tip {
   position: fixed;
   z-index: 200;
-  padding: 6px 10px;
+  padding: 4px 8px;
   border-radius: 6px;
-  background: var(--text);
-  color: var(--surface);
-  font-size: .75rem;
+  background: #24292f;
+  color: #fff;
+  font-size: 12px;
   line-height: 1.5;
   pointer-events: none;
   white-space: nowrap;
@@ -767,38 +907,55 @@
 }
 
 
-
 /* ── 10. 最近发布 ────────────────────────────────────────── */
 
+/*
+  对应 GitHub 的 Contribution activity：左边一条竖线串起时间，
+  每一项一个圆点。列表本身不加边框 —— 加了就变成一张表格，
+  而这里要的是「一条时间线」。
+*/
 .activity {
   list-style: none;
   margin: 0;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  overflow: hidden;
+  padding: 0 0 0 8px;
+  border-left: 2px solid var(--border);
 }
 
-.activity__item + .activity__item { border-top: 1px solid var(--border); }
+.activity__item { position: relative; }
 
 .activity__link {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 6px;
   color: inherit;
   text-decoration: none;
 }
 
 .activity__link:hover { background: var(--surface-2); }
 
-.activity__icon { display: inline-flex; color: var(--text-subtle); flex-shrink: 0; }
+/* 圆点压在竖线上 */
+.activity__icon {
+  position: absolute;
+  left: -17px;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+
+.activity__icon svg { width: 10px; height: 10px; }
 
 .activity__title {
   flex: 1;
   min-width: 0;
-  font-size: .88rem;
+  font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -806,13 +963,12 @@
 
 .activity__link:hover .activity__title { color: var(--text-link); }
 
-.activity__date { font-size: .76rem; color: var(--text-muted); flex-shrink: 0; }
+.activity__date { font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
 
 .activity__empty {
-  padding: 20px 16px;
-  font-size: .85rem;
+  padding: 16px 20px;
+  font-size: 14px;
   color: var(--text-muted);
-  text-align: center;
 }
 
 
@@ -820,12 +976,12 @@
 
 .gh-foot {
   border-top: 1px solid var(--border);
-  padding: 20px 16px;
+  padding: 24px 32px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  font-size: .8rem;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -835,29 +991,31 @@
   gap: 18px;
 }
 
+.gh-foot a { color: var(--text-link); text-decoration: none; }
+.gh-foot a:hover { text-decoration: underline; }
+
 /* 备案号：两条之间用间距分开，窄屏折行 */
 .gh-foot__beian {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px 18px;
-  font-size: .76rem;
 }
 
 /* 单条备案链接的样式 .beian-item 在 style.css 里，博客页脚用的是同一份 */
-.gh-foot__beian .beian-item { color: var(--text-subtle); }
-.gh-foot__beian .beian-item:hover { color: var(--primary); }
-
-.gh-foot a { color: var(--text-muted); text-decoration: none; }
-.gh-foot a:hover { color: var(--primary); }
+.gh-foot__beian .beian-item { color: var(--text-muted); }
+.gh-foot__beian .beian-item:hover { color: var(--text-link); }
 
 
 /* ── 12. 窄屏 ────────────────────────────────────────────── */
 
 @media (max-width: 1012px) {
+  .gh-top, .gh-tabs { padding: 0 16px; }
+
   .gh-main {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
+    padding: 16px 16px 48px;
   }
 
   /* 单栏之后侧栏不再 sticky，而且头像缩到一行里 —— 一张 296px 的
@@ -871,22 +1029,25 @@
       'bio    bio'
       'edit   edit'
       'stats  stats'
-      'meta   meta';
+      'meta   meta'
+      'block  block';
     gap: 12px 16px;
     align-items: center;
     padding-bottom: 20px;
     border-bottom: 1px solid var(--border);
   }
 
-  .gh-avatar      { grid-area: avatar; }
-  .gh-side__names { grid-area: names; }
-  .gh-side__bio   { grid-area: bio; }
-  #editProfileBtn { grid-area: edit; }
-  .gh-side__stats { grid-area: stats; }
-  .gh-side__meta  { grid-area: meta; }
+  .gh-avatar        { grid-area: avatar; }
+  .gh-side__names   { grid-area: names; }
+  .gh-side__bio     { grid-area: bio; }
+  #editProfileBtn   { grid-area: edit; }
+  .gh-side__stats   { grid-area: stats; }
+  .gh-side__meta    { grid-area: meta; }
+  .gh-side__block   { grid-area: block; }
 
-  .gh-side__name  { font-size: 1.3rem; }
-  .gh-side__login { font-size: 1.05rem; }
+  .gh-side__name  { font-size: 20px; }
+  .gh-side__login { font-size: 16px; }
+  .gh-side__bio   { font-size: 14px; }
 
   .contrib {
     grid-template-columns: minmax(0, 1fr);
@@ -902,13 +1063,14 @@
 
 @media (max-width: 640px) {
   .gh-search { display: none; }
-  .gh-top__inner { height: 56px; }
+  .gh-top__inner { height: 54px; }
+  .gh-foot { padding: 20px 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .repo-card, .gh-menu { transition: none; animation: none; }
-  .repo-card:hover { transform: none; }
+  .repo-card, .gh-menu, .gh-btn { transition: none; animation: none; }
 }
+
 
 
 /* ── 7. 「我的」弹窗 ─────────────────────────────────────── */

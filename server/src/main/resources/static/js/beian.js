@@ -6,8 +6,8 @@
  * www.beian.gov.cn 搬到 beian.mps.gov.cn 就是这么漏掉一处的。
  *
  * 数据来自 /api/site/config 的 beian 段（站长在后台「站点 → 备案信息」里填），
- * 拿不到就退回 config.js 里那份静态配置 —— 部署在 GitHub Pages 上时
- * 压根没有后端可问。
+ * 拿不到就退回 config.js 里那份静态配置 —— 后端不可达时
+ * 页脚也不该整块消失。
  */
 (function (global) {
   'use strict';

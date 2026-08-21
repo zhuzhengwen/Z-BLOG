@@ -21,9 +21,4 @@ spring:
     enabled: true
 
 zblog:
-  site-url: https://myblog.com
   allowed-origins: ''
-  github:
-    owner: zhuzhengwen
-    repo: Z-BLOG
-    token: ''

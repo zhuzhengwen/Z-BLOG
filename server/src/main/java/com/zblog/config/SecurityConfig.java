@@ -111,8 +111,9 @@ public class SecurityConfig {
                         .antMatchers("/", "/index.html", "/blog.html", "/photos.html", "/me.html",
                                      "/config.js", "/css/**", "/js/**", "/favicon.ico",
                                      "/uploads/**", "/health").permitAll()
-                        // 伪装成 GitHub 的只读兼容层
-                        .antMatchers("/repos/**", "/users/**", "/search/**").permitAll()
+                        // 前台读文章、评论、标签，只读
+                        .antMatchers(org.springframework.http.HttpMethod.GET,
+                                     "/api/posts/**", "/api/labels", "/api/health").permitAll()
                         // 前台读应用/菜单/相册/站长信息，只读且不含敏感字段
                         .antMatchers(org.springframework.http.HttpMethod.GET, "/api/site/**").permitAll()
                         // 后台页面本身公开（页面自己会判断未登录并显示登录框），

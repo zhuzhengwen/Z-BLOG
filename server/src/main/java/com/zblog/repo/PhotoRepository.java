@@ -10,9 +10,21 @@ import java.util.List;
 
 public interface PhotoRepository extends JpaRepository<Photo, Long> {
 
+    /** 某个人空间里的照片数；语义同 findInSpace */
+    @Query("select count(p) from Photo p where p.owner.id = :ownerId "
+            + "or (:includeUnowned = true and p.owner is null)")
+    long countInSpace(@Param("ownerId") Long ownerId,
+                      @Param("includeUnowned") boolean includeUnowned);
+
     /** 照片的上传时刻，和文章一起喂给热力贡献图 */
     @Query("select p.createdAt from Photo p")
     List<Instant> findAllCreatedAt();
+
+    /** 同上，但只取某个人空间里的 */
+    @Query("select p.createdAt from Photo p where p.owner.id = :ownerId "
+            + "or (:includeUnowned = true and p.owner is null)")
+    List<Instant> findCreatedAtInSpace(@Param("ownerId") Long ownerId,
+                                       @Param("includeUnowned") boolean includeUnowned);
 
     /** 相册内按 sortOrder 排，相册之间按名字排；同序时新的在前 */
     List<Photo> findAllByOrderByAlbumAscSortOrderAscIdDesc();

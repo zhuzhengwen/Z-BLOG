@@ -23,7 +23,7 @@ function navTo(target) {
 
 class App {
   constructor() {
-    this.api = new GitHubAPI(CONFIG);
+    this.api = new ZApi(CONFIG);
     this.categories = CONFIG.categories;
     this.page = 1;
     this.currentCategory = null;
@@ -52,11 +52,10 @@ class App {
   }
 
   /**
-   * 自建后端时，导航菜单和站长信息以后台配置为准。
+   * 导航菜单、站长信息、备案号都以后台配置为准。
    *
-   * GitHub Pages 那套 apiBase 是空的，直接跳过，继续用 config.js 里写死的
-   * categories —— 静态站没有后端可问，这也是唯一能用的来源。
-   * 接口挂了同样静默回退，导航是骨架，不该因为它拉不到就整站白屏。
+   * 接口拿不到时静默回退到 config.js 里写死的
+   * categories —— 导航是骨架，不该因为一次请求失败就整站白屏。
    */
   async _loadSiteConfig() {
     if (!CONFIG.apiBase) return;
@@ -113,7 +112,7 @@ class App {
   }
 
   /**
-   * 某个分类对应的菜单 id，没有后台（GitHub Pages）时返回 null。
+   * 某个分类对应的菜单 id，配置里查不到时返回 null。
    *
    * 路由里带的仍然是标签名（`#/category/article`），旧链接才不会失效；
    * 菜单 id 在这里现查，只作为查询参数补充上去。
@@ -243,7 +242,7 @@ class App {
       // 拉取所有文章，从每篇文章的 labels 提取子标签
       let page = 1;
       while (page <= 3) {
-        const issues = await this.api.getIssues({ page, perPage: 100 });
+        const issues = await this.api.getPosts({ page, perPage: 100 });
         for (const issue of issues) {
           for (const label of (issue.labels || [])) {
             if (!catLabels.has(label.name)) {
@@ -404,7 +403,7 @@ class App {
   }
 
   // ── 绑定搜索 ───────────────────────────────────────────
-  // 输入 = 即时过滤当前页（快速定位），回车 = 走 GitHub 搜索全站
+  // 输入 = 即时过滤当前页（快速定位），回车 = 走接口搜索全站
   _bindSearch() {
     const input = document.getElementById('searchInput');
     if (!input) return;
@@ -520,12 +519,13 @@ class App {
 
   // ── 加载侧边栏 ─────────────────────────────────────────
   async _loadSidebar() {
-    // 用户 + 仓库信息（并发请求）
+    // 站长名片。
+    //
+    // 以前这里并排放三个数：关注者、仓库数、Star 数，全部链到 GitHub ——
+    // 一个自建的博客拿别处的星星数当门面，点进去还会把读者送走。
+    // 现在只留「我是谁」，加一个通向门户的入口。
     try {
-      const [user, repo] = await Promise.all([
-        this.api.getUser(),
-        this.api.getRepoInfo(),
-      ]);
+      const user = await this.api.getProfile();
       const el = document.getElementById('sidebarRepo');
       if (el) {
         const bioHtml = user.bio
@@ -537,11 +537,12 @@ class App {
         const blogHtml = user.blog
           ? `<span class="sidebar-card__meta"><span class="sidebar-meta-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg></span><a href="${user.blog}" target="_blank" rel="noopener">${escapeHtml(user.blog.replace(/^https?:\/\//, ''))}</a></span>`
           : '';
-        const fmt = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n ?? 0);
+        const avatarHtml = user.avatarUrl
+          ? `<img class="sidebar-card__avatar" src="${escapeHtml(user.avatarUrl)}" alt="${escapeHtml(user.login)}">`
+          : `<span class="sidebar-card__avatar sidebar-card__avatar--empty">${escapeHtml((user.name || user.login || '?').charAt(0))}</span>`;
+
         el.innerHTML = `
-          <a href="${user.html_url}" target="_blank" rel="noopener" class="sidebar-card__avatar-link">
-            <img class="sidebar-card__avatar" src="${user.avatar_url}" alt="${user.login}">
-          </a>
+          ${avatarHtml}
           <p class="sidebar-card__name">${escapeHtml(user.name || user.login)}</p>
           <p class="sidebar-card__handle">@${escapeHtml(user.login)}</p>
           ${bioHtml}
@@ -549,23 +550,9 @@ class App {
             ${locationHtml}
             ${blogHtml}
           </div>
-          <div class="sidebar-card__stats">
-            <a class="sidebar-stat" href="${user.html_url}?tab=followers" target="_blank" rel="noopener">
-              <span class="sidebar-stat__num">${fmt(user.followers)}</span>
-              <span class="sidebar-stat__label">关注者</span>
-            </a>
-            <a class="sidebar-stat" href="${user.html_url}?tab=repositories" target="_blank" rel="noopener">
-              <span class="sidebar-stat__num">${fmt(user.public_repos)}</span>
-              <span class="sidebar-stat__label">仓库</span>
-            </a>
-            <a class="sidebar-stat" href="${repo.html_url}/stargazers" target="_blank" rel="noopener">
-              <span class="sidebar-stat__num">${fmt(repo.stargazers_count)}</span>
-              <span class="sidebar-stat__label">Star</span>
-            </a>
-          </div>
-          <a class="sidebar-card__github-btn" href="${repo.html_url}" target="_blank" rel="noopener">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-            GitHub 主页
+          <a class="sidebar-card__home-btn" href="/">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            个人主页
           </a>`;
       }
     } catch {}
@@ -709,18 +696,18 @@ class App {
       if (this.activeTag) label = label ? `${label},${this.activeTag}` : this.activeTag;
 
       const [issues, totalCount] = await Promise.all([
-        this.api.getIssues({ page: this.page, perPage: CONFIG.postsPerPage, label, menu }),
+        this.api.getPosts({ page: this.page, perPage: CONFIG.postsPerPage, label, menu }),
         this.api.getTotalCount(label, menu),
       ]);
       this.lastIssuesCount = issues.length;
-      // 优先使用 GitHub 返回的真实分页信息（不受本地过滤 PR 影响），缺失时才退回长度估算
+      // 优先用接口给的 hasNext，缺失时才退回按长度估算
       this.lastHasNext = issues._hasNextPage !== undefined
         ? issues._hasNextPage
         : issues.length >= CONFIG.postsPerPage;
 
       const listEl = document.getElementById('postList');
       if (!issues.length) {
-        listEl.innerHTML = renderEmpty('暂无文章，赶快去 GitHub 创建 Issue 吧！');
+        listEl.innerHTML = renderEmpty('还没有文章。登录后进后台就能写第一篇。');
         return;
       }
 
@@ -775,7 +762,7 @@ class App {
     try {
       let all = [], page = 1;
       while (page <= 5) {
-        const batch = await this.api.getIssues({ page, perPage: 100, label: 'think', menu: this._menuIdFor('think') });
+        const batch = await this.api.getPosts({ page, perPage: 100, label: 'think', menu: this._menuIdFor('think') });
         all = all.concat(batch);
         if (batch.length < 100) break;
         page++;
@@ -784,7 +771,7 @@ class App {
       const tlEl    = document.getElementById('timelineList');
       const countEl = document.getElementById('tlCount');
       if (!all.length) {
-        tlEl.innerHTML = renderEmpty('暂无思考，去 GitHub 创建 Issue 开始记录吧！');
+        tlEl.innerHTML = renderEmpty('还没有记录。在后台写一篇打上「思考」标签就会出现在这里。');
         if (countEl) countEl.textContent = '';
         return;
       }
@@ -794,7 +781,7 @@ class App {
       // ── 年/月 筛选栏 ──────────────────────────────────
       const ymMap = {};
       all.forEach(issue => {
-        const d = new Date(issue.created_at);
+        const d = new Date(issue.createdAt);
         const y = String(d.getFullYear());
         const m = String(d.getMonth() + 1);
         if (!ymMap[y]) ymMap[y] = new Set();
@@ -887,22 +874,27 @@ class App {
     this._lbIndex = 0;
 
     try {
+      // 【所有】文章里的图，不再只看带 image 标签的那些。
+      //
+      // 和相册应用（js/photos.js）取的是同一批数据 —— 两个入口指向同一面墙，
+      // 一边比另一边少一半图，那是 bug 不是特性。要求站长为了让图进相册
+      // 就给文章打上 image 标签，也是让展示需求反过来绑架内容分类。
       let page = 1, issues = [];
       while (true) {
-        const batch = await this.api.getIssues({ page, perPage: 100, label: 'image', menu: this._menuIdFor('image') });
+        const batch = await this.api.getPosts({ page, perPage: 100 });
         issues = issues.concat(batch);
         if (batch.length < 100) break;
         page++;
       }
 
       issues.forEach(issue => {
-        const d = new Date(issue.created_at);
+        const d = new Date(issue.createdAt);
         extractImages(issue.body || '').forEach(src => {
           this._allPhotos.push({
             src, title: issue.title,
-            date: formatDate(issue.created_at),
-            fullDate: formatFullDate(issue.created_at),
-            issueUrl: issue.html_url,
+            date: formatDate(issue.createdAt),
+            fullDate: formatFullDate(issue.createdAt),
+            postNumber: issue.number,
             year: d.getFullYear(), month: d.getMonth() + 1,
             ts: d.getTime(),
           });
@@ -940,7 +932,7 @@ class App {
     try {
       let page = 1, issues = [];
       while (true) {
-        const batch = await this.api.getIssues({ page, perPage: 100, label: 'image', menu: this._menuIdFor('image') });
+        const batch = await this.api.getPosts({ page, perPage: 100, label: 'image', menu: this._menuIdFor('image') });
         issues = issues.concat(batch);
         if (batch.length < 100) break;
         page++;
@@ -1032,7 +1024,9 @@ class App {
     const p = this._filteredPhotos[this._lbIndex]; if (!p) return;
     document.getElementById('lbImg').src = p.src;
     document.getElementById('lbTitle').textContent = p.title;
-    document.getElementById('lbMeta').innerHTML = `${p.fullDate} · <a href="${p.issueUrl}" target="_blank">GitHub</a>`;
+    document.getElementById('lbMeta').innerHTML = p.postNumber
+      ? `${p.fullDate} · <a href="#/post/${p.postNumber}">查看原文</a>`
+      : p.fullDate;
     document.getElementById('lbCounter').textContent = `${this._lbIndex + 1} / ${this._filteredPhotos.length}`;
   }
   _closeLb() {
@@ -1089,7 +1083,7 @@ class App {
     try {
       let allIssues = [], page = 1;
       while (true) {
-        const batch = await this.api.getIssues({ page, perPage: 100, label: 'link', menu: this._menuIdFor('link') });
+        const batch = await this.api.getPosts({ page, perPage: 100, label: 'link', menu: this._menuIdFor('link') });
         allIssues = allIssues.concat(batch);
         if (batch.length < 100) break;
         page++;
@@ -1105,7 +1099,7 @@ class App {
           const urlM = body.match(/(https?:\/\/|www\.)[^\s<>"'\]]+/);
           let url = urlM ? urlM[0] : '';
           if (url.startsWith('www.')) url = 'https://' + url;
-          if (!url) url = issue.html_url;
+          if (!url) url = `#/post/${issue.number}`;
           let host = '';
           try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
           const color = COLORS[idx % COLORS.length];
@@ -1180,7 +1174,7 @@ class App {
       </div>
       <div id="postContent">${renderSkeletons(1)}</div>`;
     try {
-      const issues = await this.api.getIssues({ label: 'about', perPage: 1 });
+      const issues = await this.api.getPosts({ label: 'about', perPage: 1 });
       if (!issues || issues.length === 0) {
         document.getElementById('postContent').innerHTML = `<div class="error-msg">暂无关于我的内容</div>`;
         return;
@@ -1205,7 +1199,7 @@ class App {
       <div id="postContent">${renderSkeletons(1)}</div>`;
 
     try {
-      const issue = await this.api.getIssue(number);
+      const issue = await this.api.getPost(number);
       document.getElementById('postContent').innerHTML = renderPostDetail(issue, this.categories);
       // 代码高亮
       if (typeof hljs !== 'undefined') {
@@ -1231,7 +1225,7 @@ class App {
       <div class="post-list" id="postList">${renderSkeletons(4)}</div>`;
 
     try {
-      const { items, total } = await this.api.searchIssues(query);
+      const { items, total } = await this.api.searchPosts(query);
       const listEl = document.getElementById('postList');
       if (!items.length) {
         listEl.innerHTML = renderEmpty(`未找到 "${escapeHtml(query)}" 相关内容`);
@@ -1273,16 +1267,9 @@ class App {
 let app;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
+// 不再有「请先在 config.js 里填 owner / repo」那道门槛：内容就在本站的库里，
+// 装好就能跑，没有需要先配置的外部账号。
 document.addEventListener('DOMContentLoaded', () => {
-  if (!CONFIG.owner || CONFIG.owner === 'your-username') {
-    document.getElementById('main').innerHTML = `
-      <div class="error-msg" style="padding:32px 28px;text-align:center;font-size:1rem">
-        <p style="font-size:2rem;margin-bottom:12px">⚙️</p>
-        <p><strong>请先配置 config.js</strong></p>
-        <p style="margin-top:8px;font-size:.875rem">设置 <code>owner</code>（GitHub 用户名）和 <code>repo</code>（仓库名）后刷新页面</p>
-      </div>`;
-    return;
-  }
   app = new App();
 });
 

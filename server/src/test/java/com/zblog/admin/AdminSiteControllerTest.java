@@ -245,7 +245,7 @@ class AdminSiteControllerTest {
                 .andExpect(jsonPath("$.posts").value(1));
 
         // 从公开接口看，那篇文章挂的就是改名后的标签
-        mvc.perform(get("/repos/zhuzhengwen/Z-BLOG/issues/7"))
+        mvc.perform(get("/api/posts/7"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.labels.length()").value(1))
                 .andExpect(jsonPath("$.labels[0].name").value("长文"));
@@ -266,7 +266,7 @@ class AdminSiteControllerTest {
 
         // 关联行随之消失，文章本身还在
         assertThat(labels.count()).isZero();
-        mvc.perform(get("/repos/zhuzhengwen/Z-BLOG/issues/7"))
+        mvc.perform(get("/api/posts/7"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.labels.length()").value(0));
     }
@@ -290,10 +290,10 @@ class AdminSiteControllerTest {
                 .andExpect(jsonPath("$.menuTitles[0]").value("相册"));
 
         // 显式挂上之后就出现了
-        mvc.perform(get("/repos/zhuzhengwen/Z-BLOG/issues").param("menu", String.valueOf(photoMenu)))
+        mvc.perform(get("/api/posts").param("menu", String.valueOf(photoMenu)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].number").value(7));
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].number").value(7));
     }
 
     @Test
@@ -308,12 +308,12 @@ class AdminSiteControllerTest {
                 .andExpect(jsonPath("$.menus.length()").value(0));
 
         // 并集语义：标签这条路径依然通
-        mvc.perform(get("/repos/zhuzhengwen/Z-BLOG/issues").param("menu", String.valueOf(articleMenu)))
-                .andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/posts").param("menu", String.valueOf(articleMenu)))
+                .andExpect(jsonPath("$.items.length()").value(1));
 
         // 既没挂、标签也不匹配的菜单下就查不到
-        mvc.perform(get("/repos/zhuzhengwen/Z-BLOG/issues").param("menu", String.valueOf(photoMenu)))
-                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/posts").param("menu", String.valueOf(photoMenu)))
+                .andExpect(jsonPath("$.items.length()").value(0));
     }
 
     @Test
@@ -339,9 +339,9 @@ class AdminSiteControllerTest {
                 .andExpect(jsonPath("$.menus.length()").value(0));
 
         // 前端可能还拿着旧 id（缓存页面、收藏链接），这时不筛选好过给个空列表
-        mvc.perform(get("/repos/zhuzhengwen/Z-BLOG/issues").param("menu", String.valueOf(photoMenu)))
+        mvc.perform(get("/api/posts").param("menu", String.valueOf(photoMenu)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$.items.length()").value(1));
     }
 
     @Test
@@ -358,20 +358,20 @@ class AdminSiteControllerTest {
     }
 
     @Test
-    @DisplayName("搜索接口认 menu: 限定符，前端用它统计条数")
-    void searchAcceptsMenuQualifier() throws Exception {
+    @DisplayName("menu 是普通查询参数，total 用来统计条数")
+    void listAcceptsMenuParam() throws Exception {
         Long articleMenu = menus.findAllByOrderBySortOrderAscIdAsc().get(0).getId();
 
-        mvc.perform(get("/search/issues")
-                        .param("q", "repo:zhuzhengwen/Z-BLOG is:issue is:open menu:" + articleMenu))
+        // 以前这里传的是 GitHub 那套查询语法：q=repo:owner/name is:issue menu:12，
+        // 服务端还得写个解析器把限定符拆出来。现在就是三个查询参数。
+        mvc.perform(get("/api/posts").param("menu", String.valueOf(articleMenu)).param("perPage", "1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total_count").value(1));
+                .andExpect(jsonPath("$.total").value(1));
 
         Long photoMenu = menus.findAllByOrderBySortOrderAscIdAsc().get(1).getId();
-        mvc.perform(get("/search/issues")
-                        .param("q", "repo:zhuzhengwen/Z-BLOG is:issue is:open menu:" + photoMenu))
+        mvc.perform(get("/api/posts").param("menu", String.valueOf(photoMenu)).param("perPage", "1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total_count").value(0));
+                .andExpect(jsonPath("$.total").value(0));
     }
 
     // ── 相册 ──────────────────────────────────────────────
@@ -445,7 +445,7 @@ class AdminSiteControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("改个人信息后，公开的 /users/{login} 立刻跟着变")
+    @DisplayName("改个人信息后，公开的 /api/site/profile 立刻跟着变")
     void profileUpdateReflectsInPublicApi() throws Exception {
         mvc.perform(put("/api/admin/profile").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -454,7 +454,7 @@ class AdminSiteControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("朱正文"));
 
-        mvc.perform(get("/users/zhuzhengwen"))
+        mvc.perform(get("/api/site/profile"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("朱正文"))
                 .andExpect(jsonPath("$.bio").value("写点东西"));

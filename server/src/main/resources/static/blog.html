@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="基于 GitHub Issues 的个人博客">
+  <meta name="description" content="个人博客">
   <title>Z-BLOG</title>
 
   <!-- Favicon：Z 字母标志，圆角方形底 -->
@@ -154,10 +154,9 @@
   <div class="container">
     <p>
       © <span id="footerYear"></span> ·
-      <a href="https://github.com" target="_blank">GitHub Issues</a> ·
+      <a href="/">个人主页</a> ·
       <span id="siteRuntime"></span> ·
-      <a href="#" onclick="if(app){app.api.clearCache();app._route();}showToast('缓存已清除，内容已刷新');return false">刷新缓存</a> ·
-      <a href="#" id="tokenEntryBtn" onclick="showTokenDialog();return false">Token</a>
+      <a href="#" onclick="if(app){app.api.clearCache();app._route();}showToast('缓存已清除，内容已刷新');return false">刷新缓存</a>
     </p>
     <div class="footer__beian" id="footerBeian"></div>
   </div>
@@ -219,117 +218,12 @@
 <!-- ── Toast ─────────────────────────────────────────────── -->
 <div id="toast" class="toast"></div>
 
-<!-- ── Token 设置弹窗 ─────────────────────────────────────── -->
-<div id="tokenModal" class="token-modal">
-  <div class="token-modal__card">
-    <div class="token-modal__header">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-      <span>设置 Token</span>
-    </div>
-    <p class="token-modal__desc">
-      Token 仅保存在你的浏览器中，设置后 API 限额提升至 5000次/小时。
-    </p>
-    <p id="tokenRateMsg" class="token-modal__warn" style="display:none"></p>
-    <input id="tokenInput" type="password" class="token-modal__input" placeholder="ghp_xxxxxxxxxxxxxxxx">
-    <p class="token-modal__hint">
-      GitHub → Settings → Developer settings → Personal access tokens → 勾选 <code>public_repo</code>
-    </p>
-    <div class="token-modal__actions">
-      <button onclick="closeTokenDialog()" class="token-modal__btn">取消</button>
-      <button onclick="clearTokenDialog()" class="token-modal__btn token-modal__btn--muted">清除</button>
-      <button onclick="saveTokenDialog()" class="token-modal__btn token-modal__btn--primary">保存</button>
-    </div>
-    <p id="tokenStatus" class="token-modal__status"></p>
-  </div>
-</div>
-
-<script>
-function showTokenDialog(resetTime) {
-  const modal = document.getElementById('tokenModal');
-  const input = document.getElementById('tokenInput');
-  const msg   = document.getElementById('tokenRateMsg');
-  // 多个请求同时 403 时会重复调用，只在首次打开时上锁（内容仍然刷新）
-  const wasOpen = modal.style.display === 'flex';
-  modal.style.display = 'flex';
-  if (!wasOpen && typeof scrollLock !== 'undefined') scrollLock.on();
-  if (app && app.api) input.value = app.api.getToken() || '';
-  if (resetTime) {
-    msg.style.display = 'block';
-    msg.textContent = `⚠️ 已触发 API 频率限制，请 ${resetTime} 后重试，或设置 Token 立即解除限制。`;
-  } else {
-    msg.style.display = 'none';
-  }
-  document.getElementById('tokenStatus').textContent = '';
-  setTimeout(() => input.focus(), 50);
-}
-
-function closeTokenDialog() {
-  const modal = document.getElementById('tokenModal');
-  if (modal.style.display !== 'flex') return;
-  modal.style.display = 'none';
-  if (typeof scrollLock !== 'undefined') scrollLock.off();
-}
-
-function clearTokenDialog() {
-  document.getElementById('tokenInput').value = '';
-  if (app && app.api) app.api.setToken('');
-  document.getElementById('tokenStatus').textContent = '✅ Token 已清除，恢复匿名模式（60次/小时）';
-  document.getElementById('tokenStatus').style.color = '#64748b';
-  setTimeout(closeTokenDialog, 1500);
-}
-
-async function saveTokenDialog() {
-  const token = document.getElementById('tokenInput').value.trim();
-  const status = document.getElementById('tokenStatus');
-  if (!token) { clearTokenDialog(); return; }
-
-  status.textContent = '验证中…';
-  status.style.color = 'var(--text-muted)';
-
-  try {
-    // 验证 token 是否有效
-    const res = await fetch('https://api.github.com/user', {
-      headers: { 'Authorization': `token ${token}`, 'Accept': 'application/vnd.github.v3+json' }
-    });
-    if (res.ok) {
-      const user = await res.json();
-      if (app && app.api) app.api.setToken(token);
-      status.textContent = `✅ 验证成功！已登录为 @${user.login}`;
-      status.style.color = '#16a34a';
-      setTimeout(() => { closeTokenDialog(); location.reload(); }, 1500);
-    } else {
-      status.textContent = '❌ Token 无效，请检查是否填写正确';
-      status.style.color = '#dc2626';
-    }
-  } catch (e) {
-    status.textContent = '❌ 网络错误，请重试';
-    status.style.color = '#dc2626';
-  }
-}
-
-// 点击遮罩关闭
-document.getElementById('tokenModal').addEventListener('click', function(e) {
-  if (e.target === this) closeTokenDialog();
-});
-
-// 页面加载后更新底部 Token 入口的显示状态
-document.addEventListener('DOMContentLoaded', () => {
-  const btn = document.getElementById('tokenEntryBtn');
-  if (!btn) return;
-  const saved = localStorage.getItem('zblog_user_token');
-  btn.innerHTML = saved
-    ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;opacity:.5"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> Token'
-    : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;opacity:.4"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> Token';
-  btn.title = saved ? '已设置 Token（5000次/小时）' : '未设置 Token（60次/小时）';
-});
-</script>
-
 <!-- ── Scripts ───────────────────────────────────────────── -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-<script src="config.js"></script>
-<script src="js/api.js"></script>
-<script src="js/render.js"></script>
+<script src="config.js?v=20260824a"></script>
+<script src="js/api.js?v=20260824a"></script>
+<script src="js/render.js?v=20260824a"></script>
 <script src="js/beian.js?v=20260822a"></script>
 <!-- 区块注册表：前台渲染器和后台搭建器共用同一份，必须排在 app.js 之前 -->
 <script src="js/blocks.js"></script>
@@ -384,9 +278,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 </script>
-<script src="js/music.js"></script>
-<script src="js/app.js"></script>
-<script src="js/effects.js"></script>
+<script src="js/music.js?v=20260824a"></script>
+<script src="js/app.js?v=20260824a"></script>
+<script src="js/effects.js?v=20260824a"></script>
 
 </body>
 </html>

@@ -24,13 +24,12 @@
     })();
   </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <!-- 不外链字体：门户用系统界面字体栈（见 portal.css §1），和 GitHub 一样。
+       Web 字体在这里只会换来一次跨域请求和一段字体交换闪烁。 -->
 
-  <!-- 设计令牌来自 style.css，门户只加自己的一层 -->
+  <!-- style.css 提供基底，portal.css 在 .portal-body 上把令牌整层换成 Primer -->
   <link rel="stylesheet" href="css/style.css?v=20260818">
-  <link rel="stylesheet" href="css/portal.css?v=20260822c">
+  <link rel="stylesheet" href="css/portal.css?v=20260824a">
 </head>
 <body class="portal-body">
 
@@ -39,7 +38,8 @@
 <div class="portal-bg" id="portalBg"></div>
 
 <!--
-  顶栏。参照 GitHub：一条通栏的深色条，左边站点标识，右边是搜索和头像。
+  顶栏。参照 GitHub：通栏一条，左边站点标识，右边是搜索和头像；
+  亮色下白底，暗色下跟着页面变深。
   头像是【菜单按钮】而不是链接 —— 登录、后台、退出这三件事都挂在它下面，
   未登录时它就是登录入口。
 -->
@@ -104,6 +104,13 @@
 
     <div class="gh-side__stats" id="profileStats"></div>
     <ul class="gh-side__meta" id="profileMeta"></ul>
+
+    <!-- 对应 GitHub 侧栏那块 Achievements / Organizations：
+         这里放博客的栏目，点一个直接进那个栏目 -->
+    <div class="gh-side__block" id="sideBlock" hidden>
+      <h2 class="gh-side__block-title">栏目</h2>
+      <div class="gh-chips" id="menuChips"></div>
+    </div>
   </aside>
 
   <!-- ── 右栏：应用 + 贡献 ─────────────────────────────── -->
@@ -112,6 +119,8 @@
     <div class="gh-section-head">
       <h2 class="gh-section-title">应用</h2>
       <span class="gh-section-count" id="appCount"></span>
+      <!-- 对应 GitHub 的 Customize your pins，只有站长看得见 -->
+      <a class="gh-section-action" id="manageApps" href="/admin#apps" hidden>管理应用</a>
     </div>
 
     <!-- 仓库卡片式的应用列表。骨架先占位，portal.js 拿到 /api/site/config 后替换 -->
@@ -194,8 +203,8 @@
 <!-- 单色图标库 + 模块注册表：门户和后台共用同一份，必须排在 portal.js 之前 -->
 <script src="js/icons.js?v=20260821b"></script>
 <script src="js/beian.js?v=20260822a"></script>
-<script src="js/modules.js?v=20260822a"></script>
-<script src="js/portal.js?v=20260822c"></script>
+<script src="js/modules.js?v=20260824b"></script>
+<script src="js/portal.js?v=20260824b"></script>
 
 </body>
 </html>

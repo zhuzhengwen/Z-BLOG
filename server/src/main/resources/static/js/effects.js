@@ -49,7 +49,7 @@
     if (!frame || !layout || document.getElementById('auroraHero')) return;
 
     const cfg = getCfg();
-    const repoUrl = `https://github.com/${cfg.owner || ''}/${cfg.repo || ''}`;
+    // 「关于」页由后台的页面搭建器维护，比外链一个代码仓库更该是这里的第二个按钮
     const sparkleSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
     const downSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
     const outSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>';
@@ -73,7 +73,7 @@
             <p class="hero__sub"><span id="heroType"></span><span class="hero__caret"></span></p>
             <div class="hero__actions">
               <a class="hero__btn hero__btn--primary" id="heroReadBtn" href="#/">开始阅读 ${downSvg}</a>
-              <a class="hero__btn hero__btn--ghost" href="${repoUrl}" target="_blank" rel="noopener">GitHub ${outSvg}</a>
+              <a class="hero__btn hero__btn--ghost" href="#/about">关于我 ${outSvg}</a>
             </div>
           </div>
           <div class="hero__scroll"><span class="hero__mouse"></span></div>

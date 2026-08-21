@@ -55,7 +55,7 @@ public class ContributionService {
      * 返回的 days 只有【有贡献的那些天】，空白格子交给前端补 ——
      * 一年 365 个 {date,count:0} 传下去有 90% 是零，纯属浪费。
      */
-    public Map<String, Object> range(LocalDate from, LocalDate to) {
+    public Map<String, Object> range(LocalDate from, LocalDate to, Long spaceId, boolean includeUnowned) {
         ZoneId zone = ZoneId.systemDefault();
         LocalDate today = LocalDate.now(zone);
 
@@ -73,10 +73,17 @@ public class ContributionService {
         Map<LocalDate, int[]> byDay = new TreeMap<LocalDate, int[]>();
         TreeSet<Integer> years = new TreeSet<Integer>();
 
-        for (Instant at : posts.findPublishedCreatedAt()) {
+        List<Instant> postTimes = spaceId == null
+                ? posts.findPublishedCreatedAt()
+                : posts.findPublishedCreatedAtByAuthor(spaceId);
+        List<Instant> photoTimes = spaceId == null
+                ? photos.findAllCreatedAt()
+                : photos.findCreatedAtInSpace(spaceId, includeUnowned);
+
+        for (Instant at : postTimes) {
             tally(byDay, years, at, zone, 0);
         }
-        for (Instant at : photos.findAllCreatedAt()) {
+        for (Instant at : photoTimes) {
             tally(byDay, years, at, zone, 1);
         }
         years.add(today.getYear());

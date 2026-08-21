@@ -13,6 +13,9 @@ import com.zblog.admin.PhotoService;
 import com.zblog.admin.ProfileDto;
 import com.zblog.admin.ProfileService;
 import com.zblog.domain.User;
+import com.zblog.repo.LabelRepository;
+import com.zblog.repo.PhotoRepository;
+import com.zblog.repo.PostRepository;
 import com.zblog.repo.UserRepository;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -33,8 +36,8 @@ import java.util.Optional;
 /**
  * 前台读取后台配置的公开接口。
  *
- * 与 GithubCompatController 分开：那边是伪装成 GitHub 的兼容层，形状不能改；
- * 这里是本项目自己的东西（应用、菜单、相册、站长信息），GitHub 上没有对应概念。
+ * 与 PostController 分开：那边是文章、评论、标签这些【内容】，
+ * 这里是应用、菜单、相册、站长信息这些【站点配置】，两者演化方向不同。
  *
  * 全部只读。「公开」不等于「无差别」：应用图标会按 visibility 过滤，
  * 内容会按空间过滤，两者都在服务端做 —— 交给前端隐藏的东西，
@@ -53,11 +56,15 @@ public class SiteController {
     private final PortalSettings portal;
     private final UserRepository users;
     private final ContributionService contributions;
+    private final PostRepository posts;
+    private final PhotoRepository photoRepo;
+    private final LabelRepository labelRepo;
 
     public SiteController(AppService apps, MenuService menus, PhotoService photos,
                           ProfileService profile, PageService pages,
                           AccountService accounts, PortalSettings portal, UserRepository users,
-                          ContributionService contributions) {
+                          ContributionService contributions,
+                          PostRepository posts, PhotoRepository photoRepo, LabelRepository labelRepo) {
         this.apps = apps;
         this.menus = menus;
         this.photos = photos;
@@ -67,6 +74,9 @@ public class SiteController {
         this.portal = portal;
         this.users = users;
         this.contributions = contributions;
+        this.posts = posts;
+        this.photoRepo = photoRepo;
+        this.labelRepo = labelRepo;
     }
 
     // ── 门户 ────────────────────────────────────────────────
@@ -134,9 +144,17 @@ public class SiteController {
         return body;
     }
 
+    /**
+     * 空间主人的资料。u 不传就是站长。
+     *
+     * 以前这里【只会】返回站长：门户是「这个站是谁的」。但注册用户登录后
+     * 看到的还是站长的头像、简介和文章数，自己的空间在界面上根本不存在。
+     * 现在它跟着 u 走，门户登录后把自己的 login 传进来。
+     */
     @GetMapping("/profile")
-    public ProfileDto profile() {
-        return profile.get();
+    public ProfileDto profile(@RequestParam(required = false, name = "u") String space) {
+        User viewed = viewedSpace(space);
+        return viewed == null ? profile.get() : ProfileDto.of(viewed);
     }
 
     /**
@@ -148,25 +166,38 @@ public class SiteController {
     @GetMapping("/contributions")
     public Map<String, Object> contributions(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return contributions.range(from, to);
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false, name = "u") String space) {
+        User viewed = viewedSpace(space);
+        return viewed == null
+                ? contributions.range(from, to, null, false)
+                : contributions.range(from, to, viewed.getId(), Boolean.TRUE.equals(viewed.getOwner()));
     }
 
     /**
      * 一次拿齐，省得前端开好几个请求。
      *
-     * 前端拿不到这个接口（比如部署在 GitHub Pages 上，压根没有后端）时
-     * 会回退到 config.js 里的静态配置，所以这里不返回也不会白屏。
+     * 前端拿不到这个接口时会回退到 config.js 里的静态配置，
+     * 所以这里挂了也不至于白屏。
      */
     @GetMapping("/config")
-    public Map<String, Object> config() {
+    public Map<String, Object> config(@RequestParam(required = false, name = "u") String space) {
         Optional<User> me = accounts.currentUser();
         boolean owner = me.map(u -> Roles.isOwner(Roles.effectiveRole(u))).orElse(false);
+
+        // 看谁的空间：u 指定的人 > 当前登录的人 > 站长。
+        //
+        // 中间那一档是关键：注册用户登录后，门户展示的应该是【他自己】的
+        // 资料和内容。以前这里恒取站长，于是新账号登录进来看到的还是站长的
+        // 头像、简介和文章 —— 界面上完全看不出「我的空间」在哪。
+        User viewed = viewedSpace(space);
 
         Map<String, Object> body = new HashMap<String, Object>();
         body.put("apps", apps.listVisible(me.isPresent(), owner));
         body.put("menus", menus.listVisible());
-        body.put("profile", profile.get());
+        body.put("profile", viewed == null ? profile.get() : ProfileDto.of(viewed));
+        // 当前这一屏是谁的空间，前端据此给博客/相册的链接带上 ?u=
+        body.put("space", viewed == null ? "" : viewed.getLogin());
         body.put("albums", photos.albums());
         body.put("pages", pages.listPublished());
         // 门户要靠它决定顶栏显示「登录」还是「我的」
@@ -178,6 +209,27 @@ public class SiteController {
         // 页脚的备案号。前台每个页面都要显示，跟着这一份配置一起下发，
         // 不必为三个字符串再开一次请求
         body.put("beian", portal.beian());
+        // 门户上到处要显示的计数：侧栏、页签、应用卡片各要一份。
+        // 三个 count 查询远比让前端把文章和照片【整个列表】拉下来数一遍便宜
+        body.put("stats", stats(viewed));
+        return body;
+    }
+
+    /**
+     * 门户要显示的几个数：文章、照片、标签。
+     *
+     * 跟着空间走 —— 一个新注册的账号进来该看到「0 篇文章」，而不是站长的那个数。
+     * 标签是全站共用的词表，不分空间。
+     */
+    private Map<String, Object> stats(User space) {
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("posts", space == null
+                ? posts.countByState("open")
+                : posts.countByStateAndAuthorId("open", space.getId()));
+        body.put("photos", space == null
+                ? photoRepo.count()
+                : photoRepo.countInSpace(space.getId(), Boolean.TRUE.equals(space.getOwner())));
+        body.put("labels", labelRepo.count());
         return body;
     }
 
@@ -194,5 +246,19 @@ public class SiteController {
         return users.findByLogin(login.trim().toLowerCase(Locale.ROOT))
                 .filter(u -> u.getPasswordHash() != null && !u.getPasswordHash().isEmpty())
                 .orElseGet(() -> accounts.siteOwner().orElse(null));
+    }
+
+    /**
+     * 门户这一屏该显示谁的空间：u 指定的人 > 当前登录的人 > 站长。
+     *
+     * 「当前登录的人」这一档必须有，否则注册用户登录后看到的还是站长的
+     * 资料和贡献图。三个入口（config / profile / contributions）走同一个
+     * 判断，少了哪一个都会出现「侧栏是我、图是站长的」这种拼接。
+     */
+    private User viewedSpace(String requested) {
+        if (requested != null && !requested.trim().isEmpty()) {
+            return resolveSpace(requested);
+        }
+        return resolveSpace(accounts.currentUser().map(User::getLogin).orElse(null));
     }
 }

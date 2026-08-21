@@ -805,9 +805,9 @@ async function openEditor(number) {
       $('post-labels').value = p.labels.join(', ');
       $('post-pinned').checked = p.pinned;
       menuIds = p.menus || [];
-      $('edit-badge').innerHTML =
-        `#${p.number} · <span class="badge badge--${p.source === 'local' ? 'local' : 'github'}">` +
-        `${p.source === 'local' ? '本地' : '来自 GitHub'}</span>`;
+      // 只显示编号。原来这里还有个「本地 / 来自 GitHub」的来源徽章，
+      // 内容不再有第二个来源之后，它恒等于「本地」，没有任何信息量。
+      $('edit-badge').textContent = `#${p.number}`;
     } catch (e) {
       toast(e.message, true);
       return;
@@ -1236,7 +1236,7 @@ function menuRowHtml(m, i) {
     <td class="cell-title" data-act="edit">
       ${m.icon ? escapeHtml(m.icon) + ' ' : ''}<span class="dot" style="background:#${escapeHtml(m.color)}"></span>${escapeHtml(m.title)}
     </td>
-    <td><span class="badge ${m.kind === 'link' ? 'badge--github' : 'badge--local'}">${m.kind === 'link' ? '链接' : '标签'}</span></td>
+    <td><span class="badge ${m.kind === 'link' ? 'badge--draft' : 'badge--open'}">${m.kind === 'link' ? '链接' : '标签'}</span></td>
     <td><span class="mono-sm truncate" title="${escapeHtml(m.target)}">${escapeHtml(m.target)}</span></td>
     <td><span class="truncate" title="${escapeHtml(m.description)}">${escapeHtml(m.description || '—')}</span></td>
     <td><span class="badge badge--${m.visible ? 'open' : 'draft'}">${m.visible ? '显示' : '隐藏'}</span></td>

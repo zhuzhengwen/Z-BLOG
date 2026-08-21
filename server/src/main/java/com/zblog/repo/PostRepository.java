@@ -4,6 +4,7 @@ import com.zblog.domain.Post;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
@@ -26,4 +27,14 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
      */
     @Query("select p.createdAt from Post p where p.state = 'open'")
     List<Instant> findPublishedCreatedAt();
+
+    /** 同上，但只取某个人写的 —— 贡献图跟着空间走 */
+    @Query("select p.createdAt from Post p where p.state = 'open' and p.author.id = :authorId")
+    List<Instant> findPublishedCreatedAtByAuthor(@Param("authorId") Long authorId);
+
+    /** 门户侧栏和页签上的「N 篇文章」 */
+    long countByState(String state);
+
+    /** 同上，但只数某个人空间里的 */
+    long countByStateAndAuthorId(String state, Long authorId);
 }

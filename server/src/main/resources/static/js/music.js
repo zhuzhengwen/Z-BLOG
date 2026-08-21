@@ -1,8 +1,8 @@
 /**
  * PC 端音乐播放器
  *
- * ── 方式一：GitHub Issues（推荐）─────────────────────────────
- * 创建 Issue，打上 "music" Label，即自动加入歌单：
+ * ── 方式一：写一篇文章（推荐）───────────────────────────────
+ * 在后台新建文章，打上 "music" 标签，即自动加入歌单：
  *   标题：歌曲名  或  歌曲名 - 歌手名
  *   正文：第一行写 MP3 直链，可追加：
  *         artist: 歌手名
@@ -12,7 +12,7 @@
  * 在 STATIC_PLAYLIST 中填写即可
  */
 
-// 静态歌单（GitHub 加载失败时使用）
+// 静态歌单（接口加载失败时使用）
 const STATIC_PLAYLIST = [
   // { title: '歌曲名', artist: '歌手名', url: 'https://xxx.mp3', cover: '' },
 ]
@@ -20,10 +20,10 @@ const STATIC_PLAYLIST = [
 // 运行时歌单
 const PLAYLIST = [...STATIC_PLAYLIST]
 
-// ── Issue body 解析 ───────────────────────────────────────────
-function parseTrackFromIssue(issue) {
-  const rawTitle = (issue.title || '').trim()
-  const body     = (issue.body  || '').trim()
+// ── 文章正文解析 ─────────────────────────────────────────────
+function parseTrackFromPost(post) {
+  const rawTitle = (post.title || '').trim()
+  const body     = (post.body  || '').trim()
   let title  = rawTitle
   let artist = ''
   if (rawTitle.includes(' - ')) {
@@ -43,38 +43,32 @@ function parseTrackFromIssue(issue) {
   return { title, artist, url, cover }
 }
 
-// ── 从 GitHub Issues 加载歌单 ─────────────────────────────────
-async function loadPlaylistFromGitHub() {
+// ── 从「music」标签下的文章加载歌单 ───────────────────────────
+async function loadPlaylist() {
   try {
-    const owner   = CONFIG.owner
-    const repo    = CONFIG.repo
-    // 跟 api.js 保持一致：配了 apiBase 就走自建后端
-    const selfHosted = !!CONFIG.apiBase
-    const apiBase = (CONFIG.apiBase || 'https://api.github.com').replace(/\/$/, '')
-    const token     = selfHosted ? '' : (localStorage.getItem('zblog_user_token') || CONFIG.token || '')
-    const headers   = { Accept: 'application/vnd.github.v3+json' }
-    if (token) headers.Authorization = `token ${token}`
+    const base = (CONFIG.apiBase || '/').replace(/\/+$/, '')
+    const params = new URLSearchParams({ label: 'music', state: 'open', perPage: '100' })
+    if (CONFIG.space) params.set('u', CONFIG.space)
 
-    const res    = await fetch(
-      `${apiBase}/repos/${owner}/${repo}/issues?labels=music&state=open&per_page=100`,
-      { headers }
-    )
+    const res = await fetch(`${base}/api/posts?${params.toString()}`)
     if (!res.ok) return
-    const issues = await res.json()
-    if (!Array.isArray(issues) || !issues.length) return
 
-    const tracks = issues.map(parseTrackFromIssue).filter(t => t.url)
+    const data = await res.json()
+    const posts = (data && data.items) || []
+    if (!posts.length) return
+
+    const tracks = posts.map(parseTrackFromPost).filter(t => t.url)
     if (!tracks.length) return
 
     PLAYLIST.splice(0, PLAYLIST.length, ...tracks)
   } catch (e) {
-    console.warn('[music] GitHub 加载失败，使用本地歌单', e)
+    console.warn('[music] 歌单接口读不到，使用本地歌单', e)
   }
 }
 
 ;(function () {
-  // 先异步加载 GitHub 歌单，加载完成后再初始化播放器
-  loadPlaylistFromGitHub().then(initPlayer)
+  // 先异步加载歌单，加载完成后再初始化播放器
+  loadPlaylist().then(initPlayer)
 })()
 
 function initPlayer() {
@@ -638,7 +632,7 @@ function initPlayer() {
   document.head.appendChild(style)
 
   // ── 初始化 ────────────────────────────────────────────────────
-  // DOMContentLoaded 可能已触发（GitHub 是异步请求），需兼容两种情况
+  // DOMContentLoaded 可能已触发（歌单是异步请求），需兼容两种情况
   function doInit() {
     injectPlayer()
     loadTrack(0)

@@ -7,19 +7,14 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖼️</text></svg>">
   <link rel="stylesheet" href="css/style.css">
   <style>
-    /* ── 照片墙专属样式 ─────────────────────────────── */
-    .photos-hero {
-      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-      color: #fff; text-align: center; padding: 60px 20px 48px;
-    }
-    .photos-hero__title { font-size: 2rem; font-weight: 800; margin-bottom: 8px; }
-    .photos-hero__sub { color: #94a3b8; font-size: .95rem; }
-    .photos-hero__count { display: inline-block; margin-top: 12px; background: rgba(255,255,255,.1); padding: 4px 14px; border-radius: 99px; font-size: .85rem; }
-
     /* ── 筛选栏 ─────────────────────────────────────── */
     .photos-toolbar {
       display: flex; align-items: center; gap: 12px;
-      padding: 16px 0; flex-wrap: wrap;
+      padding: 28px 0 12px; flex-wrap: wrap;
+    }
+    /* 张数。原来在 Hero 里，Hero 拆了之后跟着搜索框走 */
+    .photos-count {
+      color: var(--text-muted); font-size: .85rem; white-space: nowrap;
     }
     .photos-search {
       flex: 1; min-width: 200px;
@@ -169,36 +164,20 @@
 </head>
 <body>
 
-<!-- ── Header ────────────────────────────────────────────── -->
-<header class="header">
-  <div class="container header__inner">
-    <a class="header__logo" href="blog.html">📝 <span id="siteTitle">Z-BLOG</span></a>
-    <nav class="header__nav">
-      <a class="header__nav-item" href="/">🏠 <span>首页</span></a>
-      <a class="header__nav-item" href="blog.html">📝 <span>博客</span></a>
-      <span class="header__nav-item active">🖼️ <span>照片墙</span></span>
-    </nav>
-    <div class="header__search">
-      <span>🔍</span>
-      <input type="search" id="searchInput" placeholder="搜索图片…" autocomplete="off">
-    </div>
-  </div>
-</header>
-
-<!-- ── Hero ──────────────────────────────────────────────── -->
-<div class="photos-hero">
-  <p class="photos-hero__title">🖼️ 照片墙</p>
-  <p class="photos-hero__sub">所有图片集锦，点击查看大图</p>
-  <span class="photos-hero__count" id="photoCount">加载中…</span>
-</div>
-
 <!-- ── Main ──────────────────────────────────────────────── -->
+<!--
+  搜索框【上面什么都没有】：原先那条站点导航栏和那块渐变 Hero 都拆了。
+  相册是从门户点进来的一个应用，进来的人要看的是图 —— 两层横幅
+  加起来吃掉大半个首屏，说的却是标题栏已经说过的事。
+  返回门户靠浏览器的后退键，或者页脚那个链接。
+-->
 <div class="container">
   <div class="photos-toolbar">
     <div class="photos-search">
       <span>🔍</span>
       <input type="search" id="filterInput" placeholder="搜索相册…">
     </div>
+    <span class="photos-count" id="photoCount">加载中…</span>
   </div>
 
   <!-- 相册选择器 -->
@@ -224,8 +203,10 @@
 <!-- ── Footer ─────────────────────────────────────────────── -->
 <footer class="footer">
   <div class="container">
+    <!-- 页面里唯一的返回入口：导航栏拆了之后，除了浏览器后退键
+         就剩这一条了，别再删 -->
     <p>
-      由 <a href="https://github.com" target="_blank">GitHub Issues</a> 驱动
+      <a href="/">← 回到首页</a> · <a href="blog.html">博客</a>
     </p>
     <p style="margin-top:6px">
       <span id="siteRuntime"></span> ·
@@ -255,15 +236,15 @@
 <div id="toast" class="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
-<script src="config.js"></script>
-<script src="js/api.js"></script>
-<script src="js/render.js"></script>
+<script src="config.js?v=20260824a"></script>
+<script src="js/api.js?v=20260824a"></script>
+<script src="js/render.js?v=20260824a"></script>
 <script src="js/theme.js"></script>
 <script src="js/beian.js?v=20260822a"></script>
-<script src="js/photos.js?v=20260822b"></script>
+<script src="js/photos.js?v=20260824a"></script>
 <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script>
-  document.getElementById('siteTitle').textContent = CONFIG.siteTitle;
+  // 站名只剩标题栏在用了 —— 页面里那条带 #siteTitle 的导航栏已经拆掉
   document.title = '照片墙 - ' + CONFIG.siteTitle;
 </script>
 </body>

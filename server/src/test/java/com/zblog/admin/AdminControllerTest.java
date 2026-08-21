@@ -40,7 +40,7 @@ class AdminControllerTest {
     @Autowired CommentRepository comments;
     @Autowired ObjectMapper json;
 
-    private static final String PUBLIC = "/repos/zhuzhengwen/Z-BLOG";
+    private static final String PUBLIC = "/api";
 
     @BeforeEach
     void seed() {
@@ -63,13 +63,12 @@ class AdminControllerTest {
 
         Post p = new Post();
         p.setNumber(7);
-        p.setTitle("来自 GitHub 的文章");
+        p.setTitle("一篇旧文章");
         p.setBody("正文");
         p.setAuthor(owner);
         p.setCreatedAt(Instant.parse("2024-03-05T08:30:00Z"));
         p.setUpdatedAt(Instant.parse("2024-03-05T08:30:00Z"));
         p.setLabels(new LinkedHashSet<>(Arrays.asList(article)));
-        p.setSource("github");
         posts.save(p);
     }
 
@@ -103,10 +102,10 @@ class AdminControllerTest {
     @Test
     @DisplayName("未登录：博客本身照常可读")
     void publicApiStaysOpen() throws Exception {
-        mvc.perform(get(PUBLIC + "/issues")).andExpect(status().isOk());
+        mvc.perform(get(PUBLIC + "/posts")).andExpect(status().isOk());
         mvc.perform(get(PUBLIC + "/labels")).andExpect(status().isOk());
-        mvc.perform(get("/users/zhuzhengwen")).andExpect(status().isOk());
-        mvc.perform(get("/health")).andExpect(status().isOk());
+        mvc.perform(get("/api/site/profile")).andExpect(status().isOk());
+        mvc.perform(get("/api/health")).andExpect(status().isOk());
     }
 
     @Test
@@ -148,14 +147,13 @@ class AdminControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("新建文章：编号从 10000 起，避开 GitHub issue 号")
+    @DisplayName("新建文章：编号从 10000 起")
     void createUsesHighNumber() throws Exception {
         String res = mvc.perform(post("/api/admin/posts").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("后台写的第一篇", "open", "article", "随笔")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("后台写的第一篇"))
-                .andExpect(jsonPath("$.source").value("local"))
                 .andExpect(jsonPath("$.labels.length()").value(2))
                 .andReturn().getResponse().getContentAsString();
 
@@ -174,23 +172,6 @@ class AdminControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("   ", "open")))
                 .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("编辑 GitHub 来源的文章后，来源转为 local")
-    void editingFlipsSourceToLocal() throws Exception {
-        assertThat(posts.findByNumber(7).get().getSource()).isEqualTo("github");
-
-        mvc.perform(put("/api/admin/posts/7").with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body("改过标题了", "open", "article")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.source").value("local"));
-
-        // 这一步是防止重跑 --migrate 把后台的修改冲掉
-        assertThat(posts.findByNumber(7).get().getSource()).isEqualTo("local");
-        assertThat(posts.findByNumber(7).get().getTitle()).isEqualTo("改过标题了");
     }
 
     @Test
@@ -225,9 +206,9 @@ class AdminControllerTest {
                 .andExpect(status().isCreated());
 
         // 公开列表默认 state=open，草稿不该出现
-        mvc.perform(get(PUBLIC + "/issues").param("per_page", "100"))
+        mvc.perform(get(PUBLIC + "/posts").param("perPage", "100"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.title=='这是一篇草稿')]").isEmpty());
+                .andExpect(jsonPath("$.items[?(@.title=='这是一篇草稿')]").isEmpty());
 
         // 后台列表看得到，共 2 篇
         mvc.perform(get("/api/admin/posts"))

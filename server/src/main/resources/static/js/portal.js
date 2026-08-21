@@ -25,6 +25,9 @@
     auth: null,       // 站点级的登录/注册设置，来自 /api/site/config 的 auth 段
     appearance: null, // 背景图等外观设置，同上
     beian: null,        // 页脚的备案号，来自 /api/site/config 的 beian 段
+    menus: [],          // 博客栏目，侧栏那排胶囊用
+    stats: null,        // 文章/照片/标签的条数，侧栏、页签、卡片都要
+    space: '',          // 当前这一屏是谁的空间（登录名）；空 = 全站
     contrib: null,      // 当前这一屏的贡献数据
     contribYear: null,  // 看的是哪一年；null = 默认的「最近一年」滚动窗口
     /** 弹窗当前在哪一屏：login / register */
@@ -115,8 +118,10 @@
       face.innerHTML = icon('user', 18);
     }
 
-    $('adminEntry').hidden = !(me && me.owner);
-    $('editProfileBtn').hidden = !(me && me.owner);
+    const owner = !!(me && me.owner);
+    $('adminEntry').hidden = !owner;
+    $('editProfileBtn').hidden = !owner;
+    $('manageApps').hidden = !owner;
     renderUserMenu();
   }
 
@@ -185,55 +190,175 @@
     bio.textContent = p.bio || '';
     bio.hidden = !p.bio;
 
-    // 三个数：应用、今年的贡献、关注者。为零的那项直接不显示 ——
-    // 一个大写的「0 关注者」比不写更难看
-    const stats = [];
-    if (state.apps.length) {
-      stats.push('<span><b>' + state.apps.length + '</b> 个应用</span>');
-    }
-    if (state.contrib && state.contrib.total) {
-      stats.push('<span><b>' + state.contrib.total + '</b> 次贡献</span>');
-    }
-    if (p.followers) {
-      stats.push('<span>' + icon('users', 14) + '<b>' + p.followers + '</b> 关注者</span>');
-    }
-    $('profileStats').innerHTML = stats.join('');
-
-    const meta = [];
-    if (p.location) {
-      meta.push('<li>' + SVG.location + '<span>' + escapeHtml(p.location) + '</span></li>');
-    }
-    if (p.blog) {
-      const href = /^https?:\/\//.test(p.blog) ? p.blog : 'https://' + p.blog;
-      meta.push('<li>' + icon('link', 16) + '<a href="' + escapeHtml(href) +
-        '" target="_blank" rel="noopener noreferrer">' + escapeHtml(p.blog) + '</a></li>');
-    }
-    if (p.htmlUrl) {
-      meta.push('<li>' + icon('globe', 16) + '<a href="' + escapeHtml(p.htmlUrl) +
-        '" target="_blank" rel="noopener noreferrer">' + escapeHtml(p.htmlUrl) + '</a></li>');
-    }
-    $('profileMeta').innerHTML = meta.join('');
+    renderProfileStats(p);
+    renderProfileMeta(p);
+    renderMenuChips();
 
     $('portalTitle').textContent = name;
     $('footerTitle').textContent = name;
     document.title = name;
   }
 
+  /**
+   * 关注者那一行。
+   *
+   * 对应 GitHub 的 followers / following：数字重、单位轻。为零的项直接不显示 ——
+   * 一个大写的「0 关注者」比不写更难看。
+   */
+  function renderProfileStats(p) {
+    const stats = [];
+    const counts = state.stats || {};
+
+    if (p.followers) {
+      stats.push('<span>' + icon('users', 16) + '<b>' + p.followers + '</b> 关注者</span>');
+    }
+    if (counts.posts) {
+      stats.push('<span>' + icon('note', 16) + '<b>' + counts.posts + '</b> 篇文章</span>');
+    }
+    if (counts.labels) {
+      stats.push('<span>' + icon('bookmark', 16) + '<b>' + counts.labels + '</b> 个标签</span>');
+    }
+
+    $('profileStats').innerHTML = stats.join('');
+  }
+
+  /** 所在地、网站、加入时间、当地时间 —— GitHub 侧栏那几行 */
+  function renderProfileMeta(p) {
+    const meta = [];
+
+    if (p.location) {
+      meta.push(metaRow(SVG.location, escapeHtml(p.location)));
+    }
+    if (p.blog) {
+      const href = /^https?:\/\//.test(p.blog) ? p.blog : 'https://' + p.blog;
+      meta.push(metaRow(icon('link', 16), '<a href="' + escapeHtml(href) +
+        '" target="_blank" rel="noopener noreferrer">' + escapeHtml(p.blog) + '</a>'));
+    }
+    if (p.htmlUrl) {
+      meta.push(metaRow(icon('globe', 16), '<a href="' + escapeHtml(p.htmlUrl) +
+        '" target="_blank" rel="noopener noreferrer">' + escapeHtml(p.htmlUrl) + '</a>'));
+    }
+    if (p.createdAt) {
+      const d = new Date(p.createdAt);
+      if (!isNaN(d)) {
+        meta.push(metaRow(icon('calendar', 16),
+          d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月加入'));
+      }
+    }
+
+    // 当地时间。GitHub 也显示它 —— 一个人在哪个时区，比他填的城市名
+    // 更能说明「现在给他发消息合不合适」。用访客自己的时钟，不请求任何东西。
+    meta.push('<li>' + icon('clock', 16) + '<span id="localTime"></span></li>');
+
+    $('profileMeta').innerHTML = meta.join('');
+    tickClock();
+  }
+
+  function metaRow(iconHtml, inner) {
+    return '<li>' + iconHtml + '<span>' + inner + '</span></li>';
+  }
+
+  function tickClock() {
+    const el = $('localTime');
+    if (!el) return;
+
+    const now = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+
+    // 时区偏移的符号是反的：getTimezoneOffset 返回的是「本地比 UTC 少多少分钟」。
+    // 写成 +08:00 而不是 +8 —— 印度那种 +05:30 的半小时时区，只写小时是错的
+    const mins = -now.getTimezoneOffset();
+    const sign = mins < 0 ? '-' : '+';
+    const abs = Math.abs(mins);
+
+    el.textContent = p(now.getHours()) + ':' + p(now.getMinutes()) +
+      '（UTC ' + sign + p(Math.floor(abs / 60)) + ':' + p(abs % 60) + '）';
+
+    clearTimeout(tickClock._t);
+    tickClock._t = setTimeout(tickClock, 30000);
+  }
+
+  /**
+   * 侧栏底部的栏目胶囊，对应 GitHub 那块 Achievements / Organizations。
+   *
+   * 用的是博客自己的栏目菜单：点一个直接进那个栏目，比摆一排纯装饰的徽章
+   * 有用。一个栏目都没配就整块不出现。
+   */
+  function renderMenuChips() {
+    const block = $('sideBlock');
+    const chips = (state.menus || []).filter((m) => m.kind === 'label' || m.kind === 'page');
+
+    if (!chips.length) {
+      block.hidden = true;
+      return;
+    }
+
+    block.hidden = false;
+    $('menuChips').innerHTML = chips.slice(0, 12).map((m) => {
+      const href = m.kind === 'page'
+        ? 'blog.html#/p/' + encodeURIComponent(m.target)
+        : 'blog.html#/category/' + encodeURIComponent(m.target);
+      return '<a class="gh-chip" style="--chip-color:#' + escapeHtml(m.color || '59636e') +
+        '" href="' + escapeHtml(href) + '">' + escapeHtml(m.title) + '</a>';
+    }).join('');
+  }
+
   // ── 页签 ────────────────────────────────────────────────
 
-  /** 「概览」是本页，后面每个应用一条 —— 顶栏就能直接切到博客、相册 */
+  /**
+   * 「概览」是本页，后面跟着装内容的那几个应用 —— 顶栏就能直接切到博客、相册。
+   *
+   * 不是每个应用都上页签：哪些上由 js/modules.js 的 inTabs 说了算
+   * （这个文件不认识具体模块名）。「关于」这类单页和外链只在下面的
+   * 应用卡片里出现 —— 页签那一排是内容分区，不是站点地图。
+   */
   function renderTabs() {
     const tabs = ['<a class="gh-tab gh-tab--active" href="/">' + icon('book', 16) + '概览</a>'];
 
     state.apps.forEach((app) => {
-      const href = window.ZModules.entryOf(app);
-      if (!href) return;
       const type = window.ZModules.get(app.module);
+      if (!type || type.inTabs === false) return;
+
+      const href = withSpace(window.ZModules.entryOf(app), app);
+      if (!href) return;
+      const n = countOf(app);
+
       tabs.push('<a class="gh-tab" href="' + escapeHtml(href) + '">' +
-        icon(iconName(app, type), 16) + escapeHtml(app.title) + '</a>');
+        icon(iconName(app, type), 16) + escapeHtml(app.title) +
+        (n ? '<span class="gh-tab__count">' + n + '</span>' : '') + '</a>');
     });
 
     $('portalTabs').innerHTML = tabs.join('');
+  }
+
+  /**
+   * 这个应用里有多少东西。
+   *
+   * 页签和卡片上那个数字，对应 GitHub 页签上的「Repositories 4」。
+   *
+   * 【只有博客】给数字。相册故意不给：它显示的是「文章正文里的图 +
+   * 后台上传的图」，而后端能便宜数出来的只有上传的那一批 ——
+   * 标着「1 张」点进去看到 9 张，比不标更糟。要标就得把所有文章正文
+   * 拉下来数一遍图片，那是一次几百 KB 的请求，为一个角标不值得。
+   */
+  function countOf(app) {
+    const counts = state.stats || {};
+    return app.module === 'blog' ? (counts.posts || 0) : 0;
+  }
+
+  /**
+   * 给博客/相册的链接带上 ?u=空间主人。
+   *
+   * 门户当前显示谁的空间（登录后就是你自己），点进去的应用就该显示谁的内容 ——
+   * 不带这个参数的话，注册用户点「博客」看到的是全站文章，也就是站长的那些。
+   * 自定义页面和外链不带：页面是站点级的，外链更不该被塞参数。
+   */
+  function withSpace(href, app) {
+    if (!href || !state.space) return href;
+    if (app.module !== 'blog' && app.module !== 'photos') return href;
+
+    const sep = href.indexOf('?') >= 0 ? '&' : '?';
+    return href + sep + 'u=' + encodeURIComponent(state.space);
   }
 
   /** 页签只放单色图标，图片和 emoji 在 16px 上糊成一团，退回模块默认图标 */
@@ -279,7 +404,7 @@
   }
 
   function cardHtml(app) {
-    const href = window.ZModules.entryOf(app);
+    const href = withSpace(window.ZModules.entryOf(app), app);
     const type = window.ZModules.get(app.module);
     const conf = window.ZModules.configWithDefaults(app);
     const color = '#' + escapeHtml(app.color || '64748b');
@@ -288,19 +413,26 @@
     const newTab = app.module === 'link' && conf.newTab !== false;
     const target = newTab ? ' target="_blank" rel="noopener noreferrer"' : '';
 
-    const visibility = { user: '登录可见', owner: '仅站长' }[app.visibility];
+    // GitHub 每张卡片右上角都有一个可见性胶囊，公开的写「Public」——
+    // 三张卡片全都标着「公开」看着啰嗦，但缺了它右上角就是空的，
+    // 而这一排胶囊正是那个版式的骨架
+    const visibility = { user: '登录可见', owner: '仅站长' }[app.visibility] || '公开';
+
+    const n = countOf(app);
+    const unit = app.module === 'photos' ? '张' : '篇';
 
     const body =
       '<div class="repo-card__top">' +
         iconHtml(app, type) +
         '<span class="repo-card__name">' + escapeHtml(app.title) + '</span>' +
-        (visibility ? '<span class="repo-card__badge">' + visibility + '</span>' : '') +
+        '<span class="repo-card__badge">' + visibility + '</span>' +
       '</div>' +
       '<p class="repo-card__desc">' +
         escapeHtml(app.description || (type ? type.summary : '')) +
       '</p>' +
       '<div class="repo-card__foot">' +
         '<span class="repo-card__dot">' + escapeHtml(type ? type.label : app.module) + '</span>' +
+        (n ? '<span class="repo-card__stat">' + icon('chart', 12) + n + ' ' + unit + '</span>' : '') +
       '</div>';
 
     // 能跳转的用 <a>（可以中键新开、可以复制地址），不能跳的用 <div>
@@ -320,9 +452,10 @@
   /** year 传空 = 默认视图（截至今天的最近 53 周） */
   async function loadContributions(year) {
     try {
+      const u = state.space ? '&u=' + encodeURIComponent(state.space) : '';
       const url = year
-        ? '/api/site/contributions?from=' + year + '-01-01&to=' + year + '-12-31'
-        : '/api/site/contributions';
+        ? '/api/site/contributions?from=' + year + '-01-01&to=' + year + '-12-31' + u
+        : '/api/site/contributions?' + u.slice(1);
       state.contrib = await request(url);
       state.contribYear = year || null;
     } catch (e) {
@@ -480,18 +613,16 @@
 
   // ── 最近发布 ────────────────────────────────────────────
 
-  /**
-   * 走 GitHub 兼容层那条老路径。owner 段就是空间的主人（见 BlogService#inSpace），
-   * repo 段后端根本不看，随便填一个占位即可。
-   */
+  /** u 是空间的主人；不传就是全站（见 BlogService#inSpace） */
   async function renderRecent() {
     const list = $('recentList');
     const login = (state.profile && state.profile.login) || '';
 
     let posts = [];
     try {
-      posts = await request('/repos/' + encodeURIComponent(login || 'me') +
-        '/blog/issues?per_page=6&page=1') || [];
+      const data = await request('/api/posts?perPage=6&page=1' +
+        (login ? '&u=' + encodeURIComponent(login) : ''));
+      posts = (data && data.items) || [];
     } catch (e) {
       posts = [];
     }
@@ -506,7 +637,7 @@
         '<a class="activity__link" href="blog.html#/post/' + encodeURIComponent(p.number) + '">' +
           '<span class="activity__icon">' + icon('note', 16) + '</span>' +
           '<span class="activity__title">' + escapeHtml(p.title) + '</span>' +
-          '<span class="activity__date">' + escapeHtml(shortDate(p.created_at)) + '</span>' +
+          '<span class="activity__date">' + escapeHtml(shortDate(p.createdAt)) + '</span>' +
         '</a>' +
       '</li>').join('');
   }
@@ -832,13 +963,19 @@
    */
   async function refresh() {
     try {
-      const config = await request('/api/site/config');
+      // ?u= 允许看别人的主页；不带就交给服务端定（登录了是自己，没登录是站长）
+      const asked = new URLSearchParams(location.search).get('u');
+      const config = await request('/api/site/config' +
+        (asked ? '?u=' + encodeURIComponent(asked) : ''));
       state.apps = config.apps || [];
       state.me = config.me || null;
       state.profile = config.profile || null;
       state.auth = config.auth || null;
       state.appearance = config.appearance || null;
       state.beian = config.beian || null;
+      state.menus = config.menus || [];
+      state.stats = config.stats || null;
+      state.space = config.space || '';
     } catch (e) {
       state.apps = [];
       state.me = null;

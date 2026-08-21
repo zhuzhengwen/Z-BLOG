@@ -22,8 +22,9 @@ public class CorsConfig implements WebMvcConfigurer {
         registry.addMapping("/**")
                 .allowedOriginPatterns(origins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("*")
-                // 关键：不暴露 Link，前端 api.js:70 读不到分页信息，"下一页" 会永远置灰
-                .exposedHeaders("Link", "X-Total-Count");
+                .allowedHeaders("*");
+        // 不再暴露 Link 头：分页信息（total / hasNext）现在直接放在响应体里。
+        // 靠响应头传分页是 GitHub API 的做法，跨域时还得记得在这里放行，
+        // 忘一次「下一页」就永远置灰，而且从代码上完全看不出为什么。
     }
 }

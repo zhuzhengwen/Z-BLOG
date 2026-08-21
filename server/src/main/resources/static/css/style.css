@@ -434,14 +434,14 @@ html[data-minimal="1"] .header__minimal-btn { display: none; }
 .sidebar-stat__num { font-size: 1rem; font-weight: 800; color: var(--text); line-height: 1.2; }
 .sidebar-stat:hover .sidebar-stat__num { color: var(--mint-deep); }
 
-.sidebar-card__github-btn {
+.sidebar-card__home-btn {
   display: flex; align-items: center; justify-content: center; gap: 7px;
   margin-top: 14px; padding: 11px 0;
   font-size: .82rem; font-weight: 700; color: #fff;
   background: var(--text); border-radius: var(--radius-pill);
   text-decoration: none; transition: transform .18s var(--bounce), box-shadow var(--transition);
 }
-.sidebar-card__github-btn:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.sidebar-card__home-btn:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .sidebar-card__link {
   display: block; margin-top: 12px; text-align: center;
   font-size: .8rem; color: var(--mint-deep); font-weight: 600;
@@ -663,7 +663,6 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 .post-detail__title { font-size: 1.4rem; font-weight: 800; line-height: 1.35; margin-bottom: 16px; letter-spacing: -.02em; }
 .post-detail__meta { display: flex; align-items: center; gap: 12px; font-size: .82rem; color: var(--text-muted); flex-wrap: wrap; }
 .post-detail__avatar { width: 30px; height: 30px; border-radius: var(--radius-pill); }
-.post-detail__github-link { margin-left: auto; color: var(--mint-deep); font-size: .82rem; font-weight: 600; }
 .post-detail__content { padding: 14px 38px 38px; }
 .post-detail__footer { padding: 24px 38px; border-top: 1.5px solid var(--border-light); text-align: center; }
 .post-detail__meta-minimal { display: none; }
@@ -1137,13 +1136,13 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 .sidebar-stat__num { font-size: 1rem; font-weight: 800; color: var(--text); line-height: 1.2; }
 .sidebar-stat:hover .sidebar-stat__num { color: var(--mint-deep); }
 .sidebar-stat__label { font-size: .68rem; color: var(--text-subtle); }
-.sidebar-card__github-btn {
+.sidebar-card__home-btn {
   display: flex; align-items: center; justify-content: center; gap: 7px;
   background: var(--text); border-radius: var(--radius-pill);
   margin-top: 14px; padding: 10px 0; font-size: .8rem; font-weight: 600;
   width: 100%; transition: background var(--transition), transform .18s var(--bounce);
 }
-.sidebar-card__github-btn:hover { background: var(--mint); transform: translateY(-1px); box-shadow: none; }
+.sidebar-card__home-btn:hover { background: var(--mint); transform: translateY(-1px); box-shadow: none; }
 .cat-list__item { padding: 8px 12px; border-radius: 4px; transition: background .15s ease, color .15s ease; }
 .cat-list__item:hover { background: var(--surface-2); color: var(--text); }
 .cat-list__item.active { background: var(--mint-soft); color: var(--mint-deep); font-weight: 700; }
@@ -1361,7 +1360,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
   .sidebar-profile .sidebar-card__stats { margin-top: 20px; padding-top: 18px; max-width: 320px; margin-left: auto; margin-right: auto; }
   .sidebar-profile .sidebar-stat__num { font-size: 1.15rem; }
   .sidebar-profile .sidebar-stat__label { font-size: .74rem; }
-  .sidebar-profile .sidebar-card__github-btn { max-width: 320px; margin-left: auto; margin-right: auto; padding: 12px 0; font-size: .88rem; }
+  .sidebar-profile .sidebar-card__home-btn { max-width: 320px; margin-left: auto; margin-right: auto; padding: 12px 0; font-size: .88rem; }
 }
 
 
@@ -2015,17 +2014,17 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
 }
 @keyframes ring-spin { to { --spin: 360deg; } }
 .sidebar-card__avatar { border-width: 3.5px; }
-.sidebar-card__github-btn {
+.sidebar-card__home-btn {
   background: var(--text);
   transition: background .3s ease, transform .2s var(--bounce), box-shadow .25s ease;
 }
-.sidebar-card__github-btn:hover {
+.sidebar-card__home-btn:hover {
   background: var(--grad-primary);
   box-shadow: var(--shadow-mint);
   transform: translateY(-2px);
 }
-:root[data-theme="dark"] .sidebar-card__github-btn { background: var(--surface-3); }
-:root[data-theme="dark"] .sidebar-card__github-btn:hover { background: var(--grad-primary); }
+:root[data-theme="dark"] .sidebar-card__home-btn { background: var(--surface-3); }
+:root[data-theme="dark"] .sidebar-card__home-btn:hover { background: var(--grad-primary); }
 
 .cat-list__item { position: relative; border-radius: 10px; transition: background .2s ease, color .2s ease, transform .2s var(--bounce); }
 .cat-list__item:hover { transform: translateX(3px); }
@@ -2786,3 +2785,13 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
   /* 搭建器里配的列数在手机上一律压到 3 列，否则一格只有指甲盖大 */
   .blk-wall { grid-template-columns: repeat(3, 1fr) !important; }
 }
+
+/* 名片头像的空态：没设头像时用昵称首字母拼一个圆，别留一个碎图标 */
+.sidebar-card__avatar--empty {
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 12px;
+  background: linear-gradient(135deg, var(--mint), var(--sky));
+  color: #fff; font-size: 2rem; font-weight: 700;
+}
+/* 头像不再是链接（原来点了去 GitHub 主页），居中交给这一条 */
+.sidebar-card__avatar { margin-left: auto; margin-right: auto; }

@@ -43,16 +43,8 @@ server:
     include-message: always
 
 zblog:
-  # 用于生成文章的 html_url（详情页「在 GitHub 查看」那个链接）
-  site-url: ${SITE_URL:http://localhost:5500}
   # 允许跨域的前端来源，逗号分隔；留空 = 允许所有（仅建议本地开发）
   allowed-origins: ${ALLOWED_ORIGINS:}
-
-  github:
-    # 只在跑 --migrate 导数据时用到
-    owner: ${GITHUB_OWNER:zhuzhengwen}
-    repo: ${GITHUB_REPO:Z-BLOG}
-    token: ${GITHUB_TOKEN:}
 
 logging:
   level:

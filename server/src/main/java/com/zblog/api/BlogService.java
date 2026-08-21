@@ -1,10 +1,14 @@
 package com.zblog.api;
 
-import com.zblog.api.dto.*;
+import com.zblog.api.dto.CommentDto;
+import com.zblog.api.dto.LabelDto;
+import com.zblog.api.dto.PostDto;
 import com.zblog.domain.Post;
-import com.zblog.domain.Setting;
-import com.zblog.domain.User;
-import com.zblog.repo.*;
+import com.zblog.repo.CommentRepository;
+import com.zblog.repo.LabelRepository;
+import com.zblog.repo.MenuRepository;
+import com.zblog.repo.PostRepository;
+import com.zblog.repo.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -16,14 +20,13 @@ import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * 读取侧的业务逻辑。
+ * 前台读取文章的业务逻辑。
  *
  * 全部方法都带 @Transactional：Post.labels / Post.author 是懒加载的，
  * 必须在事务里映射成 DTO，否则出了 Service 就是 LazyInitializationException。
@@ -37,32 +40,30 @@ public class BlogService {
     private final MenuRepository menus;
     private final CommentRepository comments;
     private final UserRepository users;
-    private final SettingRepository settings;
-    private final IssueMapper mapper;
+    private final PostMapper mapper;
 
     public BlogService(PostRepository posts, LabelRepository labels, MenuRepository menus,
-                       CommentRepository comments, UserRepository users,
-                       SettingRepository settings, IssueMapper mapper) {
+                       CommentRepository comments, UserRepository users, PostMapper mapper) {
         this.posts = posts;
         this.labels = labels;
         this.menus = menus;
         this.comments = comments;
         this.users = users;
-        this.settings = settings;
         this.mapper = mapper;
     }
 
-    /** 不限空间的老签名，留给不关心归属的调用方 */
-    public PageResult<IssueDto> listIssues(String state, String labelsParam, Long menuId,
-                                           int page, int perPage,
-                                           String sort, String direction) {
-        return listIssues(null, state, labelsParam, menuId, page, perPage, sort, direction);
-    }
-
-    /** GET /repos/:owner/:repo/issues —— space 就是路径里那个 owner 段 */
-    public PageResult<IssueDto> listIssues(String space, String state, String labelsParam, Long menuId,
-                                           int page, int perPage,
-                                           String sort, String direction) {
+    /**
+     * 文章列表。
+     *
+     * 一个方法同时管列表和搜索：它们的差别只有「多一个关键词条件」，
+     * 拆成两条路径的话，将来加一个筛选项就要记得两边都改。
+     *
+     * @param space  看谁的空间（登录名）；空 = 全站
+     * @param q      关键词，匹配标题和正文；空 = 不筛
+     */
+    public PageResult<PostDto> listPosts(String space, String state, String labelsParam, Long menuId,
+                                         String q, int page, int perPage,
+                                         String sort, String direction) {
         Specification<Post> spec = inSpace(space);
 
         if (state != null && !"all".equals(state)) {
@@ -75,91 +76,43 @@ public class BlogService {
         if (menuSpec != null) {
             spec = spec.and(menuSpec);
         }
+        if (StringUtils.hasText(q)) {
+            spec = spec.and(PostSpecs.textMatches(q.trim()));
+        }
 
         String field = "updated".equals(sort) ? "updatedAt" : "createdAt";
         Sort.Direction dir = "asc".equalsIgnoreCase(direction) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        // 置顶优先，再按时间。GitHub 没这功能，属于 v2 白赚的
+        // 置顶优先，再按时间
         Pageable pageable = PageRequest.of(page - 1, perPage,
                 Sort.by(Sort.Order.desc("pinned"), new Sort.Order(dir, field)));
 
         Page<Post> result = posts.findAll(spec, pageable);
-        return new PageResult<>(toIssues(result), result.getTotalElements());
+        return new PageResult<>(toPosts(result), result.getTotalElements());
     }
 
-    /** GET /repos/:owner/:repo/issues/:number */
+    /** 单篇文章。顺手记一次阅读量 */
     @Transactional
-    public Optional<IssueDto> getIssue(int number) {
+    public Optional<PostDto> getPost(int number) {
         return posts.findByNumber(number).map(post -> {
-            // 顺手记一次阅读量（Issues 时代做不到的事）
             post.setViews(post.getViews() + 1);
-            return mapper.toIssue(post);
+            return mapper.toPost(post);
         });
     }
 
-    /** GET /repos/:owner/:repo/issues/:number/comments */
+    /** 某篇文章下已审核的评论；文章不存在时返回空 Optional（对外 404） */
     public Optional<List<CommentDto>> listComments(int number) {
         return posts.findByNumber(number)
                 .map(post -> comments.findByPostIdAndApprovedTrueOrderByCreatedAtAsc(post.getId())
                         .stream().map(mapper::toComment).collect(Collectors.toList()));
     }
 
-    /** GET /repos/:owner/:repo/labels */
     public List<LabelDto> listLabels() {
         return labels.findAllByOrderByNameAsc().stream()
                 .map(mapper::toLabel)
                 .collect(Collectors.toList());
     }
 
-    /** GET /repos/:owner/:repo */
-    public RepoDto getRepo(String owner, String repo) {
-        Map<String, String> map = new HashMap<>();
-        for (Setting s : settings.findAll()) {
-            map.put(s.getKey(), s.getValue());
-        }
-        return mapper.toRepo(owner, repo, map);
-    }
-
-    /** GET /users/:login */
-    public Optional<UserDto> getUser(String login) {
-        Optional<User> found = users.findByLogin(login);
-        // 迁移时 owner 的 login 可能和 config.js 里的 owner 不一致，兜底取站长
-        if (!found.isPresent()) {
-            found = users.findFirstByOwnerTrue();
-        }
-        return found.map(mapper::toUser);
-    }
-
-    /** 不限空间的老签名 */
-    public PageResult<IssueDto> search(String q, int page, int perPage) {
-        return search(null, q, page, perPage);
-    }
-
-    /** GET /search/issues —— space 语义同 listIssues */
-    public PageResult<IssueDto> search(String space, String q, int page, int perPage) {
-        SearchQuery parsed = SearchQuery.parse(q);
-
-        // 搜索的 URL 上没有 owner 段，空间只能从查询串里的 repo: 限定符拿
-        Specification<Post> spec = inSpace(
-                StringUtils.hasText(space) ? space : parsed.getRepoOwner());
-        if (parsed.getState() != null) {
-            spec = spec.and(PostSpecs.hasState(parsed.getState()));
-        }
-        for (String name : parsed.getLabels()) {
-            spec = spec.and(PostSpecs.hasLabel(name));
-        }
-        Specification<Post> menuSpec = menuSpec(parsed.getMenuId());
-        if (menuSpec != null) {
-            spec = spec.and(menuSpec);
-        }
-        if (StringUtils.hasText(parsed.getText())) {
-            spec = spec.and(PostSpecs.textMatches(parsed.getText()));
-        }
-
-        Pageable pageable = PageRequest.of(page - 1, perPage, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<Post> result = posts.findAll(spec, pageable);
-
-        return new PageResult<>(toIssues(result), result.getTotalElements());
-    }
+    // ── 内部 ────────────────────────────────────────────────
 
     /**
      * 菜单过滤条件；没传或菜单已被删掉就返回 null（= 不加这一条）。
@@ -173,15 +126,15 @@ public class BlogService {
         return menus.findById(menuId).map(PostSpecs::inMenu).orElse(null);
     }
 
-    private List<IssueDto> toIssues(Page<Post> page) {
-        return page.getContent().stream().map(mapper::toIssue).collect(Collectors.toList());
+    private List<PostDto> toPosts(Page<Post> page) {
+        return page.getContent().stream().map(mapper::toPost).collect(Collectors.toList());
     }
 
-    /** labels=a,b 表示「同时含有 a 和 b」，与 GitHub 语义一致 */
+    /** label=a,b 表示「同时含有 a 和 b」 */
     private static List<String> splitLabels(String labelsParam) {
         if (!StringUtils.hasText(labelsParam)) return Collections.emptyList();
 
-        List<String> names = new ArrayList<>();
+        List<String> names = new ArrayList<String>();
         for (String raw : labelsParam.split(",")) {
             String name = raw.trim();
             if (!name.isEmpty()) names.add(name);
@@ -197,18 +150,13 @@ public class BlogService {
     /**
      * 把「谁的空间」翻译成查询条件。
      *
-     * space 是 /repos/:owner/:repo/ 里那个 owner 段。门户化之前它完全被忽略，
-     * 现在解析得到账号就按作者过滤，解析不到就退回不限 —— 老前端发的是
-     * config.js 里那个 GitHub 用户名，未必对应站内账号，一刀切过滤会让
-     * 升级后的首页变空白。
-     *
      * 只认注册过的账号（有密码哈希）：评论作者也在 users 表里，但他们没有
      * 自己的空间，拿他们的名字当 space 应该看到全站，而不是一个空列表。
      */
     private Specification<Post> inSpace(String space) {
         if (!StringUtils.hasText(space)) return all();
 
-        return users.findByLogin(space.trim().toLowerCase(java.util.Locale.ROOT))
+        return users.findByLogin(space.trim().toLowerCase(Locale.ROOT))
                 .filter(u -> StringUtils.hasText(u.getPasswordHash()))
                 .<Specification<Post>>map(u -> PostSpecs.byAuthor(u.getLogin()))
                 .orElseGet(BlogService::all);
