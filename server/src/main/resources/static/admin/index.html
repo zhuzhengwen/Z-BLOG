@@ -600,6 +600,67 @@
     </form>
   </main>
 
+  <!-- ── 我的资料：注册用户改自己的头像、昵称、简介、密码 ─────
+       和上面那个「个人信息」是两回事：那一页改的是【站长】那一行
+       （前台到处都在读它），走 /api/admin/profile；这一页改的是
+       【自己】，走 /api/auth/me，每个登录用户都能用。 -->
+  <main id="account-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">我的资料</h2>
+        <p class="section-hint">头像和昵称会显示在你的文章署名、评论和个人空间上。</p>
+      </div>
+    </div>
+
+    <form class="card" id="account-form">
+      <div class="avatar-row">
+        <img class="avatar-preview" id="account-avatar-preview" alt="" hidden>
+        <div class="avatar-row__fields">
+          <label class="meta-label" for="account-avatar">头像地址</label>
+          <input class="meta-input" type="text" id="account-avatar" placeholder="https://… 或 /uploads/…">
+          <div class="avatar-row__actions">
+            <button class="btn btn--ghost" type="button" id="account-avatar-btn">上传头像</button>
+            <input type="file" id="account-avatar-input" accept="image/*" hidden>
+            <span class="tool-status" id="account-avatar-status"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="meta-item">
+          <label class="meta-label" for="account-login">登录名</label>
+          <input class="meta-input" type="text" id="account-login" disabled>
+          <p class="field-hint">登录账号注册后不能改。</p>
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="account-name">昵称</label>
+          <input class="meta-input" type="text" id="account-name" placeholder="显示出来的名字">
+        </div>
+        <div class="meta-item meta-item--full">
+          <label class="meta-label" for="account-bio">简介</label>
+          <input class="meta-input" type="text" id="account-bio" placeholder="一句话介绍自己">
+        </div>
+      </div>
+
+      <h3 class="section-title section-title--sub">修改密码</h3>
+      <p class="section-hint">留空表示不改。</p>
+      <div class="form-grid">
+        <div class="meta-item">
+          <label class="meta-label" for="account-old-pass">当前密码</label>
+          <input class="meta-input" type="password" id="account-old-pass" autocomplete="current-password">
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="account-new-pass">新密码</label>
+          <input class="meta-input" type="password" id="account-new-pass" autocomplete="new-password" placeholder="至少 6 位">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit" id="account-save-btn">保存</button>
+      </div>
+    </form>
+  </main>
+
     </div><!-- /.admin-content -->
     </div><!-- /.admin-main -->
   </div><!-- /.admin-shell -->
@@ -630,6 +691,6 @@
 <script src="/js/icons.js?v=20260820d"></script>
 <!-- 模块注册表：门户和后台共用同一份，决定每个应用能配什么 -->
 <script src="/js/modules.js?v=20260824b"></script>
-<script src="/admin/admin.js?v=20260824c"></script>
+<script src="/admin/admin.js?v=20260825a"></script>
 </body>
 </html>

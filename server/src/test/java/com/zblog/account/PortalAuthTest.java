@@ -413,6 +413,64 @@ class PortalAuthTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("注册用户能改自己的头像、昵称和简介")
+    void readerEditsOwnProfile() throws Exception {
+        activeReader("xiaoming");
+
+        mvc.perform(put("/api/auth/me").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("name", "小明", "bio", "随便写写",
+                                "avatarUrl", "/uploads/2026/08/x.jpg"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("小明"))
+                .andExpect(jsonPath("$.avatarUrl").value("/uploads/2026/08/x.jpg"));
+
+        // 改完立刻在自己的空间上生效 —— 门户左栏读的就是这一行
+        mvc.perform(get("/api/site/profile").param("u", "xiaoming"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("小明"))
+                .andExpect(jsonPath("$.bio").value("随便写写"));
+    }
+
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("改密码要拿得出原密码，新密码太短要挡下来")
+    void readerChangesOwnPassword() throws Exception {
+        activeReader("xiaoming");
+
+        mvc.perform(post("/api/auth/me/password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("oldPassword", "猜错了", "newPassword", "brandnew1"))))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/auth/me/password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("oldPassword", "readerpass", "newPassword", "123"))))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/auth/me/password").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("oldPassword", "readerpass", "newPassword", "brandnew1"))))
+                .andExpect(status().isOk());
+
+        assertThat(passwordEncoder.matches("brandnew1",
+                users.findByLogin("xiaoming").get().getPasswordHash())).isTrue();
+    }
+
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("改自己的资料改不到站长头上：/api/admin/profile 仍然 403")
+    void readerCannotEditOwnerProfile() throws Exception {
+        activeReader("xiaoming");
+
+        mvc.perform(put("/api/admin/profile").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("name", "我是站长"))))
+                .andExpect(status().isForbidden());
+    }
+
     /** 让 @WithMockUser 那个名字在库里真的存在且可用 —— Service 会按登录名找人 */
     private void activeReader(String login) {
         if (users.findByLogin(login).isPresent()) return;

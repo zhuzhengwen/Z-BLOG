@@ -149,7 +149,8 @@ function bounceToPortal() {
  * 和门户共用同一份定义，这里不写死任何模块名。
  */
 const VIEWS = ['home', 'apps', 'blank', 'pages', 'list', 'edit',
-               'menus', 'labels', 'photos', 'users', 'appearance', 'portalauth', 'beian', 'profile'];
+               'menus', 'labels', 'photos', 'users', 'appearance', 'portalauth', 'beian', 'profile',
+               'account'];
 
 /** 每个视图进来要做什么。集中在一处，省得每个入口各写一遍加载调用 */
 const VIEW_LOADERS = {
@@ -164,6 +165,7 @@ const VIEW_LOADERS = {
   portalauth: loadPortalAuth,
   appearance: loadAppearance,
   beian: loadBeian,
+  account: loadAccount,
 };
 
 /**
@@ -335,6 +337,8 @@ function showApp() {
     // 直接落在他唯一关心的地方：自己的文章。
     renderSidebar();
     navTo('my-posts', 'list');
+    // 门户上「个人资料」指的是 /admin#account，带 # 进来就落到那一页
+    landOnHash();
     return;
   }
   showHome();
@@ -380,10 +384,12 @@ function landOnHash() {
   if (!key) return;
   landOnHash._done = true;
 
-  // 站点级条目的 leafKey 带 site- 前缀，应用页的是 app-{id}-{view}，
-  // 两种写法都收 —— 外面传进来的只是一个视图名
-  if (leafIndex['site-' + key]) goToLeaf('site-' + key);
-  else if (leafIndex[key]) goToLeaf(key);
+  // 外面传进来的只是一个视图名（/admin#profile、/admin#account），
+  // 而菜单里的 key 带着分组前缀：站长的站点条目是 site-*，
+  // 注册用户的是 my-*，应用页是 app-{id}-{view}。挨个试过去。
+  const candidates = ['site-' + key, 'my-' + key, key];
+  const hit = candidates.find((k) => leafIndex[k]);
+  if (hit) goToLeaf(hit);
 }
 
 function homeTileHtml(a) {
@@ -459,6 +465,10 @@ function renderSidebar() {
       }) +
       leafHtml('my-photos', '我的相册', {
         view: 'photos', icon: 'image', hint: '上传和整理照片', crumbs: ['我的内容', '我的相册'],
+      }) +
+      '<p class="snav-group">账号</p>' +
+      leafHtml('my-account', '我的资料', {
+        view: 'account', icon: 'user', hint: '头像、昵称与密码', crumbs: ['账号', '我的资料'],
       });
 
     highlightLeaf();
@@ -1720,6 +1730,116 @@ $('profile-form').addEventListener('submit', async (e) => {
     $('profile-current-pass').value = '';
     $('profile-new-pass').value = '';
     $('avatar-status').textContent = '';
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '保存';
+  }
+});
+
+/* ══════════════════════════════════════════════════════════
+   我的资料（每个登录用户都能改自己的）
+   ══════════════════════════════════════════════════════════
+   和上面那个「个人信息」的区别只有一个字：那边改的是【站长】那一行，
+   走 /api/admin/profile，只有站长调得通；这边改的是【自己】，
+   走 /api/auth/me，任何登录用户都能用。
+
+   站长两页都能进，但他没必要用这一页 —— 对他来说「站长资料」就是
+   「我的资料」，是同一行数据。所以菜单里只给注册用户放这一条。 */
+
+async function loadAccount() {
+  try {
+    const body = await request('/api/auth/me');
+    const me = (body && body.user) || {};
+
+    $('account-login').value = me.login || '';
+    $('account-name').value = me.name || '';
+    $('account-bio').value = me.bio || '';
+    $('account-avatar').value = me.avatarUrl || '';
+    $('account-old-pass').value = '';
+    $('account-new-pass').value = '';
+    updateAccountAvatarPreview();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+function updateAccountAvatarPreview() {
+  const url = $('account-avatar').value.trim();
+  const img = $('account-avatar-preview');
+  img.hidden = !url;
+  if (url) img.src = url;
+}
+
+$('account-avatar').addEventListener('input', updateAccountAvatarPreview);
+$('account-avatar-preview').addEventListener('error', () => { $('account-avatar-preview').hidden = true; });
+
+$('account-avatar-btn').addEventListener('click', () => $('account-avatar-input').click());
+
+$('account-avatar-input').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+
+  const status = $('account-avatar-status');
+  status.textContent = '上传中…';
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    // contentApi：站长走 /api/admin/upload，注册用户走 /api/me/upload
+    const data = await contentApi('/upload', { method: 'POST', body: form });
+    $('account-avatar').value = data.url;
+    updateAccountAvatarPreview();
+    status.textContent = '已上传，别忘了保存';
+  } catch (err) {
+    status.textContent = '';
+    toast(err.message, true);
+  }
+});
+
+$('account-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const next = $('account-new-pass').value;
+  if (next && !$('account-old-pass').value) {
+    toast('改密码要先填当前密码', true);
+    $('account-old-pass').focus();
+    return;
+  }
+
+  const btn = $('account-save-btn');
+  btn.disabled = true;
+  btn.textContent = '保存中…';
+
+  try {
+    // 资料和密码是两个接口：密码要单独校验原密码，混在一起的话
+    // 「改简介」这种小事也得把密码带上
+    const saved = await request('/api/auth/me', {
+      method: 'PUT',
+      body: JSON.stringify({
+        name: $('account-name').value.trim(),
+        bio: $('account-bio').value.trim(),
+        avatarUrl: $('account-avatar').value.trim(),
+      }),
+    });
+
+    if (next) {
+      await request('/api/auth/me/password', {
+        method: 'POST',
+        body: JSON.stringify({
+          oldPassword: $('account-old-pass').value,
+          newPassword: next,
+        }),
+      });
+    }
+
+    // 顶栏那个头像和昵称立刻跟着变，不必刷新页面才看得到
+    renderUser(saved);
+    toast(next ? '已保存，密码也改好了' : '已保存');
+    $('account-old-pass').value = '';
+    $('account-new-pass').value = '';
+    $('account-avatar-status').textContent = '';
   } catch (err) {
     toast(err.message, true);
   } finally {

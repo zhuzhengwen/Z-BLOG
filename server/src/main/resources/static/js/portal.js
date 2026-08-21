@@ -120,8 +120,16 @@
 
     const owner = !!(me && me.owner);
     $('adminEntry').hidden = !owner;
-    $('editProfileBtn').hidden = !owner;
     $('manageApps').hidden = !owner;
+
+    // 「编辑个人资料」出现在【看自己的主页】时，不分站长和注册用户 ——
+    // 每个人都能改自己的头像和昵称。两者去的页面不同：站长那一页改的是
+    // 站长资料（前台到处在读），注册用户那一页改的是自己的账号。
+    const mine = !!(me && state.space && me.login === state.space);
+    const editBtn = $('editProfileBtn');
+    editBtn.hidden = !mine;
+    editBtn.href = owner ? '/admin#profile' : '/admin#account';
+
     renderUserMenu();
   }
 
@@ -154,7 +162,8 @@
       (me.owner
         ? menuItem('link', '/admin', icon('settings'), '后台管理') +
           menuItem('link', '/admin#profile', icon('user'), '编辑个人资料')
-        : menuItem('link', '/admin', icon('pen'), '写文章 / 管理内容')) +
+        : menuItem('link', '/admin', icon('pen'), '写文章 / 管理内容') +
+          menuItem('link', '/admin#account', icon('user'), '编辑个人资料')) +
       menuItem('link', 'blog.html?u=' + encodeURIComponent(me.login), icon('note'), '我的博客') +
       '<div class="gh-menu__sep"></div>' +
       menuItem('button', 'logout', SVG.signOut, '退出登录');
