@@ -493,40 +493,6 @@
 .gh-side__meta a { color: var(--text); text-decoration: none; word-break: break-all; }
 .gh-side__meta a:hover { color: var(--primary); text-decoration: underline; }
 
-/* 侧栏里的小分区（栏目 / 成就那一类），标题 + 一排东西 */
-.gh-side__block {
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.gh-side__block-title {
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.gh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-
-/* 栏目胶囊：底色取那个栏目自己的主色，淡淡一层 */
-.gh-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 10px;
-  border-radius: 2em;
-  background: color-mix(in srgb, var(--chip-color, #59636e) 12%, transparent);
-  /* 混一点前景色进去：亮色下压暗、暗色下提亮，深绿这类颜色在两边都够对比 */
-  color: color-mix(in srgb, var(--chip-color, #59636e) 68%, var(--text));
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 22px;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.gh-chip:hover { background: color-mix(in srgb, var(--chip-color, #59636e) 22%, transparent); }
-
-
 /* ── 7. 分区标题 ─────────────────────────────────────────── */
 
 .gh-content { display: flex; flex-direction: column; min-width: 0; }
@@ -973,8 +939,7 @@
       'bio    bio'
       'edit   edit'
       'stats  stats'
-      'meta   meta'
-      'block  block';
+      'meta   meta';
     gap: 12px 16px;
     align-items: center;
     padding-bottom: 20px;
@@ -987,7 +952,6 @@
   #editProfileBtn   { grid-area: edit; }
   .gh-side__stats   { grid-area: stats; }
   .gh-side__meta    { grid-area: meta; }
-  .gh-side__block   { grid-area: block; }
 
   .gh-side__name  { font-size: 20px; }
   .gh-side__login { font-size: 16px; }

@@ -208,7 +208,6 @@
 
     renderProfileStats(p);
     renderProfileMeta(p);
-    renderMenuChips();
 
     $('footerTitle').textContent = name;
     document.title = name;
@@ -291,31 +290,6 @@
 
     clearTimeout(tickClock._t);
     tickClock._t = setTimeout(tickClock, 30000);
-  }
-
-  /**
-   * 侧栏底部的栏目胶囊，对应 GitHub 那块 Achievements / Organizations。
-   *
-   * 用的是博客自己的栏目菜单：点一个直接进那个栏目，比摆一排纯装饰的徽章
-   * 有用。一个栏目都没配就整块不出现。
-   */
-  function renderMenuChips() {
-    const block = $('sideBlock');
-    const chips = (state.menus || []).filter((m) => m.kind === 'label' || m.kind === 'page');
-
-    if (!chips.length) {
-      block.hidden = true;
-      return;
-    }
-
-    block.hidden = false;
-    $('menuChips').innerHTML = chips.slice(0, 12).map((m) => {
-      const href = m.kind === 'page'
-        ? 'blog.html#/p/' + encodeURIComponent(m.target)
-        : 'blog.html#/category/' + encodeURIComponent(m.target);
-      return '<a class="gh-chip" style="--chip-color:#' + escapeHtml(m.color || '59636e') +
-        '" href="' + escapeHtml(href) + '">' + escapeHtml(m.title) + '</a>';
-    }).join('');
   }
 
   /**

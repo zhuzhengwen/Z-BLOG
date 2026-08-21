@@ -1458,7 +1458,12 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
   --text:        #E7E9F2;
   --text-muted:  #9BA3B8;
   --text-subtle: #616980;
-  --text-link:   var(--primary);
+  --text-link:   var(--mint-deep);
+
+  /* 暗色下的强调色：默认从 --primary-hover 派生的黑在深色底上看不见，
+     单独提升为亮蓝，覆盖 hover 菜单/文章标题/链接/图标等前景与描边 */
+  --mint:        #6E9BF8;
+  --mint-deep:   #9DBEFF;
 
   --mint-soft:   color-mix(in srgb, var(--primary) 16%, transparent);
 
@@ -2030,7 +2035,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
 .cat-list__item:hover { transform: translateX(3px); }
 .cat-list__item.active {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
+  color: var(--mint-deep);
 }
 .cat-list__item.active::before {
   content: '';
