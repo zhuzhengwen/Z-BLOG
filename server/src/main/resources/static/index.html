@@ -38,21 +38,13 @@
 <div class="portal-bg" id="portalBg"></div>
 
 <!--
-  顶栏。参照 GitHub：通栏一条，左边站点标识，右边是搜索和头像；
+  顶栏。参照 GitHub：通栏一条，左边是搜索，右边是主题切换和头像；
   亮色下白底，暗色下跟着页面变深。
   头像是【菜单按钮】而不是链接 —— 登录、后台、退出这三件事都挂在它下面，
   未登录时它就是登录入口。
 -->
 <header class="gh-top">
   <div class="gh-top__inner">
-    <a class="gh-top__logo" href="/" aria-label="首页">
-      <svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="32" height="32" rx="7" fill="currentColor"/>
-        <path d="M8 9h16L9 23h15" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <span class="gh-top__name" id="portalTitle">Z-BLOG</span>
-    </a>
-
     <form class="gh-search" id="searchForm" role="search">
       <span class="gh-search__ico" aria-hidden="true"></span>
       <input class="gh-search__input" id="searchInput" type="search"
@@ -67,6 +59,7 @@
         <button class="gh-user__btn" id="userBtn" type="button"
                 aria-haspopup="menu" aria-expanded="false">
           <span class="gh-user__face" id="userFace"></span>
+          <span class="gh-user__name" id="userName" hidden></span>
           <span class="gh-user__caret" aria-hidden="true"></span>
         </button>
         <!-- 下拉内容由 portal.js#renderUserMenu 按登录状态重写 -->
@@ -75,15 +68,6 @@
     </div>
   </div>
 </header>
-
-<!--
-  第二行导航：GitHub 个人主页那排下划线页签。
-  「概览」是本页，后面每个页签就是一个应用 —— 顶栏里能直接切到博客、相册、
-  关于，不必先滚回应用卡片区。内容由 portal.js#renderTabs 填。
--->
-<nav class="gh-tabs" aria-label="页面导航">
-  <div class="gh-tabs__inner" id="portalTabs"></div>
-</nav>
 
 <main class="gh-main">
 

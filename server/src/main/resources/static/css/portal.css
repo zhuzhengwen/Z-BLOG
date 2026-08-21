@@ -152,13 +152,12 @@
 }
 
 /*
-  这几层都要浮在背景图之上。z-index 不能【全给 1】：那样它们就是四个平级的
+  这几层都要浮在背景图之上。z-index 不能【全给 1】：那样它们就是几个平级的
   层叠上下文，头像下拉虽然自己写着 z-index:60，但它被关在 .gh-top 这一层里，
-  和 .gh-tabs 比的是父层的 1 对 1 —— 同级同值时后写的赢，于是页签栏盖住了
-  下拉，菜单看得见却点不着。顶栏必须整层高过下面几层。
+  父层 z-index 相同时后写的赢，下拉会被下面的内容盖住，菜单看得见却点不着。
+  顶栏必须整层高过下面几层。
 */
 .gh-top  { position: relative; z-index: 50; }
-.gh-tabs { position: relative; z-index: 20; }
 .gh-main, .gh-foot { position: relative; z-index: 1; }
 
 
@@ -181,21 +180,6 @@
   align-items: center;
   gap: 16px;
 }
-
-.gh-top__logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text);
-  text-decoration: none;
-  flex-shrink: 0;
-}
-
-.gh-top__name { font-weight: 600; font-size: 14px; }
-
-/* 站标那个方块用主色，不跟着文字走：跟着走的话暗色模式下是白底白字，
-   里面那个「Z」直接消失 */
-.gh-top__logo svg rect { fill: var(--primary); }
 
 /* 搜索框。窄屏收起 —— 顶栏一共就这么宽，三样东西里它最不急 */
 .gh-search {
@@ -310,6 +294,18 @@
 
 .gh-user__face img { width: 100%; height: 100%; object-fit: cover; }
 
+/* 登录后显示在头像右边的用户名；未登录时 hidden 掉，不给布局留缝 */
+.gh-user__name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-left: 3px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
 /* 小三角。用边框画而不是塞一个 SVG —— 它只有 4px 高，SVG 在这个尺寸上
    反而会因为描边取整而歪 */
 .gh-user__caret {
@@ -369,65 +365,6 @@
 /* GitHub 的菜单项 hover 是浅灰底，不是整条变蓝 —— 蓝底白字那是选中态 */
 .gh-menu__item:hover { background: var(--surface-2); }
 .gh-menu__item svg { color: var(--text-muted); flex-shrink: 0; }
-
-
-/* ── 5. 页签导航 ─────────────────────────────────────────── */
-
-.gh-tabs {
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-  padding: 0 32px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.gh-tabs::-webkit-scrollbar { display: none; }
-
-.gh-tabs__inner {
-  max-width: 1280px;
-  margin: 0 auto;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 48px;
-}
-
-.gh-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 8px 12px;
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
-  border-radius: 6px 6px 0 0;
-  color: var(--text);
-  font-size: 14px;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background .15s, border-color .15s;
-}
-
-.gh-tab:hover { background: var(--surface-2); border-bottom-color: var(--border); }
-
-.gh-tab--active {
-  font-weight: 600;
-  border-bottom-color: var(--gh-underline);
-}
-
-.gh-tab:hover.gh-tab--active { border-bottom-color: var(--gh-underline); }
-
-.gh-tab svg { color: var(--text-muted); }
-
-/* 页签右边那个计数胶囊，GitHub 用它显示仓库数、星标数 */
-.gh-tab__count {
-  padding: 0 6px;
-  border-radius: 2em;
-  background: var(--surface-3);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 18px;
-}
 
 
 /* ── 6. 主体两栏 ─────────────────────────────────────────── */
@@ -883,13 +820,20 @@
 
 .contrib__year:hover { background: var(--surface-2); }
 
-.contrib__year--active {
+/* 选中项 hover 时不能掉回浅灰底：.contrib__year:hover 的特定性 (0,2,0)
+   比 .contrib__year--active (0,1,0) 高，白字会被埋进 surface-2 里看不见。
+   后面用同样特定性的 :hover 规则把它拉回来，并加深一档保持按压手感 */
+.contrib__year--active,
+.contrib__year--active:hover {
   background: var(--primary);
   color: #fff;
   font-weight: 500;
 }
 
-:root[data-theme="dark"] .contrib__year--active { color: #0d1117; }
+.contrib__year--active:hover { background: var(--primary-hover); }
+
+:root[data-theme="dark"] .contrib__year--active,
+:root[data-theme="dark"] .contrib__year--active:hover { color: #0d1117; }
 
 /* 悬浮提示。跟着鼠标走，所以位置由 JS 写在 style 上 */
 .contrib__tip {
@@ -1010,7 +954,7 @@
 /* ── 12. 窄屏 ────────────────────────────────────────────── */
 
 @media (max-width: 1012px) {
-  .gh-top, .gh-tabs { padding: 0 16px; }
+  .gh-top { padding: 0 16px; }
 
   .gh-main {
     grid-template-columns: minmax(0, 1fr);

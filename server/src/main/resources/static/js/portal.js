@@ -118,6 +118,11 @@
       face.innerHTML = icon('user', 18);
     }
 
+    // 登录后把用户名放在头像右边，未登录不占位
+    const nameEl = $('userName');
+    nameEl.hidden = !me;
+    nameEl.textContent = me ? (me.name || me.login) : '';
+
     const owner = !!(me && me.owner);
     $('adminEntry').hidden = !owner;
     $('manageApps').hidden = !owner;
@@ -156,9 +161,8 @@
     // 后台对两种人开放，但里面看到的东西不一样：站长管全站，
     // 注册用户只有「我的文章 / 我的相册」。所以入口的名字也不同 ——
     // 对一个只能管自己内容的人说「后台管理」是在许诺他没有的权限。
+    // 用户名已经显示在头像右边，这里不再重复「已登录为 xxx」
     menu.innerHTML =
-      '<div class="gh-menu__head">已登录为<b>' + escapeHtml(me.name || me.login) + '</b></div>' +
-      '<div class="gh-menu__sep"></div>' +
       (me.owner
         ? menuItem('link', '/admin', icon('settings'), '后台管理') +
           menuItem('link', '/admin#profile', icon('user'), '编辑个人资料')
@@ -206,7 +210,6 @@
     renderProfileMeta(p);
     renderMenuChips();
 
-    $('portalTitle').textContent = name;
     $('footerTitle').textContent = name;
     document.title = name;
   }
@@ -313,34 +316,6 @@
       return '<a class="gh-chip" style="--chip-color:#' + escapeHtml(m.color || '59636e') +
         '" href="' + escapeHtml(href) + '">' + escapeHtml(m.title) + '</a>';
     }).join('');
-  }
-
-  // ── 页签 ────────────────────────────────────────────────
-
-  /**
-   * 「概览」是本页，后面跟着装内容的那几个应用 —— 顶栏就能直接切到博客、相册。
-   *
-   * 不是每个应用都上页签：哪些上由 js/modules.js 的 inTabs 说了算
-   * （这个文件不认识具体模块名）。「关于」这类单页和外链只在下面的
-   * 应用卡片里出现 —— 页签那一排是内容分区，不是站点地图。
-   */
-  function renderTabs() {
-    const tabs = ['<a class="gh-tab gh-tab--active" href="/">' + icon('book', 16) + '概览</a>'];
-
-    state.apps.forEach((app) => {
-      const type = window.ZModules.get(app.module);
-      if (!type || type.inTabs === false) return;
-
-      const href = withSpace(window.ZModules.entryOf(app), app);
-      if (!href) return;
-      const n = countOf(app);
-
-      tabs.push('<a class="gh-tab" href="' + escapeHtml(href) + '">' +
-        icon(iconName(app, type), 16) + escapeHtml(app.title) +
-        (n ? '<span class="gh-tab__count">' + n + '</span>' : '') + '</a>');
-    });
-
-    $('portalTabs').innerHTML = tabs.join('');
   }
 
   /**
@@ -996,7 +971,6 @@
 
     renderProfile();
     renderApps();
-    renderTabs();
     renderUser();
     renderBackground();
     renderBeian();

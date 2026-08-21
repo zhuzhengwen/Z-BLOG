@@ -151,6 +151,12 @@ body {
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 100%);
   box-shadow: 0 2px 6px rgba(37, 99, 235, .3);
   user-select: none;
+  text-decoration: none;
+  transition: transform .15s, box-shadow .15s;
+}
+.topbar__logo:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(37, 99, 235, .42);
 }
 
 /* ── 顶栏用户菜单 ─────────────────────────────────────── */
@@ -200,6 +206,22 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 500;
+}
+
+/* 用户名旁的角色徽标：站长主色软底，注册用户中性灰 */
+.usermenu__role {
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--text-dim);
+  background: var(--surface-2, #eef1f6);
+  white-space: nowrap;
+}
+.usermenu__role--owner {
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .usermenu__caret {
@@ -925,6 +947,8 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 
 @media (max-width: 720px) {
   .topbar { flex-wrap: wrap; }
+  /* 窄屏顶栏装不下角色徽标，收掉 */
+  .usermenu__role { display: none; }
   .tabs { order: 3; width: 100%; overflow-x: auto; padding-bottom: 2px; }
   .toolbar { flex-wrap: wrap; }
   .form-grid { grid-template-columns: 1fr; }
@@ -1424,7 +1448,7 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
    ══════════════════════════════════════════════════════════ */
 
 :root {
-  /* 侧边栏浅色方案，和内容区一个调子但靠边框区分 */
+  /* 侧边栏默认浅色方案；深色品牌方案在 .sidenav 里覆盖这套值 */
   --nav-bg:        #ffffff;
   --nav-bg-deep:   #f6f8fa;
   --nav-text:      #64748b;
@@ -1465,12 +1489,20 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 /* ── 侧边栏 ───────────────────────────────────────────── */
 
 .sidenav {
+  /* 深色品牌侧边栏：深蓝渐变盖住内容区，与右侧浅色工作区形成强对比。
+     导航色系在此覆盖，:root 里的浅色值留给别处不受影响 */
+  --nav-bg:      transparent;
+  --nav-bg-deep: rgba(255, 255, 255, .045);
+  --nav-text:    #9fb0c9;
+  --nav-text-on: #eef3fb;
+  --nav-hover:   rgba(255, 255, 255, .06);
+  --nav-faint:   rgba(148, 163, 184, .66);
+  background: linear-gradient(180deg, #1a2238 0%, #0f1628 100%);
+  border-right: 1px solid rgba(255, 255, 255, .07);
   width: var(--nav-w);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: var(--nav-bg);
-  border-right: 1px solid var(--border);
   transition: width .2s;
   overflow: hidden;
 }
@@ -1484,10 +1516,10 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   padding: 8px 0 24px;
 }
 
-/* 滚动条和浅色背景搭配 */
+/* 滚动条和深色背景搭配 */
 .sidenav__menu::-webkit-scrollbar { width: 6px; }
 .sidenav__menu::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, .12);
+  background: rgba(255, 255, 255, .16);
   border-radius: 3px;
 }
 
@@ -1507,13 +1539,28 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 }
 
 .snav-group {
+  position: relative;
   margin: 14px var(--nav-pad) 6px;
+  padding-left: 8px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: .09em;
   color: var(--nav-faint);
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* 分组标题前的竖条，深色底上更安静地划分区块 */
+.snav-group::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 11px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .22);
 }
 
 /* ── 菜单项 ───────────────────────────────────────────── */
@@ -1545,14 +1592,18 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
 
 .snav-node__head { font-weight: 600; color: var(--nav-text-on); }
 
-/* 选中项用主色底色，轻盈且清晰 */
+/* 选中项用主色渐变 + 左缘指示条，深色底上一眼定位当前所在 */
 .snav-leaf.is-active {
-  background: var(--primary-soft);
-  color: var(--primary);
+  background: linear-gradient(90deg, rgba(37, 99, 235, .58) 0%, rgba(37, 99, 235, .18) 100%);
+  color: #fff;
   font-weight: 600;
+  box-shadow: inset 3px 0 0 rgba(59, 130, 246, .95);
 }
-.snav-leaf.is-active:hover { background: var(--primary-soft); }
-.snav-leaf.is-active .snav-leaf__hint { color: var(--primary); opacity: .7; }
+.snav-leaf.is-active:hover {
+  background: linear-gradient(90deg, rgba(37, 99, 235, .58) 0%, rgba(37, 99, 235, .18) 100%);
+  color: #fff;
+}
+.snav-leaf.is-active .snav-leaf__hint { color: rgba(255, 255, 255, .72); }
 
 /* 图标列 */
 .snav-leaf__icon {
@@ -1573,6 +1624,8 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   flex-shrink: 0;
   align-self: flex-start;
   margin-top: 2px;
+  /* 深色底上给彩色块一圈细描边，块与底不糊在一起 */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .09);
 }
 
 /* 应用子项的小圆点 */
@@ -1627,8 +1680,8 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   flex-shrink: 0;
   font-size: 10px;
   font-weight: 400;
-  color: var(--nav-faint);
-  border: 1px solid var(--border);
+  color: #8fa2c2;
+  border: 1px solid rgba(255, 255, 255, .16);
   border-radius: 99px;
   padding: 0 5px;
 }
@@ -1654,7 +1707,7 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   top: 4px;
   bottom: 4px;
   width: 1px;
-  background: rgba(15, 23, 42, .10);
+  background: rgba(255, 255, 255, .09);
 }
 /* 子项比父项缩进一档 */
 .snav-node__children .snav-leaf { padding-left: calc(var(--nav-pad) + var(--nav-icon) + var(--nav-gap)); }
@@ -1685,8 +1738,16 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
  */
 .is-collapsed .snav-node__children { display: none; }
 .is-collapsed .snav-node.has-active > .snav-node__head {
-  background: var(--primary-soft);
-  color: var(--primary);
+  background: rgba(37, 99, 235, .42);
+  color: #fff;
+}
+
+/* 折叠成图标条后选中项去掉左缘指示条，收成一块纯色圆角，更利落 */
+.is-collapsed .snav-leaf.is-active {
+  border-radius: 8px;
+  box-shadow: none;
+  background: rgba(37, 99, 235, .55);
+  color: #fff;
 }
 
 /* ── 顶栏 ─────────────────────────────────────────────── */
@@ -1721,7 +1782,7 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.crumb__item.is-current { color: var(--text); font-weight: 500; }
+.crumb__item.is-current { color: var(--primary); font-weight: 600; }
 .crumb__sep { color: var(--text-faint); }
 
 /* ── 多标签页 ─────────────────────────────────────────── */

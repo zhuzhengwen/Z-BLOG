@@ -246,7 +246,7 @@ function renderCrumb() {
 
   el.innerHTML = parts.map((p, i) =>
     `<span class="crumb__item${i === parts.length - 1 ? ' is-current' : ''}">${escapeHtml(p)}</span>`
-  ).join('<span class="crumb__sep">/</span>');
+  ).join('<span class="crumb__sep" aria-hidden="true">›</span>');
 }
 
 // ── 多标签页 ──────────────────────────────────────────────
@@ -630,6 +630,17 @@ function renderUser(me) {
   if (!me) return;
   const name = me.name || me.login || '';
   $('usermenu-name').textContent = name;
+
+  // 角色徽标：站长用主色软底，注册用户用中性灰
+  const role = $('usermenu-role');
+  if (role) {
+    role.textContent = me.owner ? '站长' : '会员';
+    role.classList.toggle('usermenu__role--owner', !!me.owner);
+  }
+
+  // 「个人资料」按角色分流：站长进站点配置页，注册用户进自己的资料页
+  const profile = $('profile-link');
+  if (profile) profile.href = me.owner ? '/admin#profile' : '/admin#account';
 
   const avatar = $('usermenu-avatar');
   if (me.avatarUrl) {
