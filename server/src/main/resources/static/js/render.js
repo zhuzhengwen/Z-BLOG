@@ -73,10 +73,29 @@ function getTagsFromLabels(labels, categories) {
 }
 
 // ── Markdown 渲染 ────────────────────────────────────────────
+
+/**
+ * 消毒 Markdown 渲染出来的 HTML。
+ *
+ * marked 默认放行正文里的原始 HTML —— 对一个只有站长写文章的博客无所谓，
+ * 但门户开放注册之后，文章作者可以是任何一个被批准的账号。一篇正文里塞
+ * <img onerror> 就能在【站长】的浏览器里同源执行，而 XSRF-TOKEN 是
+ * httpOnly=false 的（前端要读它回传请求头），脚本拿到它就能打通整个
+ * /api/admin/**。所以这一步不是锦上添花，是这条链上唯一的闸。
+ *
+ * DOMPurify 没加载出来时【转义】而不是照原样输出：CDN 挂掉是小事，
+ * 挂掉的同时把未消毒的 HTML 塞进 innerHTML 是大事。宁可让页面难看。
+ */
+function sanitizeHtml(html) {
+  if (typeof DOMPurify !== 'undefined') return DOMPurify.sanitize(html);
+  return escapeHtml(html);
+}
+
 function renderMarkdown(text) {
   if (!text) return '';
-  if (typeof marked === 'undefined') return `<p>${text.replace(/\n/g, '<br>')}</p>`;
-  return marked.parse(text);
+  // marked 没加载时退化成纯文本 —— 这里同样要转义，否则退化路径本身就是个洞
+  if (typeof marked === 'undefined') return `<p>${escapeHtml(text).replace(/\n/g, '<br>')}</p>`;
+  return sanitizeHtml(marked.parse(text));
 }
 
 // ── 从 Markdown 提取摘要 ─────────────────────────────────────

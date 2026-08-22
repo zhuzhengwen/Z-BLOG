@@ -259,10 +259,9 @@ public class AdminSiteController {
      */
     @PutMapping("/portal-auth")
     public Map<String, Object> updatePortalAuth(@RequestBody Map<String, Object> body) {
-        Object allow = body.get("allowRegister");
         Object notice = body.get("notice");
         return portal.update(
-                allow == null ? null : Boolean.valueOf(String.valueOf(allow)),
+                bool(body.get("allowRegister")),
                 notice == null ? null : String.valueOf(notice));
     }
 
@@ -275,10 +274,9 @@ public class AdminSiteController {
     @PutMapping("/portal-appearance")
     public Map<String, Object> updatePortalAppearance(@RequestBody Map<String, Object> body) {
         Object image = body.get("bgImage");
-        Object dim = body.get("bgDim");
         return portal.updateAppearance(
                 image == null ? null : String.valueOf(image),
-                dim == null ? null : Integer.valueOf(String.valueOf(dim)));
+                intOrBadRequest(body.get("bgDim"), "bgDim"));
     }
 
     // ── 备案信息（站点级） ──────────────────────────────────
@@ -298,6 +296,36 @@ public class AdminSiteController {
     /** null 传下去表示「这次不改这一项」，所以不能一律 String.valueOf */
     private static String str(Object v) {
         return v == null ? null : String.valueOf(v);
+    }
+
+    /**
+     * 严格的布尔解析。
+     *
+     * 不用 Boolean.valueOf：它把任何不是 "true" 的东西都当成 false，
+     * 于是一个拼错的 "ture" 会【静默地】把注册关掉，站长在界面上看到开关
+     * 自己弹了回去，却没有任何报错可查。宁可 400。
+     */
+    private static Boolean bool(Object v) {
+        if (v == null) return null;
+        if (v instanceof Boolean) return (Boolean) v;
+
+        String s = String.valueOf(v).trim();
+        if ("true".equalsIgnoreCase(s)) return Boolean.TRUE;
+        if ("false".equalsIgnoreCase(s)) return Boolean.FALSE;
+        throw new org.springframework.web.server.ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "allowRegister 只能是 true 或 false，收到：" + s);
+    }
+
+    /** 同理：解析不了就回 400 说清楚是哪个字段，而不是让 NumberFormatException 冒成 500 */
+    private static Integer intOrBadRequest(Object v, String field) {
+        if (v == null) return null;
+        if (v instanceof Number) return ((Number) v).intValue();
+        try {
+            return Integer.valueOf(String.valueOf(v).trim());
+        } catch (NumberFormatException e) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, field + " 得是整数，收到：" + v);
+        }
     }
 
     // ── 用户审核 ────────────────────────────────────────────

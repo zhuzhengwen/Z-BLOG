@@ -103,19 +103,18 @@ public class UserAdminService {
         return setStatus(id, Roles.ACTIVE);
     }
 
-    @Transactional
-    public AdminUserDto reject(Long id) {
-        return setStatus(id, Roles.REJECTED);
-    }
-
     /**
-     * 停用一个已经批准过的账号。
+     * 驳回一个待审账号，也用来停用一个已经批准过的账号 —— 前台那两个按钮
+     * （「驳回」「停用」）打的是同一个端点。
      *
-     * 复用 rejected 而不是再加一个 'disabled'：对登录逻辑来说两者完全一样，
-     * 多一个状态就要多一处判断，而站长真正关心的只是「能不能进来」。
+     * 停用复用 rejected 而不是再加一个 'disabled'：对登录逻辑来说两者完全
+     * 一样，多一个状态就要多一处判断，而站长真正关心的只是「能不能进来」。
+     *
+     * 状态一改立刻生效，包括对方已经开着的标签页和手机 App 上的令牌 ——
+     * 那一步在 AccountStatusFilter 里，每个请求复查一次。
      */
     @Transactional
-    public AdminUserDto disable(Long id) {
+    public AdminUserDto reject(Long id) {
         return setStatus(id, Roles.REJECTED);
     }
 

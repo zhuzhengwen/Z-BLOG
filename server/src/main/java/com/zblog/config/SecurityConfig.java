@@ -96,7 +96,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http,
                                            AppAuthService appAuth,
-                                           UserDetailsService userDetails) throws Exception {
+                                           UserDetailsService userDetails,
+                                           UserRepository users) throws Exception {
         http
                 .csrf(csrf -> csrf
                         // withHttpOnlyFalse: 让前端 JS 能读到 XSRF-TOKEN 并回传到请求头
@@ -159,6 +160,12 @@ public class SecurityConfig {
 
         // 手机 App 的 Bearer token 认证，放在用户名密码过滤器之前
         http.addFilterBefore(new BearerTokenAuthFilter(appAuth, userDetails),
+                UsernamePasswordAuthenticationFilter.class);
+
+        // 账号状态复查，必须排在【两条认证通道之后】—— session 的身份由更早的
+        // SecurityContextPersistenceFilter 恢复，Bearer 的由上面那个过滤器装上，
+        // 到这里两者都已就位。停用一个账号能立刻生效全靠它，理由见类注释。
+        http.addFilterAfter(new AccountStatusFilter(users),
                 UsernamePasswordAuthenticationFilter.class);
 
         // CookieCsrfTokenRepository 只在 token 被访问时才写 cookie。

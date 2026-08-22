@@ -24,7 +24,12 @@ import java.util.Optional;
  *
  * 权限从 UserDetailsService 现查，而不是固定发 ROLE_ADMIN：
  * 门户开放注册之后，普通用户也能签出令牌，写死 ADMIN 就是把后台白送出去。
- * 现查还顺带让「站长在后台把某个账号停用」立刻对已签发的令牌生效。
+ *
+ * 【注意】这里手工组装 Authentication，等于绕开了 DaoAuthenticationProvider
+ * 的账号状态检查器，而 UserDetailsService 对待审/停用的账号是正常返回一个
+ * disabled 的 UserDetails、不抛异常的。所以「停用立刻生效」不是在这里实现的
+ * —— 那件事归 AccountStatusFilter 管，它排在本过滤器之后统一复查。
+ * 别把状态判断再往这里塞一份：两处判断迟早跑偏。
  */
 public class BearerTokenAuthFilter extends OncePerRequestFilter {
 

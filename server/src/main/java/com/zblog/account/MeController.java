@@ -68,12 +68,15 @@ public class MeController {
     /**
      * 新建文章。作者是当前登录者 —— AdminService#currentAuthor 会去取，
      * 所以这里不必也不能由请求体指定作者。
+     *
+     * 走 createOwned 而不是 create：置顶和「建一个新标签」这两件事的影响
+     * 越出了自己的空间，只有站长说了算（理由见 AdminService#apply）。
      */
     @PostMapping("/posts")
     @ResponseStatus(HttpStatus.CREATED)
     public AdminPostDto createPost(@RequestBody AdminPostRequest req) {
         accounts.requireUser();
-        return posts.create(req);
+        return posts.createOwned(req);
     }
 
     @PutMapping("/posts/{number}")

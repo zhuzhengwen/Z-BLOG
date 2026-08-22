@@ -11,6 +11,8 @@ import com.zblog.repo.LabelRepository;
 import com.zblog.repo.MenuRepository;
 import com.zblog.repo.PostRepository;
 import com.zblog.repo.UserRepository;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -18,6 +20,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
@@ -27,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -43,21 +47,39 @@ public class AdminService {
      */
     private static final int LOCAL_NUMBER_BASE = 10000;
 
+    /**
+     * 撞号后重试几次。
+     *
+     * nextNumber 是「读最大值 + 1」，两个人同时点新建就会算出同一个号，
+     * 而 Post.number 上有唯一约束 —— 慢的那个会以 500 收场，稿子还在
+     * 编辑器里但用户不知道该不该再点一次。站长一个人用时碰不到，
+     * 门户开放注册之后就不再是零概率了。
+     *
+     * 重试必须在【事务之外】发起：撞约束的那个事务已经被标记回滚，
+     * 在里面再存一次只会撞上 rollback-only。所以 create 本身不带
+     * @Transactional，靠 self 走一遍代理去开新事务。
+     */
+    private static final int NUMBER_RETRIES = 4;
+
     private final PostRepository posts;
     private final LabelRepository labels;
     private final MenuRepository menus;
     private final CommentRepository comments;
     private final UserRepository users;
     private final AccountService accounts;
+    /** 自己的代理，用来让重试的每一次都跑在独立事务里 */
+    private final ObjectProvider<AdminService> self;
 
     public AdminService(PostRepository posts, LabelRepository labels, MenuRepository menus,
-                        CommentRepository comments, UserRepository users, AccountService accounts) {
+                        CommentRepository comments, UserRepository users, AccountService accounts,
+                        ObjectProvider<AdminService> self) {
         this.posts = posts;
         this.labels = labels;
         this.menus = menus;
         this.comments = comments;
         this.users = users;
         this.accounts = accounts;
+        this.self = self;
     }
 
     /**
@@ -119,17 +141,59 @@ public class AdminService {
         return toDto(mustFind(number));
     }
 
-    @Transactional
+    /**
+     * NOT_SUPPORTED 不能省。
+     *
+     * 这个类头上有 @Transactional(readOnly = true)，所以【光是不写方法级注解】
+     * 并不能让它跑在事务外 —— 类级那个照样罩着，于是重试壳自己就在一个只读
+     * 事务里，底下的 createOnce 以 REQUIRED 加入它、连带继承 readOnly，
+     * INSERT 直接被 PostgreSQL 拒掉。
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AdminPostDto create(AdminPostRequest req) {
+        return createWithRetry(req, true);
+    }
+
+    /** 注册用户在自己空间里新建：站点级的字段（置顶、新标签）不归他管，见 apply */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public AdminPostDto createOwned(AdminPostRequest req) {
+        return createWithRetry(req, false);
+    }
+
+    /** 撞号就重算一个再来，理由见 NUMBER_RETRIES */
+    private AdminPostDto createWithRetry(AdminPostRequest req, boolean privileged) {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                return self.getObject().createOnce(req, privileged);
+            } catch (DataIntegrityViolationException e) {
+                if (attempt >= NUMBER_RETRIES) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "文章编号连续被占用，请再保存一次", e);
+                }
+            }
+        }
+    }
+
+    /**
+     * 单独一次尝试。public 且带 @Transactional 是为了走得通 Spring 的代理。
+     *
+     * REQUIRES_NEW 而不是默认的 REQUIRED：REQUIRED 会【加入】调用方已有的事务，
+     * 并且沿用那个事务的 readOnly —— 方法上写 @Transactional 也救不回来。
+     * 这里每次尝试都要一个全新的可写事务，撞号回滚也只回滚这一次。
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public AdminPostDto createOnce(AdminPostRequest req, boolean privileged) {
         validate(req);
 
         Post post = new Post();
         post.setNumber(nextNumber());
         post.setAuthor(currentAuthor());
         post.setCreatedAt(Instant.now());
-        apply(post, req);
+        apply(post, req, privileged);
 
-        return toDto(posts.save(post));
+        // 立刻 flush，让撞号在【这里】就以 DataIntegrityViolationException 抛出来，
+        // 而不是拖到事务提交时 —— 那时候已经出了 catch 的范围，重试接不住
+        return toDto(posts.saveAndFlush(post));
     }
 
     @Transactional
@@ -137,7 +201,7 @@ public class AdminService {
         validate(req);
 
         Post post = mustFind(number);
-        apply(post, req);
+        apply(post, req, true);
 
         return toDto(posts.save(post));
     }
@@ -158,11 +222,30 @@ public class AdminService {
 
     // ── 内部 ────────────────────────────────────────────────
 
-    private void apply(Post post, AdminPostRequest req) {
+    /**
+     * 把请求体写进实体。
+     *
+     * privileged = 站长。有两个字段【只有站长说了算】，它们的作用域超出了
+     * 作者自己的空间：
+     *
+     *   pinned  前台列表是全站按 pinned 排的（见 BlogService），任何注册用户
+     *           勾一下就能把自己那篇顶到站点首页第一条。
+     *   新标签  标签是全站共用的词表，「填了就建」对站长是省事，对注册用户
+     *           就是往公共词表里塞任意字符串的口子。
+     *
+     * 非站长因此走降级路径：置顶保持原样（改不了，也不会把站长设的置顶
+     * 弄掉），标签只挂【已经存在】的，没见过的名字直接忽略。
+     *
+     * 菜单不在此列 —— 后台的菜单选择器是刻意对注册用户开放的
+     * （见 admin.js#loadMenuPicks），把文章归到某个栏目属于正常投稿。
+     */
+    private void apply(Post post, AdminPostRequest req, boolean privileged) {
         post.setTitle(req.getTitle().trim());
         post.setBody(req.getBody() == null ? "" : req.getBody());
         post.setState("closed".equals(req.getState()) ? "closed" : "open");
-        post.setPinned(Boolean.TRUE.equals(req.getPinned()));
+        if (privileged) {
+            post.setPinned(Boolean.TRUE.equals(req.getPinned()));
+        }
         post.setUpdatedAt(Instant.now());
 
 
@@ -171,12 +254,14 @@ public class AdminService {
             String name = raw == null ? "" : raw.trim();
             if (!StringUtils.hasText(name)) continue;
 
-            Label label = labels.findByName(name).orElseGet(() -> {
+            Optional<Label> existing = labels.findByName(name);
+            if (existing.isPresent()) {
+                attached.add(existing.get());
+            } else if (privileged) {
                 Label created = new Label();
                 created.setName(name);
-                return labels.save(created);
-            });
-            attached.add(label);
+                attached.add(labels.save(created));
+            }
         }
         post.setLabels(attached);
 
@@ -255,7 +340,7 @@ public class AdminService {
     public AdminPostDto updateOwned(int number, AdminPostRequest req, String authorLogin) {
         validate(req);
         Post post = mustOwn(number, authorLogin);
-        apply(post, req);
+        apply(post, req, false);
         return toDto(posts.save(post));
     }
 

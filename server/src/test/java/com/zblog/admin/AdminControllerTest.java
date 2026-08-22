@@ -15,6 +15,9 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.Arrays;
@@ -39,6 +42,8 @@ class AdminControllerTest {
     @Autowired UserRepository users;
     @Autowired CommentRepository comments;
     @Autowired ObjectMapper json;
+    @Autowired AdminService adminService;
+    @Autowired PlatformTransactionManager txManager;
 
     private static final String PUBLIC = "/api";
 
@@ -134,7 +139,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("已登录但缺 CSRF token：写操作被拒")
     void csrfRequired() throws Exception {
         mvc.perform(post("/api/admin/posts")
@@ -146,7 +151,7 @@ class AdminControllerTest {
     // ── 增删改 ────────────────────────────────────────────
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("新建文章：编号从 10000 起")
     void createUsesHighNumber() throws Exception {
         String res = mvc.perform(post("/api/admin/posts").with(csrf())
@@ -165,7 +170,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("标题为空：400")
     void titleRequired() throws Exception {
         mvc.perform(post("/api/admin/posts").with(csrf())
@@ -175,7 +180,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("删除文章")
     void deletePost() throws Exception {
         mvc.perform(delete("/api/admin/posts/7").with(csrf()))
@@ -185,7 +190,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("编辑不存在的文章：404")
     void editMissing() throws Exception {
         mvc.perform(put("/api/admin/posts/99999").with(csrf())
@@ -197,7 +202,7 @@ class AdminControllerTest {
     // ── 草稿可见性 ────────────────────────────────────────
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("草稿不出现在公开接口，但后台列表能看到")
     void draftsHiddenFromPublicApi() throws Exception {
         mvc.perform(post("/api/admin/posts").with(csrf())
@@ -218,7 +223,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("后台列表支持搜索")
     void searchInAdminList() throws Exception {
         mvc.perform(post("/api/admin/posts").with(csrf())
@@ -233,11 +238,45 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("标签列表返回全部已有标签")
     void listLabels() throws Exception {
         mvc.perform(get("/api/admin/labels"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").value("article"));
+    }
+
+    /**
+     * 新建文章必须跑在【自己的】可写事务里，不能加入调用方的事务。
+     *
+     * AdminService 类头上是 @Transactional(readOnly = true)，所以新建那条路
+     * 一旦以默认的 REQUIRED 传播去加入外层事务，就会连 readOnly 一起继承，
+     * PostgreSQL 直接拒掉 INSERT（"不能在一个只读模式的事务中执行INSERT"）。
+     *
+     * 这里【不】靠数据库报错来验：测试跑在 H2 上，而 H2 的 setReadOnly 是
+     * 空操作，只读事务照样能写，这个 bug 在 H2 上根本不出现。改成验行为 ——
+     * 外层事务整个回滚，内层如果是独立事务，写进去的那一行应该活下来。
+     */
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("新建文章用的是独立可写事务，不继承调用方的只读事务")
+    void createRunsInItsOwnWritableTransaction() {
+        TransactionTemplate outer = new TransactionTemplate(txManager);
+        outer.setReadOnly(true);
+        outer.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        AdminPostRequest req = new AdminPostRequest();
+        req.setTitle("独立事务里存下的");
+        req.setBody("正文");
+        req.setState("open");
+
+        Integer number = outer.execute(status -> {
+            AdminPostDto dto = adminService.create(req);
+            status.setRollbackOnly();   // 外层整个回滚
+            return dto.getNumber();
+        });
+
+        // 内层若只是「加入」外层，这一行会跟着外层的回滚一起消失
+        assertThat(posts.findByNumber(number)).isPresent();
     }
 }

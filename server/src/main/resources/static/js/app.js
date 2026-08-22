@@ -71,6 +71,9 @@ class App {
         this.categories = data.menus.map(m => ({
           // 'label' 之外的类型没有对应标签，用 title 占位当 data-cat 的键
           label: m.kind === 'label' ? m.target : m.title,
+          // 内置单色图标按【target】查，不按 label：page/link 类型的 label 是
+          // 标题，站长一改名图标就掉回 emoji 了。target 不会因为改名而变。
+          iconKey: m.target,
           name:  m.title,
           icon:  m.icon || '',
           color: '#' + m.color,
@@ -120,6 +123,16 @@ class App {
   _menuIdFor(label) {
     const hit = (this.categories || []).find(c => c.label === label);
     return hit && hit.menuId ? hit.menuId : null;
+  }
+
+  /**
+   * 指向某个搭建页面的那条菜单在导航上的键（data-cat）。
+   *
+   * page 型菜单的 label 是标题而不是 target，所以不能拿 slug 直接当键去高亮。
+   */
+  _navKeyForPage(slug) {
+    const hit = (this.categories || []).find(c => c.pageSlug === slug);
+    return hit ? hit.label : null;
   }
 
   // ── 主题切换 ───────────────────────────────────────────
@@ -281,11 +294,24 @@ class App {
     const pageNum = Math.max(1, parseInt(new URLSearchParams(query).get('page'), 10) || 1);
 
     if (parts[0] === 'about') {
-      this._showAbout();
+      // 老链接和旧书签。「关于我」现在是 menus 里一条指向 about 页面的
+      // kind=page 菜单，内容在页面搭建器里 —— 页面还在就走页面，
+      // 被站长删了才退回那篇打 about 标签的老文章。
+      this.activeTag = null;
+      this.currentCategory = null;
+      if ((this.pages || []).some(p => p.slug === 'about')) {
+        this._showBuiltPage('about');
+        this._setActiveNav(this._navKeyForPage('about'));
+      } else {
+        this._showAbout();
+      }
     } else if (parts[0] === 'p' && parts[1]) {
       this.activeTag = null;
       this.currentCategory = null;
-      this._showBuiltPage(decodeURIComponent(parts[1]));
+      const slug = decodeURIComponent(parts[1]);
+      this._showBuiltPage(slug);
+      // 页面型菜单以前从来不高亮 —— 点进去导航栏上看不出自己在哪一项
+      this._setActiveNav(this._navKeyForPage(slug));
     } else if (parts[0] === 'post' && parts[1]) {
       this._showPost(parseInt(parts[1]));
     } else if (parts[0] === 'category' && parts[1]) {
@@ -566,8 +592,8 @@ class App {
       note:    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`,
       link:    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
       music:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+      about:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
     };
-    const ABOUT_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
     const visibleCats = this.categories.filter(c => c.label !== 'music');
     if (catEl) {
       const HOME_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
@@ -581,15 +607,10 @@ class App {
           const href = this._catHref(c);
           return `<li><button class="cat-list__item" data-cat="${c.label}"
             onclick="navTo('${href}')">
-            <span class="cat-list__icon">${SIDEBAR_ICONS[c.label] || c.icon || ''}</span>
+            <span class="cat-list__icon">${SIDEBAR_ICONS[c.iconKey] || c.icon || ''}</span>
             <span class="cat-list__name">${c.name}</span>
           </button></li>`;
-        }).join('')
-        + `<li><button class="cat-list__item" data-cat="about"
-            onclick="navHash('#/about')">
-            <span class="cat-list__icon">${ABOUT_ICON}</span>
-            <span class="cat-list__name">关于我</span>
-          </button></li>`;
+        }).join('');
     }
 
     // ── 顶部导航图标（只插入一次）──
@@ -601,16 +622,10 @@ class App {
         const btn = document.createElement('button');
         btn.className = 'header__nav-item';
         btn.dataset.cat = c.label;
-        btn.innerHTML = `${SIDEBAR_ICONS[c.label] || c.icon || ''}<span>${c.name}</span>`;
+        btn.innerHTML = `${SIDEBAR_ICONS[c.iconKey] || c.icon || ''}<span>${c.name}</span>`;
         btn.addEventListener('click', () => { navTo(href); });
         headerNav.appendChild(btn);
       });
-      const aboutBtn = document.createElement('button');
-      aboutBtn.className = 'header__nav-item';
-      aboutBtn.dataset.cat = 'about';
-      aboutBtn.innerHTML = `${ABOUT_ICON}<span>关于我</span>`;
-      aboutBtn.addEventListener('click', () => { navHash('#/about'); });
-      headerNav.appendChild(aboutBtn);
     }
 
     // ── 手机端导航图标（只插入一次）──
@@ -622,16 +637,10 @@ class App {
         const btn = document.createElement('button');
         btn.className = 'mobile-nav-item';
         btn.dataset.cat = c.label;
-        btn.innerHTML = `${SIDEBAR_ICONS[c.label] || c.icon || ''} ${c.name}`;
+        btn.innerHTML = `${SIDEBAR_ICONS[c.iconKey] || c.icon || ''} ${c.name}`;
         btn.onclick = () => { navTo(href); this._closeMobileMenu(); };
         mobileNav.appendChild(btn);
       });
-      const aboutBtn = document.createElement('button');
-      aboutBtn.className = 'mobile-nav-item';
-      aboutBtn.dataset.cat = 'about';
-      aboutBtn.innerHTML = `${ABOUT_ICON} 关于我`;
-      aboutBtn.onclick = () => { navHash('#/about'); this._closeMobileMenu(); };
-      mobileNav.appendChild(aboutBtn);
     }
   }
 
@@ -1082,8 +1091,17 @@ class App {
     // ── 收藏链接 ──
     try {
       let allIssues = [], page = 1;
+      // 和 _showList 同一条规则：菜单 id 拿得到就【只】按菜单查。
+      // menu 查询本身就是「显式挂在该菜单 或 带该菜单的标签」的并集，
+      // 再 and 一个 label 会把整个条件塌缩成「必须打了这个标签」——
+      // 于是在后台只勾了菜单、没手打标签的那些链接一篇都出不来。
+      const linkMenu = this._menuIdFor('link');
       while (true) {
-        const batch = await this.api.getPosts({ page, perPage: 100, label: 'link', menu: this._menuIdFor('link') });
+        const batch = await this.api.getPosts({
+          page, perPage: 100,
+          label: linkMenu ? null : 'link',
+          menu: linkMenu,
+        });
         allIssues = allIssues.concat(batch);
         if (batch.length < 100) break;
         page++;

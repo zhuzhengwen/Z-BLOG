@@ -32,8 +32,14 @@ import java.util.UUID;
 @Service
 public class UploadService {
 
+    /**
+     * 【不含 svg】。SVG 是 XML，可以内嵌 &lt;script&gt;，而这些文件是从
+     * /uploads/** 同源提供的 —— 浏览器直接打开一张上传的 SVG 就等于
+     * 在本站执行了上传者的脚本。白名单挡住 .jsp/.html 却放行 .svg，
+     * 等于把前门锁了留着后门。要显示矢量图请转成 png 再传。
+     */
     private static final List<String> ALLOWED_EXT =
-            Arrays.asList("jpg", "jpeg", "png", "gif", "webp", "svg", "bmp");
+            Arrays.asList("jpg", "jpeg", "png", "gif", "webp", "bmp");
 
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("yyyy/MM");
 

@@ -82,7 +82,7 @@ class PageControllerTest {
     // ── 草稿可见性 ────────────────────────────────────────
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("未发布的页面前台看不到，后台看得到")
     void draftPageHiddenFromPublic() throws Exception {
         // 迁移预置的首页默认是草稿
@@ -98,7 +98,7 @@ class PageControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("发布之后前台就能取到，区块原样返回")
     void publishMakesItVisible() throws Exception {
         Long id = pages.findBySlug("home").get().getId();
@@ -123,7 +123,7 @@ class PageControllerTest {
     // ── slug 规则 ─────────────────────────────────────────
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("slug 不合法：400；重复：409")
     void slugRules() throws Exception {
         mvc.perform(post("/api/admin/pages").with(csrf())
@@ -143,7 +143,7 @@ class PageControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("首页的 slug 不能改，页面也不能删")
     void homeIsProtected() throws Exception {
         Long id = pages.findBySlug("home").get().getId();
@@ -162,7 +162,7 @@ class PageControllerTest {
     // ── layout 校验 ───────────────────────────────────────
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("layout 必须是 JSON 数组，坏数据一律 400")
     void layoutMustBeArray() throws Exception {
         Long id = pages.findBySlug("home").get().getId();
@@ -179,7 +179,7 @@ class PageControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("服务端不认识区块类型，原样存下即可")
     void unknownBlockTypesArePassedThrough() throws Exception {
         Long id = pages.findBySlug("home").get().getId();
@@ -199,7 +199,7 @@ class PageControllerTest {
     // ── 菜单指向页面 ──────────────────────────────────────
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("菜单可以是 page 型，目标填页面地址")
     void menuCanPointToPage() throws Exception {
         mvc.perform(post("/api/admin/pages").with(csrf())

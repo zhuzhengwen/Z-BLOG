@@ -3,6 +3,7 @@ package com.zblog.account;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zblog.domain.User;
 import com.zblog.repo.AppRepository;
+import com.zblog.repo.LabelRepository;
 import com.zblog.repo.PhotoRepository;
 import com.zblog.repo.PostRepository;
 import com.zblog.repo.UserRepository;
@@ -44,6 +45,7 @@ class PortalAuthTest {
     @Autowired AppRepository apps;
     @Autowired PostRepository posts;
     @Autowired PhotoRepository photos;
+    @Autowired LabelRepository labels;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired ObjectMapper json;
 
@@ -139,6 +141,11 @@ class PortalAuthTest {
     @WithMockUser(username = "xiaoming", roles = "USER")
     @DisplayName("注册用户碰不到后台：站点配置一律 403，不是 401")
     void readerCannotReachAdmin() throws Exception {
+        // 这个名字得在库里真的存在且 active：AccountStatusFilter 每个请求都会
+        // 复查一次账号状态，查无此人会被当成未登录（401），那样就测不到
+        // 「登录了但权限不够」这条分支了
+        activeReader("xiaoming");
+
         // 403 而不是 401 很重要：401 会让前端以为 session 过期，
         // 把人踢回登录页反复循环，用户根本看不懂发生了什么
         mvc.perform(get("/api/admin/apps")).andExpect(status().isForbidden());
@@ -315,6 +322,10 @@ class PortalAuthTest {
     @DisplayName("新建用户是站长专属：注册用户 POST /api/admin/users 一律 403")
     @WithMockUser(username = "reader", roles = "USER")
     void createUserIsOwnerOnly() throws Exception {
+        // 同 readerCannotReachAdmin：先让这个账号在库里真实存在，
+        // 否则 AccountStatusFilter 会把它当成未登录，测到的就是 401 而不是 403
+        activeReader("reader");
+
         mvc.perform(post("/api/admin/users").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(map("login", "sneaky", "password", "secret123"))))
@@ -457,6 +468,127 @@ class PortalAuthTest {
 
         assertThat(passwordEncoder.matches("brandnew1",
                 users.findByLogin("xiaoming").get().getPasswordHash())).isTrue();
+    }
+
+    // ── 停用要立刻生效 ──────────────────────────────────────
+    //
+    // 这一组钉的是 AccountStatusFilter。在它之前，Spring Security 只在登录
+    // 那一刻查账号状态，站长点了「停用」之后对方开着的标签页照样能发文章，
+    // 手机 App 的令牌更是能再用满 90 天。
+
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("停用一个账号，他手上已经建立的会话立刻失效")
+    void disablingAccountKillsLiveSession() throws Exception {
+        activeReader("xiaoming");
+
+        // 停用之前：一切正常
+        mvc.perform(get("/api/me/posts")).andExpect(status().isOk());
+
+        // 站长在后台点了「停用」（端点写的是 reject，两个按钮同一条路）
+        User reader = users.findByLogin("xiaoming").get();
+        reader.setStatus(Roles.REJECTED);
+        users.save(reader);
+
+        // 不必等他重新登录：下一个请求就被当成未登录
+        mvc.perform(get("/api/me/posts")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/me/posts").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "停用后还想发", "body", "x", "state", "open"))))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(posts.findAll()).noneMatch(p -> "停用后还想发".equals(p.getTitle()));
+    }
+
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("待审核的账号同样进不来，哪怕手上有会话")
+    void pendingAccountCannotAct() throws Exception {
+        activeReader("xiaoming");
+
+        User reader = users.findByLogin("xiaoming").get();
+        reader.setStatus(Roles.PENDING);
+        users.save(reader);
+
+        mvc.perform(get("/api/me/posts")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = {"ADMIN", "USER"})
+    @DisplayName("站长不受状态闸影响：他是这个站唯一进得去的人，不能被锁在外面")
+    void ownerNeverLockedOut() throws Exception {
+        mvc.perform(get("/api/admin/posts")).andExpect(status().isOk());
+    }
+
+    // ── 站点级字段只有站长说了算 ────────────────────────────
+
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("注册用户置顶不了自己的文章：前台列表是全站按 pinned 排的")
+    void readerCannotPinOwnPost() throws Exception {
+        activeReader("xiaoming");
+
+        mvc.perform(post("/api/me/posts").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "想顶到首页", "body", "x",
+                                "state", "open", "pinned", true))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.pinned").value(false));
+
+        assertThat(posts.findAll()).allMatch(p -> !Boolean.TRUE.equals(p.getPinned()));
+    }
+
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("注册用户建不出新标签：标签是全站共用的词表")
+    void readerCannotInventLabels() throws Exception {
+        activeReader("xiaoming");
+        long before = labels.count();
+
+        mvc.perform(post("/api/me/posts").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "夹带标签", "body", "x", "state", "open",
+                                "labels", java.util.Arrays.asList("偷偷建的标签")))))
+                .andExpect(status().isCreated())
+                // 没见过的名字直接忽略，文章照常存下来
+                .andExpect(jsonPath("$.labels.length()").value(0));
+
+        assertThat(labels.findByName("偷偷建的标签")).isNotPresent();
+        assertThat(labels.count()).isEqualTo(before);
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = {"ADMIN", "USER"})
+    @DisplayName("站长仍然能置顶、能顺手建新标签 —— 收紧的只是注册用户那条路")
+    void ownerKeepsSiteLevelFields() throws Exception {
+        mvc.perform(post("/api/admin/posts").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "站长的置顶", "body", "x", "state", "open",
+                                "pinned", true,
+                                "labels", java.util.Arrays.asList("站长新建的标签")))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.pinned").value(true))
+                .andExpect(jsonPath("$.labels[0]").value("站长新建的标签"));
+
+        assertThat(labels.findByName("站长新建的标签")).isPresent();
+    }
+
+    // ── 上传白名单 ──────────────────────────────────────────
+
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("SVG 传不上去：它是 XML，能内嵌脚本，而 /uploads 是同源的")
+    void svgUploadRejected() throws Exception {
+        activeReader("xiaoming");
+
+        MockMultipartFile svg = new MockMultipartFile("file", "x.svg", "image/svg+xml",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>"
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        mvc.perform(multipart("/api/me/upload").file(svg).with(csrf()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(multipart("/api/me/photos/upload").file(svg).with(csrf()))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

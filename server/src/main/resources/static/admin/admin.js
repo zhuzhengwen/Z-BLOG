@@ -486,6 +486,7 @@ function renderSidebar() {
       leafHtml(`app-${app.id}-${t.view}`, t.title, {
         view: t.view,
         appId: app.id,
+        pageSlug: t.slug,
         hint: t.hint || '',
         tabTitle: t.title === app.title ? app.title : `${app.title}·${t.title}`,
         crumbs: ['应用', app.title, t.title],
@@ -537,6 +538,9 @@ function leafHtml(key, title, opts) {
       title: o.tabTitle || title,
       view: o.view,
       appId: o.appId,
+      // 页面搭建器专用：这个入口想直接打开哪一页（按 slug）。
+      // 没有就按老规矩停在首页上。
+      pageSlug: o.pageSlug,
       crumbs: o.crumbs || [title],
     };
   }
@@ -641,6 +645,19 @@ function renderUser(me) {
   // 「个人资料」按角色分流：站长进站点配置页，注册用户进自己的资料页
   const profile = $('profile-link');
   if (profile) profile.href = me.owner ? '/admin#profile' : '/admin#account';
+
+  // 置顶影响的是全站列表，不是自己的空间 —— 服务端只认站长传的这个字段，
+  // 那就别给注册用户看一个按下去没反应的开关
+  const pinned = $('pinned-item');
+  if (pinned) pinned.hidden = !me.owner;
+
+  // 同理，注册用户填的新标签服务端会忽略（标签是全站共用的词表）。
+  // 静默忽略最难查，所以把话写在输入框上
+  const labels = $('post-labels');
+  if (labels && !me.owner) {
+    labels.placeholder = '从下面已有的标签里挑';
+    labels.title = '新标签由站长在「标签」页统一创建，这里填没有的名字会被忽略';
+  }
 
   const avatar = $('usermenu-avatar');
   if (me.avatarUrl) {
@@ -1042,13 +1059,27 @@ $('save-draft-btn').addEventListener('click', () => save(false));
 
 // ── Markdown 预览 ─────────────────────────────────────────
 
+/**
+ * 消毒 Markdown 渲染结果，和前台 render.js 的 sanitizeHtml 是同一件事。
+ *
+ * 「预览的是我自己刚敲的东西」只对注册用户成立 —— 站长的
+ * /api/admin/posts/{number} 取得到所有人的文章，他点开别人那篇时，
+ * 预览框和前台面对的是同一段不可信正文。
+ *
+ * DOMPurify 没加载出来就转义，不裸奔。
+ */
+function sanitizeHtml(html) {
+  if (typeof DOMPurify !== 'undefined') return DOMPurify.sanitize(html);
+  return escapeHtml(html);
+}
+
 function renderPreview() {
   const md = $('post-body').value;
   const box = $('preview');
   if (typeof marked === 'undefined') {
     box.textContent = md;
   } else {
-    box.innerHTML = marked.parse(md || '');
+    box.innerHTML = sanitizeHtml(marked.parse(md || ''));
   }
   const chars = md.replace(/\s/g, '').length;
   $('word-count').textContent = chars ? `${chars} 字` : '';
@@ -1891,11 +1922,14 @@ async function loadPages() {
   renderBlockLib();
   renderPageSelect();
 
-  // 优先停在首页上，那是最常改的一张
+  // 入口指名了要哪一页就开哪一页（博客的「关于我」就是这么进来的），
+  // 没指名才按老规矩停在首页上 —— 那是最常改的一张
+  const wanted = (leafIndex[activeLeaf] || {}).pageSlug;
+  const asked = wanted ? builder.list.find((p) => p.slug === wanted) : null;
   const home = builder.list.find((p) => p.slug === 'home');
-  const target = builder.page
+  const target = asked || (builder.page
     ? builder.list.find((p) => p.id === builder.page.id) || home || builder.list[0]
-    : home || builder.list[0];
+    : home || builder.list[0]);
 
   if (target) openPage(target.id);
   else renderCanvas();

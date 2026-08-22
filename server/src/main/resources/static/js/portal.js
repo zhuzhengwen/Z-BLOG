@@ -948,6 +948,12 @@
     renderUser();
     renderBackground();
     renderBeian();
+
+    // 贡献图和最近文章跟着空间走，换了账号必须重新拉 ——
+    // 以前只在 init 时加载一次，退出站长再登录普通用户时
+    // 这两块还显示的是站长的数据。
+    loadContributions(state.contribYear);
+    renderRecent();
   }
 
   /** 页脚的备案号。渲染交给 js/beian.js，三个前台页面共用同一份 */
@@ -1024,13 +1030,12 @@
 
     bindContribTips();
 
-    // 三件事互不依赖，同时发出去 —— 串起来会让首屏白等两个来回
+    // refresh 内部会调 loadContributions 和 renderRecent，
+    // 三块数据同时发出去，不会串行等待
     refresh().then(() => {
-      renderRecent();
       // 被后台打回来的（会话过期），直接把登录框摆在他面前
       if (!state.me && nextTarget()) openSheet('login');
     });
-    loadContributions();
   }
 
   if (document.readyState === 'loading') {

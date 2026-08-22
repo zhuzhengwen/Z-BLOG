@@ -220,10 +220,13 @@
 
 <!-- ── Scripts ───────────────────────────────────────────── -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+<!-- 必须排在 marked 前面被用到：render.js 的 sanitizeHtml 拿它消毒文章正文。
+     没有它的话，任何注册用户都能靠一篇文章在站长的浏览器里执行脚本。 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.9/purify.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script src="config.js?v=20260824a"></script>
 <script src="js/api.js?v=20260824a"></script>
-<script src="js/render.js?v=20260824a"></script>
+<script src="js/render.js?v=20260822e"></script>
 <script src="js/beian.js?v=20260822a"></script>
 <!-- 区块注册表：前台渲染器和后台搭建器共用同一份，必须排在 app.js 之前 -->
 <script src="js/blocks.js"></script>
@@ -279,7 +282,7 @@
   });
 </script>
 <script src="js/music.js?v=20260824a"></script>
-<script src="js/app.js?v=20260824a"></script>
+<script src="js/app.js?v=20260822e"></script>
 <script src="js/effects.js?v=20260824a"></script>
 
 </body>
