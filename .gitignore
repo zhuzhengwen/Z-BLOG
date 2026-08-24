@@ -13,7 +13,6 @@ zblog-admin-app/unpackage/
 server/target/
 server/uploads/
 uploads/
-server/src/main/resources/application-local.yml
 
 # ── IDE ──────────────────────────────────────────────────
 .idea/

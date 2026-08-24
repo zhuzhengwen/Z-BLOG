@@ -124,21 +124,26 @@ CREATE DATABASE zblog OWNER zblog;
 
 ### 2. 填本地配置
 
-`src/main/resources/application-local.yml`（已在 `.gitignore` 中，可以放心写密码）：
+配置文件只有 `src/main/resources/application.yml` 一个（原来的 `application-local.yml` 已合并进来，
+开发和生产共用）。本地开发默认连本机 PostgreSQL 的 `postgres/postgres`，通常**不用改任何东西**。
 
-```yaml
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/zblog
-    username: postgres
-    password: 你的密码
+如果你的本机 PostgreSQL 密码不是 `postgres`，建议用环境变量覆盖（不写进仓库）：
+
+```powershell
+# PowerShell
+$env:DB_USER="postgres"; $env:DB_PASSWORD="你的密码"; mvn spring-boot:run
+```
+
+```bash
+# Git Bash / Linux
+DB_USER=postgres DB_PASSWORD="你的密码" mvn spring-boot:run
 ```
 
 ### 3. 启动（表会自动建）
 
 ```bash
 cd server
-mvn spring-boot:run -Dspring-boot.run.profiles=local
+mvn spring-boot:run
 ```
 
 Flyway 会在首次启动时执行 `V1__init.sql` 建好全部表。
@@ -150,7 +155,7 @@ Flyway 会在首次启动时执行 `V1__init.sql` 建好全部表。
 
 ```bash
 cd server
-mvn spring-boot:run -Dspring-boot.run.profiles=local -Dspring-boot.run.arguments=--migrate
+mvn spring-boot:run -Dspring-boot.run.arguments=--migrate
 ```
 
 会拉取全部 issues、标签、评论和站长信息写进库，跑完自己停下。**幂等**，重复跑不会产生
@@ -158,7 +163,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=local -Dspring-boot.run.arguments
 `#/post/12` 迁移后依然有效。
 
 没配 token 的话限流是 60次/小时。文章多的话去 GitHub 生成一个只读 token，
-填进 `application-local.yml` 的 `zblog.github.token`。
+用环境变量 `ZBLOG_GITHUB_TOKEN` 传进去。
 
 ### 5. 打开博客
 
@@ -237,7 +242,8 @@ $env:ZBLOG_ADMIN_PASSWORD="你的密码"; java -jar target/zblog-server-2.0.0.ja
 密码以 BCrypt 哈希存进 `users.password_hash`，明文不落库。至少 8 位。
 跑完自动退出。登录用户名就是站长的 GitHub 用户名（`zhuzhengwen`）。
 
-也可以写进 `application-local.yml` 的 `zblog.admin.password`（该文件已被 gitignore）。
+也可以设环境变量 `ZBLOG_ADMIN_PASSWORD`，或在 `application.yml` 里配 `zblog.admin.password`
+（注意 `application.yml` 在仓库里，别把密码写死进去）。
 
 ### 进入后台
 

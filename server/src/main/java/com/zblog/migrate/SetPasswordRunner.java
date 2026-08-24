@@ -28,7 +28,7 @@ import java.util.Optional;
  *   Git Bash / Linux:
  *     ZBLOG_ADMIN_PASSWORD="你的密码" java -jar zblog-server.jar --set-password
  *
- * 也可以写进 application-local.yml 的 zblog.admin.password（该文件已被 gitignore）。
+ * 也可以设环境变量 ZBLOG_ADMIN_PASSWORD，或在 application.yml 里配 zblog.admin.password。
  *
  * 密码以 BCrypt 哈希存入 users.password_hash，明文不落库。
  */
@@ -70,7 +70,7 @@ public class SetPasswordRunner implements ApplicationRunner {
 
         if (!StringUtils.hasText(password)) {
             log.error("没有拿到密码。请设置环境变量 ZBLOG_ADMIN_PASSWORD，"
-                    + "或在 application-local.yml 里配置 zblog.admin.password");
+                    + "或在 application.yml 里配置 zblog.admin.password");
             exitCode = 1;
         } else if (password.length() < MIN_LENGTH) {
             log.error("密码太短，至少 {} 位。", MIN_LENGTH);

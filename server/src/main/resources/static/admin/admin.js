@@ -233,6 +233,8 @@ function navTo(leafKey, view, app) {
   openTab(leafKey);
   renderCrumb();
   showView(view);
+  // 手机端导航后收起抽屉
+  if (isMobile()) closeDrawer();
 }
 
 // ── 面包屑 ────────────────────────────────────────────────
@@ -323,11 +325,39 @@ $('tabbar').addEventListener('click', (e) => {
   if (tab) goToLeaf(tab.dataset.tab);
 });
 
-// ── 侧边栏折叠 ────────────────────────────────────────────
+// ── 侧边栏折叠 / 手机端抽屉 ──────────────────────────────
+
+/** 手机端判定：和 CSS @media (max-width: 768px) 保持一致 */
+function isMobile() { return window.innerWidth <= 768; }
+
+function openDrawer() {
+  const drawer = $('sidenav-drawer');
+  const backdrop = $('sidenav-backdrop');
+  drawer.classList.add('is-drawer-open');
+  backdrop.hidden = false;
+}
+
+function closeDrawer() {
+  const drawer = $('sidenav-drawer');
+  const backdrop = $('sidenav-backdrop');
+  drawer.classList.remove('is-drawer-open');
+  backdrop.hidden = true;
+}
 
 $('collapse-btn').addEventListener('click', () => {
-  $('admin-shell').classList.toggle('is-collapsed');
+  if (isMobile()) {
+    // 手机端：开关抽屉
+    const drawer = $('sidenav-drawer');
+    if (drawer.classList.contains('is-drawer-open')) closeDrawer();
+    else openDrawer();
+  } else {
+    // PC端：折叠/展开侧边栏
+    $('admin-shell').classList.toggle('is-collapsed');
+  }
 });
+
+// 点遮罩层关闭抽屉
+$('sidenav-backdrop').addEventListener('click', closeDrawer);
 
 function showApp() {
   $('app-view').hidden = false;
@@ -581,10 +611,12 @@ $('sidenav').addEventListener('click', (e) => {
 
   // 配置和新建都是弹窗不是视图，开完弹窗高亮留在原地
   if (leaf.dataset.action === 'config') {
+    if (isMobile()) closeDrawer();
     if (app) openAppConfigDialog(app);
     return;
   }
   if (leaf.dataset.action === 'new-app') {
+    if (isMobile()) closeDrawer();
     openAppDialog(null);
     return;
   }
