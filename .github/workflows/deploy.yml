@@ -64,7 +64,7 @@ jobs:
 
             echo "==> 等待启动 & 健康检查"
             for i in $(seq 1 30); do
-              if curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1; then
+              if curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ 2>/dev/null | grep -q '200\|302'; then
                 echo "✅ 健康检查通过"
                 exit 0
               fi
