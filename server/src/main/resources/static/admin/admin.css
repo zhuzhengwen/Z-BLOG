@@ -2380,7 +2380,13 @@ body {
 }
 
 /* ── 侧边栏：顶部压一条极细的渐变彩带，和门户资料卡的封面呼应 ── */
-.sidenav { position: relative; }
+/* position 只在桌面端写。手机端侧栏是 @media(max-width:768px) 里的 fixed 抽屉，
+   本身就是定位上下文，够 ::before 彩带锚定用了；若在这里无条件写 relative，
+   因为它排在那条 @media 之后、优先级又相同，会把 fixed 盖回 relative——
+   侧栏重新占回 280px 文档流，把内容区挤成一条缝（手机后台错位的根因）。 */
+@media (min-width: 769px) {
+  .sidenav { position: relative; }
+}
 .sidenav::before {
   content: '';
   position: absolute;
