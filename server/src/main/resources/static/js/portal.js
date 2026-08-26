@@ -719,6 +719,18 @@
    * 卡片用的 .lk / .links-grid-pc 是 style.css 里博客那套，门户也加载了
    * style.css，所以不必再写一份样式，观感和博客链接页一模一样。
    */
+  /**
+   * 链接栏目对应的菜单 id，配置里没有就返回 null。
+   *
+   * 和 app.js#_menuIdFor('link') 一致：菜单派生的 label（label 型取 target、
+   * 其余取 title）等于 'link' 的那条，就是收藏链接栏目。
+   */
+  function linkMenuId() {
+    const hit = (state.menus || []).find(m =>
+      (m.kind === 'label' ? m.target : m.title) === 'link');
+    return hit && hit.id ? hit.id : null;
+  }
+
   async function renderLinks() {
     const head = $('linksHead');
     const grid = $('portalLinks');
@@ -726,9 +738,16 @@
     const COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b',
                     '#ef4444', '#ec4899', '#6366f1', '#14b8a6', '#f97316'];
 
+    // 和博客链接页（app.js#_showLinks）同一条规则：链接栏目做成菜单时，
+    // 只按菜单 id 查（「显式挂在该菜单 或 带该菜单标签」的并集），别再 and
+    // 一个 label=link —— 那会把只勾了菜单、没手打标签的链接全滤掉，门户就空了。
+    // 拿不到菜单时才回退到 label=link。
+    const menuId = linkMenuId();
+    const filter = menuId ? 'menu=' + menuId : 'label=link';
+
     let items = [];
     try {
-      const data = await request('/api/posts?label=link&perPage=100&page=1' +
+      const data = await request('/api/posts?' + filter + '&perPage=100&page=1' +
         (login ? '&u=' + encodeURIComponent(login) : ''));
       items = (data && data.items) || [];
     } catch (e) {
