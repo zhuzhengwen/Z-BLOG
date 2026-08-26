@@ -2326,3 +2326,106 @@ body {
 }
 
 .dropzone { border-radius: var(--radius); border-width: 1px; }
+
+
+/* ================================================================
+   §  门户 v2 对齐层 —— 让后台和改版后的门户是同一家族
+   ----------------------------------------------------------------
+   门户 portal.css 的观感：略深的页底把白卡浮起来、16px 大圆角 + 柔和
+   投影的「漂浮卡片」、主色（靛紫）做渐变点缀、选中态用主色 tint。
+   上一层把后台收成了「近黑 + 无影」的极简工作台；这一层叠在它之上，
+   把点缀色从近黑换回门户的靛紫渐变，把卡片 / 磁贴 / 表格 / 弹窗都换成
+   门户那种带柔影的漂浮卡，选中态统一成主色。只动观感，不碰结构。
+   ================================================================ */
+
+:root {
+  /* 页底略深一点，白卡才浮得起来（同门户 --pv2-page-bg 的用意） */
+  --bg:            #f4f6f9;
+  --border:        #e9edf1;
+  --border-strong: #dde2ea;
+  /* 卡片更圆 */
+  --radius:        16px;
+  --radius-sm:     11px;
+  /* 门户签名色：主色织成的一条彩带，用在 Logo 与侧栏顶边 */
+  --pv2-cover:     linear-gradient(120deg, #4f46e5 0%, #7c5cff 55%, #22d3ee 100%);
+  /* 门户那种「一层极浅压边 + 一层远投影」的柔影 */
+  --pv2-card:      0 1px 2px rgba(16, 24, 40, .04), 0 10px 26px -14px rgba(16, 24, 40, .16);
+  --pv2-card-hover:0 1px 2px rgba(16, 24, 40, .05), 0 16px 34px -16px rgba(16, 24, 40, .22);
+}
+
+/* ── 主按钮：近黑换回门户的靛紫渐变 ── */
+.btn--primary {
+  background: linear-gradient(180deg,
+              color-mix(in srgb, var(--primary) 92%, #fff) 0%, var(--primary) 100%);
+  border-color: var(--primary-deep);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(79, 70, 229, .28), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+.btn--primary:hover {
+  background: linear-gradient(180deg, var(--primary) 0%, var(--primary-deep) 100%);
+  border-color: var(--primary-deep);
+  box-shadow: 0 6px 18px -6px rgba(79, 70, 229, .5), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+.btn--primary:focus-visible { box-shadow: 0 0 0 3px var(--ring); }
+
+/* ── 顶栏 Logo：换成门户签名的渐变彩带块 ── */
+.topbar__logo {
+  background: var(--pv2-cover);
+  color: #fff;
+  box-shadow: 0 4px 12px -4px rgba(79, 70, 229, .5);
+}
+.topbar__logo:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -6px rgba(79, 70, 229, .6);
+}
+
+/* ── 侧边栏：顶部压一条极细的渐变彩带，和门户资料卡的封面呼应 ── */
+.sidenav { position: relative; }
+.sidenav::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: var(--pv2-cover);
+  z-index: 1;
+}
+
+/* 选中项：主色淡底 + 主色字（上一层已设），再补一条同色左缘细条，
+   和门户导航「主色 tint」的选中语言一致 */
+.snav-leaf.is-active,
+.snav-leaf.is-active:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+.is-collapsed .snav-leaf.is-active { box-shadow: none; }
+
+/* ── 多标签页：选中态从近黑换成主色 tint（同门户导航 pill） ── */
+.tabbar__tab.is-active,
+.tabbar__tab.is-active:hover {
+  background: var(--primary-soft);
+  border-color: transparent;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* ── 卡片 / 磁贴 / 表格 / 相册 / 弹窗：换成门户那种漂浮柔影卡 ── */
+.card { box-shadow: var(--pv2-card); }
+.table-wrap { box-shadow: var(--pv2-card); }
+
+.home-tile { box-shadow: var(--pv2-card); }
+.home-tile:hover {
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+  box-shadow: var(--pv2-card-hover);
+  transform: translateY(-2px);
+}
+
+.photo-card { box-shadow: var(--pv2-card); }
+.photo-card:hover { box-shadow: var(--pv2-card-hover); }
+
+.modal__card { box-shadow: var(--shadow-lg); }
+
+/* 面包屑当前项回到主色，和门户当前态一致 */
+.crumb__item.is-current { color: var(--primary); }

@@ -202,6 +202,10 @@
     $('profileName').textContent = name;
     $('profileLogin').textContent = p.login || '';
 
+    // 顶栏品牌名跟着站长资料走
+    const brand = $('brandName');
+    if (brand) brand.textContent = name;
+
     const bio = $('profileBio');
     bio.textContent = p.bio || '';
     bio.hidden = !p.bio;
@@ -326,6 +330,99 @@
   function iconName(app, type) {
     const raw = app.icon || (type ? type.icon : 'grid');
     return window.ZIcons.has(raw) ? raw : (type ? type.icon : 'grid');
+  }
+
+  // ── 顶栏应用导航 ────────────────────────────────────────
+
+  /**
+   * 顶栏那排应用 pill（#portalNav）。只用单色图标 —— 图片和 emoji 在
+   * 这个尺寸上糊成一团（同 iconName 的取舍）。外链在新标签页开；
+   * 带空间的博客/相册链接跟着当前主人走（withSpace）。
+   */
+  function renderNav() {
+    const top = $('portalNav');
+    if (!top) return;
+
+    if (!state.apps.length) {
+      top.innerHTML = '';
+      return;
+    }
+
+    top.innerHTML = state.apps.map((app) => {
+      const type = window.ZModules.get(app.module);
+      const conf = window.ZModules.configWithDefaults(app);
+      const href = withSpace(window.ZModules.entryOf(app), app);
+      const newTab = app.module === 'link' && conf.newTab !== false;
+      const target = newTab ? ' target="_blank" rel="noopener noreferrer"' : '';
+      return '<a class="pv2-nav__item" href="' + escapeHtml(href || '#') + '"' + target + '>' +
+        icon(iconName(app, type), 16) + '<span>' + escapeHtml(app.title) + '</span>' +
+      '</a>';
+    }).join('');
+  }
+
+  // ── 左栏：站点信息卡 ────────────────────────────────────
+
+  /**
+   * 站点信息：运行时间 + 文章/标签/应用数 + 建站日期。
+   *
+   * 「建站」取站长资料的 createdAt（这个号建立的那天就是站开起来的那天）；
+   * 拿不到就退回 '2026-03-26'，和博客页脚那段运行时间用的是同一个兜底。
+   * 运行时间每秒跳一次，交给 startRuntime。
+   */
+  function renderSiteInfo() {
+    const list = $('siteInfoList');
+    if (!list) return;
+
+    const counts = state.stats || {};
+    const rows = [];
+
+    if (counts.posts) rows.push(infoRow(icon('note', 16), '文章', counts.posts + ' 篇'));
+    if (counts.labels) rows.push(infoRow(icon('bookmark', 16), '标签', counts.labels + ' 个'));
+    rows.push(infoRow(icon('grid', 16), '应用', state.apps.length + ' 个'));
+
+    const d = siteStart();
+    if (d) {
+      rows.push(infoRow(icon('calendar', 16), '建站',
+        d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'));
+    }
+
+    list.innerHTML = rows.join('');
+    startRuntime();
+  }
+
+  function infoRow(iconHtml, label, val) {
+    return '<li class="pv2-info__row">' + iconHtml +
+      '<span class="pv2-info__k">' + escapeHtml(label) + '</span>' +
+      '<span class="pv2-info__v">' + escapeHtml(val) + '</span></li>';
+  }
+
+  /** 建站时间：站长注册日；无则退回和博客一致的 '2026-03-26'。无效返回 null */
+  function siteStart() {
+    const raw = (state.profile && state.profile.createdAt) || '2026-03-26';
+    const d = new Date(raw);
+    return isNaN(d) ? null : d;
+  }
+
+  /** 运行时间，每秒一跳。写在 #siteRuntime 上 */
+  function startRuntime() {
+    const el = $('siteRuntime');
+    if (!el) return;
+
+    const start = siteStart();
+    if (!start) { el.textContent = ''; return; }
+
+    const tick = () => {
+      const s = Math.max(0, Math.floor((Date.now() - start.getTime()) / 1000));
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      el.textContent = d + ' 天 ' + h + ' 时 ' + m + ' 分 ' + sec + ' 秒';
+      startRuntime._t = setTimeout(tick, 1000);
+    };
+
+    clearTimeout(startRuntime._t);
+    tick();
   }
 
   // ── 右栏：应用卡片 ──────────────────────────────────────
@@ -607,6 +704,80 @@
     const d = new Date(iso);
     if (isNaN(d)) return '';
     return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日';
+  }
+
+  // ── 收藏链接 ────────────────────────────────────────────
+
+  /**
+   * 博客里归到「链接」栏目（label=link）的文章，门户直接摆一份。
+   *
+   * 链接地址不是单独字段，而是藏在文章正文里的第一个 http(s):// 或 www.
+   * 网址 —— 和博客链接页（app.js#_showLinks）同一条解析规则，这样两处
+   * 认出来的地址完全一致。站点图标走 DuckDuckGo，经 wsrv.nl 压一道，
+   * 拉不到就回退成标题首字母。没有链接时整块（标题 + 网格）都不出现。
+   *
+   * 卡片用的 .lk / .links-grid-pc 是 style.css 里博客那套，门户也加载了
+   * style.css，所以不必再写一份样式，观感和博客链接页一模一样。
+   */
+  async function renderLinks() {
+    const head = $('linksHead');
+    const grid = $('portalLinks');
+    const login = (state.profile && state.profile.login) || '';
+    const COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b',
+                    '#ef4444', '#ec4899', '#6366f1', '#14b8a6', '#f97316'];
+
+    let items = [];
+    try {
+      const data = await request('/api/posts?label=link&perPage=100&page=1' +
+        (login ? '&u=' + encodeURIComponent(login) : ''));
+      items = (data && data.items) || [];
+    } catch (e) {
+      items = [];
+    }
+
+    if (!items.length) {
+      head.hidden = true;
+      grid.hidden = true;
+      grid.innerHTML = '';
+      return;
+    }
+
+    head.hidden = false;
+    grid.hidden = false;
+    $('linksCount').textContent = items.length + ' 个';
+
+    grid.innerHTML = items.map((issue, idx) => {
+      const body = (issue.body || '').trim();
+      const m = body.match(/(https?:\/\/|www\.)[^\s<>"'\]]+/);
+      let url = m ? m[0] : '';
+      if (url.indexOf('www.') === 0) url = 'https://' + url;
+      if (!url) url = 'blog.html#/post/' + encodeURIComponent(issue.number);
+
+      let host = '';
+      try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { /* 相对地址没有 host */ }
+
+      const color = COLORS[idx % COLORS.length];
+      const letter = escapeHtml((issue.title || '?').charAt(0).toUpperCase());
+      const fav = host
+        ? 'https://wsrv.nl/?url=' +
+          encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico') +
+          '&w=64&output=webp'
+        : '';
+
+      return '<a class="lk" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer"' +
+        ' style="--lk-color:' + color + '" title="' + escapeHtml(issue.title) + '">' +
+        '<span class="lk__ico"><span class="lk__letter">' + letter + '</span>' +
+        (fav ? '<img class="lk__fav" src="' + fav + '" alt="" loading="lazy"' +
+          ' onload="this.classList.add(\'ok\')" onerror="this.remove()">' : '') +
+        '</span>' +
+        '<span class="lk__body"><span class="lk__name">' + escapeHtml(issue.title) + '</span>' +
+        (host ? '<span class="lk__host">' + escapeHtml(host) + '</span>' : '') +
+        '</span>' +
+        '<svg class="lk__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
+        ' stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>' +
+        '</a>';
+    }).join('');
   }
 
   // ── 登录 / 注册弹窗 ─────────────────────────────────────
@@ -945,6 +1116,8 @@
 
     renderProfile();
     renderApps();
+    renderNav();
+    renderSiteInfo();
     renderUser();
     renderBackground();
     renderBeian();
@@ -954,6 +1127,7 @@
     // 这两块还显示的是站长的数据。
     loadContributions(state.contribYear);
     renderRecent();
+    renderLinks();
   }
 
   /** 页脚的备案号。渲染交给 js/beian.js，三个前台页面共用同一份 */

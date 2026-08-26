@@ -38,21 +38,34 @@
 <div class="portal-bg" id="portalBg"></div>
 
 <!--
-  顶栏。参照 GitHub：通栏一条，左边是搜索，右边是主题切换和头像；
-  亮色下白底，暗色下跟着页面变深。
+  顶栏。玻璃质感通栏：左边品牌，中间是【应用导航】（博客/相册/自定义页面，
+  由 portal.js#renderNav 按登录状态填充），右边搜索 + 主题 + 头像。
   头像是【菜单按钮】而不是链接 —— 登录、后台、退出这三件事都挂在它下面，
   未登录时它就是登录入口。
 -->
-<header class="gh-top">
-  <div class="gh-top__inner">
-    <form class="gh-search" id="searchForm" role="search">
-      <span class="gh-search__ico" aria-hidden="true"></span>
-      <input class="gh-search__input" id="searchInput" type="search"
-             placeholder="搜索文章…" aria-label="搜索文章">
-      <kbd class="gh-search__kbd">/</kbd>
-    </form>
+<header class="pv2-top">
+  <div class="pv2-top__inner">
+    <a class="pv2-brand" href="/" aria-label="回到门户首页">
+      <span class="pv2-brand__mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="8" fill="currentColor"/>
+          <path d="M8 9h16L9 23h15" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="pv2-brand__name" id="brandName">Z-BLOG</span>
+    </a>
 
-    <div class="gh-top__actions">
+    <!-- 应用导航：博客的菜单移到这里，内容由 portal.js#renderNav 生成 -->
+    <nav class="pv2-nav" id="portalNav" aria-label="应用导航"></nav>
+
+    <div class="pv2-top__right">
+      <form class="gh-search" id="searchForm" role="search">
+        <span class="gh-search__ico" aria-hidden="true"></span>
+        <input class="gh-search__input" id="searchInput" type="search"
+               placeholder="搜索文章…" aria-label="搜索文章">
+        <kbd class="gh-search__kbd">/</kbd>
+      </form>
+
       <button class="gh-icon-btn" id="themeBtn" type="button" aria-label="切换深浅色"></button>
 
       <div class="gh-user" id="userWrap">
@@ -71,23 +84,42 @@
 
 <main class="gh-main">
 
-  <!-- ── 左栏：个人资料 ───────────────────────────────────
-       内容全部来自后台「个人信息」，站长在那儿改完这里立刻变。 -->
-  <aside class="gh-side">
-    <div class="gh-avatar" id="profileAvatar"></div>
+  <!-- ── 左栏：个人资料卡 + 导航菜单卡 ─────────────────────
+       资料内容全部来自后台「个人信息」，站长在那儿改完这里立刻变。 -->
+  <aside class="pv2-side">
 
-    <div class="gh-side__names">
-      <h1 class="gh-side__name" id="profileName">Z-BLOG</h1>
-      <p class="gh-side__login" id="profileLogin"></p>
+    <!-- 资料卡：渐变封面 + 交叠头像 -->
+    <div class="pv2-card pv2-profile">
+      <div class="pv2-profile__cover" aria-hidden="true"></div>
+      <div class="pv2-profile__body">
+        <div class="pv2-avatar" id="profileAvatar"></div>
+
+        <div class="pv2-profile__names">
+          <h1 class="pv2-profile__name" id="profileName">Z-BLOG</h1>
+          <p class="pv2-profile__login" id="profileLogin"></p>
+        </div>
+
+        <p class="pv2-profile__bio" id="profileBio" hidden></p>
+
+        <!-- 看自己的主页时才出现：站长去改站长资料，注册用户去改自己的账号 -->
+        <a class="gh-btn gh-btn--block" id="editProfileBtn" href="/admin#profile" hidden>编辑个人资料</a>
+
+        <div class="pv2-stats" id="profileStats"></div>
+        <ul class="pv2-meta" id="profileMeta"></ul>
+      </div>
     </div>
 
-    <p class="gh-side__bio" id="profileBio" hidden></p>
+    <!-- 站点信息卡：运行时间 + 文章/标签/应用数 + 建站日期，
+         由 portal.js#renderSiteInfo 填充。运行时间每秒跳一次。 -->
+    <div class="pv2-card pv2-info" aria-label="站点信息">
+      <p class="pv2-info__title">站点信息</p>
+      <div class="pv2-info__runtime">
+        <span class="pv2-info__runtime-label">已稳定运行</span>
+        <span class="pv2-info__runtime-val" id="siteRuntime">—</span>
+      </div>
+      <ul class="pv2-info__list" id="siteInfoList"></ul>
+    </div>
 
-    <!-- 看自己的主页时才出现：站长去改站长资料，注册用户去改自己的账号 -->
-    <a class="gh-btn gh-btn--block" id="editProfileBtn" href="/admin#profile" hidden>编辑个人资料</a>
-
-    <div class="gh-side__stats" id="profileStats"></div>
-    <ul class="gh-side__meta" id="profileMeta"></ul>
   </aside>
 
   <!-- ── 右栏：应用 + 贡献 ─────────────────────────────── -->
@@ -111,6 +143,15 @@
     <p class="gh-empty" id="portalEmpty" hidden>
       还没有配置任何应用。站长登录后进「后台 → 应用」就能添加。
     </p>
+
+    <!-- 收藏链接：博客里归到「链接」栏目的那批，门户这里直接摆出来。
+         有才显示；数据与卡片渲染由 portal.js#renderLinks 负责，
+         .lk / .links-grid-pc 样式沿用 style.css（和博客链接页一模一样）。 -->
+    <div class="gh-section-head gh-section-head--tight" id="linksHead" hidden>
+      <h2 class="gh-section-title">收藏链接</h2>
+      <span class="gh-section-count" id="linksCount"></span>
+    </div>
+    <div class="links-grid-pc" id="portalLinks" hidden></div>
 
     <!-- 热力贡献图：一年 53 周 × 7 天，一格一天 -->
     <div class="contrib" id="contrib">

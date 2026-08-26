@@ -204,7 +204,7 @@ function renderWall() {
     <div class="pw-cell" onclick="openLb(${i})" title="${escapeHtml(p.title)}">
       <div class="pw-skeleton"></div>
       <img class="pw-img" src="${thumbUrl(p)}" alt="${escapeHtml(p.title)}"
-        loading="lazy"
+        loading="lazy" decoding="async"
         onload="this.classList.add('loaded')"
         onerror="this.parentElement.style.display='none'">
       <div class="pw-title-bar"><span class="pw-title">${escapeHtml(p.title)}</span></div>
@@ -233,6 +233,23 @@ function showLb() {
     ? `${p.fullDate} · <a href="blog.html#/post/${p.postNumber}" style="color:rgba(255,255,255,.7)">查看原文</a>`
     : p.fullDate;
   document.getElementById('lbCounter').textContent = `${lbIndex + 1} / ${filtered.length}`;
+  preloadNeighbors();
+}
+
+/**
+ * 预载左右相邻的两张原图。
+ *
+ * 灯箱看的是原图（p.src），翻页时才现下载会有一下卡顿；提前把上一张、
+ * 下一张塞进浏览器缓存，按方向键就是秒开。只预载相邻两张，不会为了
+ * 一次浏览把整墙原图都拉下来。
+ */
+function preloadNeighbors() {
+  const n = filtered.length;
+  if (n < 2) return;
+  [(lbIndex + 1) % n, (lbIndex - 1 + n) % n].forEach((i) => {
+    const p = filtered[i];
+    if (p && p.src) { const im = new Image(); im.src = p.src; }
+  });
 }
 function closeLb() {
   document.getElementById('photoLightbox').classList.remove('open');
