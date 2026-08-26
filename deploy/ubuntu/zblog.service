@@ -1,0 +1,18 @@
+[Unit]
+Description=Z-BLOG Spring Boot Server
+After=network.target postgresql.service
+
+[Service]
+User=zblog
+Group=zblog
+EnvironmentFile=/etc/zblog.env
+WorkingDirectory=/opt/zblog
+# 生产运行只需要 JRE。若 java 不在 /usr/bin 下，先执行 `which java` 再改这里
+ExecStart=/usr/bin/java -jar /opt/zblog/zblog-server-2.0.0.jar
+Restart=on-failure
+RestartSec=5
+# 慢启动保护：超过 120s 未 ready 才视为失败
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target
