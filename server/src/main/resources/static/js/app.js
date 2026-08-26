@@ -769,9 +769,14 @@ class App {
       </div>`;
 
     try {
+      // 和 _showLinks 同一条规则：菜单 id 拿得到就【只】按菜单查。
+      // menu 查询本身就是「显式挂在该菜单 或 带该菜单的标签」的并集，
+      // 再 and 一个 label 会把整个条件塌缩成「必须打了这个标签」——
+      // 于是在后台只勾了菜单、没手打标签的文章一篇都出不来。
+      const thinkMenu = this._menuIdFor('think');
       let all = [], page = 1;
       while (page <= 5) {
-        const batch = await this.api.getPosts({ page, perPage: 100, label: 'think', menu: this._menuIdFor('think') });
+        const batch = await this.api.getPosts({ page, perPage: 100, label: thinkMenu ? null : 'think', menu: thinkMenu });
         all = all.concat(batch);
         if (batch.length < 100) break;
         page++;
@@ -780,7 +785,7 @@ class App {
       const tlEl    = document.getElementById('timelineList');
       const countEl = document.getElementById('tlCount');
       if (!all.length) {
-        tlEl.innerHTML = renderEmpty('还没有记录。在后台写一篇打上「思考」标签就会出现在这里。');
+        tlEl.innerHTML = renderEmpty('还没有记录。在后台写一篇并归到「思考」菜单就会出现在这里。');
         if (countEl) countEl.textContent = '';
         return;
       }
@@ -939,9 +944,10 @@ class App {
       </div>`;
 
     try {
+      const imageMenu = this._menuIdFor('image');
       let page = 1, issues = [];
       while (true) {
-        const batch = await this.api.getPosts({ page, perPage: 100, label: 'image', menu: this._menuIdFor('image') });
+        const batch = await this.api.getPosts({ page, perPage: 100, label: imageMenu ? null : 'image', menu: imageMenu });
         issues = issues.concat(batch);
         if (batch.length < 100) break;
         page++;
@@ -960,7 +966,7 @@ class App {
 
       mosaic.innerHTML = imgs.map(img => `
         <div class="img-mosaic__cell" data-lb-src="${escapeHtml(img.src)}">
-          <img src="${escapeHtml(compressImg(img.src, 300))}" alt="${escapeHtml(img.title)}" loading="lazy">
+          <img src="${escapeHtml(img.thumb || compressImg(img.src, 300))}" alt="${escapeHtml(img.title)}" loading="lazy">
         </div>`).join('');
     } catch (e) {
       const mosaic = document.getElementById('imgMosaic');
@@ -1015,7 +1021,7 @@ class App {
     wall.innerHTML = this._filteredPhotos.map((p, i) => `
       <div class="pw-cell" onclick="app._openLb(${i})" title="${escapeHtml(p.title)}">
         <div class="pw-skeleton"></div>
-        <img class="pw-img" src="${compressImg(p.src, 400)}" alt="${escapeHtml(p.title)}"
+        <img class="pw-img" src="${p.thumb || compressImg(p.src, 400)}" alt="${escapeHtml(p.title)}"
           loading="lazy" onload="this.classList.add('loaded')" onerror="this.parentElement.style.display='none'">
         <div class="pw-title-bar"><span class="pw-title">${escapeHtml(p.title)}</span></div>
         <div class="pw-date-bar"><span class="pw-date">${p.date}</span></div>

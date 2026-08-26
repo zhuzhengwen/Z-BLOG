@@ -23,9 +23,11 @@ import java.util.stream.Collectors;
 public class PhotoService {
 
     private final PhotoRepository photos;
+    private final UploadService uploads;
 
-    public PhotoService(PhotoRepository photos) {
+    public PhotoService(PhotoRepository photos, UploadService uploads) {
         this.photos = photos;
+        this.uploads = uploads;
     }
 
     /** album 传空表示不限；传具体相册名只看那一个 */
@@ -34,7 +36,7 @@ public class PhotoService {
                 ? photos.findByAlbumOrderBySortOrderAscIdDesc(album.trim())
                 : photos.findAllByOrderByAlbumAscSortOrderAscIdDesc();
 
-        return found.stream().map(PhotoDto::of).collect(Collectors.toList());
+        return found.stream().map(this::toDto).collect(Collectors.toList());
     }
 
     /**
@@ -51,7 +53,7 @@ public class PhotoService {
                 ? photos.findInSpaceByAlbum(space.getId(), includeUnowned, album.trim())
                 : photos.findInSpace(space.getId(), includeUnowned);
 
-        return found.stream().map(PhotoDto::of).collect(Collectors.toList());
+        return found.stream().map(this::toDto).collect(Collectors.toList());
     }
 
     /** 现有的相册名，供后台下拉选择 */
@@ -91,7 +93,7 @@ public class PhotoService {
         photo.setOwner(owner);
         apply(photo, req);
 
-        return PhotoDto.of(photos.save(photo));
+        return toDto(photos.save(photo));
     }
 
     @Transactional
@@ -115,7 +117,7 @@ public class PhotoService {
         }
         apply(photo, req);
 
-        return PhotoDto.of(photos.save(photo));
+        return toDto(photos.save(photo));
     }
 
     @Transactional
@@ -143,6 +145,11 @@ public class PhotoService {
     }
 
     // ── 内部 ────────────────────────────────────────────────
+
+    /** 带缩略图的 DTO 转换 */
+    private PhotoDto toDto(Photo p) {
+        return PhotoDto.of(p, uploads.thumbUrlFor(p.getUrl()));
+    }
 
     private void apply(Photo photo, PhotoRequest req) {
         photo.setTitle(trimTo(req.getTitle(), 255));

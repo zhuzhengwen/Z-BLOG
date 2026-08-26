@@ -159,6 +159,7 @@ async function loadAlbumPhotos(album = '') {
       const d = new Date(when);
       return {
         src:      p.url,
+        thumb:    p.thumbUrl || p.url,
         title:    p.title || p.album || '照片',
         date:     formatDate(when),
         fullDate: formatFullDate(when),

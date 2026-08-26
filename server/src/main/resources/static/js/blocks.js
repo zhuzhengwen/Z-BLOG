@@ -156,7 +156,7 @@ const BLOCK_TYPES = {
 
       const cells = shown.map(ph => `
         <div class="pw-cell" onclick="openLightbox('${esc(ph.src)}')" title="${esc(ph.title)}">
-          <img class="pw-img loaded" src="${esc(compressImg(ph.src, 400))}" alt="${esc(ph.title)}" loading="lazy">
+          <img class="pw-img loaded" src="${esc(ph.thumb || compressImg(ph.src, 400))}" alt="${esc(ph.title)}" loading="lazy">
           <div class="pw-title-bar"><span class="pw-title">${esc(ph.title)}</span></div>
         </div>`).join('');
 

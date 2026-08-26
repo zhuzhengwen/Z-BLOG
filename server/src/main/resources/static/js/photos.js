@@ -16,22 +16,30 @@ let lbIndex       = 0;
 /**
  * 缩略图地址。
  *
- * 两种情况不走 wsrv.nl 代理：
- *   1. 本站上传的图（以 / 开头的相对路径）—— 代理拿到的是一个裸路径，
- *      根本不知道要去哪个域名取，一定 404。
- *   2. data: URI —— 已经是内联数据。
- *
- * 剩下的（第三方可公开访问的图片）才代理压缩。
+ * 后台上传的照片带有 thumb 字段（服务端生成的 400px 缩略图），优先用它。
+ * 没有 thumb（文章正文提取的图、老数据）时的处理：
+ *   - 本站上传（以 / 开头）：尝试 _thumb.jpg 约定路径
+ *   - 第三方外链：走 wsrv.nl 代理压缩
+ *   - data: URI：直接返回
  */
 function compressImg(url, width, quality) {
   width   = width   || 400;
   quality = quality || 82;
   if (!url || url.startsWith('data:')) return url;
-  // 本站上传（/uploads/…）—— 直接用原路径
-  if (url.charAt(0) === '/') return url;
+  // 本站上传（/uploads/…）—— 拼约定的 _thumb.jpg 路径
+  if (url.charAt(0) === '/') {
+    var dot = url.lastIndexOf('.');
+    return dot > 0 ? url.substring(0, dot) + '_thumb.jpg' : url;
+  }
   return 'https://wsrv.nl/?url=' + encodeURIComponent(url) + '&w=' + width + '&q=' + quality + '&output=webp';
 }
-function thumbUrl(src) { return compressImg(src, 400); }
+/** 优先用照片对象的 thumb 字段，没有则降级推算 */
+function thumbUrl(photo) {
+  if (typeof photo === 'object' && photo.thumb) return photo.thumb;
+  // 兼容直接传 src 字符串的旧调用
+  var src = typeof photo === 'string' ? photo : (photo && photo.src);
+  return compressImg(src, 400);
+}
 
 // ── 启动 ───────────────────────────────────────────────────
 async function init() {
@@ -195,7 +203,7 @@ function renderWall() {
   wall.innerHTML = filtered.map((p, i) => `
     <div class="pw-cell" onclick="openLb(${i})" title="${escapeHtml(p.title)}">
       <div class="pw-skeleton"></div>
-      <img class="pw-img" src="${thumbUrl(p.src)}" alt="${escapeHtml(p.title)}"
+      <img class="pw-img" src="${thumbUrl(p)}" alt="${escapeHtml(p.title)}"
         loading="lazy"
         onload="this.classList.add('loaded')"
         onerror="this.parentElement.style.display='none'">

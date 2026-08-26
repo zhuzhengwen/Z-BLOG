@@ -1153,6 +1153,52 @@ document.querySelector('.editor-toolbar').addEventListener('click', (e) => {
   queueDraftSave();
 });
 
+// ── 图片格式转换 ─────────────────────────────────────────
+//
+// HEIC/HEIF（iPhone 默认格式）和 TIFF 在浏览器里的兼容性参差不齐，
+// 后端 Java 8 的 ImageIO 也不一定能解码。在前端先转成 JPEG 最稳妥：
+//   - 能成功转就以 JPEG 上传，体积更小、缩略图一定能生成
+//   - 转不了就直接上传原文件，后端降级存原图
+
+/** 需要前端尝试转换的扩展名 */
+const CONVERT_EXTS = new Set(['heic', 'heif', 'tiff', 'tif', 'avif', 'bmp']);
+
+function fileExt(name) {
+  const m = (name || '').match(/\.([^.]+)$/);
+  return m ? m[1].toLowerCase() : '';
+}
+
+/**
+ * 尝试把浏览器不太常见的图片格式转成 JPEG。
+ * 利用 createImageBitmap + canvas，不依赖任何第三方库。
+ * 转换失败（老浏览器、不支持的格式）返回原 File 不报错。
+ */
+async function ensureUploadable(file) {
+  if (!CONVERT_EXTS.has(fileExt(file.name))) return file;
+
+  try {
+    // createImageBitmap 比 new Image() 可靠：不需要 object URL，
+    // 且 Safari 15+ / Chrome 都支持直接传 Blob
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    canvas.width  = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    if (!blob) return file;
+
+    // 保留原始文件名，只把扩展名换成 .jpg
+    const newName = file.name.replace(/\.[^.]+$/, '.jpg');
+    return new File([blob], newName, { type: 'image/jpeg' });
+  } catch (e) {
+    // 浏览器不支持这个格式，交给后端处理
+    return file;
+  }
+}
+
 // ── 图片上传 ──────────────────────────────────────────────
 
 $('upload-btn').addEventListener('click', () => $('upload-input').click());
@@ -1174,9 +1220,12 @@ $('post-body').addEventListener('paste', async (e) => {
 
 async function uploadImage(file) {
   const status = $('upload-status');
-  status.textContent = '上传中…';
+  status.textContent = '转换中…';
 
   try {
+    file = await ensureUploadable(file);
+    status.textContent = '上传中…';
+
     const form = new FormData();
     form.append('file', file);
 
@@ -1594,7 +1643,7 @@ function photoCardHtml(p) {
   const when = (p.takenAt || p.createdAt || '').slice(0, 10);
   return `
   <div class="photo-card" data-id="${p.id}">
-    <img class="photo-card__img" src="${escapeHtml(p.url)}" alt="${escapeHtml(p.title)}" loading="lazy">
+    <img class="photo-card__img" src="${escapeHtml(p.thumbUrl || p.url)}" alt="${escapeHtml(p.title)}" loading="lazy">
     <div class="photo-card__body">
       <div class="photo-card__title truncate" title="${escapeHtml(p.title)}">${escapeHtml(p.title || '未命名')}</div>
       <div class="photo-card__meta">
@@ -1649,9 +1698,13 @@ async function uploadPhotos(files) {
   btn.disabled = true;
 
   let done = 0;
-  for (const file of images) {
-    btn.textContent = `上传中 ${done + 1}/${images.length}…`;
+  for (let file of images) {
+    btn.textContent = `处理中 ${done + 1}/${images.length}…`;
     try {
+      // HEIC/TIFF 等格式先转 JPEG
+      file = await ensureUploadable(file);
+      btn.textContent = `上传中 ${done + 1}/${images.length}…`;
+
       const form = new FormData();
       form.append('file', file);
       // 文件名去掉扩展名当默认标题，总比一片"未命名"强
@@ -1755,13 +1808,14 @@ $('avatar-preview').addEventListener('error', () => { $('avatar-preview').hidden
 $('avatar-upload-btn').addEventListener('click', () => $('avatar-input').click());
 
 $('avatar-input').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
+  let file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
 
   const status = $('avatar-status');
-  status.textContent = '上传中…';
+  status.textContent = '处理中…';
   try {
+    file = await ensureUploadable(file);
     const form = new FormData();
     form.append('file', file);
     const data = await api('/upload', { method: 'POST', body: form });
@@ -1852,13 +1906,14 @@ $('account-avatar-preview').addEventListener('error', () => { $('account-avatar-
 $('account-avatar-btn').addEventListener('click', () => $('account-avatar-input').click());
 
 $('account-avatar-input').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
+  let file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
 
   const status = $('account-avatar-status');
-  status.textContent = '上传中…';
+  status.textContent = '处理中…';
   try {
+    file = await ensureUploadable(file);
     const form = new FormData();
     form.append('file', file);
     // contentApi：站长走 /api/admin/upload，注册用户走 /api/me/upload
@@ -2377,14 +2432,15 @@ function pickImageFor(key) {
   input.accept = 'image/*';
 
   input.addEventListener('change', async () => {
-    const file = input.files[0];
+    let file = input.files[0];
     if (!file) return;
 
     const block = selectedBlock();
     if (!block) return;
 
-    toast('上传中…');
+    toast('处理中…');
     try {
+      file = await ensureUploadable(file);
       const form = new FormData();
       form.append('file', file);
       const data = await api('/upload', { method: 'POST', body: form });
@@ -3016,13 +3072,14 @@ $('bg-clear-btn').addEventListener('click', () => {
 });
 
 $('bg-input').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
+  let file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
 
   const status = $('bg-status');
-  status.textContent = '上传中…';
+  status.textContent = '处理中…';
   try {
+    file = await ensureUploadable(file);
     const form = new FormData();
     form.append('file', file);
     const data = await api('/upload', { method: 'POST', body: form });

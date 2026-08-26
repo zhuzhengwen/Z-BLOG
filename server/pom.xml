@@ -78,6 +78,32 @@
       <optional>true</optional>
     </dependency>
 
+    <!--
+      TwelveMonkeys ImageIO 插件：放进 classpath 即自动注册，ImageIO.read()
+      就能解码 TIFF、WebP、BMP（含 32-bit）等 JDK 原生不认识的格式。
+      上传照片压缩和缩略图生成靠它来支持更多图片格式。
+    -->
+    <dependency>
+      <groupId>com.twelvemonkeys.imageio</groupId>
+      <artifactId>imageio-jpeg</artifactId>
+      <version>3.12.0</version>
+    </dependency>
+    <dependency>
+      <groupId>com.twelvemonkeys.imageio</groupId>
+      <artifactId>imageio-tiff</artifactId>
+      <version>3.12.0</version>
+    </dependency>
+    <dependency>
+      <groupId>com.twelvemonkeys.imageio</groupId>
+      <artifactId>imageio-webp</artifactId>
+      <version>3.12.0</version>
+    </dependency>
+    <dependency>
+      <groupId>com.twelvemonkeys.imageio</groupId>
+      <artifactId>imageio-bmp</artifactId>
+      <version>3.12.0</version>
+    </dependency>
+
     <!-- 测试用内存库，以 PostgreSQL 兼容模式运行 -->
     <dependency>
       <groupId>com.h2database</groupId>
