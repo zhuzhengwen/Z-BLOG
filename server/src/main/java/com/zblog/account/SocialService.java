@@ -178,17 +178,27 @@ public class SocialService {
 
     // ── 朋友圈 ──────────────────────────────────────────────
 
-    /** 好友（含我自己）的已发布文章，按时间倒序 */
+    /**
+     * 朋友圈。普通用户看好友（含自己）的已发布文章；
+     * 站长看全站所有人的 —— 后台角色本就能看到所有人的内容，朋友圈也一样。
+     */
     public List<MomentDto> moments(User me, int page, int perPage) {
-        Set<Long> authorIds = new LinkedHashSet<>();
-        authorIds.add(me.getId());
-        for (Friendship f : friendships.findAcceptedOf(me.getId())) {
-            authorIds.add(f.getRequester().getId());
-            authorIds.add(f.getAddressee().getId());
-        }
         int p = Math.max(1, page);
         int size = perPage <= 0 ? 20 : Math.min(perPage, 50);
-        List<Post> found = posts.findMoments(authorIds, PageRequest.of(p - 1, size));
+        PageRequest pageable = PageRequest.of(p - 1, size);
+
+        List<Post> found;
+        if (Roles.isOwner(Roles.effectiveRole(me))) {
+            found = posts.findByStateOrderByCreatedAtDesc("open", pageable);
+        } else {
+            Set<Long> authorIds = new LinkedHashSet<>();
+            authorIds.add(me.getId());
+            for (Friendship f : friendships.findAcceptedOf(me.getId())) {
+                authorIds.add(f.getRequester().getId());
+                authorIds.add(f.getAddressee().getId());
+            }
+            found = posts.findMoments(authorIds, pageable);
+        }
 
         List<MomentDto> out = new ArrayList<>(found.size());
         for (Post post : found) {

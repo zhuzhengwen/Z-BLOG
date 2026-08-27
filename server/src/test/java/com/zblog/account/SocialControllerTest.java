@@ -164,6 +164,20 @@ class SocialControllerTest {
     }
 
     @Test
+    @DisplayName("站长的朋友圈能看到所有人的文章，无需互为好友")
+    void ownerSeesEveryoneMoments() throws Exception {
+        User dave = seedUser("dave", "Dave");
+        dave.setOwner(true);
+        users.save(dave);
+
+        // dave 和谁都不是好友，但身为站长应看到 bob、carol 的文章
+        mvc.perform(get(BASE + "/moments").with(user("dave")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.authorLogin=='bob')]").exists())
+                .andExpect(jsonPath("$[?(@.authorLogin=='carol')]").exists());
+    }
+
+    @Test
     @DisplayName("搜索用户，标注与我的关系")
     void searchAnnotatesRelation() throws Exception {
         mvc.perform(get(BASE + "/users").param("q", "bob").with(user("alice")))

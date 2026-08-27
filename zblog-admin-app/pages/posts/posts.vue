@@ -9,13 +9,13 @@
           <text class="topbar__sub">{{ subtitle }}</text>
         </view>
         <view class="icon-btn" hover-class="icon-btn--press" :hover-stay-time="60" @click="goSettings">
-          <text class="icon-btn__icon">⚙</text>
+          <image class="icon-btn__svg" :src="ic('settings', '#64748b')" mode="widthFix" />
         </view>
       </view>
 
       <!-- 搜索 -->
       <view class="search">
-        <text class="search__icon">🔍</text>
+        <image class="search__icon-img" :src="ic('search', '#94a3b8')" mode="widthFix" />
         <input
           class="search__input"
           v-model="keyword"
@@ -62,7 +62,7 @@
 
         <!-- 出错 -->
         <view v-else-if="error" class="state">
-          <text class="state__icon">⚠️</text>
+          <image class="state__icon-img" :src="ic('alert')" mode="widthFix" />
           <text class="state__text">{{ error }}</text>
           <view class="state__btn" hover-class="state__btn--press" @click="reload">
             <text class="state__btn-text">重试</text>
@@ -71,7 +71,7 @@
 
         <!-- 空 -->
         <view v-else-if="!posts.length" class="state">
-          <text class="state__icon">📝</text>
+          <image class="state__icon-img" :src="ic('file-text')" mode="widthFix" />
           <text class="state__text">{{ keyword ? '没有匹配的文章' : '还没有文章，点右下角写一篇' }}</text>
         </view>
 
@@ -135,6 +135,7 @@
 <script>
 import api from '../../utils/request.js'
 import { relativeDate, excerpt } from '../../utils/format.js'
+import { iconUri } from '../../utils/icons.js'
 
 const PER_PAGE = 20
 
@@ -178,6 +179,7 @@ export default {
     this.reload()
   },
   methods: {
+    ic(name, color) { return iconUri(name, color || '#cbd5e1') },
     relative(iso) { return relativeDate(iso) },
     excerptOf(post) { return excerpt(post.body || '', 50) },
 
@@ -354,7 +356,7 @@ export default {
   display: flex; align-items: center; justify-content: center;
 }
 .icon-btn--press { opacity: .6; }
-.icon-btn__icon { font-size: 34rpx; color: #64748b; }
+.icon-btn__svg { width: 38rpx; height: 38rpx; }
 
 /* 搜索 */
 .search {
@@ -363,7 +365,7 @@ export default {
   border-radius: 18rpx;
   padding: 0 22rpx; height: 76rpx; gap: 14rpx;
 }
-.search__icon  { font-size: 26rpx; }
+.search__icon-img { width: 32rpx; height: 32rpx; flex-shrink: 0; }
 .search__input { flex: 1; font-size: 28rpx; color: #18212f; }
 .search__clear { font-size: 26rpx; color: #94a3b8; padding: 0 6rpx; }
 .ph { color: #94a3b8; }
@@ -458,7 +460,7 @@ export default {
   padding: 120rpx 40rpx;
   display: flex; flex-direction: column; align-items: center; gap: 20rpx;
 }
-.state__icon { font-size: 70rpx; }
+.state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: #94a3b8; text-align: center; line-height: 1.6; }
 .state__btn {
   margin-top: 10rpx;

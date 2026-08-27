@@ -17,7 +17,7 @@
         <view v-if="loading" class="tip"><text class="tip__text">加载中…</text></view>
 
         <view v-else-if="error" class="state">
-          <text class="state__icon">⚠️</text>
+          <image class="state__icon-img" :src="ic('alert')" mode="widthFix" />
           <text class="state__text">{{ error }}</text>
           <view class="state__btn" hover-class="state__btn--press" @click="load"><text class="state__btn-text">重试</text></view>
         </view>
@@ -75,6 +75,7 @@
 <script>
 import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
+import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
@@ -86,6 +87,7 @@ export default {
     this.load()
   },
   methods: {
+    ic(name, color) { return iconUri(name, color || '#cbd5e1') },
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
@@ -204,8 +206,8 @@ export default {
 
 .tip { padding: 60rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: #94a3b8; }
-.state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
-.state__icon { font-size: 70rpx; }
+.state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
+.state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: #94a3b8; text-align: center; line-height: 1.6; }
 .state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e4e8ee; }
 .state__btn--press { background: #f1f4f8; }

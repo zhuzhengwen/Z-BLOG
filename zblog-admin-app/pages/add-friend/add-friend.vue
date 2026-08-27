@@ -10,7 +10,7 @@
         <view class="nav-btn"></view>
       </view>
       <view class="search">
-        <text class="search__icon">🔍</text>
+        <image class="search__icon-img" :src="ic('search', '#94a3b8')" mode="widthFix" />
         <input class="search__input" v-model="keyword" placeholder="搜索用户名或昵称" placeholder-class="ph"
           confirm-type="search" @input="onKeyword" @confirm="doSearch" />
         <text v-if="keyword" class="search__clear" @click="clearKeyword">✕</text>
@@ -64,7 +64,7 @@
         </block>
 
         <view v-if="!keyword.trim() && !pending.length" class="state">
-          <text class="state__icon">🔍</text>
+          <image class="state__icon-img" :src="ic('search')" mode="widthFix" />
           <text class="state__text">搜索用户名或昵称，找到想加的人</text>
         </view>
 
@@ -78,6 +78,7 @@
 import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
 import { setRequests } from '../../utils/store.js'
+import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
@@ -86,6 +87,7 @@ export default {
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() { this.loadPending() },
   methods: {
+    ic(name, color) { return iconUri(name, color || '#cbd5e1') },
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
@@ -173,7 +175,7 @@ export default {
 
 .search { display: flex; flex-direction: row; align-items: center; gap: 14rpx;
   background: #f1f4f8; border-radius: 18rpx; padding: 0 22rpx; height: 72rpx; margin: 0 12rpx; }
-.search__icon { font-size: 26rpx; }
+.search__icon-img { width: 34rpx; height: 34rpx; flex-shrink: 0; }
 .search__input { flex: 1; font-size: 28rpx; color: #18212f; }
 .search__clear { font-size: 26rpx; color: #94a3b8; padding: 0 6rpx; }
 .ph { color: #94a3b8; }
@@ -222,7 +224,7 @@ export default {
 .tip { padding: 40rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: #94a3b8; }
 
-.state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
-.state__icon { font-size: 70rpx; }
+.state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
+.state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: #94a3b8; text-align: center; line-height: 1.6; }
 </style>

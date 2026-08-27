@@ -47,4 +47,7 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     @Query("select p from Post p where p.state = 'open' and p.author.id in :authorIds "
             + "order by p.createdAt desc")
     List<Post> findMoments(@Param("authorIds") Collection<Long> authorIds, Pageable pageable);
+
+    /** 站长的朋友圈：全站所有人的已发布文章，按时间倒序分页 */
+    List<Post> findByStateOrderByCreatedAtDesc(String state, Pageable pageable);
 }

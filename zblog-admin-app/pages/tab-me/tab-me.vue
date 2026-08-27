@@ -27,16 +27,20 @@
           <text class="group-label">内容管理</text>
           <view class="group">
             <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/posts/posts')">
-              <text class="item__emoji">📝</text><text class="item__title">文章管理</text><text class="item__arrow">›</text>
+              <view class="item__chip"><image class="item__chip-img" :src="ic('file-text')" mode="widthFix" /></view>
+              <text class="item__title">文章管理</text><text class="item__arrow">›</text>
             </view>
             <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/menus/menus')">
-              <text class="item__emoji">🧭</text><text class="item__title">导航菜单</text><text class="item__arrow">›</text>
+              <view class="item__chip"><image class="item__chip-img" :src="ic('list')" mode="widthFix" /></view>
+              <text class="item__title">导航菜单</text><text class="item__arrow">›</text>
             </view>
             <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/labels/labels')">
-              <text class="item__emoji">🏷️</text><text class="item__title">文章标签</text><text class="item__arrow">›</text>
+              <view class="item__chip"><image class="item__chip-img" :src="ic('tag')" mode="widthFix" /></view>
+              <text class="item__title">文章标签</text><text class="item__arrow">›</text>
             </view>
             <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/photos/photos')">
-              <text class="item__emoji">🖼️</text><text class="item__title">相册</text><text class="item__arrow">›</text>
+              <view class="item__chip"><image class="item__chip-img" :src="ic('image')" mode="widthFix" /></view>
+              <text class="item__title">相册</text><text class="item__arrow">›</text>
             </view>
           </view>
         </block>
@@ -45,10 +49,12 @@
         <text class="group-label">设置</text>
         <view class="group">
           <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/profile/profile')">
-            <text class="item__emoji">🙋</text><text class="item__title">个人资料 · 网站</text><text class="item__arrow">›</text>
+            <view class="item__chip"><image class="item__chip-img" :src="ic('user')" mode="widthFix" /></view>
+            <text class="item__title">个人资料 · 网站</text><text class="item__arrow">›</text>
           </view>
           <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/settings/settings')">
-            <text class="item__emoji">⚙️</text><text class="item__title">站点与连接设置</text><text class="item__arrow">›</text>
+            <view class="item__chip"><image class="item__chip-img" :src="ic('settings')" mode="widthFix" /></view>
+            <text class="item__title">站点与连接设置</text><text class="item__arrow">›</text>
           </view>
         </view>
 
@@ -68,6 +74,7 @@
 import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
 import { resetNotify, startNotify } from '../../utils/notify.js'
+import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
@@ -82,6 +89,7 @@ export default {
   },
   onShow() { startNotify(); this.load() },
   methods: {
+    ic(name) { return iconUri(name, '#2563eb') },
     fullUrl(u) {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
@@ -144,7 +152,9 @@ export default {
 .item { display: flex; flex-direction: row; align-items: center; padding: 26rpx 28rpx; border-bottom: 1rpx solid #f1f4f8; gap: 20rpx; }
 .item--last { border-bottom: none; }
 .item--press { background: #f8fafc; }
-.item__emoji { font-size: 34rpx; width: 44rpx; text-align: center; }
+.item__chip { width: 60rpx; height: 60rpx; border-radius: 16rpx; background: rgba(37, 99, 235, .1);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.item__chip-img { width: 34rpx; height: 34rpx; }
 .item__title { flex: 1; font-size: 28rpx; color: #18212f; }
 .item__arrow { font-size: 40rpx; color: #cbd3dd; }
 

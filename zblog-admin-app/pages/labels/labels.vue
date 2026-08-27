@@ -21,7 +21,7 @@
         <view v-if="loading && !labels.length" class="state"><text class="state__text">加载中…</text></view>
 
         <view v-else-if="error" class="state">
-          <text class="state__icon">⚠️</text>
+          <image class="state__icon-img" :src="ic('alert')" mode="widthFix" />
           <text class="state__text">{{ error }}</text>
           <view class="state__btn" hover-class="state__btn--press" @click="load">
             <text class="state__btn-text">重试</text>
@@ -29,7 +29,7 @@
         </view>
 
         <view v-else-if="!labels.length" class="state">
-          <text class="state__icon">🏷</text>
+          <image class="state__icon-img" :src="ic('tag')" mode="widthFix" />
           <text class="state__text">还没有标签，写文章时填上就会自动创建</text>
         </view>
 
@@ -87,6 +87,7 @@
 
 <script>
 import api from '../../utils/request.js'
+import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
@@ -108,6 +109,7 @@ export default {
     this.load()
   },
   methods: {
+    ic(name, color) { return iconUri(name, color || '#cbd5e1') },
     back() { uni.navigateBack() },
 
     async load() {
@@ -240,7 +242,7 @@ export default {
 .card__desc { display: block; font-size: 24rpx; color: #64748b; margin-top: 10rpx; }
 
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
-.state__icon { font-size: 70rpx; }
+.state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: #94a3b8; text-align: center; }
 .state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e4e8ee; }
 .state__btn--press { background: #f1f4f8; }

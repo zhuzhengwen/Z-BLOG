@@ -20,13 +20,13 @@
         </template>
 
         <view v-else-if="error" class="state">
-          <text class="state__icon">⚠️</text>
+          <image class="state__icon-img" :src="ic('alert')" mode="widthFix" />
           <text class="state__text">{{ error }}</text>
           <view class="state__btn" hover-class="state__btn--press" @click="load"><text class="state__btn-text">重试</text></view>
         </view>
 
         <view v-else-if="!moments.length" class="state">
-          <text class="state__icon">🌐</text>
+          <image class="state__icon-img" :src="ic('moments')" mode="widthFix" />
           <text class="state__text">还没有动态。发布文章、或加些好友，你和他们的文章都会出现在这里</text>
         </view>
 
@@ -61,6 +61,7 @@ import api from '../../utils/request.js'
 import { relativeDate } from '../../utils/format.js'
 import { getServer } from '../../utils/auth.js'
 import { startNotify } from '../../utils/notify.js'
+import { iconUri } from '../../utils/icons.js'
 
 const PER_PAGE = 20
 
@@ -74,6 +75,7 @@ export default {
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() { startNotify(); this.load() },
   methods: {
+    ic(name, color) { return iconUri(name, color || '#cbd5e1') },
     relative(iso) { return relativeDate(iso) },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
@@ -151,8 +153,8 @@ export default {
 .footer { padding: 24rpx 0 8rpx; text-align: center; }
 .footer__text { font-size: 23rpx; color: #94a3b8; }
 
-.state { padding: 140rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
-.state__icon { font-size: 70rpx; }
+.state { padding: 140rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
+.state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: #94a3b8; text-align: center; line-height: 1.6; }
 .state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e4e8ee; }
 .state__btn--press { background: #f1f4f8; }

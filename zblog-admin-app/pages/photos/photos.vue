@@ -34,7 +34,7 @@
         <view v-if="loading && !photos.length" class="state"><text class="state__text">加载中…</text></view>
 
         <view v-else-if="error" class="state">
-          <text class="state__icon">⚠️</text>
+          <image class="state__icon-img" :src="ic('alert')" mode="widthFix" />
           <text class="state__text">{{ error }}</text>
           <view class="state__btn" hover-class="state__btn--press" @click="load">
             <text class="state__btn-text">重试</text>
@@ -42,7 +42,7 @@
         </view>
 
         <view v-else-if="!photos.length" class="state">
-          <text class="state__icon">🖼</text>
+          <image class="state__icon-img" :src="ic('image')" mode="widthFix" />
           <text class="state__text">{{ album ? '这个相册还是空的' : '还没有照片，点右上角上传' }}</text>
         </view>
 
@@ -104,6 +104,7 @@
 <script>
 import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
+import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
@@ -125,6 +126,7 @@ export default {
     this.load()
   },
   methods: {
+    ic(name, color) { return iconUri(name, color || '#cbd5e1') },
     back() { uni.navigateBack() },
 
     /** 后端存的是 /uploads/... 相对地址，App 里必须补上服务器前缀 */
@@ -317,7 +319,7 @@ export default {
 .footer { display: block; text-align: center; font-size: 23rpx; color: #94a3b8; padding: 28rpx 0 8rpx; }
 
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
-.state__icon { font-size: 70rpx; }
+.state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: #94a3b8; text-align: center; }
 .state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e4e8ee; }
 .state__btn--press { background: #f1f4f8; }
