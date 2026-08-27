@@ -407,6 +407,16 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   color: var(--text-dim);
 }
 
+/* 所属菜单标签：和普通标签区分开，用主色调 */
+.tag--menu {
+  background: var(--primary-soft);
+  border-color: rgba(79, 70, 229, .22);
+  color: var(--primary);
+}
+
+/* 列表里表示「空/无」的破折号 */
+.muted { color: var(--text-faint); }
+
 .badge {
   display: inline-flex;
   align-items: center;
