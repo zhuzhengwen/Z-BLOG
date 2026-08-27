@@ -540,21 +540,22 @@ class PortalAuthTest {
 
     @Test
     @WithMockUser(username = "xiaoming", roles = "USER")
-    @DisplayName("注册用户建不出新标签：标签是全站共用的词表")
-    void readerCannotInventLabels() throws Exception {
+    @DisplayName("注册用户也能新建标签：标签是全站共用词表，「填了就建」对所有人开放")
+    void readerCanCreateLabels() throws Exception {
         activeReader("xiaoming");
         long before = labels.count();
 
         mvc.perform(post("/api/me/posts").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body(map("title", "夹带标签", "body", "x", "state", "open",
-                                "labels", java.util.Arrays.asList("偷偷建的标签")))))
+                        .content(body(map("title", "带个新标签", "body", "x", "state", "open",
+                                "labels", java.util.Arrays.asList("我建的标签")))))
                 .andExpect(status().isCreated())
-                // 没见过的名字直接忽略，文章照常存下来
-                .andExpect(jsonPath("$.labels.length()").value(0));
+                // 新名字直接建出来并挂到文章上
+                .andExpect(jsonPath("$.labels.length()").value(1))
+                .andExpect(jsonPath("$.labels[0]").value("我建的标签"));
 
-        assertThat(labels.findByName("偷偷建的标签")).isNotPresent();
-        assertThat(labels.count()).isEqualTo(before);
+        assertThat(labels.findByName("我建的标签")).isPresent();
+        assertThat(labels.count()).isEqualTo(before + 1);
     }
 
     @Test

@@ -154,7 +154,7 @@ public class AdminService {
         return createWithRetry(req, true);
     }
 
-    /** 注册用户在自己空间里新建：站点级的字段（置顶、新标签）不归他管，见 apply */
+    /** 注册用户在自己空间里新建：站点级的字段（置顶）不归他管，见 apply */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AdminPostDto createOwned(AdminPostRequest req) {
         return createWithRetry(req, false);
@@ -225,16 +225,14 @@ public class AdminService {
     /**
      * 把请求体写进实体。
      *
-     * privileged = 站长。有两个字段【只有站长说了算】，它们的作用域超出了
-     * 作者自己的空间：
+     * privileged = 站长。只有 pinned 这一个字段【只有站长说了算】——它的
+     * 作用域超出了作者自己的空间：
      *
      *   pinned  前台列表是全站按 pinned 排的（见 BlogService），任何注册用户
      *           勾一下就能把自己那篇顶到站点首页第一条。
-     *   新标签  标签是全站共用的词表，「填了就建」对站长是省事，对注册用户
-     *           就是往公共词表里塞任意字符串的口子。
      *
-     * 非站长因此走降级路径：置顶保持原样（改不了，也不会把站长设的置顶
-     * 弄掉），标签只挂【已经存在】的，没见过的名字直接忽略。
+     * 非站长因此走降级路径：置顶保持原样（改不了，也不会把站长设的置顶弄掉）。
+     * 标签不再受此限制——全站共用词表，任何作者都能「填了就建」（见下）。
      *
      * 菜单不在此列 —— 后台的菜单选择器是刻意对注册用户开放的
      * （见 admin.js#loadMenuPicks），把文章归到某个栏目属于正常投稿。
@@ -257,7 +255,10 @@ public class AdminService {
             Optional<Label> existing = labels.findByName(name);
             if (existing.isPresent()) {
                 attached.add(existing.get());
-            } else if (privileged) {
+            } else {
+                // 标签是全站共用的词表，「填了就建」对所有作者开放：
+                // 注册用户也能给自己的文章创建新标签（撞名由唯一约束兜底，
+                // createOwned 的重试会在下一轮把已存在的那条挂上）。
                 Label created = new Label();
                 created.setName(name);
                 attached.add(labels.save(created));

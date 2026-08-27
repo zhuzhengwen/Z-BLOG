@@ -112,8 +112,8 @@
           </text>
         </view>
 
-        <!-- 置顶 -->
-        <view class="row">
+        <!-- 置顶（仅站长；置顶影响全站首页排序） -->
+        <view v-if="owner" class="row">
           <view class="row__main">
             <text class="row__title">置顶</text>
             <text class="row__sub">置顶的文章排在博客最前面</text>
@@ -157,6 +157,7 @@ import { charCount } from '../../utils/format.js'
 export default {
   data() {
     return {
+      owner:     false,    // 站长走 /api/admin，注册用户走 /api/me（onLoad 里定）
       number:    null,     // null = 新建
       title:     '',
       content:   '',
@@ -194,8 +195,16 @@ export default {
       return `#${this.number} · ${this.state === 'open' ? '已发布' : '草稿'}`
     },
   },
-  onLoad(options) {
+  async onLoad(options) {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+
+    // 先判定角色：站长用后台接口，注册用户用「自己空间」接口
+    try {
+      const who = await api.whoami()
+      this.owner = !!(who && who.user && who.user.owner)
+    } catch (e) {
+      this.owner = false
+    }
 
     if (options && options.number) {
       this.number = Number(options.number)
@@ -216,7 +225,7 @@ export default {
     async loadPost() {
       this.loading = true
       try {
-        const p = await api.getPost(this.number)
+        const p = this.owner ? await api.getPost(this.number) : await api.getMyPost(this.number)
         this.title     = p.title
         this.content   = p.body || ''
         this.labelText = (p.labels || []).join(', ')
@@ -235,7 +244,7 @@ export default {
 
     async loadLabels() {
       try {
-        this.allLabels = await api.labels()
+        this.allLabels = this.owner ? await api.labels() : await api.publicLabelNames()
       } catch (e) {
         this.allLabels = []   // 拿不到就只用手输，不算错误
       }
@@ -243,7 +252,7 @@ export default {
 
     async loadMenus() {
       try {
-        this.allMenus = await api.listMenus()
+        this.allMenus = this.owner ? await api.listMenus() : await api.siteMenus()
       } catch (e) {
         this.allMenus = []    // 同上，拉不到就不显示这一栏
       }
@@ -288,7 +297,7 @@ export default {
 
           this.uploading = true
           try {
-            const res = await api.uploadImage(path)
+            const res = this.owner ? await api.uploadImage(path) : await api.uploadImageMe(path)
             const markdown = res.markdown || `![](${res.url})`
             const pos = typeof this.cursor === 'number' ? this.cursor : this.content.length
             this.content = this.content.slice(0, pos) + markdown + this.content.slice(pos)
@@ -361,8 +370,8 @@ export default {
         }
 
         const saved = this.isNew
-          ? await api.createPost(payload)
-          : await api.updatePost(this.number, payload)
+          ? (this.owner ? await api.createPost(payload) : await api.createMyPost(payload))
+          : (this.owner ? await api.updatePost(this.number, payload) : await api.updateMyPost(this.number, payload))
 
         this.number = saved.number
         this.state = saved.state
@@ -388,7 +397,8 @@ export default {
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
-            await api.deletePost(this.number)
+            if (this.owner) await api.deletePost(this.number)
+            else await api.deleteMyPost(this.number)
             this.dirty = false
             uni.showToast({ title: '已删除', icon: 'none' })
             setTimeout(() => uni.navigateBack(), 600)

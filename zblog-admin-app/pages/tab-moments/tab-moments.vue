@@ -59,6 +59,12 @@
       </view>
     </scroll-view>
 
+    <!-- 快速发文章 -->
+    <view class="fab" hover-class="fab--press" :hover-stay-time="60" @click="createPost">
+      <image class="fab__icon" :src="ic('plus', '#ffffff')" mode="widthFix" />
+      <text class="fab__text">写文章</text>
+    </view>
+
     <tab-bar active="moments" />
   </view>
 </template>
@@ -113,6 +119,7 @@ export default {
       uni.navigateTo({ url: '/pages/article/article?number=' + m.number + '&menus=' + encodeURIComponent(menus) })
     },
     openAuthor(m) { uni.navigateTo({ url: '/pages/user-profile/user-profile?login=' + encodeURIComponent(m.authorLogin) }) },
+    createPost() { uni.navigateTo({ url: '/pages/editor/editor' }) },
   },
 }
 </script>
@@ -175,4 +182,19 @@ export default {
 .sk--line { width: 100%; height: 22rpx; }
 
 .tabbar-space { height: calc(120rpx + env(safe-area-inset-bottom)); }
+
+/* 快速发文悬浮按钮，浮在底部导航之上 */
+.fab {
+  position: fixed;
+  right: 36rpx;
+  bottom: calc(140rpx + env(safe-area-inset-bottom));
+  height: 92rpx; border-radius: 46rpx; padding: 0 36rpx;
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  box-shadow: 0 10rpx 30rpx rgba(37, 99, 235, .38);
+  display: flex; flex-direction: row; align-items: center; gap: 10rpx;
+  z-index: 90;
+}
+.fab--press { opacity: .88; transform: scale(.97); }
+.fab__icon { width: 34rpx; height: 34rpx; }
+.fab__text { font-size: 28rpx; font-weight: 600; color: #fff; }
 </style>

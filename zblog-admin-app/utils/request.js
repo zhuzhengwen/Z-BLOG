@@ -71,6 +71,11 @@ export function uploadImage(filePath) {
   return upload('/api/admin/upload', filePath)
 }
 
+/** 同上，但落到「自己空间」，注册用户在编辑器里插图用 */
+export function uploadImageMe(filePath) {
+  return upload('/api/me/upload', filePath)
+}
+
 /**
  * 上传到相册：存盘的同时建一条相册记录。
  *
@@ -233,6 +238,34 @@ export default {
     return request('/api/posts/' + number)
   },
 
+  // ── 在「自己空间」发文（任意登录用户）─────────────────────
+  //
+  // 和上面 getPost/createPost 等（走 /api/admin，站长专属）平行的一套，
+  // 走 /api/me/posts，注册用户也能用。App 编辑器按角色二选一。
+
+  getMyPost(number) {
+    return request('/api/me/posts/' + number)
+  },
+  createMyPost(payload) {
+    return request('/api/me/posts', { method: 'POST', data: payload })
+  },
+  updateMyPost(number, payload) {
+    return request('/api/me/posts/' + number, { method: 'PUT', data: payload })
+  },
+  deleteMyPost(number) {
+    return request('/api/me/posts/' + number, { method: 'DELETE' })
+  },
+
+  /** 公开标签（返回对象数组，取名字用），非站长编辑器挑标签用 */
+  publicLabelNames() {
+    return request('/api/labels').then((list) => (list || []).map((l) => l.name || l))
+  },
+
+  /** 前台可见菜单（MenuDto，含 id/title），非站长编辑器归类用 */
+  siteMenus() {
+    return request('/api/site/menus')
+  },
+
   getMyProfile() {
     return request('/api/me/profile')
   },
@@ -297,5 +330,6 @@ export default {
   },
 
   uploadImage,
+  uploadImageMe,
   uploadPhoto,
 }
