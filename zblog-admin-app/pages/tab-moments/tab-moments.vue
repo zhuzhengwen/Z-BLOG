@@ -27,7 +27,7 @@
 
         <view v-else-if="!moments.length" class="state">
           <text class="state__icon">🌐</text>
-          <text class="state__text">还没有动态。加些好友，这里就会出现他们发的文章</text>
+          <text class="state__text">还没有动态。发布文章、或加些好友，你和他们的文章都会出现在这里</text>
         </view>
 
         <template v-else>
@@ -123,8 +123,13 @@ export default {
 .list__inner { padding: 20rpx 24rpx 0; }
 
 .card { background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx; padding: 26rpx 28rpx;
-  margin-bottom: 18rpx; box-shadow: 0 2rpx 10rpx rgba(15, 23, 42, .04); }
+  margin-bottom: 18rpx; box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
+  animation: cardIn .4s ease both; }
 .card--press { background: #f8fafc; }
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(24rpx); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 
 .card__head { display: flex; flex-direction: row; align-items: center; gap: 16rpx; }
 .card__avatar { width: 72rpx; height: 72rpx; border-radius: 16rpx; background: #eef1f6; flex-shrink: 0; }

@@ -6,7 +6,7 @@
       <view class="topbar__row">
         <text class="topbar__title">消息</text>
         <view class="icon-btn" hover-class="icon-btn--press" :hover-stay-time="60" @click="goAddFriend">
-          <text class="icon-btn__icon">＋</text>
+          <image class="icon-btn__svg" :src="plusIcon" mode="widthFix" />
         </view>
       </view>
     </view>
@@ -67,10 +67,14 @@ import { relativeDate } from '../../utils/format.js'
 import { getServer } from '../../utils/auth.js'
 import { setUnread } from '../../utils/store.js'
 import { startNotify } from '../../utils/notify.js'
+import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
     return { convs: [], loading: false, refreshing: false, error: '', statusBarHeight: 20 }
+  },
+  computed: {
+    plusIcon() { return iconUri('plus', '#2563eb') },
   },
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() { startNotify(); this.load() },
@@ -109,10 +113,10 @@ export default {
 .topbar { background: #fff; border-bottom: 1rpx solid #e4e8ee; padding: 0 32rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0 18rpx; }
 .topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #18212f; }
-.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: #f1f4f8;
+.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(37, 99, 235, .1);
   display: flex; align-items: center; justify-content: center; }
 .icon-btn--press { opacity: .6; }
-.icon-btn__icon { font-size: 44rpx; color: #64748b; line-height: 1; }
+.icon-btn__svg { width: 40rpx; height: 40rpx; }
 
 .list { flex: 1; height: 0; }
 .list__inner { padding: 8rpx 0 0; }

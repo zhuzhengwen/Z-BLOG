@@ -1,12 +1,12 @@
 <template>
-  <view class="tabbar" :style="{ paddingBottom: 'calc(env(safe-area-inset-bottom))' }">
+  <view class="tabbar" :style="{ paddingBottom: 'env(safe-area-inset-bottom)' }">
     <view
       v-for="t in tabs" :key="t.key"
       class="tabbar__item"
       hover-class="tabbar__item--press" :hover-stay-time="40"
       @click="go(t)">
-      <view class="tabbar__icon-wrap">
-        <text class="tabbar__icon" :class="{ 'tabbar__icon--on': active === t.key }">{{ t.icon }}</text>
+      <view class="tabbar__icon-wrap" :class="{ 'tabbar__icon-wrap--on': active === t.key }">
+        <image class="tabbar__icon" :src="iconOf(t.key)" mode="widthFix" />
         <!-- 消息未读角标 -->
         <view v-if="t.key === 'messages' && unread > 0" class="tabbar__badge">
           <text class="tabbar__badge-text">{{ unread > 99 ? '99+' : unread }}</text>
@@ -21,6 +21,7 @@
 
 <script>
 import { store } from '../../utils/store.js'
+import { iconUri } from '../../utils/icons.js'
 
 const ROUTES = {
   messages: '/pages/tab-messages/tab-messages',
@@ -29,19 +30,20 @@ const ROUTES = {
   me:       '/pages/tab-me/tab-me',
 }
 
+const ICON = { messages: 'message', contacts: 'contacts', moments: 'moments', me: 'user' }
+
 export default {
   name: 'TabBar',
   props: {
-    // 当前高亮哪个 tab：messages | contacts | moments | me
     active: { type: String, default: 'messages' },
   },
   data() {
     return {
       tabs: [
-        { key: 'messages', label: '消息',   icon: '💬' }, // 💬
-        { key: 'contacts', label: '通讯录', icon: '👥' }, // 👥
-        { key: 'moments',  label: '朋友圈', icon: '🌐' }, // 🌐
-        { key: 'me',       label: '我的',   icon: '👤' }, // 👤
+        { key: 'messages', label: '消息' },
+        { key: 'contacts', label: '通讯录' },
+        { key: 'moments',  label: '朋友圈' },
+        { key: 'me',       label: '我的' },
       ],
     }
   },
@@ -50,9 +52,11 @@ export default {
     requests() { return store.requests },
   },
   methods: {
+    iconOf(key) {
+      return iconUri(ICON[key], this.active === key ? '#2563eb' : '#9aa7b8')
+    },
     go(t) {
       if (t.key === this.active) return
-      // tab 之间用 reLaunch：不堆页面栈，行为接近原生 switchTab
       uni.reLaunch({ url: ROUTES[t.key] })
     },
   },
@@ -65,39 +69,47 @@ export default {
   left: 0; right: 0; bottom: 0;
   z-index: 100;
   display: flex; flex-direction: row;
-  background: #ffffff;
-  border-top: 1rpx solid #e4e8ee;
-  box-shadow: 0 -2rpx 20rpx rgba(15, 23, 42, .04);
+  background: rgba(255, 255, 255, .92);
+  /* #ifdef H5 */
+  backdrop-filter: saturate(180%) blur(20rpx);
+  /* #endif */
+  border-top: 1rpx solid #edf0f4;
+  box-shadow: 0 -4rpx 24rpx rgba(15, 23, 42, .05);
 }
 .tabbar__item {
   flex: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 12rpx 0 10rpx;
-  gap: 4rpx;
+  padding: 12rpx 0 12rpx;
+  gap: 6rpx;
 }
-.tabbar__item--press { background: #f8fafc; }
+.tabbar__item--press { opacity: .7; }
 
-.tabbar__icon-wrap { position: relative; width: 56rpx; height: 48rpx;
-  display: flex; align-items: center; justify-content: center; }
-.tabbar__icon { font-size: 40rpx; filter: grayscale(1); opacity: .55; }
-.tabbar__icon--on { filter: none; opacity: 1; }
+.tabbar__icon-wrap {
+  position: relative; width: 52rpx; height: 46rpx;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .25s cubic-bezier(.34, 1.56, .64, 1);
+}
+/* 选中态：图标上浮 + 轻微放大，带一点弹性 */
+.tabbar__icon-wrap--on { transform: translateY(-4rpx) scale(1.12); }
+.tabbar__icon { width: 46rpx; height: 46rpx; }
 
-.tabbar__label { font-size: 21rpx; color: #94a3b8; }
+.tabbar__label { font-size: 21rpx; color: #9aa7b8; transition: color .2s; }
 .tabbar__label--on { color: #2563eb; font-weight: 600; }
 
 /* 未读数角标 */
 .tabbar__badge {
-  position: absolute; top: -6rpx; right: -10rpx;
+  position: absolute; top: -8rpx; right: -12rpx;
   min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: 16rpx;
   background: #f43f5e;
   display: flex; align-items: center; justify-content: center;
   border: 2rpx solid #fff;
+  box-shadow: 0 2rpx 8rpx rgba(244, 63, 94, .4);
 }
 .tabbar__badge-text { font-size: 20rpx; color: #fff; font-weight: 600; line-height: 1; }
 
 /* 小红点 */
 .tabbar__dot {
-  position: absolute; top: -2rpx; right: -2rpx;
+  position: absolute; top: -2rpx; right: -4rpx;
   width: 16rpx; height: 16rpx; border-radius: 50%;
   background: #f43f5e; border: 2rpx solid #fff;
 }
