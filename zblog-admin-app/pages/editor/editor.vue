@@ -1,7 +1,7 @@
 <template>
   <view class="page">
 
-    <!-- ── 顶栏 ─────────────────────────────────────────── -->
+    <!-- ── 顶栏（固定，内容用原生页面滚动，避免 scroll-view 里原生输入框点不动）── -->
     <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="topbar__row">
         <view class="nav-btn" hover-class="nav-btn--press" :hover-stay-time="60" @click="goBack">
@@ -35,33 +35,38 @@
     </view>
 
     <!-- ── 加载中 ───────────────────────────────────────── -->
-    <view v-if="loading" class="loading">
-      <text class="loading__text">加载中…</text>
+    <view v-if="loading" class="state" :style="{ paddingTop: topbarH + 'px' }">
+      <text class="state__text">加载中…</text>
     </view>
 
     <!-- ── 编辑态 ───────────────────────────────────────── -->
-    <scroll-view v-else-if="!preview" class="body" scroll-y>
-      <view class="body__inner">
+    <view v-else-if="!preview" class="body" :style="{ paddingTop: topbarH + 'px' }">
 
+      <!-- 标题 -->
+      <view class="card card--title">
         <input
           class="title-input"
           v-model="title"
           placeholder="标题"
           placeholder-class="ph-title"
-          maxlength="200" />
+          :maxlength="200"
+          @input="onInput" />
+      </view>
 
-        <!-- 工具条 -->
-        <view class="toolbar">
-          <view v-for="t in tools" :key="t.label"
-            class="tool" hover-class="tool--press" :hover-stay-time="60"
-            @click="applyTool(t)">
-            <text class="tool__text">{{ t.label }}</text>
-          </view>
-          <view class="tool tool--img" hover-class="tool--press" :hover-stay-time="60" @click="pickImage">
-            <text class="tool__text tool__text--img">{{ uploading ? '上传中…' : '＋ 图片' }}</text>
-          </view>
+      <!-- 工具条 -->
+      <view class="toolbar">
+        <view v-for="t in tools" :key="t.label"
+          class="tool" hover-class="tool--press" :hover-stay-time="60"
+          @click="applyTool(t)">
+          <text class="tool__text">{{ t.label }}</text>
         </view>
+        <view class="tool tool--img" hover-class="tool--press" :hover-stay-time="60" @click="pickImage">
+          <text class="tool__text tool__text--img">{{ uploading ? '上传中…' : '＋ 图片' }}</text>
+        </view>
+      </view>
 
+      <!-- 正文 -->
+      <view class="card card--body">
         <textarea
           class="body-input"
           v-model="content"
@@ -70,80 +75,84 @@
           :maxlength="-1"
           :auto-height="false"
           :show-confirm-bar="false"
+          :adjust-position="true"
+          :cursor-spacing="24"
           @blur="rememberCursor"
           @input="onInput" />
-
         <text class="counter">{{ count }} 字</text>
+      </view>
 
-        <!-- 标签 -->
-        <view class="section">
-          <text class="section__label">标签</text>
+      <!-- 标签 -->
+      <view class="section">
+        <text class="section__label">标签</text>
+        <view class="card card--meta">
           <input
             class="meta-input"
             v-model="labelText"
             placeholder="用逗号分隔，例如：article, 随笔"
-            placeholder-class="ph" />
-          <view v-if="allLabels.length" class="chips">
-            <view v-for="name in allLabels" :key="name"
-              class="chip" :class="{ 'chip--on': hasLabel(name) }"
-              hover-class="chip--press" :hover-stay-time="60"
-              @click="toggleLabel(name)">
-              <text class="chip__text" :class="{ 'chip__text--on': hasLabel(name) }">{{ name }}</text>
-            </view>
+            placeholder-class="ph"
+            @input="onInput" />
+        </view>
+        <view v-if="allLabels.length" class="chips">
+          <view v-for="name in allLabels" :key="name"
+            class="chip" :class="{ 'chip--on': hasLabel(name) }"
+            hover-class="chip--press" :hover-stay-time="60"
+            @click="toggleLabel(name)">
+            <text class="chip__text" :class="{ 'chip__text--on': hasLabel(name) }">{{ name }}</text>
           </view>
         </view>
-
-        <!-- 显示在菜单 -->
-        <view class="section">
-          <text class="section__label">显示在菜单</text>
-          <view v-if="allMenus.length" class="chips">
-            <view v-for="m in allMenus" :key="m.id"
-              class="chip" :class="{ 'chip--on': hasMenu(m.id) }"
-              hover-class="chip--press" :hover-stay-time="60"
-              @click="toggleMenu(m.id)">
-              <text class="chip__text" :class="{ 'chip__text--on': hasMenu(m.id) }">
-                {{ m.icon ? m.icon + ' ' : '' }}{{ m.title }}
-              </text>
-            </view>
-          </view>
-          <text v-else class="section__hint">还没有菜单，可以在「设置 → 站点管理 → 导航菜单」里加。</text>
-          <text v-if="allMenus.length" class="section__hint">
-            不选也没关系：文章带着某个菜单绑定的标签时，本来就会出现在那个菜单下。
-          </text>
-        </view>
-
-        <!-- 置顶（仅站长；置顶影响全站首页排序） -->
-        <view v-if="owner" class="row">
-          <view class="row__main">
-            <text class="row__title">置顶</text>
-            <text class="row__sub">置顶的文章排在博客最前面</text>
-          </view>
-          <switch :checked="pinned" color="#2563eb" @change="pinned = $event.detail.value" />
-        </view>
-
-        <!-- 存草稿 -->
-        <view class="draft-btn" hover-class="draft-btn--press" :hover-stay-time="60" @click="save(false)">
-          <text class="draft-btn__text">{{ saving ? '保存中…' : '存为草稿' }}</text>
-        </view>
-
-        <view v-if="!isNew" class="delete-btn" hover-class="delete-btn--press" :hover-stay-time="60" @click="confirmDelete">
-          <text class="delete-btn__text">删除这篇文章</text>
-        </view>
-
-        <view style="height: 60rpx"></view>
       </view>
-    </scroll-view>
+
+      <!-- 显示在菜单 -->
+      <view class="section">
+        <text class="section__label">显示在菜单</text>
+        <view v-if="allMenus.length" class="chips">
+          <view v-for="m in allMenus" :key="m.id"
+            class="chip" :class="{ 'chip--on': hasMenu(m.id) }"
+            hover-class="chip--press" :hover-stay-time="60"
+            @click="toggleMenu(m.id)">
+            <text class="chip__text" :class="{ 'chip__text--on': hasMenu(m.id) }">
+              {{ m.icon ? m.icon + ' ' : '' }}{{ m.title }}
+            </text>
+          </view>
+        </view>
+        <text v-else class="section__hint">还没有菜单，可以在「设置 → 站点管理 → 导航菜单」里加。</text>
+        <text v-if="allMenus.length" class="section__hint">
+          不选也没关系：文章带着某个菜单绑定的标签时，本来就会出现在那个菜单下。
+        </text>
+      </view>
+
+      <!-- 置顶（仅站长） -->
+      <view v-if="owner" class="row">
+        <view class="row__main">
+          <text class="row__title">置顶</text>
+          <text class="row__sub">置顶的文章排在博客最前面</text>
+        </view>
+        <switch :checked="pinned" color="#2563eb" @change="pinned = $event.detail.value" />
+      </view>
+
+      <!-- 底部动作 -->
+      <view class="draft-btn" hover-class="draft-btn--press" :hover-stay-time="60" @click="save(false)">
+        <text class="draft-btn__text">{{ saving ? '保存中…' : '存为草稿' }}</text>
+      </view>
+
+      <view v-if="!isNew" class="delete-btn" hover-class="delete-btn--press" :hover-stay-time="60" @click="confirmDelete">
+        <text class="delete-btn__text">删除这篇文章</text>
+      </view>
+
+      <view style="height: 80rpx"></view>
+    </view>
 
     <!-- ── 预览态 ───────────────────────────────────────── -->
-    <scroll-view v-else class="body" scroll-y>
-      <view class="body__inner">
+    <view v-else class="body" :style="{ paddingTop: topbarH + 'px' }">
+      <view class="card card--preview">
         <text class="preview-title">{{ title || '（未填标题）' }}</text>
         <view class="preview-divider"></view>
         <rich-text v-if="content" :nodes="html"></rich-text>
         <text v-else class="preview-empty">正文还是空的</text>
-        <view style="height: 60rpx"></view>
       </view>
-    </scroll-view>
+      <view style="height: 80rpx"></view>
+    </view>
 
   </view>
 </template>
@@ -174,6 +183,7 @@ export default {
       uploading: false,
       dirty:     false,
       statusBarHeight: 20,
+      topbarH:   120,    // 固定顶栏高度，onReady 实测后回填，正文据此留白
 
       tools: [
         { label: 'B',   wrap: '**' },
@@ -213,6 +223,9 @@ export default {
     this.loadLabels()
     this.loadMenus()
   },
+  onReady() {
+    this.measureTopbar()
+  },
   // 物理返回键 / 侧滑返回也要提醒未保存
   onBackPress(e) {
     if (this.dirty && e.from === 'backbutton') {
@@ -222,6 +235,13 @@ export default {
     return false
   },
   methods: {
+    /** 量一下固定顶栏的真实高度，正文顶部留出同样的空当，别被压住 */
+    measureTopbar() {
+      uni.createSelectorQuery().in(this).select('.topbar').boundingClientRect((r) => {
+        if (r && r.height) this.topbarH = Math.ceil(r.height)
+      }).exec()
+    },
+
     async loadPost() {
       this.loading = true
       try {
@@ -239,6 +259,7 @@ export default {
         }
       } finally {
         this.loading = false
+        this.$nextTick(() => this.measureTopbar())
       }
     },
 
@@ -439,28 +460,31 @@ export default {
 
 <style lang="scss" scoped>
 .page {
-  height: 100vh;
-  display: flex; flex-direction: column;
-  background: #f4f6f9;
+  min-height: 100vh;
+  background: #eef1f6;
 }
 
 /* ── 顶栏 ─────────────────────────────────────────────── */
 .topbar {
-  background: #fff;
-  border-bottom: 1rpx solid #e4e8ee;
-  padding-left: 20rpx; padding-right: 24rpx;
-  flex-shrink: 0;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+  background: rgba(255, 255, 255, .94);
+  /* #ifdef H5 */
+  backdrop-filter: saturate(180%) blur(12rpx);
+  /* #endif */
+  border-bottom: 1rpx solid #e7ebf1;
+  padding-left: 16rpx; padding-right: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(15, 23, 42, .04);
 }
 .topbar__row {
   display: flex; flex-direction: row; align-items: center;
-  padding: 12rpx 0;
+  padding: 12rpx 0 6rpx;
 }
 .nav-btn {
   width: 68rpx; height: 68rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.nav-btn--press { background: #f1f4f8; }
+.nav-btn--press { background: #eef2f7; }
 .nav-btn__icon { font-size: 52rpx; color: #18212f; line-height: 1; margin-top: -6rpx; }
 
 .topbar__center { flex: 1; display: flex; flex-direction: column; align-items: center; }
@@ -469,8 +493,8 @@ export default {
 
 .save-btn {
   min-width: 108rpx; height: 68rpx; border-radius: 34rpx;
-  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
-  box-shadow: 0 4rpx 14rpx rgba(37, 99, 235, .3);
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  box-shadow: 0 6rpx 16rpx rgba(37, 99, 235, .32);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; padding: 0 26rpx;
 }
@@ -481,11 +505,11 @@ export default {
 /* 编辑/预览切换 */
 .segment {
   display: flex; flex-direction: row;
-  background: #f1f4f8; border-radius: 16rpx;
-  padding: 6rpx; margin: 6rpx 0 16rpx;
+  background: #eef2f7; border-radius: 16rpx;
+  padding: 6rpx; margin: 6rpx 4rpx 14rpx;
 }
 .segment__item {
-  flex: 1; height: 62rpx; border-radius: 12rpx;
+  flex: 1; height: 60rpx; border-radius: 12rpx;
   display: flex; align-items: center; justify-content: center;
 }
 .segment__item--on {
@@ -496,104 +520,108 @@ export default {
 .segment__text--on { color: #18212f; font-weight: 600; }
 
 /* ── 主体 ─────────────────────────────────────────────── */
-.loading { flex: 1; display: flex; align-items: center; justify-content: center; }
-.loading__text { font-size: 27rpx; color: #94a3b8; }
+.state { display: flex; align-items: center; justify-content: center; height: 60vh; }
+.state__text { font-size: 27rpx; color: #94a3b8; }
 
-.body { flex: 1; height: 0; }
-.body__inner { padding: 24rpx; }
+.body { padding: 24rpx; box-sizing: border-box; }
+
+/* 卡片：统一的白底圆角，柔和阴影 */
+.card {
+  background: #fff;
+  border-radius: 22rpx;
+  box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
+  box-sizing: border-box;
+}
+.card--title { padding: 6rpx 24rpx; }
+.card--body  { padding: 22rpx 24rpx 16rpx; margin-top: 18rpx; }
+.card--meta  { padding: 4rpx 22rpx; }
+.card--preview { padding: 30rpx 26rpx; margin-top: 4rpx; }
 
 .title-input {
   width: 100%;
-  background: #fff;
-  border: 1rpx solid #e4e8ee;
-  border-radius: 20rpx;
-  padding: 26rpx 28rpx;
-  font-size: 34rpx; font-weight: 600; color: #18212f;
+  padding: 22rpx 0;
+  font-size: 36rpx; font-weight: 700; color: #18212f;
   box-sizing: border-box;
 }
-.ph-title { color: #94a3b8; font-weight: 500; }
-.ph { color: #94a3b8; }
+.ph-title { color: #b3bdcb; font-weight: 600; }
+.ph { color: #a7b2c1; }
 
 /* 工具条 */
 .toolbar {
   display: flex; flex-direction: row; flex-wrap: wrap;
-  gap: 12rpx; margin: 18rpx 0 12rpx;
+  gap: 12rpx; margin: 18rpx 2rpx 0;
 }
 .tool {
-  min-width: 72rpx; height: 64rpx; border-radius: 14rpx;
-  background: #fff; border: 1rpx solid #e4e8ee;
+  min-width: 72rpx; height: 62rpx; border-radius: 14rpx;
+  background: #fff; box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, .05);
   display: flex; align-items: center; justify-content: center;
-  padding: 0 18rpx;
+  padding: 0 20rpx;
 }
 .tool--press { background: #eef2fb; }
-.tool--img { margin-left: auto; border-color: rgba(37, 99, 235, .35); background: rgba(37, 99, 235, .06); }
+.tool--img { margin-left: auto; background: rgba(37, 99, 235, .08); box-shadow: none; }
 .tool__text { font-size: 25rpx; font-weight: 600; color: #64748b; }
 .tool__text--img { color: #2563eb; }
 
 .body-input {
   width: 100%;
-  min-height: 620rpx;
-  background: #fff;
-  border: 1rpx solid #e4e8ee;
-  border-radius: 20rpx;
-  padding: 26rpx 28rpx;
-  font-size: 29rpx; line-height: 1.75; color: #18212f;
+  min-height: 560rpx;
+  font-size: 30rpx; line-height: 1.75; color: #18212f;
   box-sizing: border-box;
 }
 .counter {
   display: block; text-align: right;
-  font-size: 22rpx; color: #94a3b8;
-  margin: 12rpx 4rpx 0;
+  font-size: 22rpx; color: #a7b2c1;
+  margin-top: 10rpx;
 }
 
-/* 标签 / 开关 */
-.section { margin-top: 28rpx; }
+/* 标签 / 菜单 */
+.section { margin-top: 30rpx; }
 .section__label {
-  font-size: 25rpx; font-weight: 500; color: #64748b;
-  display: block; margin-bottom: 14rpx;
+  font-size: 25rpx; font-weight: 600; color: #475569;
+  display: block; margin: 0 6rpx 14rpx;
 }
 .section__hint {
   display: block;
   font-size: 22rpx; color: #94a3b8; line-height: 1.6;
-  margin-top: 12rpx;
+  margin: 12rpx 6rpx 0;
 }
 .meta-input {
   width: 100%;
-  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 16rpx;
-  padding: 22rpx 24rpx; font-size: 27rpx; color: #18212f;
+  padding: 22rpx 0; font-size: 28rpx; color: #18212f;
   box-sizing: border-box;
 }
-.chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
+.chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14rpx; margin-top: 16rpx; }
 .chip {
-  padding: 10rpx 24rpx; border-radius: 99rpx;
-  background: #fff; border: 1rpx solid #e4e8ee;
+  padding: 12rpx 26rpx; border-radius: 99rpx;
+  background: #fff; box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, .05);
 }
 .chip--press { opacity: .7; }
-.chip--on { background: rgba(37, 99, 235, .1); border-color: rgba(37, 99, 235, .35); }
+.chip--on { background: rgba(37, 99, 235, .1); box-shadow: inset 0 0 0 2rpx rgba(37, 99, 235, .35); }
 .chip__text { font-size: 24rpx; color: #64748b; }
 .chip__text--on { color: #2563eb; font-weight: 600; }
 
 .row {
   display: flex; flex-direction: row; align-items: center;
-  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 20rpx;
-  padding: 24rpx 28rpx; margin-top: 24rpx;
+  background: #fff; border-radius: 22rpx;
+  box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
+  padding: 24rpx 28rpx; margin-top: 30rpx;
 }
 .row__main { flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
-.row__title { font-size: 28rpx; color: #18212f; font-weight: 500; }
+.row__title { font-size: 28rpx; color: #18212f; font-weight: 600; }
 .row__sub   { font-size: 22rpx; color: #94a3b8; }
 
 /* 底部按钮 */
 .draft-btn {
-  height: 92rpx; border-radius: 20rpx;
-  background: #fff; border: 1rpx solid #e4e8ee;
+  height: 92rpx; border-radius: 22rpx;
+  background: #fff; box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
   display: flex; align-items: center; justify-content: center;
-  margin-top: 28rpx;
+  margin-top: 30rpx;
 }
 .draft-btn--press { background: #f1f4f8; }
-.draft-btn__text { font-size: 29rpx; font-weight: 500; color: #2563eb; }
+.draft-btn__text { font-size: 29rpx; font-weight: 600; color: #2563eb; }
 
 .delete-btn {
-  height: 88rpx; border-radius: 20rpx;
+  height: 88rpx; border-radius: 22rpx;
   display: flex; align-items: center; justify-content: center;
   margin-top: 16rpx;
 }
@@ -606,7 +634,7 @@ export default {
   line-height: 1.4; display: block;
 }
 .preview-divider {
-  height: 1rpx; background: #e4e8ee; margin: 24rpx 0 20rpx;
+  height: 1rpx; background: #e7ebf1; margin: 24rpx 0 20rpx;
 }
 .preview-empty { font-size: 27rpx; color: #94a3b8; }
 </style>

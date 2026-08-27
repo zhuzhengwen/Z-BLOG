@@ -92,7 +92,7 @@
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "Z-BLOG 管理",
+    "navigationBarTitleText": "z-chat",
     "navigationBarBackgroundColor": "#ffffff",
     "backgroundColor": "#f4f6f9"
   }

@@ -13,27 +13,13 @@
       <view class="hero">
         <view class="logo">
           <view class="logo__glow"></view>
-          <text class="logo__text">Z</text>
+          <image class="logo__img" :src="logo" mode="widthFix" />
         </view>
-        <text class="hero__title">Z-BLOG</text>
+        <text class="hero__title">z-chat</text>
         <text class="hero__sub">连接你的博客与好友</text>
       </view>
 
       <view class="card">
-        <view class="field" :class="{ 'field--on': focusField === 'server' }">
-          <image class="field__icon" :src="fieldIcon('server')" mode="widthFix" />
-          <input
-            class="field__input"
-            v-model="server"
-            placeholder="服务器地址，如 192.168.1.5:8080"
-            placeholder-class="ph"
-            :disabled="loading"
-            confirm-type="next"
-            @focus="focusField = 'server'"
-            @blur="focusField = ''"
-            @confirm="focusUser = true" />
-        </view>
-
         <view class="field" :class="{ 'field--on': focusField === 'username' }">
           <image class="field__icon" :src="fieldIcon('username')" mode="widthFix" />
           <input
@@ -79,22 +65,21 @@
       </view>
 
       <view class="tip">
-        <text class="tip__text">还没设过密码？在服务器上执行</text>
-        <text class="tip__code">java -jar zblog-server.jar --set-password</text>
+        <text class="tip__ver">z-chat v{{ version }}</text>
       </view>
     </view>
   </view>
 </template>
 
 <script>
-import { login, getServer, isLoggedIn } from '../../utils/auth.js'
+import { login, isLoggedIn, DEFAULT_SERVER } from '../../utils/auth.js'
 import { startNotify } from '../../utils/notify.js'
-import { iconUri } from '../../utils/icons.js'
+import { iconUri, zChatLogo } from '../../utils/icons.js'
+import { appVersion } from '../../utils/version.js'
 
 export default {
   data() {
     return {
-      server:   '',
       username: '',
       password: '',
       error:    '',
@@ -102,29 +87,29 @@ export default {
       focusUser: false,
       focusField: '',
       statusBarHeight: 20,
+      logo:    zChatLogo(),
+      version: appVersion(),
     }
   },
   onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
-    this.server = getServer()
     if (isLoggedIn()) uni.reLaunch({ url: '/pages/tab-messages/tab-messages' })
   },
   methods: {
     fieldIcon(key) {
-      const map = { server: 'server', username: 'user', password: 'lock' }
+      const map = { username: 'user', password: 'lock' }
       return iconUri(map[key], this.focusField === key ? '#2563eb' : '#9aa7b8')
     },
     async submit() {
       if (this.loading) return
 
       this.error = ''
-      if (!this.server.trim())   { this.error = '请填写服务器地址'; return }
-      if (!this.username.trim()) { this.error = '请填写用户名';     return }
-      if (!this.password)        { this.error = '请填写密码';       return }
+      if (!this.username.trim()) { this.error = '请填写用户名'; return }
+      if (!this.password)        { this.error = '请填写密码';   return }
 
       this.loading = true
       try {
-        await login(this.server, this.username.trim(), this.password)
+        await login(DEFAULT_SERVER, this.username.trim(), this.password)
         this.password = ''
         startNotify()
         uni.reLaunch({ url: '/pages/tab-messages/tab-messages' })
@@ -190,23 +175,21 @@ export default {
 }
 .logo {
   position: relative;
-  width: 128rpx; height: 128rpx; border-radius: 34rpx;
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  box-shadow: 0 16rpx 40rpx rgba(37, 99, 235, .4);
+  width: 140rpx; height: 140rpx;
   display: flex; align-items: center; justify-content: center;
   margin-bottom: 30rpx;
   animation: logoFloat 4s ease-in-out infinite;
 }
 .logo__glow {
-  position: absolute; left: -20rpx; top: -20rpx; right: -20rpx; bottom: -20rpx;
-  border-radius: 44rpx;
+  position: absolute; left: -14rpx; top: -6rpx; right: -14rpx; bottom: -22rpx;
+  border-radius: 48rpx;
   background: radial-gradient(circle, rgba(59, 130, 246, .5), transparent 70%);
   animation: glow 3s ease-in-out infinite;
 }
-.logo__text {
+.logo__img {
   position: relative; z-index: 1;
-  font-size: 66rpx; font-weight: 700; color: #fff;
-  font-family: Georgia, serif; line-height: 1;
+  width: 140rpx; height: 140rpx; border-radius: 36rpx;
+  box-shadow: 0 16rpx 40rpx rgba(37, 99, 235, .4);
 }
 .hero__title { font-size: 46rpx; font-weight: 800; color: #18212f; letter-spacing: 2rpx; }
 .hero__sub   { font-size: 26rpx; color: #64748b; margin-top: 12rpx; }
@@ -273,15 +256,11 @@ export default {
 /* ── 底部提示 ─────────────────────────────────────────── */
 .tip {
   margin-top: 44rpx; padding-bottom: 60rpx;
-  display: flex; flex-direction: column; align-items: center; gap: 12rpx;
+  display: flex; flex-direction: column; align-items: center;
   animation: fadeUp .6s ease .24s both;
 }
-.tip__text { font-size: 23rpx; color: #94a3b8; }
-.tip__code {
-  font-size: 22rpx; color: #475569;
-  background: rgba(255, 255, 255, .7); border: 1rpx solid #e4e8ee;
-  border-radius: 10rpx; padding: 8rpx 18rpx;
-  font-family: Consolas, Monaco, monospace;
+.tip__ver {
+  font-size: 23rpx; color: #94a3b8; letter-spacing: 1rpx;
 }
 
 /* ── 关键帧 ───────────────────────────────────────────── */

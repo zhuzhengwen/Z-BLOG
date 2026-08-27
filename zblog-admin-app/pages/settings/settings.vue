@@ -59,14 +59,14 @@
             <text class="item__value item__value--dim">{{ server || '—' }}</text>
           </view>
         </view>
-        <text class="group-hint">要换服务器地址，退出登录后在登录页重新填写。</text>
+        <text class="group-hint">服务器地址已随版本固定，如需更换请更新到新版本 App。</text>
 
         <!-- 关于 -->
         <text class="group-label">关于</text>
         <view class="group">
           <view class="item">
             <text class="item__title">应用</text>
-            <text class="item__value item__value--dim">Z-BLOG 管理端 v1.0.0</text>
+            <text class="item__value item__value--dim">z-chat v1.0.0</text>
           </view>
           <view class="item item--last">
             <text class="item__title">登录有效期</text>

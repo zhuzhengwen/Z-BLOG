@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="zc-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f8cff"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="zc-z" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#1e40af"/>
+    </linearGradient>
+    <filter id="zc-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0b2a6b" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- app tile -->
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#zc-bg)"/>
+  <!-- soft top highlight -->
+  <rect x="16" y="16" width="480" height="250" rx="116" fill="#ffffff" opacity="0.10"/>
+
+  <!-- speech bubble -->
+  <g filter="url(#zc-shadow)">
+    <path d="M168 322 L150 372 L228 322 Z" fill="#ffffff"/>
+    <rect x="120" y="128" width="272" height="198" rx="58" fill="#ffffff"/>
+  </g>
+
+  <!-- Z -->
+  <g fill="url(#zc-z)">
+    <rect x="182" y="176" width="150" height="40" rx="10"/>
+    <polygon points="298,176 332,176 214,286 180,286"/>
+    <rect x="182" y="246" width="150" height="40" rx="10"/>
+  </g>
+</svg>

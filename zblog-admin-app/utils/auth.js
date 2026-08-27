@@ -9,6 +9,12 @@ const KEY_SERVER = 'zblog_admin_server'
 const KEY_TOKEN  = 'zblog_admin_token'
 const KEY_LOGIN  = 'zblog_admin_login'
 
+/**
+ * 发布环境固定服务器地址。登录页不再让用户填地址，全 App 都连这里。
+ * 换服务器（换域名 / 上 https）只改这一行。
+ */
+export const DEFAULT_SERVER = 'http://101.37.18.126'
+
 // ── 服务器地址 ─────────────────────────────────────────────
 
 /** 补全协议、去掉结尾斜杠，避免拼出 http://x//api 这种地址 */
@@ -20,7 +26,7 @@ export function normalizeServer(url) {
 }
 
 export function getServer() {
-  return uni.getStorageSync(KEY_SERVER) || ''
+  return uni.getStorageSync(KEY_SERVER) || DEFAULT_SERVER
 }
 
 export function setServer(url) {
