@@ -220,6 +220,11 @@ public class AdminService {
                 .collect(Collectors.toList());
     }
 
+    /** 某人用过的标签名，注册用户在编辑器里只挑自己用过的 */
+    public List<String> labelNamesUsedBy(String login) {
+        return posts.findLabelNamesByAuthorLogin(login);
+    }
+
     // ── 内部 ────────────────────────────────────────────────
 
     /**

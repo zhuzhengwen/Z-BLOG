@@ -50,4 +50,9 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
 
     /** 站长的朋友圈：全站所有人的已发布文章，按时间倒序分页 */
     List<Post> findByStateOrderByCreatedAtDesc(String state, Pageable pageable);
+
+    /** 某人用过的标签名（去重、按名排序）——编辑器只给注册用户推荐自己用过的 */
+    @Query("select distinct l.name from Post p join p.labels l "
+            + "where p.author.login = :login order by l.name")
+    List<String> findLabelNamesByAuthorLogin(@Param("login") String login);
 }

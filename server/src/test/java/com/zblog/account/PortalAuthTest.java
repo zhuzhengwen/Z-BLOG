@@ -559,6 +559,24 @@ class PortalAuthTest {
     }
 
     @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("/api/me/labels 只返回自己用过的标签")
+    void readerSeesOnlyOwnUsedLabels() throws Exception {
+        activeReader("xiaoming");
+
+        mvc.perform(post("/api/me/posts").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "甲", "body", "x", "state", "open",
+                                "labels", java.util.Arrays.asList("我的标签")))))
+                .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/me/labels"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0]").value("我的标签"));
+    }
+
+    @Test
     @WithMockUser(username = "zhuzhengwen", roles = {"ADMIN", "USER"})
     @DisplayName("站长仍然能置顶、能顺手建新标签 —— 收紧的只是注册用户那条路")
     void ownerKeepsSiteLevelFields() throws Exception {

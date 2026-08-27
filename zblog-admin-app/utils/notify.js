@@ -16,7 +16,8 @@ import { store, setUnread, setRequests, clearStore } from './store.js'
 const INTERVAL = 9000
 
 let timer = null
-let lastByPeer = null   // { login: unread }，null 表示还没跑过第一轮（首轮不弹窗）
+let lastByPeer = null    // { login: unread }，null 表示还没跑过第一轮（首轮不弹窗）
+let lastRequests = null  // 上一轮待处理好友请求数，null 表示首轮（不弹窗）
 
 export function startNotify() {
   if (timer || !isLoggedIn()) return
@@ -32,6 +33,7 @@ export function stopNotify() {
 export function resetNotify() {
   stopNotify()
   lastByPeer = null
+  lastRequests = null
   clearStore()
 }
 
@@ -50,18 +52,24 @@ async function poll() {
     setUnread(total)
 
     // 首轮只建基线，不弹窗 —— 否则一进 App 就把历史未读全弹一遍
+    let popped = false
     if (lastByPeer !== null) {
       const bumped = convs.find(c =>
         c.unread > (lastByPeer[c.login] || 0) &&   // 这个人未读变多了
         c.login !== store.currentChat)             // 而且我没在跟他聊
-      if (bumped) popup(bumped)
+      if (bumped) { popup(bumped); popped = true }
     }
     lastByPeer = byPeer
 
-    // 顺带刷新好友请求红点（失败不影响上面的消息逻辑）
+    // 好友申请：刷新红点，数量变多且这一轮没弹过私信时，弹一个可点的提醒
     try {
       const reqs = await api.social.requests()
-      setRequests(reqs.length)
+      const count = reqs.length
+      if (lastRequests !== null && count > lastRequests && !popped) {
+        popupRequest(reqs[0])   // pendingRequests 按时间倒序，[0] 是最新一条
+      }
+      lastRequests = count
+      setRequests(count)
     } catch (e) { /* 忽略：请求红点不是关键路径 */ }
 
   } catch (e) {
@@ -81,6 +89,19 @@ function popup(conv) {
         uni.navigateTo({ url: '/pages/chat/chat?login=' + encodeURIComponent(conv.login)
           + '&name=' + encodeURIComponent(conv.name || conv.login) })
       }
+    },
+  })
+}
+
+function popupRequest(req) {
+  const who = (req && (req.name || req.login)) || '有人'
+  uni.showModal({
+    title: '新的好友申请',
+    content: who + ' 请求加你为好友',
+    confirmText: '查看',
+    cancelText: '忽略',
+    success: ({ confirm }) => {
+      if (confirm) uni.navigateTo({ url: '/pages/add-friend/add-friend' })
     },
   })
 }

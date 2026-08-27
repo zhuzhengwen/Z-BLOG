@@ -244,7 +244,7 @@ export default {
 
     async loadLabels() {
       try {
-        this.allLabels = this.owner ? await api.labels() : await api.publicLabelNames()
+        this.allLabels = this.owner ? await api.labels() : await api.myUsedLabels()
       } catch (e) {
         this.allLabels = []   // 拿不到就只用手输，不算错误
       }

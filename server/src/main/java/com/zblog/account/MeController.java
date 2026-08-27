@@ -126,6 +126,12 @@ public class MeController {
         return ok();
     }
 
+    /** 我用过的标签：编辑器只给注册用户推荐这些（新标签仍可现填现建） */
+    @GetMapping("/labels")
+    public List<String> labels() {
+        return posts.labelNamesUsedBy(accounts.requireUser().getLogin());
+    }
+
     // ── 我的相册 ────────────────────────────────────────────
 
     @GetMapping("/photos")

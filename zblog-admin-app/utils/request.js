@@ -256,9 +256,9 @@ export default {
     return request('/api/me/posts/' + number, { method: 'DELETE' })
   },
 
-  /** 公开标签（返回对象数组，取名字用），非站长编辑器挑标签用 */
-  publicLabelNames() {
-    return request('/api/labels').then((list) => (list || []).map((l) => l.name || l))
+  /** 我用过的标签名（注册用户编辑器只推荐自己用过的，新标签仍可现填） */
+  myUsedLabels() {
+    return request('/api/me/labels')
   },
 
   /** 前台可见菜单（MenuDto，含 id/title），非站长编辑器归类用 */
