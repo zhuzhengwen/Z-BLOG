@@ -228,6 +228,11 @@ export default {
     return request('/api/auth/me')
   },
 
+  /** 公开读一篇文章（含正文），朋友圈「阅读全文」用 */
+  getPublicPost(number) {
+    return request('/api/posts/' + number)
+  },
+
   getMyProfile() {
     return request('/api/me/profile')
   },

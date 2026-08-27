@@ -43,6 +43,13 @@
             </view>
             <text class="card__title">{{ m.title }}</text>
             <text v-if="m.excerpt" class="card__excerpt">{{ m.excerpt }}</text>
+
+            <!-- 所属菜单 + 标签 -->
+            <view v-if="(m.menuTitles && m.menuTitles.length) || (m.labels && m.labels.length)" class="card__tags">
+              <text v-for="mt in m.menuTitles" :key="'mn'+mt" class="tag tag--menu">{{ mt }}</text>
+              <text v-for="lb in m.labels" :key="'lb'+lb" class="tag tag--label"># {{ lb }}</text>
+            </view>
+
             <view class="card__foot"><text class="card__foot-text">阅读全文 ›</text></view>
           </view>
           <view class="footer"><text class="footer__text">{{ hasMore ? (loadingMore ? '加载中…' : '') : '— 没有更多了 —' }}</text></view>
@@ -101,13 +108,9 @@ export default {
     onRefresh() { this.refreshing = true; this.load(false) },
     loadMore() { if (this.hasMore && !this.loading && !this.loadingMore) this.load(true) },
     openPost(m) {
-      const url = getServer().replace(/\/$/, '') + '/#/post/' + m.number
-      // #ifdef H5
-      window.open(url, '_blank')
-      // #endif
-      // #ifndef H5
-      uni.setClipboardData({ data: url, success: () => uni.showToast({ title: '文章链接已复制', icon: 'none' }) })
-      // #endif
+      // App 内阅读全文：带上所属菜单，文章页也能显示
+      const menus = (m.menuTitles || []).join(',')
+      uni.navigateTo({ url: '/pages/article/article?number=' + m.number + '&menus=' + encodeURIComponent(menus) })
     },
     openAuthor(m) { uni.navigateTo({ url: '/pages/user-profile/user-profile?login=' + encodeURIComponent(m.authorLogin) }) },
   },
@@ -147,6 +150,11 @@ export default {
   /* #ifndef APP-NVUE */
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   /* #endif */ }
+.card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 16rpx; }
+.tag { font-size: 21rpx; padding: 5rpx 16rpx; border-radius: 99rpx; }
+.tag--menu { background: rgba(37, 99, 235, .1); color: #2563eb; font-weight: 500; }
+.tag--label { background: #f1f4f8; color: #64748b; }
+
 .card__foot { margin-top: 16rpx; }
 .card__foot-text { font-size: 23rpx; color: #2563eb; }
 

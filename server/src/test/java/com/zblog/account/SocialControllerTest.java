@@ -2,12 +2,16 @@ package com.zblog.account;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
+import com.zblog.domain.Label;
 import com.zblog.domain.Post;
 import com.zblog.domain.User;
 import com.zblog.repo.FriendshipRepository;
+import com.zblog.repo.LabelRepository;
 import com.zblog.repo.MessageRepository;
 import com.zblog.repo.PostRepository;
 import com.zblog.repo.UserRepository;
+
+import java.util.LinkedHashSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,6 +47,7 @@ class SocialControllerTest {
     @Autowired PostRepository posts;
     @Autowired FriendshipRepository friendships;
     @Autowired MessageRepository messages;
+    @Autowired LabelRepository labels;
     @Autowired ObjectMapper json;
 
     private static final String BASE = "/api/me/social";
@@ -52,13 +57,19 @@ class SocialControllerTest {
         messages.deleteAll();
         friendships.deleteAll();
         posts.deleteAll();
+        labels.deleteAll();
         users.deleteAll();
 
         seedUser("alice", "Alice");
         User bob = seedUser("bob", "Bob");
         User carol = seedUser("carol", "Carol");
 
-        seedPost(bob, 101, "Bob 的第一篇");
+        Label essay = new Label();
+        essay.setName("随笔");
+        essay.setColor("2563eb");
+        labels.save(essay);
+
+        seedPost(bob, 101, "Bob 的第一篇", essay);
         seedPost(carol, 102, "陌生人 Carol 的文章");
     }
 
@@ -73,13 +84,16 @@ class SocialControllerTest {
         return users.save(u);
     }
 
-    private void seedPost(User author, int number, String title) {
+    private void seedPost(User author, int number, String title, Label... withLabels) {
         Post p = new Post();
         p.setNumber(number);
         p.setTitle(title);
         p.setBody("正文内容");
         p.setState("open");
         p.setAuthor(author);
+        if (withLabels.length > 0) {
+            p.setLabels(new LinkedHashSet<>(java.util.Arrays.asList(withLabels)));
+        }
         p.setCreatedAt(Instant.now());
         p.setUpdatedAt(Instant.now());
         posts.save(p);
@@ -160,7 +174,9 @@ class SocialControllerTest {
         mvc.perform(get(BASE + "/moments").with(user("alice")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.authorLogin=='bob')]").exists())
-                .andExpect(jsonPath("$[?(@.authorLogin=='carol')]").doesNotExist());
+                .andExpect(jsonPath("$[?(@.authorLogin=='carol')]").doesNotExist())
+                // 卡片带上文章的标签
+                .andExpect(jsonPath("$[?(@.authorLogin=='bob')].labels[0]").value("随笔"));
     }
 
     @Test
