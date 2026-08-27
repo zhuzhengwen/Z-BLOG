@@ -71,6 +71,7 @@
 
 <script>
 import { login, getServer, isLoggedIn } from '../../utils/auth.js'
+import { startNotify } from '../../utils/notify.js'
 
 export default {
   data() {
@@ -89,7 +90,7 @@ export default {
     // 地址通常不变，回填上次用过的，省得每次手输
     this.server = getServer()
 
-    if (isLoggedIn()) uni.reLaunch({ url: '/pages/posts/posts' })
+    if (isLoggedIn()) uni.reLaunch({ url: '/pages/tab-messages/tab-messages' })
   },
   methods: {
     async submit() {
@@ -104,7 +105,8 @@ export default {
       try {
         await login(this.server, this.username.trim(), this.password)
         this.password = ''
-        uni.reLaunch({ url: '/pages/posts/posts' })
+        startNotify()
+        uni.reLaunch({ url: '/pages/tab-messages/tab-messages' })
       } catch (e) {
         this.error = e.message
       } finally {

@@ -1,0 +1,207 @@
+package com.zblog.account;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jayway.jsonpath.JsonPath;
+import com.zblog.domain.Post;
+import com.zblog.domain.User;
+import com.zblog.repo.FriendshipRepository;
+import com.zblog.repo.MessageRepository;
+import com.zblog.repo.PostRepository;
+import com.zblog.repo.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
+import java.util.Collections;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/**
+ * 社交层：加好友 → 接受 → 私信 → 未读计数，以及「只有好友能聊」「朋友圈只含好友」。
+ *
+ * @WithMockUser 只放身份进 SecurityContext，AccountStatusFilter 每个请求都回库
+ * 查状态（见记忆），所以每个 mock 用户都得先 seed 一条 active 且有密码的真实行。
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class SocialControllerTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired UserRepository users;
+    @Autowired PostRepository posts;
+    @Autowired FriendshipRepository friendships;
+    @Autowired MessageRepository messages;
+    @Autowired ObjectMapper json;
+
+    private static final String BASE = "/api/me/social";
+
+    @BeforeEach
+    void seed() {
+        messages.deleteAll();
+        friendships.deleteAll();
+        posts.deleteAll();
+        users.deleteAll();
+
+        seedUser("alice", "Alice");
+        User bob = seedUser("bob", "Bob");
+        User carol = seedUser("carol", "Carol");
+
+        seedPost(bob, 101, "Bob 的第一篇");
+        seedPost(carol, 102, "陌生人 Carol 的文章");
+    }
+
+    private User seedUser(String login, String name) {
+        User u = new User();
+        u.setLogin(login);
+        u.setName(name);
+        u.setPasswordHash("$2a$10$notarealhash");
+        u.setStatus(Roles.ACTIVE);
+        u.setRole(Roles.READER);
+        u.setOwner(false);
+        return users.save(u);
+    }
+
+    private void seedPost(User author, int number, String title) {
+        Post p = new Post();
+        p.setNumber(number);
+        p.setTitle(title);
+        p.setBody("正文内容");
+        p.setState("open");
+        p.setAuthor(author);
+        p.setCreatedAt(Instant.now());
+        p.setUpdatedAt(Instant.now());
+        posts.save(p);
+    }
+
+    private String jsonBody(Object o) throws Exception {
+        return json.writeValueAsString(o);
+    }
+
+    // ── 完整流程 ──────────────────────────────────────────
+
+    @Test
+    @DisplayName("加好友 → 接受 → 发消息 → 对方未读 +1")
+    void fullFlow() throws Exception {
+        // alice 申请加 bob
+        asUser("alice", post(BASE + "/requests").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonBody(Collections.singletonMap("login", "bob"))))
+                .andExpect(status().isOk());
+
+        // bob 看到一条待处理请求，拿到 requestId
+        String reqJson = mvc.perform(get(BASE + "/requests")
+                        .with(user("bob")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].login").value("alice"))
+                .andExpect(jsonPath("$[0].relation").value("pending_in"))
+                .andReturn().getResponse().getContentAsString();
+        int requestId = JsonPath.read(reqJson, "$[0].requestId");
+
+        // bob 接受
+        mvc.perform(post(BASE + "/requests/" + requestId + "/accept").with(csrf()).with(user("bob")))
+                .andExpect(status().isOk());
+
+        // alice 的通讯录里出现 bob
+        mvc.perform(get(BASE + "/contacts").with(user("alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].login").value("bob"))
+                .andExpect(jsonPath("$[0].relation").value("friend"));
+
+        // alice 给 bob 发消息
+        mvc.perform(post(BASE + "/messages").with(csrf()).with(user("alice"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(msg("bob", "在吗"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.body").value("在吗"))
+                .andExpect(jsonPath("$.mine").value(true));
+
+        // bob 未读 +1
+        mvc.perform(get(BASE + "/unread").with(user("bob")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unread").value(1));
+
+        // bob 打开会话后，未读清零
+        mvc.perform(get(BASE + "/messages/alice").with(user("bob")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].mine").value(false)); // 对 bob 来说这条不是自己发的
+        mvc.perform(get(BASE + "/unread").with(user("bob")))
+                .andExpect(jsonPath("$.unread").value(0));
+    }
+
+    @Test
+    @DisplayName("不是好友不能发消息：403")
+    void cannotMessageStranger() throws Exception {
+        mvc.perform(post(BASE + "/messages").with(csrf()).with(user("alice"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(msg("carol", "你好"))))
+                .andExpect(status().isForbidden());
+        assertThat(messages.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("朋友圈只含好友（+自己）的文章，不含陌生人")
+    void momentsOnlyFriends() throws Exception {
+        // 先让 alice 和 bob 成为好友
+        friendMe("alice", "bob");
+
+        mvc.perform(get(BASE + "/moments").with(user("alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.authorLogin=='bob')]").exists())
+                .andExpect(jsonPath("$[?(@.authorLogin=='carol')]").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("搜索用户，标注与我的关系")
+    void searchAnnotatesRelation() throws Exception {
+        mvc.perform(get(BASE + "/users").param("q", "bob").with(user("alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].login").value("bob"))
+                .andExpect(jsonPath("$[0].relation").value("none"));
+    }
+
+    // ── 小工具 ────────────────────────────────────────────
+
+    private java.util.Map<String, String> msg(String to, String body) {
+        java.util.Map<String, String> m = new java.util.HashMap<>();
+        m.put("to", to);
+        m.put("body", body);
+        return m;
+    }
+
+    /** 直接建一条 accepted 边，跳过请求/接受两步 */
+    private void friendMe(String a, String b) {
+        User ua = users.findByLogin(a).get();
+        User ub = users.findByLogin(b).get();
+        com.zblog.domain.Friendship f = new com.zblog.domain.Friendship();
+        f.setRequester(ua);
+        f.setAddressee(ub);
+        f.setStatus(com.zblog.domain.Friendship.ACCEPTED);
+        f.setCreatedAt(Instant.now());
+        f.setUpdatedAt(Instant.now());
+        friendships.save(f);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions asUser(
+            String login, org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder rb) throws Exception {
+        return mvc.perform(rb.with(user(login)));
+    }
+
+    /** @WithMockUser 的编程版：带 ROLE_USER 的会话身份 */
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor user(String login) {
+        return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .user(login).roles("USER");
+    }
+}

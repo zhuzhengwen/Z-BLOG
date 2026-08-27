@@ -135,11 +135,23 @@ public class AccountService {
 
     @Transactional
     public AccountDto updateSelf(String name, String bio, String avatarUrl) {
+        return AccountDto.of(updateSelf(name, bio, avatarUrl, null, null));
+    }
+
+    /**
+     * 自己改自己的资料。blog（网站）和 location 是手机 App「我的」新增的两项，
+     * 门户那条 /api/auth/me 走上面的三参重载、不动它们，避免多改一处契约。
+     * 传 null 表示不改这一项，传空串表示清空。
+     */
+    @Transactional
+    public User updateSelf(String name, String bio, String avatarUrl, String blog, String location) {
         User user = requireUser();
         if (StringUtils.hasText(name)) user.setName(name.trim());
         if (bio != null) user.setBio(bio.trim());
         if (avatarUrl != null) user.setAvatarUrl(avatarUrl.trim());
-        return AccountDto.of(users.save(user));
+        if (blog != null) user.setBlog(blog.trim());
+        if (location != null) user.setLocation(location.trim());
+        return users.save(user);
     }
 
     @Transactional

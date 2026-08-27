@@ -1,12 +1,14 @@
 package com.zblog.repo;
 
 import com.zblog.domain.Post;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,4 +39,12 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
 
     /** 同上，但只数某个人空间里的 */
     long countByStateAndAuthorId(String state, Long authorId);
+
+    /**
+     * 朋友圈：一组作者（我的好友）的已发布文章，按发布时间倒序分页。
+     * authorIds 为空时 Service 侧不该调用（in () 是非法 SQL），由调用方兜住。
+     */
+    @Query("select p from Post p where p.state = 'open' and p.author.id in :authorIds "
+            + "order by p.createdAt desc")
+    List<Post> findMoments(@Param("authorIds") Collection<Long> authorIds, Pageable pageable);
 }

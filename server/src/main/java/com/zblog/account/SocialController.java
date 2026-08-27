@@ -1,0 +1,128 @@
+package com.zblog.account;
+
+import com.zblog.domain.User;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 手机 App 的社交层：通讯录、朋友圈、私信。
+ *
+ * 全部挂在 /api/me/social 之下 —— SecurityConfig 里 /api/me/** 已是 hasRole('USER')，
+ * 任意登录用户（站长和 reader）都能用，无需改安全配置。当前登录者由
+ * accounts.requireUser() 取出交给 SocialService，越权判断在 Service 层。
+ */
+@RestController
+@RequestMapping("/api/me/social")
+public class SocialController {
+
+    private final AccountService accounts;
+    private final SocialService social;
+
+    public SocialController(AccountService accounts, SocialService social) {
+        this.accounts = accounts;
+        this.social = social;
+    }
+
+    // ── 找人 / 资料 ─────────────────────────────────────────
+
+    @GetMapping("/users")
+    public List<SocialUserDto> search(@RequestParam(required = false) String q) {
+        return social.searchUsers(accounts.requireUser(), q);
+    }
+
+    @GetMapping("/users/{login}")
+    public SocialUserDto profile(@PathVariable String login) {
+        return social.profileOf(accounts.requireUser(), login);
+    }
+
+    // ── 好友 ────────────────────────────────────────────────
+
+    @GetMapping("/contacts")
+    public List<SocialUserDto> contacts() {
+        return social.contacts(accounts.requireUser());
+    }
+
+    @GetMapping("/requests")
+    public List<SocialUserDto> requests() {
+        return social.pendingRequests(accounts.requireUser());
+    }
+
+    @PostMapping("/requests")
+    public Map<String, Object> addFriend(@RequestBody LoginBody body) {
+        social.requestFriend(accounts.requireUser(), body == null ? null : body.getLogin());
+        return ok();
+    }
+
+    @PostMapping("/requests/{id}/accept")
+    public Map<String, Object> accept(@PathVariable Long id) {
+        social.acceptFriend(accounts.requireUser(), id);
+        return ok();
+    }
+
+    @PostMapping("/requests/{id}/reject")
+    public Map<String, Object> reject(@PathVariable Long id) {
+        social.rejectFriend(accounts.requireUser(), id);
+        return ok();
+    }
+
+    @DeleteMapping("/friends/{login}")
+    public Map<String, Object> removeFriend(@PathVariable String login) {
+        social.removeFriend(accounts.requireUser(), login);
+        return ok();
+    }
+
+    // ── 朋友圈 ──────────────────────────────────────────────
+
+    @GetMapping("/moments")
+    public List<MomentDto> moments(@RequestParam(defaultValue = "1") int page,
+                                   @RequestParam(name = "per_page", defaultValue = "20") int perPage) {
+        return social.moments(accounts.requireUser(), page, perPage);
+    }
+
+    // ── 私信 ────────────────────────────────────────────────
+
+    @GetMapping("/conversations")
+    public List<ConversationDto> conversations() {
+        return social.conversations(accounts.requireUser());
+    }
+
+    @GetMapping("/messages/{login}")
+    public List<MessageDto> messages(@PathVariable String login) {
+        return social.conversation(accounts.requireUser(), login);
+    }
+
+    @PostMapping("/messages")
+    public MessageDto send(@RequestBody SendBody body) {
+        User me = accounts.requireUser();
+        return social.sendMessage(me, body == null ? null : body.getTo(), body == null ? null : body.getBody());
+    }
+
+    @GetMapping("/unread")
+    public Map<String, Object> unread() {
+        return Collections.singletonMap("unread", social.unreadCount(accounts.requireUser()));
+    }
+
+    // ── 请求体 ──────────────────────────────────────────────
+
+    public static class LoginBody {
+        private String login;
+        public String getLogin()       { return login; }
+        public void setLogin(String v) { this.login = v; }
+    }
+
+    public static class SendBody {
+        private String to;
+        private String body;
+        public String getTo()          { return to; }
+        public void setTo(String v)    { this.to = v; }
+        public String getBody()        { return body; }
+        public void setBody(String v)  { this.body = v; }
+    }
+
+    private static Map<String, Object> ok() {
+        return Collections.singletonMap("ok", Boolean.TRUE);
+    }
+}

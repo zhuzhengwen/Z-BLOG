@@ -218,6 +218,79 @@ export default {
     return request('/api/admin/profile', { method: 'PUT', data: payload })
   },
 
+  // ── 我的资料（任意登录用户，不限站长）─────────────────────
+  //
+  // 和上面 getProfile/updateProfile 的区别：那两个走 /api/admin，只有站长能用；
+  // 这两个走 /api/me，App「我的」页给所有人用（reader 也能改自己的网站/简介）。
+
+  /** 我是谁：/api/auth/me 是公开接口，带令牌时回当前登录者（含 owner 标记） */
+  whoami() {
+    return request('/api/auth/me')
+  },
+
+  getMyProfile() {
+    return request('/api/me/profile')
+  },
+
+  updateMyProfile(payload) {
+    return request('/api/me/profile', { method: 'PUT', data: payload })
+  },
+
+  // ── 社交：通讯录 / 朋友圈 / 私信 ──────────────────────────
+
+  social: {
+    /** 搜本站用户 */
+    searchUsers(q) {
+      return request('/api/me/social/users?q=' + encodeURIComponent(q || ''))
+    },
+    /** 看某人资料（含与我的关系） */
+    userProfile(login) {
+      return request('/api/me/social/users/' + encodeURIComponent(login))
+    },
+    /** 我的好友 */
+    contacts() {
+      return request('/api/me/social/contacts')
+    },
+    /** 别人发给我的、待处理的好友请求 */
+    requests() {
+      return request('/api/me/social/requests')
+    },
+    /** 申请加好友 */
+    addFriend(login) {
+      return request('/api/me/social/requests', { method: 'POST', data: { login } })
+    },
+    accept(id) {
+      return request('/api/me/social/requests/' + id + '/accept', { method: 'POST' })
+    },
+    reject(id) {
+      return request('/api/me/social/requests/' + id + '/reject', { method: 'POST' })
+    },
+    /** 删好友，也用于撤回自己发出的申请 */
+    removeFriend(login) {
+      return request('/api/me/social/friends/' + encodeURIComponent(login), { method: 'DELETE' })
+    },
+    /** 朋友圈：好友（含自己）的已发布文章 */
+    moments(page = 1) {
+      return request('/api/me/social/moments?page=' + page)
+    },
+    /** 会话列表（带未读） */
+    conversations() {
+      return request('/api/me/social/conversations')
+    },
+    /** 某个好友的聊天记录（拉取即标记已读） */
+    messages(login) {
+      return request('/api/me/social/messages/' + encodeURIComponent(login))
+    },
+    /** 发消息 */
+    send(to, body) {
+      return request('/api/me/social/messages', { method: 'POST', data: { to, body } })
+    },
+    /** 总未读数（轮询用） */
+    unread() {
+      return request('/api/me/social/unread')
+    },
+  },
+
   uploadImage,
   uploadPhoto,
 }

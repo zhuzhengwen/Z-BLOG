@@ -6,6 +6,7 @@ import com.zblog.admin.AdminService;
 import com.zblog.admin.PhotoDto;
 import com.zblog.admin.PhotoRequest;
 import com.zblog.admin.PhotoService;
+import com.zblog.admin.ProfileDto;
 import com.zblog.admin.UploadService;
 import com.zblog.api.PageResult;
 import com.zblog.domain.User;
@@ -42,6 +43,41 @@ public class MeController {
         this.posts = posts;
         this.photos = photos;
         this.uploads = uploads;
+    }
+
+    // ── 我的资料 ────────────────────────────────────────────
+    //
+    // 站长在网页后台改资料走 /api/admin/profile，那套字段更全；这里是给 App
+    // 「我的」用的自助版：任何登录用户都能改自己的名字/头像/简介/网站/所在地。
+
+    @GetMapping("/profile")
+    public ProfileDto profile() {
+        return ProfileDto.of(accounts.requireUser());
+    }
+
+    @PutMapping("/profile")
+    public ProfileDto updateProfile(@RequestBody MeProfileRequest req) {
+        return ProfileDto.of(accounts.updateSelf(
+                req.getName(), req.getBio(), req.getAvatarUrl(), req.getBlog(), req.getLocation()));
+    }
+
+    /** 「我的」资料表单。字段传 null = 不改，传空串 = 清空。 */
+    public static class MeProfileRequest {
+        private String name;
+        private String bio;
+        private String avatarUrl;
+        private String blog;
+        private String location;
+        public String getName()            { return name; }
+        public void setName(String v)      { this.name = v; }
+        public String getBio()             { return bio; }
+        public void setBio(String v)       { this.bio = v; }
+        public String getAvatarUrl()       { return avatarUrl; }
+        public void setAvatarUrl(String v) { this.avatarUrl = v; }
+        public String getBlog()            { return blog; }
+        public void setBlog(String v)      { this.blog = v; }
+        public String getLocation()        { return location; }
+        public void setLocation(String v)  { this.location = v; }
     }
 
     // ── 我的文章 ────────────────────────────────────────────

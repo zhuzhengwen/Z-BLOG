@@ -8,6 +8,34 @@
       }
     },
     {
+      "path": "pages/tab-messages/tab-messages",
+      "style": { "navigationBarTitleText": "消息", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/tab-contacts/tab-contacts",
+      "style": { "navigationBarTitleText": "通讯录", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/tab-moments/tab-moments",
+      "style": { "navigationBarTitleText": "朋友圈", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/tab-me/tab-me",
+      "style": { "navigationBarTitleText": "我的", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/chat/chat",
+      "style": { "navigationBarTitleText": "聊天", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/add-friend/add-friend",
+      "style": { "navigationBarTitleText": "添加好友", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/user-profile/user-profile",
+      "style": { "navigationBarTitleText": "资料", "navigationStyle": "custom" }
+    },
+    {
       "path": "pages/posts/posts",
       "style": {
         "navigationBarTitleText": "文章管理",

@@ -1,0 +1,157 @@
+<template>
+  <view class="page">
+
+    <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="topbar__row">
+        <text class="topbar__title">我的</text>
+      </view>
+    </view>
+
+    <scroll-view class="body" scroll-y>
+      <view class="body__inner">
+
+        <!-- 个人资料卡 -->
+        <view class="profile" hover-class="profile--press" :hover-stay-time="60" @click="editProfile">
+          <image v-if="profile.avatarUrl" class="profile__avatar" :src="fullUrl(profile.avatarUrl)" mode="aspectFill" />
+          <view v-else class="profile__avatar profile__avatar--empty"><text class="profile__letter">{{ initial }}</text></view>
+          <view class="profile__info">
+            <text class="profile__name">{{ profile.name || login || '未登录' }}</text>
+            <text class="profile__id">@{{ login }}</text>
+            <text v-if="profile.blog" class="profile__blog">{{ profile.blog }}</text>
+          </view>
+          <text class="profile__arrow">›</text>
+        </view>
+
+        <!-- 内容管理（仅站长） -->
+        <block v-if="owner">
+          <text class="group-label">内容管理</text>
+          <view class="group">
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/posts/posts')">
+              <text class="item__emoji">📝</text><text class="item__title">文章管理</text><text class="item__arrow">›</text>
+            </view>
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/menus/menus')">
+              <text class="item__emoji">🧭</text><text class="item__title">导航菜单</text><text class="item__arrow">›</text>
+            </view>
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/labels/labels')">
+              <text class="item__emoji">🏷️</text><text class="item__title">文章标签</text><text class="item__arrow">›</text>
+            </view>
+            <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/photos/photos')">
+              <text class="item__emoji">🖼️</text><text class="item__title">相册</text><text class="item__arrow">›</text>
+            </view>
+          </view>
+        </block>
+
+        <!-- 设置 -->
+        <text class="group-label">设置</text>
+        <view class="group">
+          <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/profile/profile')">
+            <text class="item__emoji">🙋</text><text class="item__title">个人资料 · 网站</text><text class="item__arrow">›</text>
+          </view>
+          <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/settings/settings')">
+            <text class="item__emoji">⚙️</text><text class="item__title">站点与连接设置</text><text class="item__arrow">›</text>
+          </view>
+        </view>
+
+        <view class="logout" hover-class="logout--press" :hover-stay-time="60" @click="confirmLogout">
+          <text class="logout__text">退出登录</text>
+        </view>
+
+        <view class="tabbar-space"></view>
+      </view>
+    </scroll-view>
+
+    <tab-bar active="me" />
+  </view>
+</template>
+
+<script>
+import api from '../../utils/request.js'
+import { getServer, getLogin, logout } from '../../utils/auth.js'
+import { resetNotify, startNotify } from '../../utils/notify.js'
+
+export default {
+  data() {
+    return { login: '', owner: false, profile: {}, statusBarHeight: 20 }
+  },
+  computed: {
+    initial() { return (this.profile.name || this.login || '?').charAt(0).toUpperCase() },
+  },
+  onLoad() {
+    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    this.login = getLogin()
+  },
+  onShow() { startNotify(); this.load() },
+  methods: {
+    fullUrl(u) {
+      if (!u) return ''
+      if (/^https?:\/\//i.test(u)) return u
+      return getServer().replace(/\/$/, '') + u
+    },
+    async load() {
+      try {
+        this.profile = await api.getMyProfile() || {}
+        this.login = this.profile.login || this.login
+      } catch (e) { /* 拿不到资料不致命 */ }
+      try {
+        const who = await api.whoami()
+        this.owner = !!(who && who.user && who.user.owner)
+      } catch (e) { /* 默认不显示管理入口 */ }
+    },
+    editProfile() { uni.navigateTo({ url: '/pages/profile/profile' }) },
+    go(url) { uni.navigateTo({ url }) },
+    confirmLogout() {
+      uni.showModal({
+        title: '退出登录',
+        content: '退出后需要重新输入账号密码。',
+        confirmText: '退出', confirmColor: '#dc2626',
+        success: async ({ confirm }) => {
+          if (!confirm) return
+          resetNotify()
+          await logout()
+          uni.reLaunch({ url: '/pages/login/login' })
+        },
+      })
+    },
+  },
+}
+</script>
+
+<style lang="scss" scoped>
+.page { height: 100vh; display: flex; flex-direction: column; background: #f4f6f9; }
+
+.topbar { background: #fff; border-bottom: 1rpx solid #e4e8ee; padding: 0 32rpx; flex-shrink: 0; }
+.topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0 18rpx; }
+.topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #18212f; }
+
+.body { flex: 1; height: 0; }
+.body__inner { padding: 24rpx; }
+
+.profile { display: flex; flex-direction: row; align-items: center; gap: 24rpx;
+  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx; padding: 32rpx 28rpx; }
+.profile--press { background: #f8fafc; }
+.profile__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: #eef1f6; flex-shrink: 0; }
+.profile__avatar--empty { display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+.profile__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
+.profile__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
+.profile__name { font-size: 34rpx; font-weight: 700; color: #18212f; }
+.profile__id { font-size: 24rpx; color: #94a3b8; }
+.profile__blog { font-size: 23rpx; color: #2563eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile__arrow { font-size: 44rpx; color: #cbd3dd; }
+
+.group-label { display: block; font-size: 23rpx; color: #94a3b8; margin: 34rpx 8rpx 14rpx; }
+.group { background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx; overflow: hidden; }
+.item { display: flex; flex-direction: row; align-items: center; padding: 26rpx 28rpx; border-bottom: 1rpx solid #f1f4f8; gap: 20rpx; }
+.item--last { border-bottom: none; }
+.item--press { background: #f8fafc; }
+.item__emoji { font-size: 34rpx; width: 44rpx; text-align: center; }
+.item__title { flex: 1; font-size: 28rpx; color: #18212f; }
+.item__arrow { font-size: 40rpx; color: #cbd3dd; }
+
+.logout { height: 96rpx; border-radius: 20rpx; background: #fff; border: 1rpx solid rgba(220, 38, 38, .25);
+  display: flex; align-items: center; justify-content: center; margin-top: 40rpx; }
+.logout--press { background: rgba(220, 38, 38, .06); }
+.logout__text { font-size: 29rpx; font-weight: 500; color: #dc2626; }
+
+.tabbar-space { height: calc(120rpx + env(safe-area-inset-bottom)); }
+</style>
