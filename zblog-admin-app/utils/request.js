@@ -315,6 +315,11 @@ export default {
     return request('/api/posts/' + number)
   },
 
+  /** 公开文章列表（收藏链接页用）。query 例如 'label=link&perPage=100' */
+  publicPosts(query) {
+    return request('/api/posts' + (query ? '?' + query : ''))
+  },
+
   // ── 在「自己空间」发文（任意登录用户）─────────────────────
   //
   // 和上面 getPost/createPost 等（走 /api/admin，站长专属）平行的一套，

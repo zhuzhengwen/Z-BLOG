@@ -54,9 +54,13 @@
               <view class="item__chip"><image class="item__chip-img" :src="ic('image')" mode="widthFix" /></view>
               <text class="item__title">相册</text><text class="item__arrow">›</text>
             </view>
-            <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/apps/apps')">
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/apps/apps')">
               <view class="item__chip"><image class="item__chip-img" :src="ic('grid')" mode="widthFix" /></view>
               <text class="item__title">应用管理</text><text class="item__arrow">›</text>
+            </view>
+            <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/links/links')">
+              <view class="item__chip"><image class="item__chip-img" :src="ic('link')" mode="widthFix" /></view>
+              <text class="item__title">收藏链接</text><text class="item__arrow">›</text>
             </view>
           </view>
         </block>
@@ -148,6 +152,11 @@ export default {
       return iconUri(map[a.module] || 'grid', '#2563eb')
     },
     openApp(a) {
+      // 收藏链接走 App 原生列表页，别塞进 webview
+      if (a.module === 'favlinks') {
+        uni.navigateTo({ url: '/pages/links/links' })
+        return
+      }
       const url = this.appEntry(a)
       if (!url) { uni.showToast({ title: '这个应用没有配置地址', icon: 'none' }); return }
       uni.navigateTo({

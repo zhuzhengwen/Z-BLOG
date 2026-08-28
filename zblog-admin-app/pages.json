@@ -108,6 +108,10 @@
     {
       "path": "pages/apps/apps",
       "style": { "navigationBarTitleText": "应用管理", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/links/links",
+      "style": { "navigationBarTitleText": "收藏链接", "navigationStyle": "custom" }
     }
   ],
   "globalStyle": {
