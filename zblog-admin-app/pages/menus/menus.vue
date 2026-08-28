@@ -115,6 +115,8 @@
         <view style="height: 40rpx"></view>
       </scroll-view>
     </view>
+
+    <action-sheet ref="sheet" />
   </view>
 </template>
 
@@ -212,23 +214,20 @@ export default {
       }
     },
 
-    showActions(m, i) {
+    async showActions(m, i) {
       const items = ['编辑', m.visible ? '隐藏' : '显示']
       if (i > 0) items.push('上移')
       if (i < this.menus.length - 1) items.push('下移')
       items.push('删除')
 
-      uni.showActionSheet({
-        itemList: items,
-        success: ({ tapIndex }) => {
-          const pick = items[tapIndex]
-          if (pick === '编辑') this.openEdit(m)
-          else if (pick === '隐藏' || pick === '显示') this.toggleVisible(m)
-          else if (pick === '上移') this.move(i, i - 1)
-          else if (pick === '下移') this.move(i, i + 1)
-          else if (pick === '删除') this.confirmDelete(m)
-        },
-      })
+      const idx = await this.$refs.sheet.open(items)
+      if (idx < 0) return
+      const pick = items[idx]
+      if (pick === '编辑') this.openEdit(m)
+      else if (pick === '隐藏' || pick === '显示') this.toggleVisible(m)
+      else if (pick === '上移') this.move(i, i - 1)
+      else if (pick === '下移') this.move(i, i + 1)
+      else if (pick === '删除') this.confirmDelete(m)
     },
 
     async toggleVisible(m) {

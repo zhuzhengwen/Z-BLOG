@@ -98,6 +98,8 @@
         <view style="height: 40rpx"></view>
       </scroll-view>
     </view>
+
+    <action-sheet ref="sheet" />
   </view>
 </template>
 
@@ -198,12 +200,9 @@ export default {
     },
 
     showActions(p) {
-      uni.showActionSheet({
-        itemList: ['编辑信息', '删除'],
-        success: ({ tapIndex }) => {
-          if (tapIndex === 0) this.openEdit(p)
-          else this.confirmDelete(p)
-        },
+      this.$refs.sheet.open(['编辑信息', '删除']).then((i) => {
+        if (i === 0) this.openEdit(p)
+        else if (i === 1) this.confirmDelete(p)
       })
     },
 

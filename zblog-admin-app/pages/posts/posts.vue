@@ -126,6 +126,8 @@
       <text class="fab__icon">✎</text>
       <text class="fab__text">写文章</text>
     </view>
+
+    <action-sheet ref="sheet" />
   </view>
 </template>
 
@@ -241,19 +243,15 @@ export default {
       uni.navigateTo({ url: '/pages/editor/editor' })
     },
 
-    showActions(post) {
+    async showActions(post) {
       const publishLabel = post.state === 'open' ? '转为草稿' : '立即发布'
       const pinLabel = post.pinned ? '取消置顶' : '置顶'
 
-      uni.showActionSheet({
-        itemList: ['编辑', publishLabel, pinLabel, '删除'],
-        success: ({ tapIndex }) => {
-          if (tapIndex === 0) this.openEditor(post)
-          else if (tapIndex === 1) this.togglePublish(post)
-          else if (tapIndex === 2) this.togglePin(post)
-          else if (tapIndex === 3) this.confirmDelete(post)
-        },
-      })
+      const i = await this.$refs.sheet.open(['编辑', publishLabel, pinLabel, '删除'])
+      if (i === 0) this.openEditor(post)
+      else if (i === 1) this.togglePublish(post)
+      else if (i === 2) this.togglePin(post)
+      else if (i === 3) this.confirmDelete(post)
     },
 
     /**
