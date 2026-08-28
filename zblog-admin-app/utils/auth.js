@@ -125,6 +125,45 @@ export function login(server, username, password) {
   })
 }
 
+/**
+ * 自助注册。落库即 pending，等站长审核通过才能登录，所以成功后【不】发令牌、
+ * 也不写登录态 —— 返回后端那句提示，交给页面显示。
+ *
+ * 走公开的 /api/auth/register（已在 SecurityConfig 豁免 CSRF），
+ * 和 login 一样用裸 uni.request：此刻还没有令牌。
+ */
+export function register(server, username, password, name) {
+  const base = normalizeServer(server)
+
+  return new Promise((resolve, reject) => {
+    uni.request({
+      url: base + '/api/auth/register',
+      method: 'POST',
+      header: { 'Content-Type': 'application/json' },
+      timeout: 15000,
+      data: { login: username, password, name: name || '' },
+      success: (res) => {
+        if (res.statusCode === 201 || res.statusCode === 200) {
+          resolve(res.data || {})
+          return
+        }
+        if (res.statusCode === 403) {
+          reject(new Error(messageOf(res) || '本站暂不开放注册'))
+          return
+        }
+        if (res.statusCode === 409) {
+          reject(new Error(messageOf(res) || '这个用户名已经被注册了'))
+          return
+        }
+        reject(new Error(messageOf(res) || `注册失败（${res.statusCode}）`))
+      },
+      fail: () => {
+        reject(new Error('连不上服务器，请检查地址、网络，以及服务端是否已启动'))
+      },
+    })
+  })
+}
+
 /** 退出：先告诉服务端吊销这个令牌，失败也照样清本地 */
 export function logout() {
   const base = getServer()

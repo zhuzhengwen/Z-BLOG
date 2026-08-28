@@ -105,7 +105,10 @@ public class SecurityConfig {
                         // 手机 App 走 Bearer token，不带 cookie，也就不存在 CSRF：
                         // 浏览器不会自动附加 Authorization 头，攻击站点伪造不出来。
                         .ignoringRequestMatchers(BearerTokenAuthFilter::hasBearerToken)
-                        .ignoringAntMatchers("/api/admin/app/login"))
+                        // 注册与 App 登录都是「还没有身份」时发起的：App 原生端没有
+                        // cookie jar、拿不到 XSRF-TOKEN，强求 CSRF 令牌会让注册直接 403。
+                        // 这两条都不代表任何已登录用户行事，豁免 CSRF 是安全的。
+                        .ignoringAntMatchers("/api/admin/app/login", "/api/auth/register"))
 
                 .authorizeRequests(auth -> auth
                         // 门户与各应用的页面、静态资源，全部公开
