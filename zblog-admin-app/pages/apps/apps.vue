@@ -151,6 +151,7 @@ const MODULES = [
     { key: 'url', label: '网址', type: 'url', def: '', required: true, hint: '带 http:// 或 https://' },
     { key: 'newTab', label: '新标签页打开', type: 'boolean', def: true },
   ] },
+  { key: 'favlinks', label: '收藏链接', icon: 'link', fields: [] },
 ]
 
 export default {
@@ -197,7 +198,7 @@ export default {
       return 'rgba(' + [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) || 100).join(',') + ',0.12)'
     },
     appIcon(a) {
-      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link' }
+      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link', favlinks: 'link' }
       return iconUri(map[a.module] || 'grid', '#' + (a.color || '2563eb'))
     },
 

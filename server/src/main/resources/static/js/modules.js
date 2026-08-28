@@ -93,6 +93,21 @@
       adminTabs: [],
     },
 
+    favlinks: {
+      label: '收藏链接',
+      icon: "link",
+      summary: '博客「链接」栏目里收藏的那批网址',
+      // 点这个图标进博客的收藏链接页；那一页读的就是打了 link 标签、
+      // 正文含网址的已发布文章（和门户首页那块收藏链接墙同一份数据）。
+      entry: () => 'blog.html#/category/link',
+      // 它装的是「一批内容」，和博客/相册一样可以上页签
+      inTabs: true,
+      fields: [],
+      // 内容就是带 link 标签的文章，在博客那个应用的「文章」页里管，
+      // 这里不再单开一套后台页签。
+      adminTabs: [],
+    },
+
     link: {
       label: '外部链接',
       icon: "link",

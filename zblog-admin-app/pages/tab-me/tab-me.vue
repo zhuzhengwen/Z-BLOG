@@ -134,16 +134,17 @@ export default {
       let cfg = {}
       try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
       switch (a.module) {
-        case 'blog':   return base + '/blog.html'
-        case 'photos': return base + '/photos.html'
-        case 'page':   return base + '/blog.html#/p/' + encodeURIComponent(cfg.slug || '')
-        case 'link':   return cfg.url || ''
-        default:       return base + '/'   // 兜底：门户首页
+        case 'blog':     return base + '/blog.html'
+        case 'photos':   return base + '/photos.html'
+        case 'page':     return base + '/blog.html#/p/' + encodeURIComponent(cfg.slug || '')
+        case 'favlinks': return base + '/blog.html#/category/link'
+        case 'link':     return cfg.url || ''
+        default:         return base + '/'   // 兜底：门户首页
       }
     },
     /** module → 图标名，统一走蓝色线性图标，不花 */
     appIcon(a) {
-      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link' }
+      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link', favlinks: 'link' }
       return iconUri(map[a.module] || 'grid', '#2563eb')
     },
     openApp(a) {
