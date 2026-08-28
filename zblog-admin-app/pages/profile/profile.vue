@@ -42,11 +42,11 @@
             <text class="item__label">所在地</text>
             <input class="item__input" v-model="form.location" placeholder="城市" placeholder-class="ph">
           </view>
-          <view class="item">
+          <view class="item" :class="{ 'item--last': !owner }">
             <text class="item__label">网站</text>
             <input class="item__input" v-model="form.blog" placeholder="https://" placeholder-class="ph">
           </view>
-          <view class="item item--last">
+          <view v-if="owner" class="item item--last">
             <text class="item__label">主页链接</text>
             <input class="item__input" v-model="form.htmlUrl" placeholder="点头像跳转的地址" placeholder-class="ph">
           </view>
@@ -90,6 +90,7 @@ export default {
   data() {
     return {
       login: '',
+      owner: false,   // 只有站长才展示「主页链接」字段（普通注册用户没有门户头像跳转的场景）
       form: { name: '', avatarUrl: '', bio: '', location: '', blog: '', htmlUrl: '' },
       currentPassword: '',
       newPassword: '',
@@ -104,6 +105,8 @@ export default {
   onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
     this.load()
+    // 顺手看看是不是站长，用于显隐「主页链接」字段
+    api.whoami().then((w) => { this.owner = !!(w && w.user && w.user.owner) }).catch(() => {})
   },
   methods: {
     back() { uni.navigateBack() },
@@ -115,8 +118,10 @@ export default {
     },
 
     async load() {
+      // 走 /api/me/profile：站长和普通注册用户都能用；之前走的 /api/admin/profile
+      // 只放站长进，非站长打开这页会拿到 403「没有权限」。
       try {
-        const p = await api.getProfile()
+        const p = await api.getMyProfile()
         this.login = p.login || ''
         this.form = {
           name: p.name || '',
@@ -159,19 +164,28 @@ export default {
         return
       }
 
-      const payload = Object.assign({}, this.form)
-      if (this.newPassword) {
-        payload.currentPassword = this.currentPassword
-        payload.newPassword = this.newPassword
+      // /api/me/profile 只吃这几个字段（服务端 MeProfileRequest）——
+      // htmlUrl 只对站长有意义，就不下发；密码走独立的 /api/auth/me/password。
+      const payload = {
+        name: this.form.name,
+        bio: this.form.bio,
+        avatarUrl: this.form.avatarUrl,
+        blog: this.form.blog,
+        location: this.form.location,
       }
 
       this.saving = true
       try {
-        await api.updateProfile(payload)
-        const changed = !!this.newPassword
-        this.currentPassword = ''
-        this.newPassword = ''
-        uni.showToast({ title: changed ? '已保存，密码也改好了' : '已保存', icon: 'none' })
+        await api.updateMyProfile(payload)
+
+        if (this.newPassword) {
+          await api.changeMyPassword(this.currentPassword, this.newPassword)
+          this.currentPassword = ''
+          this.newPassword = ''
+          uni.showToast({ title: '已保存，密码也改好了', icon: 'none' })
+        } else {
+          uni.showToast({ title: '已保存', icon: 'none' })
+        }
       } catch (e) {
         if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
       } finally {

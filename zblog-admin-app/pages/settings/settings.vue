@@ -26,21 +26,28 @@
           </view>
         </view>
 
-        <!-- 站点管理 -->
-        <text class="group-label">站点管理</text>
+        <!-- 站点管理：导航/标签/相册目前都走 /api/admin，普通用户点进去只会
+             拿到 403 —— 干脆按角色隐藏。个人信息不需权限，单独放一组。 -->
+        <block v-if="owner">
+          <text class="group-label">站点管理</text>
+          <view class="group">
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/menus/menus')">
+              <text class="item__title">导航菜单</text>
+              <text class="item__value">管理 ›</text>
+            </view>
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/labels/labels')">
+              <text class="item__title">文章标签</text>
+              <text class="item__value">管理 ›</text>
+            </view>
+            <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/photos/photos')">
+              <text class="item__title">相册</text>
+              <text class="item__value">上传与整理 ›</text>
+            </view>
+          </view>
+        </block>
+
+        <text class="group-label">账号</text>
         <view class="group">
-          <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/menus/menus')">
-            <text class="item__title">导航菜单</text>
-            <text class="item__value">管理 ›</text>
-          </view>
-          <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/labels/labels')">
-            <text class="item__title">文章标签</text>
-            <text class="item__value">管理 ›</text>
-          </view>
-          <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/photos/photos')">
-            <text class="item__title">相册</text>
-            <text class="item__value">上传与整理 ›</text>
-          </view>
           <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/profile/profile')">
             <text class="item__title">个人信息</text>
             <text class="item__value">编辑 ›</text>
@@ -94,6 +101,7 @@ export default {
     return {
       server: '',
       login:  '',
+      owner:  false,         // 决定「站点管理」组是否显示
       checking: false,
       online: null,          // null = 还没测，true/false = 测过
       statusBarHeight: 20,
@@ -118,6 +126,8 @@ export default {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
     this.server = getServer()
     this.login  = getLogin()
+    // 拉一次身份，站长才显示「站点管理」入口
+    api.whoami().then((w) => { this.owner = !!(w && w.user && w.user.owner) }).catch(() => {})
   },
   methods: {
     back() { uni.navigateBack() },

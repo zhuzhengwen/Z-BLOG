@@ -251,6 +251,14 @@ export default {
     return request('/api/auth/me')
   },
 
+  /** 改自己的登录密码（任意登录用户，走 /api/auth/**） */
+  changeMyPassword(oldPassword, newPassword) {
+    return request('/api/auth/me/password', {
+      method: 'POST',
+      data: { oldPassword, newPassword },
+    })
+  },
+
   /** 公开读一篇文章（含正文），朋友圈「阅读全文」用 */
   getPublicPost(number) {
     return request('/api/posts/' + number)
