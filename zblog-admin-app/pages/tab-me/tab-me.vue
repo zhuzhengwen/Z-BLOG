@@ -22,6 +22,18 @@
           <text class="profile__arrow">›</text>
         </view>
 
+        <!-- 门户应用：所有可见应用的访问入口，人人可见 -->
+        <block v-if="apps.length">
+          <text class="group-label">门户应用</text>
+          <view class="apps">
+            <view v-for="a in apps" :key="a.appKey"
+              class="app" hover-class="app--press" :hover-stay-time="60" @click="openApp(a)">
+              <view class="app__tile"><image class="app__icon" :src="appIcon(a)" mode="widthFix" /></view>
+              <text class="app__name">{{ a.title }}</text>
+            </view>
+          </view>
+        </block>
+
         <!-- 内容管理（仅站长） -->
         <block v-if="owner">
           <text class="group-label">内容管理</text>
@@ -78,7 +90,7 @@ import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
-    return { login: '', owner: false, profile: {}, statusBarHeight: 20 }
+    return { login: '', owner: false, profile: {}, apps: [], statusBarHeight: 20 }
   },
   computed: {
     initial() { return (this.profile.name || this.login || '?').charAt(0).toUpperCase() },
@@ -104,7 +116,41 @@ export default {
         const who = await api.whoami()
         this.owner = !!(who && who.user && who.user.owner)
       } catch (e) { /* 默认不显示管理入口 */ }
+      try {
+        const list = await api.siteApps() || []
+        // 只留启用的，外链缺地址的也过滤掉，免得点了个死链
+        this.apps = list.filter((a) => a.enabled !== false && this.appEntry(a))
+      } catch (e) { this.apps = [] /* 拉不到就不显示这一栏 */ }
     },
+
+    // ── 门户应用入口 ──────────────────────────────────────
+    /** 每个 module 该跳哪，镜像门户 js/modules.js 里的 entry() */
+    appEntry(a) {
+      const base = getServer().replace(/\/$/, '')
+      let cfg = {}
+      try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
+      switch (a.module) {
+        case 'blog':   return base + '/blog.html'
+        case 'photos': return base + '/photos.html'
+        case 'page':   return base + '/blog.html#/p/' + encodeURIComponent(cfg.slug || '')
+        case 'link':   return cfg.url || ''
+        default:       return base + '/'   // 兜底：门户首页
+      }
+    },
+    /** module → 图标名，统一走蓝色线性图标，不花 */
+    appIcon(a) {
+      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link' }
+      return iconUri(map[a.module] || 'grid', '#2563eb')
+    },
+    openApp(a) {
+      const url = this.appEntry(a)
+      if (!url) { uni.showToast({ title: '这个应用没有配置地址', icon: 'none' }); return }
+      uni.navigateTo({
+        url: '/pages/webview/webview?url=' + encodeURIComponent(url) +
+             '&title=' + encodeURIComponent(a.title || ''),
+      })
+    },
+
     editProfile() { uni.navigateTo({ url: '/pages/profile/profile' }) },
     go(url) { uni.navigateTo({ url }) },
     confirmLogout() {
@@ -149,6 +195,29 @@ export default {
 
 .group-label { display: block; font-size: 23rpx; color: #94a3b8; margin: 34rpx 8rpx 14rpx; }
 .group { background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx; overflow: hidden; }
+
+/* 门户应用：一排图标启动器（每行 4 个，超出自动换行） */
+.apps {
+  display: flex; flex-direction: row; flex-wrap: wrap;
+  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx;
+  padding: 24rpx 12rpx 8rpx;
+}
+.app {
+  width: 25%; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: 12rpx;
+  padding: 8rpx 0 24rpx;
+}
+.app--press { opacity: .6; }
+.app__tile {
+  width: 92rpx; height: 92rpx; border-radius: 24rpx;
+  background: rgba(37, 99, 235, .1);
+  display: flex; align-items: center; justify-content: center;
+}
+.app__icon { width: 46rpx; height: 46rpx; }
+.app__name {
+  font-size: 22rpx; color: #475569; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .item { display: flex; flex-direction: row; align-items: center; padding: 26rpx 28rpx; border-bottom: 1rpx solid #f1f4f8; gap: 20rpx; }
 .item--last { border-bottom: none; }
 .item--press { background: #f8fafc; }

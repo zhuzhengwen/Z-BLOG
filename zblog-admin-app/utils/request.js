@@ -292,6 +292,11 @@ export default {
     return request('/api/site/menus')
   },
 
+  /** 门户上所有可见应用（博客/相册/自定义页面/外链…），「我的」页做访问入口用 */
+  siteApps() {
+    return request('/api/site/apps')
+  },
+
   getMyProfile() {
     return request('/api/me/profile')
   },
