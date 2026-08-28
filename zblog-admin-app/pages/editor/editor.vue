@@ -19,7 +19,7 @@
           hover-class="save-btn--press"
           :hover-stay-time="60"
           @click="save(true)">
-          <text class="save-btn__text">{{ saving ? '…' : '发布' }}</text>
+          <text class="save-btn__text">{{ saving ? '发布中' : '发布' }}</text>
         </view>
       </view>
 
@@ -36,110 +36,134 @@
 
     <!-- ── 加载中 ───────────────────────────────────────── -->
     <view v-if="loading" class="state" :style="{ paddingTop: topbarH + 'px' }">
+      <view class="state__spinner"></view>
       <text class="state__text">加载中…</text>
     </view>
 
     <!-- ── 编辑态 ───────────────────────────────────────── -->
     <view v-else-if="!preview" class="body" :style="{ paddingTop: topbarH + 'px' }">
 
-      <!-- 标题 -->
-      <view class="card card--title">
-        <input
-          class="title-input"
-          v-model="title"
-          placeholder="标题"
-          placeholder-class="ph-title"
-          :maxlength="200"
-          :cursor-spacing="24"
-          :adjust-position="true"
-          @input="onInput" />
-      </view>
+      <!-- 写作纸：标题 + 分隔 + 工具条 + 正文，一整块像一张文稿 -->
+      <view class="paper">
+        <view class="paper__accent"></view>
+        <view class="paper__inner">
 
-      <!-- 工具条 -->
-      <view class="toolbar">
-        <view v-for="t in tools" :key="t.label"
-          class="tool" hover-class="tool--press" :hover-stay-time="60"
-          @click="applyTool(t)">
-          <text class="tool__text">{{ t.label }}</text>
-        </view>
-        <view class="tool tool--img" hover-class="tool--press" :hover-stay-time="60" @click="pickImage">
-          <text class="tool__text tool__text--img">{{ uploading ? '上传中…' : '＋ 图片' }}</text>
-        </view>
-      </view>
-
-      <!-- 正文 -->
-      <view class="card card--body">
-        <textarea
-          class="body-input"
-          v-model="content"
-          placeholder="正文，支持 Markdown…"
-          placeholder-class="ph"
-          :maxlength="-1"
-          :auto-height="false"
-          :show-confirm-bar="false"
-          :adjust-position="true"
-          :cursor-spacing="24"
-          @blur="rememberCursor"
-          @input="onInput" />
-        <text class="counter">{{ count }} 字</text>
-      </view>
-
-      <!-- 标签 -->
-      <view class="section">
-        <text class="section__label">标签</text>
-        <view class="card card--meta">
           <input
-            class="meta-input"
-            v-model="labelText"
-            placeholder="用逗号分隔，例如：article, 随笔"
-            placeholder-class="ph"
+            class="title-input"
+            v-model="title"
+            placeholder="无标题"
+            placeholder-class="ph-title"
+            :maxlength="200"
+            :cursor-spacing="24"
+            :adjust-position="true"
             @input="onInput" />
-        </view>
-        <view v-if="allLabels.length" class="chips">
-          <view v-for="name in allLabels" :key="name"
-            class="chip" :class="{ 'chip--on': hasLabel(name) }"
-            hover-class="chip--press" :hover-stay-time="60"
-            @click="toggleLabel(name)">
-            <text class="chip__text" :class="{ 'chip__text--on': hasLabel(name) }">{{ name }}</text>
+
+          <view class="paper__divider"></view>
+
+          <!-- 工具条 -->
+          <view class="toolbar">
+            <view v-for="t in tools" :key="t.label"
+              class="tool" hover-class="tool--press" :hover-stay-time="60"
+              @click="applyTool(t)">
+              <text class="tool__text">{{ t.label }}</text>
+            </view>
+            <view class="tool tool--img" hover-class="tool--press" :hover-stay-time="60" @click="pickImage">
+              <text class="tool__text tool__text--img">{{ uploading ? '上传中' : '＋图片' }}</text>
+            </view>
           </view>
+
+          <!-- 正文 -->
+          <textarea
+            class="body-input"
+            v-model="content"
+            placeholder="开始写点什么吧，支持 Markdown 语法…"
+            placeholder-class="ph"
+            :maxlength="-1"
+            :auto-height="false"
+            :show-confirm-bar="false"
+            :adjust-position="true"
+            :cursor-spacing="24"
+            @blur="rememberCursor"
+            @input="onInput" />
+
+          <view class="paper__meta">
+            <text class="meta__item">{{ count }} 字</text>
+            <view class="meta__dot"></view>
+            <text class="meta__item">约 {{ readMins }} 分钟读完</text>
+          </view>
+
         </view>
       </view>
 
-      <!-- 显示在菜单 -->
-      <view class="section">
-        <text class="section__label">显示在菜单</text>
-        <view v-if="allMenus.length" class="chips">
-          <view v-for="m in allMenus" :key="m.id"
-            class="chip" :class="{ 'chip--on': hasMenu(m.id) }"
-            hover-class="chip--press" :hover-stay-time="60"
-            @click="toggleMenu(m.id)">
-            <text class="chip__text" :class="{ 'chip__text--on': hasMenu(m.id) }">
-              {{ m.icon ? m.icon + ' ' : '' }}{{ m.title }}
-            </text>
-          </view>
+      <!-- 发布设置（可折叠） -->
+      <view class="settings">
+        <view class="settings__head" hover-class="settings__head--press" :hover-stay-time="60"
+          @click="settingsOpen = !settingsOpen">
+          <text class="settings__title">发布设置</text>
+          <text class="settings__summary">{{ settingsSummary }}</text>
+          <text class="settings__chev" :class="{ 'settings__chev--open': settingsOpen }">›</text>
         </view>
-        <text v-else class="section__hint">还没有菜单，可以在「设置 → 站点管理 → 导航菜单」里加。</text>
-        <text v-if="allMenus.length" class="section__hint">
-          不选也没关系：文章带着某个菜单绑定的标签时，本来就会出现在那个菜单下。
-        </text>
-      </view>
 
-      <!-- 置顶（仅站长） -->
-      <view v-if="owner" class="row">
-        <view class="row__main">
-          <text class="row__title">置顶</text>
-          <text class="row__sub">置顶的文章排在博客最前面</text>
+        <view v-show="settingsOpen" class="settings__body">
+
+          <!-- 标签 -->
+          <text class="sub-label sub-label--first">标签</text>
+          <view class="field">
+            <input
+              class="field-input"
+              v-model="labelText"
+              placeholder="用逗号分隔，例如：随笔, 技术"
+              placeholder-class="ph"
+              @input="onInput" />
+          </view>
+          <view v-if="allLabels.length" class="chips">
+            <view v-for="name in allLabels" :key="name"
+              class="chip" :class="{ 'chip--on': hasLabel(name) }"
+              hover-class="chip--press" :hover-stay-time="60"
+              @click="toggleLabel(name)">
+              <text class="chip__dot" :class="{ 'chip__dot--on': hasLabel(name) }"></text>
+              <text class="chip__text" :class="{ 'chip__text--on': hasLabel(name) }">{{ name }}</text>
+            </view>
+          </view>
+
+          <!-- 显示在菜单 -->
+          <text class="sub-label">显示在菜单</text>
+          <view v-if="allMenus.length" class="chips">
+            <view v-for="m in allMenus" :key="m.id"
+              class="chip" :class="{ 'chip--on': hasMenu(m.id) }"
+              hover-class="chip--press" :hover-stay-time="60"
+              @click="toggleMenu(m.id)">
+              <text class="chip__text" :class="{ 'chip__text--on': hasMenu(m.id) }">
+                {{ m.icon ? m.icon + ' ' : '' }}{{ m.title }}
+              </text>
+            </view>
+          </view>
+          <text v-else class="sub-hint">还没有菜单，可以在「设置 → 站点管理 → 导航菜单」里加。</text>
+          <text v-if="allMenus.length" class="sub-hint">
+            不选也没关系：文章带着某个菜单绑定的标签时，本来就会出现在那个菜单下。
+          </text>
+
+          <!-- 置顶（仅站长） -->
+          <view v-if="owner" class="pin-row">
+            <view class="pin-row__main">
+              <text class="pin-row__title">置顶文章</text>
+              <text class="pin-row__sub">置顶的文章排在博客最前面</text>
+            </view>
+            <switch :checked="pinned" color="#6366f1" style="transform: scale(.9)"
+              @change="onPinChange" />
+          </view>
+
         </view>
-        <switch :checked="pinned" color="#2563eb" @change="pinned = $event.detail.value" />
       </view>
 
       <!-- 底部动作 -->
-      <view class="draft-btn" hover-class="draft-btn--press" :hover-stay-time="60" @click="save(false)">
-        <text class="draft-btn__text">{{ saving ? '保存中…' : '存为草稿' }}</text>
-      </view>
-
-      <view v-if="!isNew" class="delete-btn" hover-class="delete-btn--press" :hover-stay-time="60" @click="confirmDelete">
-        <text class="delete-btn__text">删除这篇文章</text>
+      <view class="actions">
+        <view class="btn-draft" hover-class="btn-draft--press" :hover-stay-time="60" @click="save(false)">
+          <text class="btn-draft__text">{{ saving ? '保存中…' : '存为草稿' }}</text>
+        </view>
+        <view v-if="!isNew" class="btn-del" hover-class="btn-del--press" :hover-stay-time="60" @click="confirmDelete">
+          <text class="btn-del__text">删除这篇文章</text>
+        </view>
       </view>
 
       <view style="height: 80rpx"></view>
@@ -147,11 +171,22 @@
 
     <!-- ── 预览态 ───────────────────────────────────────── -->
     <view v-else class="body" :style="{ paddingTop: topbarH + 'px' }">
-      <view class="card card--preview">
-        <text class="preview-title">{{ title || '（未填标题）' }}</text>
-        <view class="preview-divider"></view>
-        <rich-text v-if="content" :nodes="html"></rich-text>
-        <text v-else class="preview-empty">正文还是空的</text>
+      <view class="preview">
+        <view class="preview__accent"></view>
+        <view class="preview__inner">
+          <text class="preview__title">{{ title || '（未填标题）' }}</text>
+          <view class="preview__meta">
+            <text class="preview__meta-text">{{ count }} 字</text>
+            <view class="meta__dot"></view>
+            <text class="preview__meta-text">约 {{ readMins }} 分钟读完</text>
+          </view>
+          <view v-if="currentLabels().length" class="preview__tags">
+            <text v-for="name in currentLabels()" :key="name" class="preview__tag"># {{ name }}</text>
+          </view>
+          <view class="preview__divider"></view>
+          <rich-text v-if="content" :nodes="html"></rich-text>
+          <text v-else class="preview__empty">正文还是空的</text>
+        </view>
       </view>
       <view style="height: 80rpx"></view>
     </view>
@@ -179,11 +214,12 @@ export default {
       allMenus:  [],
       menuIds:   [],     // 显式挂上的菜单 id
 
-      preview:   false,
-      loading:   false,
-      saving:    false,
-      uploading: false,
-      dirty:     false,
+      preview:      false,
+      settingsOpen: true,   // 发布设置默认展开，可折叠让写作区更专注
+      loading:      false,
+      saving:       false,
+      uploading:    false,
+      dirty:        false,
       statusBarHeight: 20,
       topbarH:   200,    // 固定顶栏高度，onReady 实测后回填。默认给足高度，
                         //   避免第一屏测量前标题被顶栏压住
@@ -191,10 +227,10 @@ export default {
       tools: [
         { label: 'B',   wrap: '**' },
         { label: 'I',   wrap: '*'  },
+        { label: 'H',   prefix: '## ' },
+        { label: '“',   prefix: '> '  },
+        { label: '•',   prefix: '- '  },
         { label: '</>', wrap: '`'  },
-        { label: 'H2',  prefix: '## ' },
-        { label: '❝',   prefix: '> '  },
-        { label: '≡',   prefix: '- '  },
       ],
     }
   },
@@ -202,10 +238,21 @@ export default {
     isNew() { return this.number == null },
     count() { return charCount(this.content) },
     html()  { return renderMarkdown(this.content, getServer()) },
+    /** 中文阅读约 400 字/分钟，至少 1 分钟 */
+    readMins() { return Math.max(1, Math.ceil(this.count / 400)) },
     statusText() {
       if (this.loading) return '加载中'
-      if (this.isNew) return '新文章'
+      if (this.isNew) return '新文章 · 草稿未存'
       return `#${this.number} · ${this.state === 'open' ? '已发布' : '草稿'}`
+    },
+    /** 发布设置折叠时那行摘要 */
+    settingsSummary() {
+      const parts = []
+      const l = this.currentLabels().length
+      if (l) parts.push(l + ' 标签')
+      if (this.menuIds.length) parts.push(this.menuIds.length + ' 菜单')
+      if (this.pinned) parts.push('置顶')
+      return parts.length ? parts.join(' · ') : '标签 · 菜单 · 置顶'
     },
   },
   async onLoad(options) {
@@ -287,6 +334,7 @@ export default {
     },
 
     onInput() { this.dirty = true },
+    onPinChange(e) { this.pinned = e.detail.value; this.dirty = true },
 
     rememberCursor(e) {
       // textarea 失焦时记下光标，插入图片/标记时才知道插哪
@@ -493,180 +541,233 @@ export default {
 <style lang="scss" scoped>
 .page {
   min-height: 100vh;
-  background: #eef1f6;
+  background: #f4f5fb;
 }
 
-/* ── 顶栏 ─────────────────────────────────────────────── */
+/* ── 顶栏：深靛蓝渐变，专业写作工具的质感 ─────────────── */
 .topbar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: rgba(255, 255, 255, .94);
-  /* #ifdef H5 */
-  backdrop-filter: saturate(180%) blur(12rpx);
-  /* #endif */
-  border-bottom: 1rpx solid #e7ebf1;
-  padding-left: 16rpx; padding-right: 20rpx;
-  box-shadow: 0 4rpx 20rpx rgba(15, 23, 42, .04);
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 58%, #4338ca 100%);
+  padding-left: 20rpx; padding-right: 20rpx;
+  box-shadow: 0 10rpx 34rpx rgba(30, 27, 75, .28);
 }
 .topbar__row {
   display: flex; flex-direction: row; align-items: center;
-  padding: 12rpx 0 6rpx;
+  padding: 14rpx 0 8rpx;
 }
 .nav-btn {
-  width: 68rpx; height: 68rpx; border-radius: 50%;
+  width: 64rpx; height: 64rpx; border-radius: 20rpx;
+  background: rgba(255, 255, 255, .12);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.nav-btn--press { background: #eef2f7; }
-.nav-btn__icon { font-size: 52rpx; color: #18212f; line-height: 1; margin-top: -6rpx; }
+.nav-btn--press { background: rgba(255, 255, 255, .24); }
+.nav-btn__icon { font-size: 48rpx; color: #fff; line-height: 1; margin-top: -4rpx; }
 
 .topbar__center { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.topbar__title { font-size: 31rpx; font-weight: 600; color: #18212f; }
-.topbar__sub   { font-size: 21rpx; color: #94a3b8; margin-top: 4rpx; }
+.topbar__title { font-size: 30rpx; font-weight: 700; color: #fff; letter-spacing: 1rpx; }
+.topbar__sub   { font-size: 20rpx; color: #c7d2fe; margin-top: 5rpx; }
 
 .save-btn {
-  min-width: 108rpx; height: 68rpx; border-radius: 34rpx;
-  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
-  box-shadow: 0 6rpx 16rpx rgba(37, 99, 235, .32);
+  min-width: 112rpx; height: 64rpx; border-radius: 20rpx;
+  background: #fff;
+  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, .2);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; padding: 0 26rpx;
 }
-.save-btn--press { opacity: .85; }
-.save-btn--busy  { opacity: .6; }
-.save-btn__text { font-size: 27rpx; font-weight: 600; color: #fff; }
+.save-btn--press { transform: scale(.96); }
+.save-btn--busy  { opacity: .55; }
+.save-btn__text { font-size: 26rpx; font-weight: 700; color: #4338ca; letter-spacing: 1rpx; }
 
 /* 编辑/预览切换 */
 .segment {
   display: flex; flex-direction: row;
-  background: #eef2f7; border-radius: 16rpx;
-  padding: 6rpx; margin: 6rpx 4rpx 14rpx;
+  background: rgba(255, 255, 255, .14); border-radius: 16rpx;
+  padding: 5rpx; margin: 6rpx 2rpx 16rpx;
 }
 .segment__item {
-  flex: 1; height: 60rpx; border-radius: 12rpx;
+  flex: 1; height: 58rpx; border-radius: 12rpx;
   display: flex; align-items: center; justify-content: center;
 }
 .segment__item--on {
   background: #fff;
-  box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, .08);
+  box-shadow: 0 3rpx 10rpx rgba(0, 0, 0, .18);
 }
-.segment__text { font-size: 27rpx; color: #64748b; }
-.segment__text--on { color: #18212f; font-weight: 600; }
+.segment__text { font-size: 26rpx; color: rgba(255, 255, 255, .78); font-weight: 500; }
+.segment__text--on { color: #312e81; font-weight: 700; }
 
 /* ── 主体 ─────────────────────────────────────────────── */
-.state { display: flex; align-items: center; justify-content: center; height: 60vh; }
-.state__text { font-size: 27rpx; color: #94a3b8; }
+.state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 24rpx; }
+.state__spinner {
+  width: 56rpx; height: 56rpx; border-radius: 50%;
+  border: 5rpx solid #e4e7f4; border-top-color: #6366f1;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.state__text { font-size: 26rpx; color: #9aa2b1; }
 
 .body { padding: 24rpx; box-sizing: border-box; }
 
-/* 卡片：统一的白底圆角，柔和阴影 */
-.card {
-  background: #fff;
-  border-radius: 22rpx;
-  box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
-  box-sizing: border-box;
+/* ── 写作纸 ─────────────────────────────────────────────── */
+.paper {
+  background: #fff; border-radius: 26rpx; overflow: hidden;
+  box-shadow: 0 12rpx 44rpx rgba(30, 27, 75, .07);
 }
-.card--title { padding: 12rpx 24rpx; }
-.card--body  { padding: 22rpx 24rpx 16rpx; margin-top: 18rpx; }
-.card--meta  { padding: 4rpx 22rpx; }
-.card--preview { padding: 30rpx 26rpx; margin-top: 4rpx; }
+.paper__accent {
+  height: 8rpx;
+  background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+}
+.paper__inner { padding: 30rpx 30rpx 24rpx; }
 
 .title-input {
   width: 100%;
-  padding: 22rpx 0;
-  font-size: 36rpx; font-weight: 700; color: #18212f;
+  padding: 8rpx 0 16rpx;
+  font-size: 44rpx; font-weight: 800; color: #111827; line-height: 1.3;
   box-sizing: border-box;
 }
-.ph-title { color: #b3bdcb; font-weight: 600; }
-.ph { color: #a7b2c1; }
+.ph-title { color: #c4c9d4; font-weight: 800; }
+.ph { color: #b8bec9; }
+
+.paper__divider {
+  height: 1rpx; margin: 4rpx 0 18rpx;
+  background: linear-gradient(90deg, transparent, #e6e8f2 25%, #e6e8f2 75%, transparent);
+}
 
 /* 工具条 */
 .toolbar {
-  display: flex; flex-direction: row; flex-wrap: wrap;
-  gap: 12rpx; margin: 18rpx 2rpx 0;
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: center;
+  gap: 10rpx; margin-bottom: 18rpx;
 }
 .tool {
-  min-width: 72rpx; height: 62rpx; border-radius: 14rpx;
-  background: #fff; box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, .05);
+  min-width: 64rpx; height: 60rpx; border-radius: 14rpx;
+  background: #f3f4fb;
   display: flex; align-items: center; justify-content: center;
-  padding: 0 20rpx;
+  padding: 0 18rpx;
 }
-.tool--press { background: #eef2fb; }
-.tool--img { margin-left: auto; background: rgba(37, 99, 235, .08); box-shadow: none; }
-.tool__text { font-size: 25rpx; font-weight: 600; color: #64748b; }
-.tool__text--img { color: #2563eb; }
+.tool--press { background: #e4e7fb; transform: scale(.94); }
+.tool__text { font-size: 26rpx; font-weight: 700; color: #4b5563; }
+.tool--img { margin-left: auto; background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  box-shadow: 0 6rpx 16rpx rgba(79, 70, 229, .3); }
+.tool__text--img { color: #fff; }
 
 .body-input {
   width: 100%;
-  min-height: 560rpx;
-  font-size: 30rpx; line-height: 1.75; color: #18212f;
+  min-height: 600rpx;
+  font-size: 31rpx; line-height: 1.85; color: #1f2937;
   box-sizing: border-box;
-}
-.counter {
-  display: block; text-align: right;
-  font-size: 22rpx; color: #a7b2c1;
-  margin-top: 10rpx;
 }
 
-/* 标签 / 菜单 */
-.section { margin-top: 30rpx; }
-.section__label {
-  font-size: 25rpx; font-weight: 600; color: #475569;
-  display: block; margin: 0 6rpx 14rpx;
+.paper__meta {
+  display: flex; flex-direction: row; align-items: center; justify-content: flex-end;
+  gap: 14rpx; margin-top: 18rpx; padding-top: 18rpx;
+  border-top: 1rpx solid #f0f1f6;
 }
-.section__hint {
-  display: block;
-  font-size: 22rpx; color: #94a3b8; line-height: 1.6;
-  margin: 12rpx 6rpx 0;
+.meta__item { font-size: 21rpx; color: #9aa2b1; }
+.meta__dot { width: 6rpx; height: 6rpx; border-radius: 50%; background: #d7dbe4; }
+
+/* ── 发布设置卡 ─────────────────────────────────────────── */
+.settings {
+  margin-top: 22rpx;
+  background: #fff; border-radius: 26rpx; overflow: hidden;
+  box-shadow: 0 12rpx 44rpx rgba(30, 27, 75, .07);
 }
-.meta-input {
-  width: 100%;
-  padding: 22rpx 0; font-size: 28rpx; color: #18212f;
+.settings__head {
+  display: flex; flex-direction: row; align-items: center;
+  padding: 28rpx 30rpx; gap: 14rpx;
+}
+.settings__head--press { background: #f8f9fd; }
+.settings__title { font-size: 28rpx; font-weight: 700; color: #111827; flex-shrink: 0; }
+.settings__summary {
+  flex: 1; text-align: right; font-size: 22rpx; color: #9aa2b1;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.settings__chev {
+  font-size: 40rpx; color: #c4c9d4; line-height: 1; flex-shrink: 0;
+  transition: transform .22s ease;
+}
+.settings__chev--open { transform: rotate(90deg); }
+
+.settings__body { padding: 0 30rpx 28rpx; }
+
+.sub-label {
+  display: block; font-size: 24rpx; font-weight: 600; color: #6b7280;
+  margin: 26rpx 2rpx 14rpx;
+}
+.sub-label--first { margin-top: 4rpx; }
+.sub-hint {
+  display: block; font-size: 22rpx; color: #9aa2b1; line-height: 1.6;
+  margin: 12rpx 2rpx 0;
+}
+
+.field {
+  background: #f6f7fb; border-radius: 16rpx; padding: 4rpx 22rpx;
+}
+.field-input {
+  width: 100%; padding: 20rpx 0; font-size: 27rpx; color: #1f2937;
   box-sizing: border-box;
 }
-.chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14rpx; margin-top: 16rpx; }
+
+.chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 14rpx; }
 .chip {
-  padding: 12rpx 26rpx; border-radius: 99rpx;
-  background: #fff; box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, .05);
+  display: flex; flex-direction: row; align-items: center; gap: 8rpx;
+  padding: 12rpx 24rpx; border-radius: 14rpx;
+  background: #f3f4fb; border: 1rpx solid transparent;
 }
 .chip--press { opacity: .7; }
-.chip--on { background: rgba(37, 99, 235, .1); box-shadow: inset 0 0 0 2rpx rgba(37, 99, 235, .35); }
-.chip__text { font-size: 24rpx; color: #64748b; }
-.chip__text--on { color: #2563eb; font-weight: 600; }
+.chip--on { background: rgba(99, 102, 241, .1); border-color: rgba(99, 102, 241, .4); }
+.chip__dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #cdd2e0; }
+.chip__dot--on { background: #6366f1; }
+.chip__text { font-size: 24rpx; color: #5b6472; }
+.chip__text--on { color: #4f46e5; font-weight: 600; }
 
-.row {
+.pin-row {
   display: flex; flex-direction: row; align-items: center;
-  background: #fff; border-radius: 22rpx;
-  box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
-  padding: 24rpx 28rpx; margin-top: 30rpx;
+  margin-top: 26rpx; padding-top: 26rpx; border-top: 1rpx solid #f0f1f6;
 }
-.row__main { flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
-.row__title { font-size: 28rpx; color: #18212f; font-weight: 600; }
-.row__sub   { font-size: 22rpx; color: #94a3b8; }
+.pin-row__main { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
+.pin-row__title { font-size: 27rpx; font-weight: 600; color: #111827; }
+.pin-row__sub { font-size: 22rpx; color: #9aa2b1; }
 
-/* 底部按钮 */
-.draft-btn {
+/* ── 底部动作 ─────────────────────────────────────────── */
+.actions { margin-top: 26rpx; display: flex; flex-direction: column; gap: 14rpx; }
+.btn-draft {
   height: 92rpx; border-radius: 22rpx;
-  background: #fff; box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
+  background: #fff; border: 1rpx solid #e5e7f0;
+  box-shadow: 0 6rpx 20rpx rgba(30, 27, 75, .05);
   display: flex; align-items: center; justify-content: center;
-  margin-top: 30rpx;
 }
-.draft-btn--press { background: #f1f4f8; }
-.draft-btn__text { font-size: 29rpx; font-weight: 600; color: #2563eb; }
+.btn-draft--press { background: #f6f7fb; }
+.btn-draft__text { font-size: 28rpx; font-weight: 600; color: #4f46e5; }
 
-.delete-btn {
-  height: 88rpx; border-radius: 22rpx;
+.btn-del {
+  height: 84rpx; border-radius: 22rpx;
   display: flex; align-items: center; justify-content: center;
-  margin-top: 16rpx;
 }
-.delete-btn--press { background: rgba(220, 38, 38, .06); }
-.delete-btn__text { font-size: 27rpx; color: #dc2626; }
+.btn-del--press { background: rgba(220, 38, 38, .06); }
+.btn-del__text { font-size: 26rpx; color: #dc2626; }
 
 /* ── 预览 ─────────────────────────────────────────────── */
-.preview-title {
-  font-size: 42rpx; font-weight: 700; color: #18212f;
-  line-height: 1.4; display: block;
+.preview {
+  background: #fff; border-radius: 26rpx; overflow: hidden;
+  box-shadow: 0 12rpx 44rpx rgba(30, 27, 75, .07);
 }
-.preview-divider {
-  height: 1rpx; background: #e7ebf1; margin: 24rpx 0 20rpx;
+.preview__accent {
+  height: 8rpx;
+  background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
 }
-.preview-empty { font-size: 27rpx; color: #94a3b8; }
+.preview__inner { padding: 36rpx 32rpx; }
+.preview__title {
+  display: block; font-size: 46rpx; font-weight: 800; color: #111827; line-height: 1.35;
+  /* 编辑排版味：阅读态标题用衬线 */
+  font-family: 'Georgia', 'Songti SC', 'STSong', serif;
+}
+.preview__meta { display: flex; flex-direction: row; align-items: center; gap: 14rpx; margin-top: 18rpx; }
+.preview__meta-text { font-size: 22rpx; color: #9aa2b1; }
+.preview__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
+.preview__tag {
+  font-size: 21rpx; color: #4f46e5; background: rgba(99, 102, 241, .1);
+  padding: 6rpx 18rpx; border-radius: 99rpx;
+}
+.preview__divider { height: 1rpx; background: #eef0f5; margin: 26rpx 0; }
+.preview__empty { font-size: 26rpx; color: #9aa2b1; }
 </style>
