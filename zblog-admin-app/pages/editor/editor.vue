@@ -50,6 +50,8 @@
           placeholder="标题"
           placeholder-class="ph-title"
           :maxlength="200"
+          :cursor-spacing="24"
+          :adjust-position="true"
           @input="onInput" />
       </view>
 
@@ -183,7 +185,8 @@ export default {
       uploading: false,
       dirty:     false,
       statusBarHeight: 20,
-      topbarH:   120,    // 固定顶栏高度，onReady 实测后回填，正文据此留白
+      topbarH:   200,    // 固定顶栏高度，onReady 实测后回填。默认给足高度，
+                        //   避免第一屏测量前标题被顶栏压住
 
       tools: [
         { label: 'B',   wrap: '**' },
@@ -235,10 +238,14 @@ export default {
     return false
   },
   methods: {
-    /** 量一下固定顶栏的真实高度，正文顶部留出同样的空当，别被压住 */
+    /**
+     * 量一下固定顶栏的真实高度，正文顶部留出同样的空当，别被压住。
+     * 多加 12px 缓冲：某些机型（华为 EMUI、小米 MIUI）在测量时高度会
+     * 少 1~2px，正文以 rpx 换算后累计误差会让标题被切掉一小截。
+     */
     measureTopbar() {
       uni.createSelectorQuery().in(this).select('.topbar').boundingClientRect((r) => {
-        if (r && r.height) this.topbarH = Math.ceil(r.height)
+        if (r && r.height) this.topbarH = Math.ceil(r.height) + 12
       }).exec()
     },
 
@@ -311,12 +318,16 @@ export default {
 
       uni.chooseImage({
         count: 1,
-        sizeType: ['compressed', 'original'],
+        // 只让系统给「已压缩」的版本：手机相机原图往往 10~20MB，
+        // 老网络传半天最后超时；后端还会再压一遍，纠结原图没意义。
+        sizeType: ['compressed'],
+        sourceType: ['album', 'camera'],
         success: async ({ tempFilePaths }) => {
           const path = tempFilePaths && tempFilePaths[0]
           if (!path) return
 
           this.uploading = true
+          uni.showLoading({ title: '上传中…', mask: true })
           try {
             const res = this.owner ? await api.uploadImage(path) : await api.uploadImageMe(path)
             const markdown = res.markdown || `![](${res.url})`
@@ -327,11 +338,18 @@ export default {
             uni.showToast({ title: '图片已插入', icon: 'none' })
           } catch (e) {
             if (e.message !== '登录已失效') {
-              uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+              uni.showToast({ title: e.message, icon: 'none', duration: 3000 })
             }
           } finally {
+            uni.hideLoading()
             this.uploading = false
           }
+        },
+        fail: (err) => {
+          // 用户取消不算错，别弹提示；权限被拒才提示
+          const msg = (err && err.errMsg) || ''
+          if (msg.indexOf('cancel') >= 0) return
+          uni.showToast({ title: '无法打开相册：' + msg, icon: 'none', duration: 3000 })
         },
       })
     },
@@ -346,12 +364,26 @@ export default {
       return this.currentLabels().indexOf(name) >= 0
     },
 
+    /**
+     * 点标签芯片：切换（在则移除，不在则添加）。
+     *
+     * 之前有个坑：用户在输入框里正打「article」（还没打完标点），此时点了
+     * 「article」芯片 —— currentLabels() 已经把 "article" 算成一个完成项，
+     * 于是命中「已选中→移除」，最后 labelText 被赋成空串，用户看到输入框
+     * 白了。这里改成用 nextTick 重赋值（App 端 v-model 对 input 的程序化
+     * 更新偶尔不刷新），并且新值和当前完全相同（如「加进去后又被去重」）
+     * 时不动 labelText，避免把用户正打一半的字给擦掉。
+     */
     toggleLabel(name) {
       const list = this.currentLabels()
       const at = list.indexOf(name)
       if (at >= 0) list.splice(at, 1)
       else list.push(name)
-      this.labelText = list.join(', ')
+      const next = list.join(', ')
+      if (next === this.labelText) return
+      // 先清空再下一 tick 赋值，规避 Android WebView 上的 v-model 不刷新
+      this.labelText = ''
+      this.$nextTick(() => { this.labelText = next })
       this.dirty = true
     },
 
@@ -532,7 +564,7 @@ export default {
   box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
   box-sizing: border-box;
 }
-.card--title { padding: 6rpx 24rpx; }
+.card--title { padding: 12rpx 24rpx; }
 .card--body  { padding: 22rpx 24rpx 16rpx; margin-top: 18rpx; }
 .card--meta  { padding: 4rpx 22rpx; }
 .card--preview { padding: 30rpx 26rpx; margin-top: 4rpx; }

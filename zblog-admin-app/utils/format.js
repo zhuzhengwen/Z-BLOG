@@ -20,6 +20,34 @@ export function absoluteDate(iso) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
+/**
+ * 聊天气泡里的时间标签。
+ * 今天只显示 HH:mm，昨天显示「昨天 HH:mm」，更早显示完整日期 + 时间。
+ */
+export function chatTime(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return ''
+
+  const hh = String(d.getHours()).padStart(2, '0')
+  const mm = String(d.getMinutes()).padStart(2, '0')
+  const time = hh + ':' + mm
+
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const diff = (today - day) / 86400000
+
+  if (diff === 0) return time
+  if (diff === 1) return '昨天 ' + time
+  if (diff < 7) {
+    const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+    return weekday[d.getDay()] + ' ' + time
+  }
+  const p = (n) => String(n).padStart(2, '0')
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + time
+}
+
 /** 正文摘要：抹掉 Markdown 记号，压成一行 */
 export function excerpt(markdown = '', maxLen = 60) {
   const text = markdown

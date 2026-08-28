@@ -58,7 +58,7 @@ public class MeController {
     @PutMapping("/profile")
     public ProfileDto updateProfile(@RequestBody MeProfileRequest req) {
         return ProfileDto.of(accounts.updateSelf(
-                req.getName(), req.getBio(), req.getAvatarUrl(), req.getBlog(), req.getLocation()));
+                req.getName(), req.getBio(), req.getAvatarUrl(), req.getBlog(), req.getLocation(), req.getCoverUrl()));
     }
 
     /** 「我的」资料表单。字段传 null = 不改，传空串 = 清空。 */
@@ -68,6 +68,7 @@ public class MeController {
         private String avatarUrl;
         private String blog;
         private String location;
+        private String coverUrl;
         public String getName()            { return name; }
         public void setName(String v)      { this.name = v; }
         public String getBio()             { return bio; }
@@ -78,6 +79,8 @@ public class MeController {
         public void setBlog(String v)      { this.blog = v; }
         public String getLocation()        { return location; }
         public void setLocation(String v)  { this.location = v; }
+        public String getCoverUrl()        { return coverUrl; }
+        public void setCoverUrl(String v)  { this.coverUrl = v; }
     }
 
     // ── 我的文章 ────────────────────────────────────────────

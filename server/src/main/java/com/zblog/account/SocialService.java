@@ -1,11 +1,15 @@
 package com.zblog.account;
 
+import com.zblog.domain.Comment;
 import com.zblog.domain.Friendship;
 import com.zblog.domain.Message;
 import com.zblog.domain.Post;
+import com.zblog.domain.PostLike;
 import com.zblog.domain.User;
+import com.zblog.repo.CommentRepository;
 import com.zblog.repo.FriendshipRepository;
 import com.zblog.repo.MessageRepository;
+import com.zblog.repo.PostLikeRepository;
 import com.zblog.repo.PostRepository;
 import com.zblog.repo.UserRepository;
 import org.springframework.data.domain.PageRequest;
@@ -17,9 +21,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -42,13 +49,18 @@ public class SocialService {
     private final FriendshipRepository friendships;
     private final MessageRepository messages;
     private final PostRepository posts;
+    private final PostLikeRepository likes;
+    private final CommentRepository comments;
 
     public SocialService(UserRepository users, FriendshipRepository friendships,
-                         MessageRepository messages, PostRepository posts) {
+                         MessageRepository messages, PostRepository posts,
+                         PostLikeRepository likes, CommentRepository comments) {
         this.users = users;
         this.friendships = friendships;
         this.messages = messages;
         this.posts = posts;
+        this.likes = likes;
+        this.comments = comments;
     }
 
     // ── 找人 / 看资料 ───────────────────────────────────────
@@ -200,11 +212,123 @@ public class SocialService {
             found = posts.findMoments(authorIds, pageable);
         }
 
+        return toMoments(found, me);
+    }
+
+    /**
+     * 某个用户的朋友圈（只看 ta 自己发的已发布文章）。
+     * 不需要登录者是好友关系 —— 资料页点进去看朋友圈，跟博客一样公开可见。
+     * viewer 用于计算「我点没点过赞」，可为 null（未登录场景不发生，但安全兜底）。
+     */
+    public List<MomentDto> userMoments(User viewer, String login, int page, int perPage) {
+        User user = users.findByLogin(login)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "用户不存在"));
+
+        int p = Math.max(1, page);
+        int size = perPage <= 0 ? 20 : Math.min(perPage, 50);
+        PageRequest pageable = PageRequest.of(p - 1, size);
+
+        List<Post> found = posts.findMoments(Collections.singleton(user.getId()), pageable);
+        return toMoments(found, viewer);
+    }
+
+    /**
+     * 把一批 Post 拼成带互动数的 MomentDto 列表：
+     * 一次问一批文章的点赞总数和评论总数，再一次问「我点过赞的那些」——
+     * 避免逐张查 N 次库。
+     */
+    private List<MomentDto> toMoments(List<Post> found, User viewer) {
         List<MomentDto> out = new ArrayList<>(found.size());
+        if (found.isEmpty()) return out;
+
+        List<Long> postIds = new ArrayList<>(found.size());
+        for (Post p : found) postIds.add(p.getId());
+
+        Map<Long, Long> likeCount = new HashMap<>();
+        for (Object[] row : likes.countByPostIds(postIds)) {
+            likeCount.put((Long) row[0], (Long) row[1]);
+        }
+        Map<Long, Long> commentCount = new HashMap<>();
+        for (Object[] row : comments.countByPostIds(postIds)) {
+            commentCount.put((Long) row[0], (Long) row[1]);
+        }
+        Set<Long> myLikes = new HashSet<>();
+        if (viewer != null) {
+            myLikes.addAll(likes.findLikedPostIds(viewer.getId(), postIds));
+        }
+
         for (Post post : found) {
-            out.add(new MomentDto(post, excerpt(post.getBody(), 80)));
+            long lc = likeCount.getOrDefault(post.getId(), 0L);
+            long cc = commentCount.getOrDefault(post.getId(), 0L);
+            boolean liked = myLikes.contains(post.getId());
+            out.add(new MomentDto(post, excerpt(post.getBody(), 80), lc, liked, cc));
         }
         return out;
+    }
+
+    // ── 点赞 ────────────────────────────────────────────────
+
+    /** 给某篇文章点赞（幂等：已点过则原样返回） */
+    @Transactional
+    public Map<String, Object> likePost(User me, int number) {
+        Post post = posts.findByNumber(number)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
+        if (!likes.existsByUserIdAndPostId(me.getId(), post.getId())) {
+            PostLike pl = new PostLike();
+            pl.setUser(me);
+            pl.setPost(post);
+            pl.setCreatedAt(Instant.now());
+            likes.save(pl);
+        }
+        return likeState(me, post);
+    }
+
+    /** 取消赞。幂等：没点过也照样返回状态 */
+    @Transactional
+    public Map<String, Object> unlikePost(User me, int number) {
+        Post post = posts.findByNumber(number)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
+        likes.deleteByUserAndPost(me.getId(), post.getId());
+        return likeState(me, post);
+    }
+
+    private Map<String, Object> likeState(User me, Post post) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("liked", likes.existsByUserIdAndPostId(me.getId(), post.getId()));
+        body.put("likeCount", likes.countByPostId(post.getId()));
+        return body;
+    }
+
+    // ── 评论 ────────────────────────────────────────────────
+
+    /** 登录用户在朋友圈直接发一条评论。审核默认放行（跟站长后台评论口径一致） */
+    @Transactional
+    public Comment addComment(User me, int number, String body) {
+        String text = body == null ? "" : body.trim();
+        if (text.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "评论不能为空");
+        }
+        if (text.length() > MSG_MAX) text = text.substring(0, MSG_MAX);
+
+        Post post = posts.findByNumber(number)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
+
+        Comment c = new Comment();
+        c.setPost(post);
+        c.setAuthor(me);
+        c.setBody(text);
+        c.setApproved(true);
+        Instant now = Instant.now();
+        c.setCreatedAt(now);
+        c.setUpdatedAt(now);
+        return comments.save(c);
+    }
+
+    /** 某篇文章的已审评论列表 */
+    public List<Comment> listComments(int number) {
+        Post post = posts.findByNumber(number)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
+        return comments.findByPostIdAndApprovedTrueOrderByCreatedAtAsc(post.getId());
     }
 
     // ── 私信 ────────────────────────────────────────────────

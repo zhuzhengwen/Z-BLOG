@@ -1,5 +1,6 @@
 package com.zblog.account;
 
+import com.zblog.api.dto.CommentDto;
 import com.zblog.domain.User;
 import org.springframework.web.bind.annotation.*;
 
@@ -82,6 +83,39 @@ public class SocialController {
         return social.moments(accounts.requireUser(), page, perPage);
     }
 
+    /** 某个用户的朋友圈（只看 ta 自己发的文章） */
+    @GetMapping("/users/{login}/moments")
+    public List<MomentDto> userMoments(@PathVariable String login,
+                                       @RequestParam(defaultValue = "1") int page,
+                                       @RequestParam(name = "per_page", defaultValue = "20") int perPage) {
+        return social.userMoments(accounts.requireUser(), login, page, perPage);
+    }
+
+    // ── 点赞 / 评论：给朋友圈卡片上的按钮 ───────────────────
+
+    @PostMapping("/posts/{number}/like")
+    public Map<String, Object> like(@PathVariable int number) {
+        return social.likePost(accounts.requireUser(), number);
+    }
+
+    @DeleteMapping("/posts/{number}/like")
+    public Map<String, Object> unlike(@PathVariable int number) {
+        return social.unlikePost(accounts.requireUser(), number);
+    }
+
+    @GetMapping("/posts/{number}/comments")
+    public List<CommentDto> listComments(@PathVariable int number) {
+        return social.listComments(number).stream()
+                .map(CommentDto::of)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @PostMapping("/posts/{number}/comments")
+    public CommentDto addComment(@PathVariable int number, @RequestBody CommentBody body) {
+        return CommentDto.of(social.addComment(accounts.requireUser(), number,
+                body == null ? null : body.getBody()));
+    }
+
     // ── 私信 ────────────────────────────────────────────────
 
     @GetMapping("/conversations")
@@ -111,6 +145,12 @@ public class SocialController {
         private String login;
         public String getLogin()       { return login; }
         public void setLogin(String v) { this.login = v; }
+    }
+
+    public static class CommentBody {
+        private String body;
+        public String getBody()        { return body; }
+        public void setBody(String v)  { this.body = v; }
     }
 
     public static class SendBody {

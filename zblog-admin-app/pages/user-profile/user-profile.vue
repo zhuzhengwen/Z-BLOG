@@ -11,7 +11,7 @@
       </view>
     </view>
 
-    <scroll-view class="body" scroll-y>
+    <scroll-view class="body" scroll-y :lower-threshold="120" @scrolltolower="loadMoreMoments">
       <view class="body__inner">
 
         <view v-if="loading" class="tip"><text class="tip__text">加载中…</text></view>
@@ -64,6 +64,33 @@
           <view v-else-if="user.relation === 'pending_out'" class="cta cta--dim">
             <text class="cta__text cta__text--dim">已发送申请，等待通过</text>
           </view>
+
+          <!-- ── 朋友圈 ─────────────────────────────────── -->
+          <view class="section-header">
+            <text class="section-header__title">朋友圈</text>
+          </view>
+
+          <view v-if="momentsLoading && !moments.length" class="tip">
+            <text class="tip__text">加载中…</text>
+          </view>
+          <view v-else-if="!moments.length" class="tip">
+            <text class="tip__text">暂无动态</text>
+          </view>
+          <template v-else>
+            <view v-for="m in moments" :key="m.authorLogin + '-' + m.number" class="moment-card"
+              hover-class="moment-card--press" :hover-stay-time="60" @click="openPost(m)">
+              <view class="moment-card__top">
+                <text class="moment-card__title">{{ m.title }}</text>
+                <text class="moment-card__time">{{ relative(m.createdAt) }}</text>
+              </view>
+              <text v-if="m.excerpt" class="moment-card__excerpt">{{ m.excerpt }}</text>
+              <view v-if="m.labels && m.labels.length" class="moment-card__tags">
+                <text v-for="l in m.labels" :key="l" class="moment-card__tag">{{ l }}</text>
+              </view>
+            </view>
+            <view v-if="momentsLoading" class="tip"><text class="tip__text">加载中…</text></view>
+            <view v-else-if="noMore" class="tip"><text class="tip__text">没有更多了</text></view>
+          </template>
         </block>
 
         <view style="height: 60rpx"></view>
@@ -75,11 +102,15 @@
 <script>
 import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
+import { relativeDate } from '../../utils/format.js'
 import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
-    return { login: '', user: null, loading: false, error: '', statusBarHeight: 20 }
+    return {
+      login: '', user: null, loading: false, error: '', statusBarHeight: 20,
+      moments: [], momentsPage: 1, momentsLoading: false, noMore: false,
+    }
   },
   onLoad(query) {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
@@ -90,6 +121,7 @@ export default {
     ic(name, color) { return iconUri(name, color || '#cbd5e1') },
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
+    relative(iso) { return relativeDate(iso) },
     fullUrl(u) {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
@@ -99,12 +131,38 @@ export default {
       this.loading = true; this.error = ''
       try {
         this.user = await api.social.userProfile(this.login)
+        this.loadMoments()
       } catch (e) {
         if (e.message !== '登录已失效') this.error = e.message
       } finally {
         this.loading = false
       }
     },
+
+    // ── 朋友圈 ────────────────────────────────────────────
+    async loadMoments() {
+      if (this.momentsLoading) return
+      this.momentsLoading = true
+      try {
+        const list = await api.social.userMoments(this.login, this.momentsPage)
+        if (!list || !list.length) {
+          this.noMore = true
+        } else {
+          this.moments = this.moments.concat(list)
+          this.momentsPage++
+          if (list.length < 20) this.noMore = true
+        }
+      } catch (e) { /* 朋友圈加载失败不影响资料页 */ }
+      finally { this.momentsLoading = false }
+    },
+    loadMoreMoments() {
+      if (!this.noMore && !this.momentsLoading && this.user) this.loadMoments()
+    },
+    openPost(m) {
+      uni.navigateTo({ url: '/pages/article/article?login=' + encodeURIComponent(m.authorLogin) + '&number=' + m.number })
+    },
+
+    // ── 原有操作 ──────────────────────────────────────────
     chat() {
       uni.navigateTo({ url: '/pages/chat/chat?login=' + encodeURIComponent(this.user.login) + '&name=' + encodeURIComponent(this.user.name) })
     },
@@ -203,6 +261,23 @@ export default {
 .cta__text--primary { color: #fff; }
 .cta__text--danger { color: #dc2626; }
 .cta__text--dim { color: #94a3b8; }
+
+/* ── 朋友圈 section ─────────────────────────────────────── */
+.section-header { margin-top: 36rpx; padding: 0 4rpx 16rpx; }
+.section-header__title { font-size: 30rpx; font-weight: 700; color: #18212f; }
+
+.moment-card { background: #fff; border: 1rpx solid #e4e8ee; border-radius: 20rpx;
+  padding: 24rpx 28rpx; margin-top: 16rpx; }
+.moment-card--press { background: #f8fafc; }
+.moment-card__top { display: flex; flex-direction: row; align-items: flex-start; gap: 16rpx; }
+.moment-card__title { flex: 1; font-size: 28rpx; font-weight: 600; color: #18212f; line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moment-card__time { font-size: 22rpx; color: #94a3b8; flex-shrink: 0; margin-top: 4rpx; }
+.moment-card__excerpt { font-size: 24rpx; color: #64748b; line-height: 1.5; margin-top: 10rpx;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.moment-card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 14rpx; }
+.moment-card__tag { font-size: 20rpx; color: #2563eb; background: rgba(37, 99, 235, .08);
+  padding: 4rpx 14rpx; border-radius: 6rpx; }
 
 .tip { padding: 60rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: #94a3b8; }

@@ -90,14 +90,21 @@ function upload(path, filePath, formData) {
   const base = getServer()
   const token = getToken()
 
+  // uni.uploadFile 拿到的 tempFilePath 有时不带后缀名（尤其安卓相机拍完）——
+  // 后端严格按文件名后缀做白名单，没后缀就当非法拒了。这里给一个 name 兜底。
+  const guessName = () => {
+    const last = String(filePath || '').split(/[\/\\]/).pop() || 'image.jpg'
+    return /\.[a-z0-9]+$/i.test(last) ? last : 'image.jpg'
+  }
+
   return new Promise((resolve, reject) => {
-    uni.uploadFile({
+    const task = uni.uploadFile({
       url: base + path,
       filePath,
       name: 'file',                 // 必须叫 file，对应后端 @RequestParam("file")
-      formData: formData || {},
+      formData: Object.assign({ filename: guessName() }, formData || {}),
       header: token ? { Authorization: 'Bearer ' + token } : {},
-      timeout: 60000,
+      timeout: 120000,              // 手机拍的图动辄几 M，60s 有时不够
       success: (res) => {
         if (res.statusCode === 401) {
           kickToLogin()
@@ -110,12 +117,23 @@ function upload(path, filePath, formData) {
 
         if (res.statusCode >= 200 && res.statusCode < 300 && body.url) {
           resolve(body)
+        } else if (res.statusCode === 413) {
+          reject(new Error('图片太大，服务器拒收（限 50MB）'))
+        } else if (res.statusCode === 415 || res.statusCode === 400) {
+          reject(new Error(body.message || '图片格式不被支持，试试 JPG / PNG'))
         } else {
-          reject(new Error(body.message || `上传失败（${res.statusCode}）`))
+          reject(new Error(body.message || `上传失败（HTTP ${res.statusCode}）`))
         }
       },
-      fail: () => reject(new Error('上传失败，请检查网络')),
+      fail: (err) => {
+        const msg = (err && err.errMsg) || ''
+        if (msg.indexOf('timeout') >= 0) reject(new Error('上传超时，请检查网络后重试'))
+        else if (msg.indexOf('abort') >= 0) reject(new Error('上传已取消'))
+        else reject(new Error('上传失败：' + (msg || '请检查网络')))
+      },
     })
+    // task 变量声明是为了以后可能加进度条 / 取消按钮，眼下不使用
+    void task
   })
 }
 
@@ -311,6 +329,11 @@ export default {
     moments(page = 1) {
       return request('/api/me/social/moments?page=' + page)
     },
+    /** 某个用户的朋友圈（只看 ta 自己发的文章） */
+    userMoments(login, page = 1) {
+      return request('/api/me/social/users/' + encodeURIComponent(login) + '/moments?page=' + page)
+    },
+
     /** 会话列表（带未读） */
     conversations() {
       return request('/api/me/social/conversations')
@@ -326,6 +349,24 @@ export default {
     /** 总未读数（轮询用） */
     unread() {
       return request('/api/me/social/unread')
+    },
+
+    /** 朋友圈：给某篇文章点赞（后端幂等） */
+    like(number) {
+      return request('/api/me/social/posts/' + number + '/like', { method: 'POST' })
+    },
+    /** 取消赞 */
+    unlike(number) {
+      return request('/api/me/social/posts/' + number + '/like', { method: 'DELETE' })
+    },
+    /** 某篇文章的评论列表（朋友圈点开评论区时用） */
+    comments(number) {
+      return request('/api/me/social/posts/' + number + '/comments')
+    },
+    /** 在朋友圈直接发一条评论 */
+    addComment(number, body) {
+      return request('/api/me/social/posts/' + number + '/comments',
+        { method: 'POST', data: { body } })
     },
   },
 

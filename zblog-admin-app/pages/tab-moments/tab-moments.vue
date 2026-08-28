@@ -1,16 +1,43 @@
 <template>
   <view class="page">
 
-    <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="topbar__row">
-        <text class="topbar__title">朋友圈</text>
-      </view>
-    </view>
-
     <scroll-view class="list" scroll-y :lower-threshold="120"
-      refresher-enabled :refresher-triggered="refreshing" @refresherrefresh="onRefresh" @scrolltolower="loadMore">
+      refresher-enabled :refresher-triggered="refreshing"
+      @refresherrefresh="onRefresh" @scrolltolower="loadMore">
       <view class="list__inner">
 
+        <!-- ── 背景墙（微信朋友圈风） ─────────────────────── -->
+        <view class="cover">
+          <image v-if="me.coverUrl" class="cover__img" :src="fullUrl(me.coverUrl)" mode="aspectFill" />
+          <view v-else class="cover__img cover__img--gradient"></view>
+
+          <!-- 点击背景墙可以更换 -->
+          <view class="cover__mask" hover-class="cover__mask--press" :hover-stay-time="60"
+            @click="changeCover">
+            <text class="cover__hint">{{ uploadingCover ? '上传中…' : '轻触更换背景墙' }}</text>
+          </view>
+
+          <!-- 右上角：写文章按钮 -->
+          <view class="cover__write" :style="{ top: (statusBarHeight + 20) + 'px' }"
+            hover-class="cover__write--press" :hover-stay-time="60" @click="createPost">
+            <text class="cover__write-icon">＋</text>
+            <text class="cover__write-text">写文章</text>
+          </view>
+
+          <!-- 自己的名字 + 头像叠在下方 -->
+          <view class="cover__me">
+            <view class="cover__me-info">
+              <text class="cover__me-name">{{ me.name || me.login }}</text>
+              <text v-if="me.bio" class="cover__me-bio">{{ me.bio }}</text>
+            </view>
+            <image v-if="me.avatarUrl" class="cover__me-avatar" :src="fullUrl(me.avatarUrl)" mode="aspectFill" />
+            <view v-else class="cover__me-avatar cover__me-avatar--empty">
+              <text class="cover__me-letter">{{ initial(me.name || me.login) }}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- ── 骨架 / 空态 / 错态 ─────────────────────────── -->
         <template v-if="loading && !moments.length">
           <view v-for="i in 4" :key="'sk'+i" class="card">
             <view class="card__head"><view class="sk sk--avatar"></view><view class="sk sk--name"></view></view>
@@ -30,28 +57,46 @@
           <text class="state__text">还没有动态。发布文章、或加些好友，你和他们的文章都会出现在这里</text>
         </view>
 
+        <!-- ── 文章列表 ──────────────────────────────────── -->
         <template v-else>
-          <view v-for="m in moments" :key="m.authorLogin + '-' + m.number" class="card"
-            hover-class="card--press" :hover-stay-time="60" @click="openPost(m)">
-            <view class="card__head" @click.stop="openAuthor(m)">
-              <image v-if="m.authorAvatar" class="card__avatar" :src="fullUrl(m.authorAvatar)" mode="aspectFill" />
-              <view v-else class="card__avatar card__avatar--empty"><text class="card__letter">{{ initial(m.authorName) }}</text></view>
-              <view class="card__who">
-                <text class="card__author">{{ m.authorName }}</text>
-                <text class="card__time">{{ relative(m.createdAt) }}</text>
+          <view v-for="m in moments" :key="m.authorLogin + '-' + m.number" class="card">
+            <view class="card__body" hover-class="card--press" :hover-stay-time="60" @click="openPost(m)">
+              <view class="card__head" @click.stop="openAuthor(m)">
+                <image v-if="m.authorAvatar" class="card__avatar" :src="fullUrl(m.authorAvatar)" mode="aspectFill" />
+                <view v-else class="card__avatar card__avatar--empty"><text class="card__letter">{{ initial(m.authorName) }}</text></view>
+                <view class="card__who">
+                  <text class="card__author">{{ m.authorName }}</text>
+                  <text class="card__time">{{ relative(m.createdAt) }}</text>
+                </view>
+              </view>
+              <text class="card__title">{{ m.title }}</text>
+              <text v-if="m.excerpt" class="card__excerpt">{{ m.excerpt }}</text>
+
+              <view v-if="(m.menuTitles && m.menuTitles.length) || (m.labels && m.labels.length)" class="card__tags">
+                <text v-for="mt in m.menuTitles" :key="'mn'+mt" class="tag tag--menu">{{ mt }}</text>
+                <text v-for="lb in m.labels" :key="'lb'+lb" class="tag tag--label"># {{ lb }}</text>
               </view>
             </view>
-            <text class="card__title">{{ m.title }}</text>
-            <text v-if="m.excerpt" class="card__excerpt">{{ m.excerpt }}</text>
 
-            <!-- 所属菜单 + 标签 -->
-            <view v-if="(m.menuTitles && m.menuTitles.length) || (m.labels && m.labels.length)" class="card__tags">
-              <text v-for="mt in m.menuTitles" :key="'mn'+mt" class="tag tag--menu">{{ mt }}</text>
-              <text v-for="lb in m.labels" :key="'lb'+lb" class="tag tag--label"># {{ lb }}</text>
+            <!-- 互动条：点赞 + 评论 -->
+            <view class="actions">
+              <view class="actions__btn" hover-class="actions__btn--press" :hover-stay-time="60"
+                @click.stop="toggleLike(m)">
+                <text class="actions__icon" :class="{ 'actions__icon--liked': m.liked }">
+                  {{ m.liked ? '♥' : '♡' }}
+                </text>
+                <text class="actions__label" :class="{ 'actions__label--liked': m.liked }">
+                  {{ m.likeCount > 0 ? m.likeCount : '赞' }}
+                </text>
+              </view>
+              <view class="actions__btn" hover-class="actions__btn--press" :hover-stay-time="60"
+                @click.stop="openComments(m)">
+                <text class="actions__icon">💬</text>
+                <text class="actions__label">{{ m.commentCount > 0 ? m.commentCount : '评论' }}</text>
+              </view>
             </view>
-
-            <view class="card__foot"><text class="card__foot-text">阅读全文 ›</text></view>
           </view>
+
           <view class="footer"><text class="footer__text">{{ hasMore ? (loadingMore ? '加载中…' : '') : '— 没有更多了 —' }}</text></view>
         </template>
 
@@ -59,10 +104,43 @@
       </view>
     </scroll-view>
 
-    <!-- 快速发文章 -->
-    <view class="fab" hover-class="fab--press" :hover-stay-time="60" @click="createPost">
-      <image class="fab__icon" :src="ic('plus', '#ffffff')" mode="widthFix" />
-      <text class="fab__text">写文章</text>
+    <!-- ── 评论抽屉 ──────────────────────────────────────── -->
+    <view v-if="commentPanel.show" class="drawer-mask" @click="closeComments"></view>
+    <view v-if="commentPanel.show" class="drawer">
+      <view class="drawer__header">
+        <text class="drawer__title">评论</text>
+        <view class="drawer__close" hover-class="drawer__close--press" :hover-stay-time="60" @click="closeComments">
+          <text class="drawer__close-x">×</text>
+        </view>
+      </view>
+      <scroll-view class="drawer__body" scroll-y>
+        <view v-if="commentPanel.loading" class="tip"><text class="tip__text">加载中…</text></view>
+        <view v-else-if="!commentPanel.list.length" class="tip"><text class="tip__text">还没有评论，第一个来评论吧</text></view>
+        <view v-else class="cmts">
+          <view v-for="c in commentPanel.list" :key="c.id" class="cmt">
+            <image v-if="c.author && c.author.avatarUrl" class="cmt__avatar"
+              :src="fullUrl(c.author.avatarUrl)" mode="aspectFill" />
+            <view v-else class="cmt__avatar cmt__avatar--empty">
+              <text class="cmt__letter">{{ initial(c.author && c.author.name) }}</text>
+            </view>
+            <view class="cmt__main">
+              <view class="cmt__top">
+                <text class="cmt__name">{{ c.author ? c.author.name : '匿名' }}</text>
+                <text class="cmt__time">{{ relative(c.createdAt) }}</text>
+              </view>
+              <text class="cmt__body" selectable>{{ c.body }}</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="drawer__composer" :style="{ paddingBottom: 'calc(16rpx + env(safe-area-inset-bottom))' }">
+        <input class="drawer__input" v-model="commentPanel.draft" placeholder="说点什么…"
+          placeholder-class="ph" confirm-type="send" :adjust-position="true" @confirm="submitComment" />
+        <view class="drawer__send" :class="{ 'drawer__send--on': commentPanel.draft.trim() }"
+          hover-class="drawer__send--press" :hover-stay-time="60" @click="submitComment">
+          <text class="drawer__send-text">发送</text>
+        </view>
+      </view>
     </view>
 
     <tab-bar active="moments" />
@@ -72,7 +150,7 @@
 <script>
 import api from '../../utils/request.js'
 import { relativeDate } from '../../utils/format.js'
-import { getServer } from '../../utils/auth.js'
+import { getServer, getLogin } from '../../utils/auth.js'
 import { startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
 
@@ -81,12 +159,19 @@ const PER_PAGE = 20
 export default {
   data() {
     return {
+      me: { login: '', name: '', avatarUrl: '', coverUrl: '', bio: '' },
       moments: [], page: 1, hasMore: true,
       loading: false, loadingMore: false, refreshing: false, error: '', statusBarHeight: 20,
+      uploadingCover: false,
+      commentPanel: { show: false, moment: null, list: [], loading: false, draft: '', sending: false },
     }
   },
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
-  onShow() { startNotify(); this.load() },
+  onShow() {
+    startNotify()
+    this.fetchMe()
+    this.load()
+  },
   methods: {
     ic(name, color) { return iconUri(name, color || '#cbd5e1') },
     relative(iso) { return relativeDate(iso) },
@@ -96,6 +181,41 @@ export default {
       if (/^https?:\/\//i.test(u)) return u
       return getServer().replace(/\/$/, '') + u
     },
+
+    // ── 自己的资料（背景墙 + 头像）──────────────────────
+    async fetchMe() {
+      try {
+        const p = await api.getMyProfile()
+        this.me = {
+          login: p.login || getLogin(),
+          name: p.name || p.login || '',
+          avatarUrl: p.avatarUrl || '',
+          coverUrl: p.coverUrl || '',
+          bio: p.bio || '',
+        }
+      } catch (e) {
+        this.me.login = getLogin()
+      }
+    },
+    changeCover() {
+      if (this.uploadingCover) return
+      uni.chooseImage({
+        count: 1, sizeType: ['compressed'],
+        success: async ({ tempFilePaths }) => {
+          this.uploadingCover = true
+          try {
+            const data = await api.uploadImageMe(tempFilePaths[0])
+            await api.updateMyProfile({ coverUrl: data.url })
+            this.me.coverUrl = data.url
+            uni.showToast({ title: '背景墙已更新', icon: 'none' })
+          } catch (e) {
+            if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+          } finally { this.uploadingCover = false }
+        },
+      })
+    },
+
+    // ── 朋友圈列表 ─────────────────────────────────────
     async load(append = false) {
       if (append) this.loadingMore = true
       else { this.loading = true; this.error = '' }
@@ -111,15 +231,60 @@ export default {
         this.loading = this.loadingMore = this.refreshing = false
       }
     },
-    onRefresh() { this.refreshing = true; this.load(false) },
+    onRefresh() { this.refreshing = true; this.fetchMe(); this.load(false) },
     loadMore() { if (this.hasMore && !this.loading && !this.loadingMore) this.load(true) },
+
     openPost(m) {
-      // App 内阅读全文：带上所属菜单，文章页也能显示
       const menus = (m.menuTitles || []).join(',')
       uni.navigateTo({ url: '/pages/article/article?number=' + m.number + '&menus=' + encodeURIComponent(menus) })
     },
     openAuthor(m) { uni.navigateTo({ url: '/pages/user-profile/user-profile?login=' + encodeURIComponent(m.authorLogin) }) },
     createPost() { uni.navigateTo({ url: '/pages/editor/editor' }) },
+
+    // ── 点赞（乐观更新，接口失败回滚）────────────────────
+    async toggleLike(m) {
+      const wasLiked = m.liked
+      m.liked = !wasLiked
+      m.likeCount = Math.max(0, (m.likeCount || 0) + (wasLiked ? -1 : 1))
+      try {
+        const res = wasLiked ? await api.social.unlike(m.number) : await api.social.like(m.number)
+        if (res && typeof res.likeCount === 'number') {
+          m.likeCount = res.likeCount
+          m.liked = !!res.liked
+        }
+      } catch (e) {
+        m.liked = wasLiked
+        m.likeCount = Math.max(0, (m.likeCount || 0) + (wasLiked ? 1 : -1))
+        if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+      }
+    },
+
+    // ── 评论抽屉 ──────────────────────────────────────
+    async openComments(m) {
+      this.commentPanel = { show: true, moment: m, list: [], loading: true, draft: '', sending: false }
+      try {
+        const list = await api.social.comments(m.number)
+        this.commentPanel.list = list || []
+      } catch (e) {
+        if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+      } finally { this.commentPanel.loading = false }
+    },
+    closeComments() { this.commentPanel.show = false },
+    async submitComment() {
+      const body = this.commentPanel.draft.trim()
+      if (!body || this.commentPanel.sending) return
+      const m = this.commentPanel.moment
+      this.commentPanel.sending = true
+      try {
+        const c = await api.social.addComment(m.number, body)
+        this.commentPanel.list.push(c)
+        this.commentPanel.draft = ''
+        // 同步卡片上的评论数
+        m.commentCount = (m.commentCount || 0) + 1
+      } catch (e) {
+        if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+      } finally { this.commentPanel.sending = false }
+    },
   },
 }
 </script>
@@ -127,16 +292,87 @@ export default {
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: #f4f6f9; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid #e4e8ee; padding: 0 32rpx; flex-shrink: 0; }
-.topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0 18rpx; }
-.topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #18212f; }
-
 .list { flex: 1; height: 0; }
-.list__inner { padding: 20rpx 24rpx 0; }
+.list__inner { padding: 0; }
 
-.card { background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx; padding: 26rpx 28rpx;
-  margin-bottom: 18rpx; box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
-  animation: cardIn .4s ease both; }
+/* ── 背景墙 ────────────────────────────────────────────── */
+.cover {
+  position: relative;
+  width: 100%; height: 500rpx;
+  overflow: visible;
+  margin-bottom: 80rpx; /* 给下方叠出来的头像留位置 */
+}
+.cover__img {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  width: 100%; height: 100%;
+}
+.cover__img--gradient {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+}
+.cover__mask {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 20rpx 32rpx;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.cover__mask--press { background: rgba(0,0,0,.15); }
+.cover__hint {
+  font-size: 22rpx; color: rgba(255,255,255,.85);
+  text-shadow: 0 1rpx 4rpx rgba(0,0,0,.4);
+}
+
+/* 右上角：写文章按钮 */
+.cover__write {
+  position: absolute; right: 24rpx;
+  display: flex; flex-direction: row; align-items: center; gap: 8rpx;
+  padding: 12rpx 24rpx; border-radius: 999rpx;
+  background: rgba(0,0,0,.35);
+  backdrop-filter: blur(20rpx);
+  border: 1rpx solid rgba(255,255,255,.2);
+}
+.cover__write--press { opacity: .75; }
+.cover__write-icon { font-size: 30rpx; color: #fff; line-height: 1; font-weight: 300; }
+.cover__write-text { font-size: 24rpx; color: #fff; font-weight: 500; }
+
+/* 名字 + 头像（叠在背景墙底部） */
+.cover__me {
+  position: absolute; left: 32rpx; right: 32rpx; bottom: -60rpx;
+  display: flex; flex-direction: row; align-items: flex-end; gap: 20rpx;
+}
+.cover__me-info {
+  flex: 1; min-width: 0;
+  padding-bottom: 80rpx; /* 名字与背景墙底部对齐（在头像上方少许） */
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6rpx;
+}
+.cover__me-name {
+  font-size: 32rpx; font-weight: 700; color: #fff;
+  text-shadow: 0 2rpx 8rpx rgba(0,0,0,.4);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.cover__me-bio {
+  font-size: 22rpx; color: rgba(255,255,255,.85);
+  text-shadow: 0 1rpx 4rpx rgba(0,0,0,.4);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.cover__me-avatar {
+  width: 140rpx; height: 140rpx; border-radius: 24rpx;
+  background: #eef1f6; flex-shrink: 0;
+  border: 4rpx solid #fff;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,.15);
+}
+.cover__me-avatar--empty {
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+}
+.cover__me-letter { font-size: 56rpx; font-weight: 700; color: #fff; }
+
+/* ── 卡片 ──────────────────────────────────────────────── */
+.card {
+  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx;
+  margin: 18rpx 24rpx; overflow: hidden;
+  box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
+  animation: cardIn .4s ease both;
+}
+.card__body { padding: 26rpx 28rpx; }
 .card--press { background: #f8fafc; }
 @keyframes cardIn {
   from { opacity: 0; transform: translateY(24rpx); }
@@ -154,21 +390,31 @@ export default {
 
 .card__title { display: block; font-size: 31rpx; font-weight: 600; color: #18212f; line-height: 1.45; margin-top: 18rpx; }
 .card__excerpt { display: block; font-size: 25rpx; color: #64748b; line-height: 1.6; margin-top: 12rpx;
-  /* #ifndef APP-NVUE */
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  /* #endif */ }
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 16rpx; }
 .tag { font-size: 21rpx; padding: 5rpx 16rpx; border-radius: 99rpx; }
 .tag--menu { background: rgba(37, 99, 235, .1); color: #2563eb; font-weight: 500; }
 .tag--label { background: #f1f4f8; color: #64748b; }
 
-.card__foot { margin-top: 16rpx; }
-.card__foot-text { font-size: 23rpx; color: #2563eb; }
+/* 互动条 */
+.actions {
+  display: flex; flex-direction: row; align-items: center; justify-content: flex-end;
+  padding: 16rpx 28rpx; border-top: 1rpx solid #f1f4f8; gap: 8rpx;
+}
+.actions__btn {
+  display: flex; flex-direction: row; align-items: center; gap: 8rpx;
+  padding: 10rpx 20rpx; border-radius: 99rpx;
+}
+.actions__btn--press { background: #f1f4f8; }
+.actions__icon { font-size: 30rpx; color: #94a3b8; line-height: 1; }
+.actions__icon--liked { color: #ef4444; }
+.actions__label { font-size: 23rpx; color: #64748b; }
+.actions__label--liked { color: #ef4444; }
 
 .footer { padding: 24rpx 0 8rpx; text-align: center; }
 .footer__text { font-size: 23rpx; color: #94a3b8; }
 
-.state { padding: 140rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
+.state { padding: 100rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: #94a3b8; text-align: center; line-height: 1.6; }
 .state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e4e8ee; }
@@ -183,18 +429,68 @@ export default {
 
 .tabbar-space { height: calc(120rpx + env(safe-area-inset-bottom)); }
 
-/* 快速发文悬浮按钮，浮在底部导航之上 */
-.fab {
-  position: fixed;
-  right: 36rpx;
-  bottom: calc(140rpx + env(safe-area-inset-bottom));
-  height: 92rpx; border-radius: 46rpx; padding: 0 36rpx;
-  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
-  box-shadow: 0 10rpx 30rpx rgba(37, 99, 235, .38);
-  display: flex; flex-direction: row; align-items: center; gap: 10rpx;
-  z-index: 90;
+/* ── 评论抽屉 ──────────────────────────────────────────── */
+.drawer-mask {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,.4); z-index: 200;
 }
-.fab--press { opacity: .88; transform: scale(.97); }
-.fab__icon { width: 34rpx; height: 34rpx; }
-.fab__text { font-size: 28rpx; font-weight: 600; color: #fff; }
+.drawer {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 201;
+  max-height: 70vh; background: #fff;
+  border-top-left-radius: 24rpx; border-top-right-radius: 24rpx;
+  display: flex; flex-direction: column;
+  animation: drawerIn .25s ease both;
+}
+@keyframes drawerIn {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.drawer__header {
+  display: flex; flex-direction: row; align-items: center;
+  padding: 24rpx 28rpx; border-bottom: 1rpx solid #f1f4f8;
+}
+.drawer__title { flex: 1; font-size: 30rpx; font-weight: 600; color: #18212f; }
+.drawer__close {
+  width: 60rpx; height: 60rpx; border-radius: 30rpx;
+  display: flex; align-items: center; justify-content: center;
+}
+.drawer__close--press { background: #f1f4f8; }
+.drawer__close-x { font-size: 40rpx; color: #94a3b8; line-height: 1; margin-top: -6rpx; }
+
+.drawer__body { flex: 1; max-height: 44vh; }
+
+.cmts { padding: 20rpx 28rpx; }
+.cmt { display: flex; flex-direction: row; gap: 16rpx; padding: 16rpx 0; align-items: flex-start; }
+.cmt__avatar { width: 64rpx; height: 64rpx; border-radius: 12rpx; background: #eef1f6; flex-shrink: 0; }
+.cmt__avatar--empty {
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+}
+.cmt__letter { font-size: 28rpx; font-weight: 700; color: #fff; }
+.cmt__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.cmt__top { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
+.cmt__name { font-size: 25rpx; font-weight: 600; color: #2563eb; }
+.cmt__time { font-size: 20rpx; color: #94a3b8; }
+.cmt__body { font-size: 26rpx; color: #18212f; line-height: 1.5; word-break: break-word; }
+
+.drawer__composer {
+  display: flex; flex-direction: row; align-items: center; gap: 12rpx;
+  padding: 16rpx 24rpx; border-top: 1rpx solid #f1f4f8; background: #f9fafc;
+}
+.drawer__input {
+  flex: 1; height: 72rpx; padding: 0 24rpx; border-radius: 36rpx;
+  background: #fff; font-size: 27rpx; color: #18212f;
+  border: 1rpx solid #e4e8ee;
+}
+.drawer__send {
+  padding: 0 30rpx; height: 72rpx; border-radius: 36rpx; background: #d6d6d6;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.drawer__send--on { background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%); }
+.drawer__send--press { opacity: .85; }
+.drawer__send-text { font-size: 26rpx; color: #fff; font-weight: 600; }
+.ph { color: #94a3b8; }
+
+.tip { padding: 60rpx 0; text-align: center; }
+.tip__text { font-size: 25rpx; color: #94a3b8; }
 </style>

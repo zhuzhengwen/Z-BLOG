@@ -1,5 +1,5 @@
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'page--shake': shaking }">
 
     <!-- 顶栏 -->
     <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
@@ -15,20 +15,58 @@
     </view>
 
     <!-- 消息区 -->
-    <scroll-view class="msgs" scroll-y :scroll-into-view="anchor" :scroll-with-animation="true">
+    <scroll-view class="msgs" scroll-y :scroll-into-view="anchor" :scroll-with-animation="true"
+      @click="closeAllPanels">
       <view class="msgs__inner">
         <view v-if="loading" class="loading"><text class="loading__text">加载中…</text></view>
         <view v-else-if="!messages.length" class="hint"><text class="hint__text">你们已经是好友，打个招呼吧 👋</text></view>
 
-        <view v-for="m in messages" :key="m.id" class="msg" :class="m.mine ? 'msg--mine' : 'msg--peer'">
-          <block v-if="!m.mine">
-            <image v-if="peerAvatar" class="msg__avatar" :src="fullUrl(peerAvatar)" mode="aspectFill" />
-            <view v-else class="msg__avatar msg__avatar--empty"><text class="msg__avatar-letter">{{ initial(peerName) }}</text></view>
-          </block>
-          <view class="bubble" :class="m.mine ? 'bubble--mine' : 'bubble--peer'">
-            <text class="bubble__text" :class="{ 'bubble__text--mine': m.mine }" selectable>{{ m.body }}</text>
+        <template v-for="(m, idx) in messages">
+          <!-- 时间分隔线：与上条消息间隔 5 分钟以上才显示 -->
+          <view v-if="showTime(idx)" :key="'t-'+m.id" class="time-sep">
+            <text class="time-sep__text">{{ formatTime(m.createdAt) }}</text>
           </view>
-        </view>
+
+          <!-- 窗口抖动消息 -->
+          <view v-if="isShake(m)" :key="m.id" class="sys-msg">
+            <text class="sys-msg__text">{{ m.mine ? '你' : peerName }} 发送了一个窗口抖动</text>
+          </view>
+
+          <!-- 普通消息 / 图片消息 -->
+          <view v-else :key="m.id" class="msg" :class="m.mine ? 'msg--mine' : 'msg--peer'">
+            <!-- 对方头像 -->
+            <block v-if="!m.mine">
+              <image v-if="peerAvatar" class="msg__avatar" :src="fullUrl(peerAvatar)" mode="aspectFill" />
+              <view v-else class="msg__avatar msg__avatar--empty">
+                <text class="msg__avatar-letter">{{ initial(peerName) }}</text>
+              </view>
+            </block>
+
+            <view class="msg__body">
+              <!-- 昵称（对方消息显示） -->
+              <text v-if="!m.mine" class="msg__nick">{{ peerName }}</text>
+              <text v-else class="msg__nick msg__nick--mine">{{ myName }}</text>
+
+              <!-- 图片消息 -->
+              <view v-if="isImage(m)" class="bubble bubble--img" :class="m.mine ? 'bubble--mine-img' : ''">
+                <image class="bubble__img" :src="fullUrl(imageUrl(m))" mode="widthFix"
+                  @click.stop="previewImage(m)" />
+              </view>
+              <!-- 文本消息 -->
+              <view v-else class="bubble" :class="m.mine ? 'bubble--mine' : 'bubble--peer'">
+                <text class="bubble__text" :class="{ 'bubble__text--mine': m.mine }" selectable>{{ m.body }}</text>
+              </view>
+            </view>
+
+            <!-- 自己头像 -->
+            <block v-if="m.mine">
+              <image v-if="myAvatar" class="msg__avatar" :src="fullUrl(myAvatar)" mode="aspectFill" />
+              <view v-else class="msg__avatar msg__avatar--empty msg__avatar--me">
+                <text class="msg__avatar-letter">{{ initial(myName) }}</text>
+              </view>
+            </block>
+          </view>
+        </template>
 
         <view id="msg-end" class="msg-end"></view>
       </view>
@@ -36,11 +74,59 @@
 
     <!-- 输入栏 -->
     <view class="composer" :style="{ paddingBottom: 'calc(16rpx + env(safe-area-inset-bottom))' }">
-      <input class="composer__input" v-model="draft" placeholder="说点什么…" placeholder-class="ph"
-        confirm-type="send" :adjust-position="true" @confirm="send" />
-      <view class="composer__send" :class="{ 'composer__send--on': draft.trim() }" hover-class="composer__send--press"
-        :hover-stay-time="60" @click="send">
-        <text class="composer__send-text">发送</text>
+      <view class="composer__row">
+        <!-- 表情按钮 -->
+        <view class="tool-btn" hover-class="tool-btn--press" :hover-stay-time="60"
+          @click="toggleEmoji">
+          <text class="tool-btn__icon">{{ showEmoji ? '⌨' : '😊' }}</text>
+        </view>
+
+        <input class="composer__input" v-model="draft" placeholder="说点什么…" placeholder-class="ph"
+          confirm-type="send" :adjust-position="true" @confirm="send" @focus="showEmoji = false" />
+
+        <!-- 更多（图片/拍照/抖动） -->
+        <view class="tool-btn" hover-class="tool-btn--press" :hover-stay-time="60"
+          @click="toggleMore">
+          <text class="tool-btn__icon">＋</text>
+        </view>
+
+        <view class="composer__send" :class="{ 'composer__send--on': draft.trim() }" hover-class="composer__send--press"
+          :hover-stay-time="60" @click="send">
+          <text class="composer__send-text">发送</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 表情面板 -->
+    <view v-if="showEmoji" class="panel emoji-panel">
+      <scroll-view class="emoji-scroll" scroll-y>
+        <view class="emoji-grid">
+          <text v-for="e in emojis" :key="e" class="emoji-item" @click="insertEmoji(e)">{{ e }}</text>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 更多功能面板 -->
+    <view v-if="showMore" class="panel more-panel">
+      <view class="more-grid">
+        <view class="more-item" hover-class="more-item--press" :hover-stay-time="60" @click="chooseImage">
+          <view class="more-item__icon-wrap more-item__icon-wrap--blue">
+            <text class="more-item__icon">🖼</text>
+          </view>
+          <text class="more-item__label">相册</text>
+        </view>
+        <view class="more-item" hover-class="more-item--press" :hover-stay-time="60" @click="takePhoto">
+          <view class="more-item__icon-wrap more-item__icon-wrap--green">
+            <text class="more-item__icon">📷</text>
+          </view>
+          <text class="more-item__label">拍照</text>
+        </view>
+        <view class="more-item" hover-class="more-item--press" :hover-stay-time="60" @click="sendShake">
+          <view class="more-item__icon-wrap more-item__icon-wrap--orange">
+            <text class="more-item__icon">💥</text>
+          </view>
+          <text class="more-item__label">抖动</text>
+        </view>
       </view>
     </view>
 
@@ -49,15 +135,44 @@
 
 <script>
 import api from '../../utils/request.js'
-import { getServer } from '../../utils/auth.js'
+import { getServer, getLogin } from '../../utils/auth.js'
 import { setCurrentChat } from '../../utils/store.js'
+import { chatTime } from '../../utils/format.js'
+
+const EMOJI_LIST = [
+  '😀','😃','😄','😁','😆','😅','🤣','😂','🙂','😊',
+  '😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋',
+  '😛','😜','🤪','😝','🤑','🤗','🤭','🫢','🤫','🤔',
+  '🫡','🤐','🤨','😐','😑','😶','🫥','😏','😒','🙄',
+  '😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕',
+  '🤢','🤮','🥵','🥶','🥴','😵','🤯','🤠','🥳','🥸',
+  '😎','🤓','🧐','😕','🫤','😟','🙁','😮','😯','😲',
+  '😳','🥺','🥹','😦','😧','😨','😰','😥','😢','😭',
+  '😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡',
+  '😠','🤬','👿','💀','💩','🤡','👹','👻','👽','🤖',
+  '😺','😸','😹','😻','😼','😽','🙀','😿','😾','🙈',
+  '👋','🤚','🖐','✋','🖖','🫱','🫲','🫳','🫴','👌',
+  '🤌','🤏','✌','🤞','🫰','🤟','🤘','🤙','👈','👉',
+  '👆','🖕','👇','☝','🫵','👍','👎','✊','👊','🤛',
+  '🤜','👏','🙌','🫶','👐','🤲','🤝','🙏','💪','🦾',
+  '❤️','🧡','💛','💚','💙','💜','🤎','🖤','🤍','💔',
+  '💕','💞','💓','💗','💖','💘','💝','💟','🔥','✨',
+  '🎉','🎊','🎈','💯','👑','🏆','🌹','🌸','🍀','🌈',
+]
+
+/** 5 分钟阈值：两条消息间隔超过 5 分钟才显示时间 */
+const TIME_GAP = 5 * 60 * 1000
 
 export default {
   data() {
     return {
       peerLogin: '', peerName: '', peerAvatar: '',
+      myName: '', myAvatar: '',
       messages: [], draft: '', loading: false, sending: false,
       anchor: '', statusBarHeight: 20,
+      showEmoji: false, showMore: false,
+      shaking: false,
+      emojis: EMOJI_LIST,
     }
   },
   onLoad(query) {
@@ -65,6 +180,7 @@ export default {
     this.peerLogin = decodeURIComponent(query.login || '')
     this.peerName = decodeURIComponent(query.name || query.login || '')
     this.fetchPeer()
+    this.fetchSelf()
     this.load()
   },
   onShow() { setCurrentChat(this.peerLogin) },
@@ -81,6 +197,39 @@ export default {
     goProfile() {
       uni.navigateTo({ url: '/pages/user-profile/user-profile?login=' + encodeURIComponent(this.peerLogin) })
     },
+
+    // ── 消息类型判断 ──────────────────────────────────────
+    isImage(m) { return m.body && m.body.startsWith('[img]') },
+    isShake(m) { return m.body === '[shake]' },
+    imageUrl(m) { return m.body.replace(/^\[img\]/, '') },
+
+    // ── 时间显示 ──────────────────────────────────────────
+    formatTime(iso) { return chatTime(iso) },
+    showTime(idx) {
+      if (idx === 0) return true
+      const cur = new Date(this.messages[idx].createdAt).getTime()
+      const prev = new Date(this.messages[idx - 1].createdAt).getTime()
+      return (cur - prev) >= TIME_GAP
+    },
+
+    // ── 面板切换 ──────────────────────────────────────────
+    toggleEmoji() {
+      this.showMore = false
+      this.showEmoji = !this.showEmoji
+    },
+    toggleMore() {
+      this.showEmoji = false
+      this.showMore = !this.showMore
+    },
+    closeAllPanels() {
+      this.showEmoji = false
+      this.showMore = false
+    },
+    insertEmoji(e) {
+      this.draft += e
+    },
+
+    // ── 获取资料 ──────────────────────────────────────────
     async fetchPeer() {
       try {
         const p = await api.social.userProfile(this.peerLogin)
@@ -88,21 +237,40 @@ export default {
         this.peerAvatar = p.avatarUrl || ''
       } catch (e) { /* 拿不到资料不影响聊天 */ }
     },
+    async fetchSelf() {
+      try {
+        const p = await api.getMyProfile()
+        this.myName = p.name || getLogin()
+        this.myAvatar = p.avatarUrl || ''
+      } catch (e) {
+        this.myName = getLogin()
+      }
+    },
+
+    // ── 消息加载与发送 ────────────────────────────────────
     async load() {
       this.loading = true
       try {
-        this.messages = await api.social.messages(this.peerLogin) || []
+        const list = await api.social.messages(this.peerLogin) || []
+        this.messages = list
         this.scrollToEnd()
+        // 如果最后一条是对方发的抖动，自动播放抖动动画
+        if (list.length) {
+          const last = list[list.length - 1]
+          if (this.isShake(last) && !last.mine) this.playShake()
+        }
       } catch (e) {
         if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
       } finally {
         this.loading = false
       }
     },
+
     async send() {
       const body = this.draft.trim()
       if (!body || this.sending) return
       this.sending = true
+      this.closeAllPanels()
       try {
         const m = await api.social.send(this.peerLogin, body)
         this.messages.push(m)
@@ -114,9 +282,74 @@ export default {
         this.sending = false
       }
     },
+
+    // ── 发送图片 ──────────────────────────────────────────
+    chooseImage() {
+      this.closeAllPanels()
+      uni.chooseImage({
+        count: 1,
+        sourceType: ['album'],
+        success: (res) => { this.uploadAndSend(res.tempFilePaths[0]) },
+      })
+    },
+    takePhoto() {
+      this.closeAllPanels()
+      uni.chooseImage({
+        count: 1,
+        sourceType: ['camera'],
+        success: (res) => { this.uploadAndSend(res.tempFilePaths[0]) },
+      })
+    },
+    async uploadAndSend(filePath) {
+      uni.showLoading({ title: '发送中…', mask: true })
+      try {
+        const result = await api.uploadImageMe(filePath)
+        const url = result.url || result.path || ''
+        if (!url) throw new Error('上传失败')
+        const m = await api.social.send(this.peerLogin, '[img]' + url)
+        this.messages.push(m)
+        this.scrollToEnd()
+      } catch (e) {
+        uni.showToast({ title: e.message || '发送失败', icon: 'none', duration: 2500 })
+      } finally {
+        uni.hideLoading()
+      }
+    },
+    previewImage(m) {
+      const url = this.fullUrl(this.imageUrl(m))
+      // 收集所有图片消息的 URL 作为预览列表
+      const urls = this.messages
+        .filter(x => this.isImage(x))
+        .map(x => this.fullUrl(this.imageUrl(x)))
+      uni.previewImage({ current: url, urls })
+    },
+
+    // ── 窗口抖动 ──────────────────────────────────────────
+    async sendShake() {
+      this.closeAllPanels()
+      if (this.sending) return
+      this.sending = true
+      try {
+        const m = await api.social.send(this.peerLogin, '[shake]')
+        this.messages.push(m)
+        this.scrollToEnd()
+        this.playShake()
+      } catch (e) {
+        if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+      } finally {
+        this.sending = false
+      }
+    },
+    playShake() {
+      if (this.shaking) return
+      this.shaking = true
+      // 同时震动设备
+      try { uni.vibrateShort() } catch (e) { /* 不支持则跳过 */ }
+      setTimeout(() => { this.shaking = false }, 500)
+    },
+
     scrollToEnd() {
       this.$nextTick(() => {
-        // 先清空再赋值，保证连续两条消息也能触发 scroll-into-view
         this.anchor = ''
         setTimeout(() => { this.anchor = 'msg-end' }, 30)
       })
@@ -128,6 +361,22 @@ export default {
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: #ededed; }
 
+/* ── 窗口抖动动画 ─────────────────────────────────────── */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10% { transform: translateX(-12rpx) translateY(-6rpx); }
+  20% { transform: translateX(10rpx) translateY(4rpx); }
+  30% { transform: translateX(-14rpx) translateY(-4rpx); }
+  40% { transform: translateX(12rpx) translateY(6rpx); }
+  50% { transform: translateX(-10rpx) translateY(-8rpx); }
+  60% { transform: translateX(14rpx) translateY(4rpx); }
+  70% { transform: translateX(-8rpx) translateY(-6rpx); }
+  80% { transform: translateX(10rpx) translateY(8rpx); }
+  90% { transform: translateX(-6rpx) translateY(-4rpx); }
+}
+.page--shake { animation: shake 0.5s ease-in-out; }
+
+/* ── 顶栏 ─────────────────────────────────────────────── */
 .topbar { background: #f7f7f7; border-bottom: 1rpx solid #dcdcdc; padding: 0 12rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
@@ -137,35 +386,87 @@ export default {
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #18212f;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ── 消息区 ────────────────────────────────────────────── */
 .msgs { flex: 1; height: 0; }
-.msgs__inner { padding: 28rpx 24rpx; display: flex; flex-direction: column; gap: 26rpx; }
+.msgs__inner { padding: 28rpx 24rpx; display: flex; flex-direction: column; gap: 16rpx; }
 
 .loading, .hint { padding: 40rpx 0; text-align: center; }
 .loading__text, .hint__text { font-size: 24rpx; color: #9a9a9a; }
 
+/* 时间分隔 */
+.time-sep { text-align: center; padding: 12rpx 0; }
+.time-sep__text { font-size: 22rpx; color: #b0b0b0; background: rgba(0,0,0,.04); padding: 4rpx 16rpx;
+  border-radius: 8rpx; }
+
+/* 系统消息（抖动提示） */
+.sys-msg { text-align: center; padding: 8rpx 0; }
+.sys-msg__text { font-size: 22rpx; color: #b0b0b0; }
+
+/* ── 消息行 ────────────────────────────────────────────── */
 .msg { display: flex; flex-direction: row; align-items: flex-start; gap: 16rpx; }
 .msg--mine { flex-direction: row-reverse; }
+
 .msg__avatar { width: 76rpx; height: 76rpx; border-radius: 12rpx; background: #ccc; flex-shrink: 0; }
 .msg__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+.msg__avatar--me { background: linear-gradient(135deg, #07c160 0%, #06a855 100%); }
 .msg__avatar-letter { font-size: 34rpx; font-weight: 700; color: #fff; }
 
-.bubble { max-width: 68%; padding: 18rpx 24rpx; border-radius: 16rpx; }
+.msg__body { max-width: 68%; display: flex; flex-direction: column; }
+.msg--mine .msg__body { align-items: flex-end; }
+
+.msg__nick { font-size: 21rpx; color: #999; margin-bottom: 4rpx; padding: 0 8rpx; }
+.msg__nick--mine { text-align: right; }
+
+/* ── 气泡 ──────────────────────────────────────────────── */
+.bubble { padding: 18rpx 24rpx; border-radius: 16rpx; }
 .bubble--peer { background: #ffffff; border: 1rpx solid #ececec; }
 .bubble--mine { background: #95ec69; }
 .bubble__text { font-size: 29rpx; color: #18212f; line-height: 1.5; word-break: break-word; }
 .bubble__text--mine { color: #0b2e13; }
 
+.bubble--img { padding: 6rpx; border-radius: 16rpx; background: #fff; border: 1rpx solid #ececec; overflow: hidden; }
+.bubble--mine-img { background: transparent; border: none; }
+.bubble__img { max-width: 400rpx; min-width: 120rpx; border-radius: 12rpx; display: block; }
+
 .msg-end { height: 2rpx; }
 
-.composer { flex-shrink: 0; display: flex; flex-direction: row; align-items: center; gap: 16rpx;
-  padding: 16rpx 24rpx; background: #f7f7f7; border-top: 1rpx solid #dcdcdc; }
-.composer__input { flex: 1; height: 76rpx; padding: 0 24rpx; border-radius: 12rpx;
+/* ── 输入栏 ────────────────────────────────────────────── */
+.composer { flex-shrink: 0; background: #f7f7f7; border-top: 1rpx solid #dcdcdc; padding: 16rpx 16rpx; }
+.composer__row { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
+
+.tool-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; flex-shrink: 0; }
+.tool-btn--press { background: #e8e8e8; }
+.tool-btn__icon { font-size: 44rpx; line-height: 1; }
+
+.composer__input { flex: 1; height: 72rpx; padding: 0 20rpx; border-radius: 12rpx;
   background: #fff; font-size: 29rpx; color: #18212f; }
 .ph { color: #b0b0b0; }
-.composer__send { padding: 0 32rpx; height: 76rpx; border-radius: 12rpx; background: #d6d6d6;
-  display: flex; align-items: center; justify-content: center; }
+.composer__send { padding: 0 28rpx; height: 72rpx; border-radius: 12rpx; background: #d6d6d6;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .composer__send--on { background: #07c160; }
 .composer__send--press { opacity: .85; }
 .composer__send-text { font-size: 28rpx; color: #fff; font-weight: 600; }
+
+/* ── 表情面板 ──────────────────────────────────────────── */
+.panel { flex-shrink: 0; background: #f7f7f7; border-top: 1rpx solid #e8e8e8; }
+.emoji-panel { height: 480rpx; }
+.emoji-scroll { height: 100%; }
+.emoji-grid { display: flex; flex-direction: row; flex-wrap: wrap; padding: 16rpx 8rpx; }
+.emoji-item { width: calc(100% / 8); height: 80rpx; display: flex; align-items: center;
+  justify-content: center; font-size: 48rpx; line-height: 1; }
+
+/* ── 更多功能面板 ──────────────────────────────────────── */
+.more-panel { padding: 32rpx 24rpx; }
+.more-grid { display: flex; flex-direction: row; gap: 40rpx; }
+.more-item { display: flex; flex-direction: column; align-items: center; gap: 12rpx; }
+.more-item--press { opacity: .7; }
+.more-item__icon-wrap { width: 110rpx; height: 110rpx; border-radius: 24rpx; display: flex;
+  align-items: center; justify-content: center; }
+.more-item__icon-wrap--blue { background: rgba(37, 99, 235, .1); }
+.more-item__icon-wrap--green { background: rgba(7, 193, 96, .1); }
+.more-item__icon-wrap--orange { background: rgba(245, 158, 11, .12); }
+.more-item__icon { font-size: 48rpx; line-height: 1; }
+.more-item__label { font-size: 22rpx; color: #666; }
 </style>

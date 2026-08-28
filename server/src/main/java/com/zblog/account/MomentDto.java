@@ -14,9 +14,11 @@ import java.util.stream.Collectors;
  *
  * excerpt 在这里就算好（抹掉 Markdown 记号、截断），省得每个客户端各写一份。
  * labels / menuTitles 让卡片能显示文章的标签和所属菜单（顺序和后台/导航一致）。
+ * likeCount / liked / commentCount 让卡片直接展示互动数，不必再逐张查一次。
  */
 @Getter
 public class MomentDto {
+    private final Long postId;
     private final String authorLogin;
     private final String authorName;
     private final String authorAvatar;
@@ -27,8 +29,12 @@ public class MomentDto {
     private final List<String> labels;
     private final List<String> menuTitles;
     private final String createdAt;
+    private final long likeCount;
+    private final boolean liked;
+    private final long commentCount;
 
-    public MomentDto(Post p, String excerpt) {
+    public MomentDto(Post p, String excerpt, long likeCount, boolean liked, long commentCount) {
+        this.postId = p.getId();
         this.authorLogin = p.getAuthor().getLogin();
         this.authorName = p.getAuthor().getName() == null || p.getAuthor().getName().isEmpty()
                 ? p.getAuthor().getLogin() : p.getAuthor().getName();
@@ -47,5 +53,13 @@ public class MomentDto {
                 .map(Menu::getTitle)
                 .collect(Collectors.toList());
         this.createdAt = p.getCreatedAt().toString();
+        this.likeCount = likeCount;
+        this.liked = liked;
+        this.commentCount = commentCount;
+    }
+
+    /** 兼容旧调用（未提供互动数时全按 0 算） */
+    public MomentDto(Post p, String excerpt) {
+        this(p, excerpt, 0L, false, 0L);
     }
 }

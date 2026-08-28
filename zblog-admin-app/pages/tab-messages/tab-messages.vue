@@ -48,7 +48,7 @@
                 <text class="row__name">{{ c.name }}</text>
                 <text class="row__time">{{ relative(c.lastAt) }}</text>
               </view>
-              <text class="row__preview">{{ c.lastMine ? '我: ' : '' }}{{ c.lastBody }}</text>
+              <text class="row__preview">{{ c.lastMine ? '我: ' : '' }}{{ previewBody(c.lastBody) }}</text>
             </view>
           </view>
         </template>
@@ -98,6 +98,12 @@ export default {
       } finally {
         this.loading = false; this.refreshing = false
       }
+    },
+    previewBody(body) {
+      if (!body) return ''
+      if (body === '[shake]') return '[窗口抖动]'
+      if (body.startsWith('[img]')) return '[图片]'
+      return body
     },
     onRefresh() { this.refreshing = true; this.load() },
     openChat(c) {

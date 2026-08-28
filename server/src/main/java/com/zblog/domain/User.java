@@ -43,6 +43,13 @@ public class User {
     @Column(name = "html_url", nullable = false, length = 512)
     private String htmlUrl = "";
 
+    /**
+     * 朋友圈顶部的「背景墙」。App 里像微信朋友圈那样占顶部一大块，
+     * 只有本人（登录者）能改。用户没设时前端会自己兜底一张渐变色。
+     */
+    @Column(name = "cover_url", nullable = false, length = 512)
+    private String coverUrl = "";
+
     @Column(nullable = false)
     private Integer followers = 0;
 

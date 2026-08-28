@@ -1,46 +1,44 @@
 {
-  "name": "z-chat",
-  "appid": "",
-  "description": "z-chat：连接你的博客与好友——写文章、朋友圈、私信",
-  "versionName": "1.0.0",
-  "versionCode": "100",
-  "transformPx": false,
-
-  "app-plus": {
-    "usingComponents": true,
-    "splashscreen": {
-      "alwaysShowBeforeRender": true,
-      "waiting": true,
-      "autoclose": true,
-      "delay": 0
+    "name" : "z-chat",
+    "appid" : "__UNI__88C5FC0",
+    "description" : "z-chat：连接你的博客与好友——写文章、朋友圈、私信",
+    "versionName" : "1.0.0",
+    "versionCode" : "100",
+    "transformPx" : false,
+    "app-plus" : {
+        "usingComponents" : true,
+        "splashscreen" : {
+            "alwaysShowBeforeRender" : true,
+            "waiting" : true,
+            "autoclose" : true,
+            "delay" : 0
+        },
+        "modules" : {},
+        "distribute" : {
+            "android" : {
+                "permissions" : [
+                    "<uses-permission android:name=\"android.permission.INTERNET\"/>",
+                    "<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\"/>",
+                    "<uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\"/>",
+                    "<uses-permission android:name=\"android.permission.CAMERA\"/>"
+                ],
+                "minSdkVersion" : 21,
+                "// 说明" : "usesCleartextTraffic 允许 http 明文访问，局域网调试必需；正式用 https 域名可关掉",
+                "usesCleartextTraffic" : true
+            },
+            "ios" : {
+                "dSYMs" : false
+            },
+            "icons" : {}
+        }
     },
-    "modules": {},
-    "distribute": {
-      "android": {
-        "permissions": [
-          "<uses-permission android:name=\"android.permission.INTERNET\"/>",
-          "<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\"/>",
-          "<uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\"/>",
-          "<uses-permission android:name=\"android.permission.CAMERA\"/>"
-        ],
-        "minSdkVersion": 21,
-        "// 说明": "usesCleartextTraffic 允许 http 明文访问，局域网调试必需；正式用 https 域名可关掉",
-        "usesCleartextTraffic": true
-      },
-      "ios": {},
-      "icons": {}
-    }
-  },
-
-  "quickapp": {},
-
-  "h5": {
-    "title": "z-chat",
-    "router": {
-      "mode": "hash",
-      "base": "./"
-    }
-  },
-
-  "vueVersion": "2"
+    "quickapp" : {},
+    "h5" : {
+        "title" : "z-chat",
+        "router" : {
+            "mode" : "hash",
+            "base" : "./"
+        }
+    },
+    "vueVersion" : "2"
 }

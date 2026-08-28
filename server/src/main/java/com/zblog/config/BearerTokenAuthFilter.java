@@ -62,8 +62,18 @@ public class BearerTokenAuthFilter extends OncePerRequestFilter {
 
         String token = tokenOf(request);
 
-        // 已经认证过就别覆盖（例如网页端的 session）
-        if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+        // 带 Bearer 头的请求：令牌是唯一身份来源，直接覆盖 SecurityContext。
+        //
+        // 之前这里写着「已经认证过就别覆盖」，本意是让网页 session 走 session、
+        // App 走 token 互不干扰。但只要 App 用的 WebView 之前留下过 JSESSIONID
+        // Cookie（H5 端 uni.request 默认带 Cookie），SecurityContextPersistenceFilter
+        // 会在这个过滤器之前把 session 里的身份恢复出来 —— 于是 App 退出登录（只
+        // 吊销了 token）、再用另一个账号登录（拿到新 token）时，请求仍然会被
+        // session 里的旧身份接管，出现「明明登录成了 B，实际操作还是站长 A」。
+        //
+        // 修正：App 请求带 Bearer 就以 Bearer 为准；无效令牌一律清空上下文，
+        // 免得半吊子请求（登录已失效但 session 还在）继续冒充旧用户。
+        if (token != null) {
             Optional<String> login = auth.verify(token);
             if (login.isPresent()) {
                 try {
@@ -71,11 +81,15 @@ public class BearerTokenAuthFilter extends OncePerRequestFilter {
                     UsernamePasswordAuthenticationToken authn = new UsernamePasswordAuthenticationToken(
                             details.getUsername(), null, details.getAuthorities());
                     authn.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.clearContext();
                     SecurityContextHolder.getContext().setAuthentication(authn);
                 } catch (UsernameNotFoundException e) {
                     // 账号在签发之后被删了或被停用：当作没带令牌，走未登录分支
                     SecurityContextHolder.clearContext();
                 }
+            } else {
+                // 令牌无效或过期：确保不残留任何身份，避免旧 session 顶包
+                SecurityContextHolder.clearContext();
             }
         }
 
