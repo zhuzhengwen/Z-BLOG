@@ -8,9 +8,6 @@
           <text class="topbar__title">文章管理</text>
           <text class="topbar__sub">{{ subtitle }}</text>
         </view>
-        <view class="icon-btn" hover-class="icon-btn--press" :hover-stay-time="60" @click="goSettings">
-          <image class="icon-btn__svg" :src="ic('settings', '#64748b')" mode="widthFix" />
-        </view>
       </view>
 
       <!-- 搜索 -->
@@ -244,10 +241,6 @@ export default {
       uni.navigateTo({ url: '/pages/editor/editor' })
     },
 
-    goSettings() {
-      uni.navigateTo({ url: '/pages/settings/settings' })
-    },
-
     showActions(post) {
       const publishLabel = post.state === 'open' ? '转为草稿' : '立即发布'
       const pinLabel = post.pinned ? '取消置顶' : '置顶'
@@ -349,14 +342,6 @@ export default {
 .topbar__title-wrap { flex: 1; display: flex; flex-direction: column; }
 .topbar__title { font-size: 38rpx; font-weight: 700; color: #18212f; }
 .topbar__sub   { font-size: 23rpx; color: #94a3b8; margin-top: 6rpx; }
-
-.icon-btn {
-  width: 72rpx; height: 72rpx; border-radius: 50%;
-  background: #f1f4f8;
-  display: flex; align-items: center; justify-content: center;
-}
-.icon-btn--press { opacity: .6; }
-.icon-btn__svg { width: 38rpx; height: 38rpx; }
 
 /* 搜索 */
 .search {

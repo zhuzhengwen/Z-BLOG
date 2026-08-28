@@ -34,9 +34,10 @@
             <text class="item__label">昵称</text>
             <input class="item__input" v-model="form.name" placeholder="显示在博客上的名字" placeholder-class="ph">
           </view>
-          <view class="item">
+          <view class="item item--column">
             <text class="item__label">简介</text>
-            <input class="item__input" v-model="form.bio" placeholder="一句话介绍自己" placeholder-class="ph">
+            <textarea class="item__textarea" v-model="form.bio" placeholder="一句话介绍自己"
+              placeholder-class="ph" :maxlength="500" auto-height />
           </view>
           <view class="item">
             <text class="item__label">所在地</text>
@@ -248,6 +249,12 @@ export default {
 .item__label { font-size: 27rpx; color: #18212f; width: 150rpx; flex-shrink: 0; }
 .item__input { flex: 1; font-size: 27rpx; color: #18212f; text-align: right; }
 .item__input--wide { text-align: left; }
+/* 简介：多行文本域，随内容自动长高，写多少显示多少 */
+.item--column { flex-direction: column; align-items: stretch; }
+.item__textarea {
+  width: 100%; min-height: 110rpx; margin-top: 12rpx;
+  font-size: 27rpx; color: #18212f; line-height: 1.5;
+}
 .ph { color: #94a3b8; }
 
 .group-hint { display: block; font-size: 22rpx; color: #94a3b8; line-height: 1.6; margin: 14rpx 8rpx 0; }

@@ -11,29 +11,29 @@
           <image v-if="me.coverUrl" class="cover__img" :src="fullUrl(me.coverUrl)" mode="aspectFill" />
           <view v-else class="cover__img cover__img--gradient"></view>
 
-          <!-- 点击背景墙可以更换 -->
+          <!-- 点背景墙任意位置即可更换：透明点击层，铺满整个封面 -->
           <view class="cover__mask" hover-class="cover__mask--press" :hover-stay-time="60"
-            @click="changeCover">
-            <text class="cover__hint">{{ uploadingCover ? '上传中…' : '轻触更换背景墙' }}</text>
-          </view>
+            @click="changeCover"></view>
 
-          <!-- 右上角：写文章按钮 -->
-          <view class="cover__write" :style="{ top: (statusBarHeight + 20) + 'px' }"
-            hover-class="cover__write--press" :hover-stay-time="60" @click="createPost">
-            <text class="cover__write-icon">＋</text>
-            <text class="cover__write-text">写文章</text>
-          </view>
-
-          <!-- 自己的名字 + 头像叠在下方 -->
+          <!-- 自己的名字 + 头像叠在下方（在点击层之上：点头像进自己的资料页） -->
           <view class="cover__me">
             <view class="cover__me-info">
               <text class="cover__me-name">{{ me.name || me.login }}</text>
               <text v-if="me.bio" class="cover__me-bio">{{ me.bio }}</text>
             </view>
-            <image v-if="me.avatarUrl" class="cover__me-avatar" :src="fullUrl(me.avatarUrl)" mode="aspectFill" />
-            <view v-else class="cover__me-avatar cover__me-avatar--empty">
+            <image v-if="me.avatarUrl" class="cover__me-avatar" hover-class="cover__me-avatar--press"
+              :hover-stay-time="60" :src="fullUrl(me.avatarUrl)" mode="aspectFill" @click="openMe" />
+            <view v-else class="cover__me-avatar cover__me-avatar--empty" hover-class="cover__me-avatar--press"
+              :hover-stay-time="60" @click="openMe">
               <text class="cover__me-letter">{{ initial(me.name || me.login) }}</text>
             </view>
+          </view>
+
+          <!-- 右上角：写文章按钮（放在最后，保证盖在点击层之上） -->
+          <view class="cover__write" :style="{ top: (statusBarHeight + 20) + 'px' }"
+            hover-class="cover__write--press" :hover-stay-time="60" @click="createPost">
+            <text class="cover__write-icon">＋</text>
+            <text class="cover__write-text">写文章</text>
           </view>
         </view>
 
@@ -245,14 +245,23 @@ export default {
         count: 1, sizeType: ['compressed'],
         success: async ({ tempFilePaths }) => {
           this.uploadingCover = true
+          uni.showLoading({ title: '上传中…', mask: true })
+          let done = ''
+          let fail = ''
           try {
             const data = await api.uploadImageMe(tempFilePaths[0])
             await api.updateMyProfile({ coverUrl: data.url })
             this.me.coverUrl = data.url
-            uni.showToast({ title: '背景墙已更新', icon: 'none' })
+            done = '背景墙已更新'
           } catch (e) {
-            if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
-          } finally { this.uploadingCover = false }
+            if (e.message !== '登录已失效') fail = e.message
+          } finally {
+            this.uploadingCover = false
+            uni.hideLoading()
+            // 先 hideLoading 再 toast，避免 toast 被 loading 吞掉
+            if (done) uni.showToast({ title: done, icon: 'none' })
+            else if (fail) uni.showToast({ title: fail, icon: 'none', duration: 2500 })
+          }
         },
       })
     },
@@ -281,6 +290,7 @@ export default {
       uni.navigateTo({ url: '/pages/article/article?number=' + m.number + '&menus=' + encodeURIComponent(menus) })
     },
     openAuthor(m) { uni.navigateTo({ url: '/pages/user-profile/user-profile?login=' + encodeURIComponent(m.authorLogin) }) },
+    openMe() { uni.navigateTo({ url: '/pages/user-profile/user-profile?login=' + encodeURIComponent(this.me.login) }) },
     createPost() { uni.navigateTo({ url: '/pages/editor/editor' }) },
 
     // ── 点赞（乐观更新，接口失败回滚）────────────────────
@@ -387,16 +397,11 @@ export default {
 .cover__img--gradient {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
 }
+/* 背景墙点击层：透明铺满整面，点哪儿都能换背景 */
 .cover__mask {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  padding: 20rpx 32rpx;
-  display: flex; align-items: flex-end; justify-content: center;
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
 }
 .cover__mask--press { background: rgba(0,0,0,.15); }
-.cover__hint {
-  font-size: 22rpx; color: rgba(255,255,255,.85);
-  text-shadow: 0 1rpx 4rpx rgba(0,0,0,.4);
-}
 
 /* 右上角：写文章按钮 */
 .cover__write {
@@ -420,6 +425,7 @@ export default {
   flex: 1; min-width: 0;
   padding-bottom: 80rpx; /* 名字与背景墙底部对齐（在头像上方少许） */
   display: flex; flex-direction: column; align-items: flex-end; gap: 6rpx;
+  pointer-events: none; /* 点名字不算点头像，穿透到下层「换背景」点击层 */
 }
 .cover__me-name {
   font-size: 32rpx; font-weight: 700; color: #fff;
@@ -441,6 +447,7 @@ export default {
   display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
 }
+.cover__me-avatar--press { opacity: .8; }
 .cover__me-letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 
 /* ── 卡片 ──────────────────────────────────────────────── */
@@ -466,7 +473,7 @@ export default {
 .card__author { font-size: 27rpx; font-weight: 600; color: #2563eb; }
 .card__time { font-size: 21rpx; color: #94a3b8; }
 
-.card__title { display: block; font-size: 31rpx; font-weight: 600; color: #18212f; line-height: 1.45; margin-top: 18rpx; }
+.card__title { display: block; font-size: 36rpx; font-weight: 700; color: #18212f; line-height: 1.45; margin-top: 18rpx; }
 .card__excerpt { display: block; font-size: 25rpx; color: #64748b; line-height: 1.6; margin-top: 12rpx;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 16rpx; }
