@@ -41,13 +41,23 @@ const PATHS = {
   alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   // 空消息
   inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  // 点赞：心形（配合 iconUri(_, _, { filled: true }) 变实心红心）
+  heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+  // 评论：带小尾巴的方框气泡
+  'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  // 回复：转向箭头
+  reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
 }
 
-/** name → data URI，color 例如 '#2563eb' */
-export function iconUri(name, color = '#94a3b8') {
+/**
+ * name → data URI，color 例如 '#2563eb'。
+ * opts.filled=true 让图标实心（fill 同 stroke），用于「已点赞」的实心红心。
+ */
+export function iconUri(name, color = '#94a3b8', opts = {}) {
   const inner = PATHS[name] || ''
+  const fill = opts && opts.filled ? color : 'none'
   const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + color +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + fill + '" stroke="' + color +
     '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>'
   return 'data:image/svg+xml,' + encodeURIComponent(svg)
 }

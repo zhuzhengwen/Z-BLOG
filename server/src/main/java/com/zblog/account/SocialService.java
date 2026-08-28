@@ -12,6 +12,7 @@ import com.zblog.repo.MessageRepository;
 import com.zblog.repo.PostLikeRepository;
 import com.zblog.repo.PostRepository;
 import com.zblog.repo.UserRepository;
+import com.zblog.api.dto.CommentDto;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -301,9 +302,13 @@ public class SocialService {
 
     // ── 评论 ────────────────────────────────────────────────
 
-    /** 登录用户在朋友圈直接发一条评论。审核默认放行（跟站长后台评论口径一致） */
+    /**
+     * 登录用户在朋友圈直接发一条评论。审核默认放行（跟站长后台评论口径一致）。
+     * DTO 转换必须在事务里做完 —— Comment.author 是 LAZY，出事务后再访问会
+     * LazyInitializationException（这是「评论会报错」的根因）。
+     */
     @Transactional
-    public Comment addComment(User me, int number, String body) {
+    public CommentDto addComment(User me, int number, String body) {
         String text = body == null ? "" : body.trim();
         if (text.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "评论不能为空");
@@ -321,14 +326,18 @@ public class SocialService {
         Instant now = Instant.now();
         c.setCreatedAt(now);
         c.setUpdatedAt(now);
-        return comments.save(c);
+        return CommentDto.of(comments.save(c));
     }
 
-    /** 某篇文章的已审评论列表 */
-    public List<Comment> listComments(int number) {
+    /** 某篇文章的已审评论列表。同样在事务内转 DTO，避免 LAZY author 出错 */
+    @Transactional(readOnly = true)
+    public List<CommentDto> listComments(int number) {
         Post post = posts.findByNumber(number)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
-        return comments.findByPostIdAndApprovedTrueOrderByCreatedAtAsc(post.getId());
+        List<Comment> list = comments.findByPostIdAndApprovedTrueOrderByCreatedAtAsc(post.getId());
+        List<CommentDto> out = new ArrayList<>(list.size());
+        for (Comment c : list) out.add(CommentDto.of(c));
+        return out;
     }
 
     // ── 私信 ────────────────────────────────────────────────

@@ -82,16 +82,15 @@
             <view class="actions">
               <view class="actions__btn" hover-class="actions__btn--press" :hover-stay-time="60"
                 @click.stop="toggleLike(m)">
-                <text class="actions__icon" :class="{ 'actions__icon--liked': m.liked }">
-                  {{ m.liked ? '♥' : '♡' }}
-                </text>
+                <image class="actions__ic" :src="heartIcon(m.liked)" mode="widthFix" />
                 <text class="actions__label" :class="{ 'actions__label--liked': m.liked }">
                   {{ m.likeCount > 0 ? m.likeCount : '赞' }}
                 </text>
               </view>
+              <view class="actions__sep"></view>
               <view class="actions__btn" hover-class="actions__btn--press" :hover-stay-time="60"
                 @click.stop="openComments(m)">
-                <text class="actions__icon">💬</text>
+                <image class="actions__ic" :src="commentIcon" mode="widthFix" />
                 <text class="actions__label">{{ m.commentCount > 0 ? m.commentCount : '评论' }}</text>
               </view>
             </view>
@@ -108,7 +107,9 @@
     <view v-if="commentPanel.show" class="drawer-mask" @click="closeComments"></view>
     <view v-if="commentPanel.show" class="drawer">
       <view class="drawer__header">
-        <text class="drawer__title">评论</text>
+        <text class="drawer__title">
+          评论<text v-if="commentPanel.list.length" class="drawer__count"> · {{ commentPanel.list.length }}</text>
+        </text>
         <view class="drawer__close" hover-class="drawer__close--press" :hover-stay-time="60" @click="closeComments">
           <text class="drawer__close-x">×</text>
         </view>
@@ -129,16 +130,29 @@
                 <text class="cmt__time">{{ relative(c.createdAt) }}</text>
               </view>
               <text class="cmt__body" selectable>{{ c.body }}</text>
+              <view class="cmt__act" hover-class="cmt__act--press" :hover-stay-time="60"
+                @click="startReply(c)">
+                <image class="cmt__act-ic" :src="replyIcon" mode="widthFix" />
+                <text class="cmt__act-text">回复</text>
+              </view>
             </view>
           </view>
         </view>
       </scroll-view>
       <view class="drawer__composer" :style="{ paddingBottom: 'calc(16rpx + env(safe-area-inset-bottom))' }">
-        <input class="drawer__input" v-model="commentPanel.draft" placeholder="说点什么…"
-          placeholder-class="ph" confirm-type="send" :adjust-position="true" @confirm="submitComment" />
-        <view class="drawer__send" :class="{ 'drawer__send--on': commentPanel.draft.trim() }"
-          hover-class="drawer__send--press" :hover-stay-time="60" @click="submitComment">
-          <text class="drawer__send-text">发送</text>
+        <!-- 回复提示条：告诉用户下面这条评论会回给谁，可关掉 -->
+        <view v-if="commentPanel.replyTo" class="reply-hint">
+          <text class="reply-hint__text">回复 @{{ commentPanel.replyTo.author && commentPanel.replyTo.author.name || '匿名' }}</text>
+          <text class="reply-hint__x" @click="cancelReply">×</text>
+        </view>
+        <view class="drawer__row">
+          <input class="drawer__input" v-model="commentPanel.draft"
+            :placeholder="commentPanel.replyTo ? '回复…' : '说点什么…'"
+            placeholder-class="ph" confirm-type="send" :adjust-position="true" @confirm="submitComment" />
+          <view class="drawer__send" :class="{ 'drawer__send--on': commentPanel.draft.trim() }"
+            hover-class="drawer__send--press" :hover-stay-time="60" @click="submitComment">
+            <text class="drawer__send-text">发送</text>
+          </view>
         </view>
       </view>
     </view>
@@ -163,8 +177,12 @@ export default {
       moments: [], page: 1, hasMore: true,
       loading: false, loadingMore: false, refreshing: false, error: '', statusBarHeight: 20,
       uploadingCover: false,
-      commentPanel: { show: false, moment: null, list: [], loading: false, draft: '', sending: false },
+      commentPanel: { show: false, moment: null, list: [], loading: false, draft: '', sending: false, replyTo: null },
     }
+  },
+  computed: {
+    commentIcon() { return iconUri('message-square', '#94a3b8') },
+    replyIcon() { return iconUri('reply', '#94a3b8') },
   },
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() {
@@ -174,6 +192,12 @@ export default {
   },
   methods: {
     ic(name, color) { return iconUri(name, color || '#cbd5e1') },
+    /** 未点赞：灰色空心；已点赞：红色实心。用同一份 <path>，靠 filled+color 切换 */
+    heartIcon(liked) {
+      return liked
+        ? iconUri('heart', '#ef4444', { filled: true })
+        : iconUri('heart', '#94a3b8')
+    },
     relative(iso) { return relativeDate(iso) },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
@@ -261,7 +285,8 @@ export default {
 
     // ── 评论抽屉 ──────────────────────────────────────
     async openComments(m) {
-      this.commentPanel = { show: true, moment: m, list: [], loading: true, draft: '', sending: false }
+      this.commentPanel = { show: true, moment: m, list: [], loading: true,
+        draft: '', sending: false, replyTo: null }
       try {
         const list = await api.social.comments(m.number)
         this.commentPanel.list = list || []
@@ -270,15 +295,40 @@ export default {
       } finally { this.commentPanel.loading = false }
     },
     closeComments() { this.commentPanel.show = false },
+
+    /** 回复某条评论：把它设为回复对象，输入框自动带上 @对方 前缀 */
+    startReply(c) {
+      const name = (c.author && c.author.name) || '匿名'
+      this.commentPanel.replyTo = c
+      // 前缀是给用户看的提示，服务端存下来的是「回复 @X: 内容」这样一行
+      this.commentPanel.draft = '@' + name + ' '
+    },
+    cancelReply() {
+      this.commentPanel.replyTo = null
+      this.commentPanel.draft = ''
+    },
+
     async submitComment() {
-      const body = this.commentPanel.draft.trim()
+      let body = this.commentPanel.draft.trim()
       if (!body || this.commentPanel.sending) return
       const m = this.commentPanel.moment
+
+      // 回复对象带上「回复 @X: 」前缀存起来 —— 用同一张评论表实现的一层引用
+      if (this.commentPanel.replyTo) {
+        const name = (this.commentPanel.replyTo.author && this.commentPanel.replyTo.author.name) || '匿名'
+        const at = '@' + name
+        // 用户可能已经手动打了 @X，去掉重复的前缀，正文只留自己的话
+        if (body.indexOf(at) === 0) body = body.slice(at.length).trim()
+        body = '回复 ' + at + '：' + body
+      }
+      if (!body) return
+
       this.commentPanel.sending = true
       try {
         const c = await api.social.addComment(m.number, body)
         this.commentPanel.list.push(c)
         this.commentPanel.draft = ''
+        this.commentPanel.replyTo = null
         // 同步卡片上的评论数
         m.commentCount = (m.commentCount || 0) + 1
       } catch (e) {
@@ -399,17 +449,17 @@ export default {
 /* 互动条 */
 .actions {
   display: flex; flex-direction: row; align-items: center; justify-content: flex-end;
-  padding: 16rpx 28rpx; border-top: 1rpx solid #f1f4f8; gap: 8rpx;
+  padding: 14rpx 20rpx; border-top: 1rpx solid #f1f4f8;
 }
 .actions__btn {
-  display: flex; flex-direction: row; align-items: center; gap: 8rpx;
-  padding: 10rpx 20rpx; border-radius: 99rpx;
+  display: flex; flex-direction: row; align-items: center; gap: 10rpx;
+  padding: 10rpx 22rpx; border-radius: 99rpx;
 }
 .actions__btn--press { background: #f1f4f8; }
-.actions__icon { font-size: 30rpx; color: #94a3b8; line-height: 1; }
-.actions__icon--liked { color: #ef4444; }
+.actions__ic { width: 32rpx; height: 32rpx; flex-shrink: 0; }
 .actions__label { font-size: 23rpx; color: #64748b; }
-.actions__label--liked { color: #ef4444; }
+.actions__label--liked { color: #ef4444; font-weight: 600; }
+.actions__sep { width: 1rpx; height: 28rpx; background: #eef0f5; margin: 0 6rpx; }
 
 .footer { padding: 24rpx 0 8rpx; text-align: center; }
 .footer__text { font-size: 23rpx; color: #94a3b8; }
@@ -450,6 +500,7 @@ export default {
   padding: 24rpx 28rpx; border-bottom: 1rpx solid #f1f4f8;
 }
 .drawer__title { flex: 1; font-size: 30rpx; font-weight: 600; color: #18212f; }
+.drawer__count { font-size: 24rpx; color: #94a3b8; font-weight: 500; }
 .drawer__close {
   width: 60rpx; height: 60rpx; border-radius: 30rpx;
   display: flex; align-items: center; justify-content: center;
@@ -472,10 +523,30 @@ export default {
 .cmt__name { font-size: 25rpx; font-weight: 600; color: #2563eb; }
 .cmt__time { font-size: 20rpx; color: #94a3b8; }
 .cmt__body { font-size: 26rpx; color: #18212f; line-height: 1.5; word-break: break-word; }
+/* 每条评论下方的「回复」小按钮 */
+.cmt__act {
+  align-self: flex-start;
+  display: flex; flex-direction: row; align-items: center; gap: 6rpx;
+  padding: 4rpx 12rpx 4rpx 0; margin-top: 4rpx;
+}
+.cmt__act--press { opacity: .55; }
+.cmt__act-ic { width: 24rpx; height: 24rpx; }
+.cmt__act-text { font-size: 22rpx; color: #94a3b8; }
 
 .drawer__composer {
-  display: flex; flex-direction: row; align-items: center; gap: 12rpx;
-  padding: 16rpx 24rpx; border-top: 1rpx solid #f1f4f8; background: #f9fafc;
+  display: flex; flex-direction: column; gap: 10rpx;
+  padding: 14rpx 24rpx 16rpx; border-top: 1rpx solid #f1f4f8; background: #f9fafc;
+}
+.drawer__row { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
+/* 回复提示条：告诉用户下面这条评论会回给谁 */
+.reply-hint {
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+  background: rgba(37, 99, 235, .08); border-radius: 10rpx;
+  padding: 8rpx 16rpx;
+}
+.reply-hint__text { font-size: 22rpx; color: #2563eb; }
+.reply-hint__x {
+  padding: 0 10rpx; font-size: 32rpx; color: #6b8adf; line-height: 1;
 }
 .drawer__input {
   flex: 1; height: 72rpx; padding: 0 24rpx; border-radius: 36rpx;

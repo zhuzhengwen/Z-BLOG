@@ -105,15 +105,13 @@ public class SocialController {
 
     @GetMapping("/posts/{number}/comments")
     public List<CommentDto> listComments(@PathVariable int number) {
-        return social.listComments(number).stream()
-                .map(CommentDto::of)
-                .collect(java.util.stream.Collectors.toList());
+        return social.listComments(number);
     }
 
     @PostMapping("/posts/{number}/comments")
     public CommentDto addComment(@PathVariable int number, @RequestBody CommentBody body) {
-        return CommentDto.of(social.addComment(accounts.requireUser(), number,
-                body == null ? null : body.getBody()));
+        return social.addComment(accounts.requireUser(), number,
+                body == null ? null : body.getBody());
     }
 
     // ── 私信 ────────────────────────────────────────────────
