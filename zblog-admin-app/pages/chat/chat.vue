@@ -34,16 +34,22 @@
 
           <!-- 普通消息 / 图片消息 -->
           <view v-else :key="m.id" class="msg" :class="m.mine ? 'msg--mine' : 'msg--peer'">
-            <!-- 对方头像 -->
+            <!-- 头像永远放第一个：自己的消息整行 row-reverse，头像自然翻到最右 -->
             <block v-if="!m.mine">
               <image v-if="peerAvatar" class="msg__avatar" :src="fullUrl(peerAvatar)" mode="aspectFill" />
               <view v-else class="msg__avatar msg__avatar--empty">
                 <text class="msg__avatar-letter">{{ initial(peerName) }}</text>
               </view>
             </block>
+            <block v-else>
+              <image v-if="myAvatar" class="msg__avatar" :src="fullUrl(myAvatar)" mode="aspectFill" />
+              <view v-else class="msg__avatar msg__avatar--empty msg__avatar--me">
+                <text class="msg__avatar-letter">{{ initial(myName) }}</text>
+              </view>
+            </block>
 
             <view class="msg__body">
-              <!-- 昵称（对方消息显示） -->
+              <!-- 昵称 -->
               <text v-if="!m.mine" class="msg__nick">{{ peerName }}</text>
               <text v-else class="msg__nick msg__nick--mine">{{ myName }}</text>
 
@@ -57,14 +63,6 @@
                 <text class="bubble__text" :class="{ 'bubble__text--mine': m.mine }" selectable>{{ m.body }}</text>
               </view>
             </view>
-
-            <!-- 自己头像 -->
-            <block v-if="m.mine">
-              <image v-if="myAvatar" class="msg__avatar" :src="fullUrl(myAvatar)" mode="aspectFill" />
-              <view v-else class="msg__avatar msg__avatar--empty msg__avatar--me">
-                <text class="msg__avatar-letter">{{ initial(myName) }}</text>
-              </view>
-            </block>
           </view>
         </template>
 
@@ -464,9 +462,10 @@ export default {
 .more-item--press { opacity: .7; }
 .more-item__icon-wrap { width: 110rpx; height: 110rpx; border-radius: 24rpx; display: flex;
   align-items: center; justify-content: center; }
-.more-item__icon-wrap--blue { background: rgba(37, 99, 235, .1); }
-.more-item__icon-wrap--green { background: rgba(7, 193, 96, .1); }
-.more-item__icon-wrap--orange { background: rgba(245, 158, 11, .12); }
+/* 三个入口统一成一种素净的浅灰，不再红绿蓝各一色 */
+.more-item__icon-wrap--blue,
+.more-item__icon-wrap--green,
+.more-item__icon-wrap--orange { background: #f2f3f7; }
 .more-item__icon { font-size: 48rpx; line-height: 1; }
 .more-item__label { font-size: 22rpx; color: #666; }
 </style>

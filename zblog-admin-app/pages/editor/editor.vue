@@ -108,14 +108,27 @@
 
           <!-- 标签 -->
           <text class="sub-label sub-label--first">标签</text>
+          <!-- 已选标签：点 × 移除 -->
+          <view v-if="labels.length" class="tags">
+            <view v-for="(name, i) in labels" :key="'t-' + name" class="tag-token">
+              <text class="tag-token__text">{{ name }}</text>
+              <text class="tag-token__x" @click="removeLabel(i)">×</text>
+            </view>
+          </view>
+          <!-- 自定义输入：敲回车 / 逗号提交，绝不回写这个框，输入永远流畅 -->
           <view class="field">
             <input
               class="field-input"
-              v-model="labelText"
-              placeholder="用逗号分隔，例如：随笔, 技术"
+              v-model="labelDraft"
+              placeholder="输入标签，回车添加"
               placeholder-class="ph"
-              @input="onInput" />
+              confirm-type="done"
+              :adjust-position="true"
+              @confirm="commitDraft"
+              @blur="commitDraft"
+              @input="onDraftInput" />
           </view>
+          <!-- 推荐标签：点一下加入 / 移除 -->
           <view v-if="allLabels.length" class="chips">
             <view v-for="name in allLabels" :key="name"
               class="chip" :class="{ 'chip--on': hasLabel(name) }"
@@ -180,8 +193,8 @@
             <view class="meta__dot"></view>
             <text class="preview__meta-text">约 {{ readMins }} 分钟读完</text>
           </view>
-          <view v-if="currentLabels().length" class="preview__tags">
-            <text v-for="name in currentLabels()" :key="name" class="preview__tag"># {{ name }}</text>
+          <view v-if="labels.length" class="preview__tags">
+            <text v-for="name in labels" :key="name" class="preview__tag"># {{ name }}</text>
           </view>
           <view class="preview__divider"></view>
           <rich-text v-if="content" :nodes="html"></rich-text>
@@ -207,7 +220,8 @@ export default {
       number:    null,     // null = 新建
       title:     '',
       content:   '',
-      labelText: '',
+      labels:    [],      // 已选标签（数组，不再是逗号串）
+      labelDraft:'',      // 正在输入、还没提交的自定义标签
       pinned:    false,
       state:     'open',
       allLabels: [],
@@ -248,7 +262,7 @@ export default {
     /** 发布设置折叠时那行摘要 */
     settingsSummary() {
       const parts = []
-      const l = this.currentLabels().length
+      const l = this.labels.length
       if (l) parts.push(l + ' 标签')
       if (this.menuIds.length) parts.push(this.menuIds.length + ' 菜单')
       if (this.pinned) parts.push('置顶')
@@ -302,7 +316,7 @@ export default {
         const p = this.owner ? await api.getPost(this.number) : await api.getMyPost(this.number)
         this.title     = p.title
         this.content   = p.body || ''
-        this.labelText = (p.labels || []).join(', ')
+        this.labels    = (p.labels || []).slice()
         this.menuIds   = (p.menus || []).slice()
         this.pinned    = !!p.pinned
         this.state     = p.state
@@ -402,36 +416,39 @@ export default {
       })
     },
 
-    // ── 标签 ──────────────────────────────────────────────
+    // ── 标签（数组 + 独立输入框，彻底避开「回写 input 导致打不了字」）──
 
-    currentLabels() {
-      return this.labelText.split(',').map((s) => s.trim()).filter(Boolean)
+    onDraftInput() {
+      this.dirty = true
+      // 用户直接打了逗号（中英文都算）就当作一次提交，体验更顺
+      if (/[,，]/.test(this.labelDraft)) this.commitDraft()
+    },
+
+    /** 把输入框里的内容切成一到多个标签收进数组，然后清空输入框 */
+    commitDraft() {
+      const raw = this.labelDraft
+      if (!raw) return
+      raw.split(/[,，]/).map((s) => s.trim()).filter(Boolean).forEach((name) => {
+        if (this.labels.indexOf(name) < 0) this.labels.push(name)
+      })
+      this.labelDraft = ''   // 只清空、不回写内容，Android WebView 也稳
+      this.dirty = true
+    },
+
+    removeLabel(i) {
+      this.labels.splice(i, 1)
+      this.dirty = true
     },
 
     hasLabel(name) {
-      return this.currentLabels().indexOf(name) >= 0
+      return this.labels.indexOf(name) >= 0
     },
 
-    /**
-     * 点标签芯片：切换（在则移除，不在则添加）。
-     *
-     * 之前有个坑：用户在输入框里正打「article」（还没打完标点），此时点了
-     * 「article」芯片 —— currentLabels() 已经把 "article" 算成一个完成项，
-     * 于是命中「已选中→移除」，最后 labelText 被赋成空串，用户看到输入框
-     * 白了。这里改成用 nextTick 重赋值（App 端 v-model 对 input 的程序化
-     * 更新偶尔不刷新），并且新值和当前完全相同（如「加进去后又被去重」）
-     * 时不动 labelText，避免把用户正打一半的字给擦掉。
-     */
+    /** 点推荐芯片：在则移除、不在则加入。只动数组，不碰输入框 */
     toggleLabel(name) {
-      const list = this.currentLabels()
-      const at = list.indexOf(name)
-      if (at >= 0) list.splice(at, 1)
-      else list.push(name)
-      const next = list.join(', ')
-      if (next === this.labelText) return
-      // 先清空再下一 tick 赋值，规避 Android WebView 上的 v-model 不刷新
-      this.labelText = ''
-      this.$nextTick(() => { this.labelText = next })
+      const at = this.labels.indexOf(name)
+      if (at >= 0) this.labels.splice(at, 1)
+      else this.labels.push(name)
       this.dirty = true
     },
 
@@ -459,6 +476,9 @@ export default {
         return
       }
 
+      // 把输入框里还没敲回车的标签也收进去，别让用户白打
+      this.commitDraft()
+
       this.saving = true
       try {
         const payload = {
@@ -466,7 +486,7 @@ export default {
           body: this.content,
           state: publish ? 'open' : 'closed',
           pinned: this.pinned,
-          labels: this.currentLabels(),
+          labels: this.labels,
           menus: this.menuIds,
         }
 
@@ -705,6 +725,20 @@ export default {
 .field-input {
   width: 100%; padding: 20rpx 0; font-size: 27rpx; color: #1f2937;
   box-sizing: border-box;
+}
+
+/* 已选标签 token */
+.tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-bottom: 16rpx; }
+.tag-token {
+  display: flex; flex-direction: row; align-items: center; gap: 10rpx;
+  padding: 10rpx 12rpx 10rpx 20rpx; border-radius: 14rpx;
+  background: rgba(99, 102, 241, .1); border: 1rpx solid rgba(99, 102, 241, .3);
+}
+.tag-token__text { font-size: 24rpx; color: #4f46e5; font-weight: 600; }
+.tag-token__x {
+  width: 32rpx; height: 32rpx; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30rpx; color: #818cf8; line-height: 1; margin-top: -2rpx;
 }
 
 .chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 14rpx; }
