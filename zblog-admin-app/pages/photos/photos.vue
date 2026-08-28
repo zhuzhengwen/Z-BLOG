@@ -52,7 +52,7 @@
             class="cell"
             @click="preview(i)"
             @longpress="showActions(p)">
-            <image class="cell__img" :src="fullUrl(p.url)" mode="aspectFill" lazy-load />
+            <image class="cell__img" :src="fullUrl(p.thumbUrl || p.url)" mode="aspectFill" lazy-load />
             <view class="cell__bar">
               <text class="cell__title">{{ p.title || '未命名' }}</text>
             </view>

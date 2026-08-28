@@ -55,8 +55,8 @@
 
               <!-- 图片消息 -->
               <view v-if="isImage(m)" class="bubble bubble--img" :class="m.mine ? 'bubble--mine-img' : ''">
-                <image class="bubble__img" :src="fullUrl(imageUrl(m))" mode="widthFix"
-                  @click.stop="previewImage(m)" />
+                <image class="bubble__img" :src="imageThumb(m)" mode="widthFix" lazy-load
+                  @click.stop="previewImage(m)" @error="onImgError(m)" />
               </view>
               <!-- 文本消息 -->
               <view v-else class="bubble" :class="m.mine ? 'bubble--mine' : 'bubble--peer'">
@@ -108,21 +108,15 @@
     <view v-if="showMore" class="panel more-panel">
       <view class="more-grid">
         <view class="more-item" hover-class="more-item--press" :hover-stay-time="60" @click="chooseImage">
-          <view class="more-item__icon-wrap more-item__icon-wrap--blue">
-            <text class="more-item__icon">🖼</text>
-          </view>
+          <view class="more-item__icon-wrap"><image class="more-item__ic" :src="icAlbum" mode="widthFix" /></view>
           <text class="more-item__label">相册</text>
         </view>
         <view class="more-item" hover-class="more-item--press" :hover-stay-time="60" @click="takePhoto">
-          <view class="more-item__icon-wrap more-item__icon-wrap--green">
-            <text class="more-item__icon">📷</text>
-          </view>
+          <view class="more-item__icon-wrap"><image class="more-item__ic" :src="icCamera" mode="widthFix" /></view>
           <text class="more-item__label">拍照</text>
         </view>
         <view class="more-item" hover-class="more-item--press" :hover-stay-time="60" @click="sendShake">
-          <view class="more-item__icon-wrap more-item__icon-wrap--orange">
-            <text class="more-item__icon">💥</text>
-          </view>
+          <view class="more-item__icon-wrap"><image class="more-item__ic" :src="icShake" mode="widthFix" /></view>
           <text class="more-item__label">抖动</text>
         </view>
       </view>
@@ -136,6 +130,7 @@ import api from '../../utils/request.js'
 import { getServer, getLogin } from '../../utils/auth.js'
 import { setCurrentChat } from '../../utils/store.js'
 import { chatTime } from '../../utils/format.js'
+import { iconUri } from '../../utils/icons.js'
 
 const EMOJI_LIST = [
   '😀','😃','😄','😁','😆','😅','🤣','😂','🙂','😊',
@@ -171,7 +166,14 @@ export default {
       showEmoji: false, showMore: false,
       shaking: false,
       emojis: EMOJI_LIST,
+      imgFull: {},   // 消息 id -> true：缩略图 404 了，改用原图兜底
     }
+  },
+  computed: {
+    // 「＋」面板的简约线性图标（素净灰）
+    icAlbum()  { return iconUri('image', '#5b6472') },
+    icCamera() { return iconUri('camera', '#5b6472') },
+    icShake()  { return iconUri('zap', '#5b6472') },
   },
   onLoad(query) {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
@@ -200,6 +202,20 @@ export default {
     isImage(m) { return m.body && m.body.startsWith('[img]') },
     isShake(m) { return m.body === '[shake]' },
     imageUrl(m) { return m.body.replace(/^\[img\]/, '') },
+
+    /**
+     * 气泡里用缩略图（_thumb.jpg，~400px）加载快很多；点开预览才拉原图。
+     * 只有本站 /uploads 里的图才有缩略图；缩略图 404 时 @error 会切回原图。
+     */
+    imageThumb(m) {
+      const u = this.imageUrl(m)
+      if (this.imgFull[m.id]) return this.fullUrl(u)
+      if (/\/uploads\/.+\.[a-z0-9]+$/i.test(u)) {
+        return this.fullUrl(u.replace(/\.[a-z0-9]+$/i, '_thumb.jpg'))
+      }
+      return this.fullUrl(u)
+    },
+    onImgError(m) { this.$set(this.imgFull, m.id, true) },
 
     // ── 时间显示 ──────────────────────────────────────────
     formatTime(iso) { return chatTime(iso) },
@@ -460,12 +476,8 @@ export default {
 .more-grid { display: flex; flex-direction: row; gap: 40rpx; }
 .more-item { display: flex; flex-direction: column; align-items: center; gap: 12rpx; }
 .more-item--press { opacity: .7; }
-.more-item__icon-wrap { width: 110rpx; height: 110rpx; border-radius: 24rpx; display: flex;
-  align-items: center; justify-content: center; }
-/* 三个入口统一成一种素净的浅灰，不再红绿蓝各一色 */
-.more-item__icon-wrap--blue,
-.more-item__icon-wrap--green,
-.more-item__icon-wrap--orange { background: #f2f3f7; }
-.more-item__icon { font-size: 48rpx; line-height: 1; }
+.more-item__icon-wrap { width: 110rpx; height: 110rpx; border-radius: 24rpx;
+  background: #f2f3f7; display: flex; align-items: center; justify-content: center; }
+.more-item__ic { width: 46rpx; height: 46rpx; }
 .more-item__label { font-size: 22rpx; color: #666; }
 </style>
