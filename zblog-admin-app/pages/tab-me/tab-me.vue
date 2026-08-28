@@ -50,9 +50,13 @@
               <view class="item__chip"><image class="item__chip-img" :src="ic('tag')" mode="widthFix" /></view>
               <text class="item__title">文章标签</text><text class="item__arrow">›</text>
             </view>
-            <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/photos/photos')">
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/photos/photos')">
               <view class="item__chip"><image class="item__chip-img" :src="ic('image')" mode="widthFix" /></view>
               <text class="item__title">相册</text><text class="item__arrow">›</text>
+            </view>
+            <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/apps/apps')">
+              <view class="item__chip"><image class="item__chip-img" :src="ic('grid')" mode="widthFix" /></view>
+              <text class="item__title">应用管理</text><text class="item__arrow">›</text>
             </view>
           </view>
         </block>

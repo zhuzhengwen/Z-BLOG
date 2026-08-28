@@ -26,22 +26,20 @@
           </view>
         </view>
 
-        <!-- 站点管理：导航/标签/相册目前都走 /api/admin，普通用户点进去只会
-             拿到 403 —— 干脆按角色隐藏。个人信息不需权限，单独放一组。 -->
+        <!-- 站点设置（仅站长）：对接 PC 后台的站点级配置。
+             内容管理（菜单/标签/相册/应用）在「我的」页那一栏，这里放站点级的。 -->
         <block v-if="owner">
-          <text class="group-label">站点管理</text>
+          <text class="group-label">站点设置</text>
           <view class="group">
-            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/menus/menus')">
-              <text class="item__title">导航菜单</text>
-              <text class="item__value">管理 ›</text>
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/users/users')">
+              <text class="item__title">用户审核</text>
+              <text class="item__value">
+                <text v-if="pending > 0" class="pending-dot">{{ pending }}</text>管理 ›
+              </text>
             </view>
-            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/labels/labels')">
-              <text class="item__title">文章标签</text>
-              <text class="item__value">管理 ›</text>
-            </view>
-            <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/photos/photos')">
-              <text class="item__title">相册</text>
-              <text class="item__value">上传与整理 ›</text>
+            <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/site-settings/site-settings')">
+              <text class="item__title">注册 · 备案 · 门户背景</text>
+              <text class="item__value">设置 ›</text>
             </view>
           </view>
         </block>
@@ -101,7 +99,8 @@ export default {
     return {
       server: '',
       login:  '',
-      owner:  false,         // 决定「站点管理」组是否显示
+      owner:  false,         // 决定「站点设置」组是否显示
+      pending: 0,            // 待审核用户数，给「用户审核」入口挂角标
       checking: false,
       online: null,          // null = 还没测，true/false = 测过
       statusBarHeight: 20,
@@ -126,8 +125,15 @@ export default {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
     this.server = getServer()
     this.login  = getLogin()
-    // 拉一次身份，站长才显示「站点管理」入口
-    api.whoami().then((w) => { this.owner = !!(w && w.user && w.user.owner) }).catch(() => {})
+    // 拉一次身份，站长才显示「站点设置」入口；顺带取一次待审核数
+    api.whoami().then((w) => {
+      this.owner = !!(w && w.user && w.user.owner)
+      if (this.owner) {
+        api.adminUsers({ status: 'pending', perPage: 1 })
+          .then((r) => { this.pending = (r && r.pending) || 0 })
+          .catch(() => {})
+      }
+    }).catch(() => {})
   },
   methods: {
     back() { uni.navigateBack() },
@@ -248,6 +254,9 @@ export default {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .item__value--dim { color: #94a3b8; }
+.pending-dot { display: inline-block; margin-right: 12rpx; background: #f43f5e; color: #fff;
+  font-size: 19rpx; min-width: 30rpx; height: 30rpx; line-height: 30rpx; text-align: center;
+  border-radius: 15rpx; padding: 0 8rpx; }
 .group-hint {
   display: block;
   font-size: 22rpx; color: #94a3b8; line-height: 1.6;

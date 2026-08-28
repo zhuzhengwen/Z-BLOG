@@ -241,6 +241,57 @@ export default {
     return request('/api/admin/profile', { method: 'PUT', data: payload })
   },
 
+  // ── 应用管理（站长，对接 PC 后台的门户应用）────────────────
+
+  /** 全部应用（含隐藏/停用的），后台管理列表用 */
+  adminApps() {
+    return request('/api/admin/apps')
+  },
+  createApp(payload) {
+    return request('/api/admin/apps', { method: 'POST', data: payload })
+  },
+  updateApp(id, payload) {
+    return request('/api/admin/apps/' + id, { method: 'PUT', data: payload })
+  },
+  /** 单独改某个应用的配置 JSON（config 传对象，后端序列化存） */
+  updateAppConfig(id, config) {
+    return request('/api/admin/apps/' + id + '/config', { method: 'PUT', data: { config } })
+  },
+  /** 传按新顺序排好的 id 数组 */
+  reorderApps(ids) {
+    return request('/api/admin/apps/reorder', { method: 'POST', data: ids })
+  },
+  deleteApp(id) {
+    return request('/api/admin/apps/' + id, { method: 'DELETE' })
+  },
+
+  // ── 用户审核（站长）──────────────────────────────────────
+
+  adminUsers({ q = '', status = '', page = 1, perPage = 30 } = {}) {
+    const params = [`page=${page}`, `per_page=${perPage}`]
+    if (q) params.push('q=' + encodeURIComponent(q))
+    if (status) params.push('status=' + encodeURIComponent(status))
+    return request('/api/admin/users?' + params.join('&'))
+  },
+  createUserAccount(payload) {
+    return request('/api/admin/users', { method: 'POST', data: payload })
+  },
+  approveUser(id) {
+    return request('/api/admin/users/' + id + '/approve', { method: 'POST' })
+  },
+  rejectUser(id) {
+    return request('/api/admin/users/' + id + '/reject', { method: 'POST' })
+  },
+
+  // ── 站点设置（站长）：注册 / 备案 / 门户外观 ────────────────
+
+  getPortalAuth()        { return request('/api/admin/portal-auth') },
+  updatePortalAuth(p)    { return request('/api/admin/portal-auth', { method: 'PUT', data: p }) },
+  getBeian()             { return request('/api/admin/beian') },
+  updateBeian(p)         { return request('/api/admin/beian', { method: 'PUT', data: p }) },
+  getPortalAppearance()  { return request('/api/admin/portal-appearance') },
+  updatePortalAppearance(p) { return request('/api/admin/portal-appearance', { method: 'PUT', data: p }) },
+
   // ── 我的资料（任意登录用户，不限站长）─────────────────────
   //
   // 和上面 getProfile/updateProfile 的区别：那两个走 /api/admin，只有站长能用；

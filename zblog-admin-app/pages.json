@@ -96,6 +96,18 @@
         "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black"
       }
+    },
+    {
+      "path": "pages/users/users",
+      "style": { "navigationBarTitleText": "用户审核", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/site-settings/site-settings",
+      "style": { "navigationBarTitleText": "站点设置", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/apps/apps",
+      "style": { "navigationBarTitleText": "应用管理", "navigationStyle": "custom" }
     }
   ],
   "globalStyle": {
