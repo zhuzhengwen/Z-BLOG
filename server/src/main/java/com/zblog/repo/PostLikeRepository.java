@@ -1,15 +1,25 @@
 package com.zblog.repo;
 
 import com.zblog.domain.PostLike;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
 public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
+
+    /** 别人给【我的文章】的新点赞（排除自赞），用于通知栏提醒，按时间倒序 */
+    @Query("select pl from PostLike pl "
+            + "where pl.post.author.id = :authorId and pl.user.id <> :authorId "
+            + "and pl.createdAt > :since order by pl.createdAt desc")
+    List<PostLike> findRecentOnAuthorPosts(@Param("authorId") Long authorId,
+                                           @Param("since") Instant since,
+                                           Pageable pageable);
 
     /** 某篇文章的点赞数 —— 卡片上显示的数字 */
     long countByPostId(Long postId);

@@ -1,27 +1,35 @@
 /**
- * 消息轮询 + 新消息弹窗。
+ * 消息 / 互动轮询 + 系统通知栏提醒。
  *
- * 后端没接推送服务，App 前台时每隔几秒问一次「会话列表 + 待处理好友请求」：
- *   · 把总未读写进 store.unread（底部「消息」tab 角标）
- *   · 把请求数写进 store.requests（「通讯录」tab 小红点）
- *   · 某个好友的未读比上一轮变多，且我此刻不在跟他聊天，就弹一个可点的弹窗
+ * 后端没接离线推送服务，App 存活时每隔几秒问一次：
+ *   · 会话列表：谁给我发了新私信
+ *   · 待处理好友请求
+ *   · 我文章上的新点赞 / 新评论（/activity）
+ * 有新的就往【手机系统通知栏】发一条通知（plus.push.createMessage），
+ * 而不是在 App 里弹框。点通知跳到对应页面。
  *
- * 只在登录后、App 处于前台时跑；退到后台或退出登录就停，别在后台空耗电和流量。
+ * 局限：这是「本地通知」，只在 App 进程还活着（前台或后台未被系统杀掉）时有效。
+ *   Android 后台通常能继续跑定时器，iOS 进后台很快挂起。真正的「杀进程也能收」
+ *   需要接 UniPush / 厂商离线推送（要在 DCloud 后台配应用 + 服务端下发），另说。
  */
 import api from './request.js'
 import { isLoggedIn } from './auth.js'
 import { store, setUnread, setRequests, clearStore } from './store.js'
 
-/** 轮询间隔：太短费流量，太长收消息迟钝，9 秒是个折中 */
+/** 轮询间隔：太短费电，太长收得慢，9 秒折中 */
 const INTERVAL = 9000
 
 let timer = null
-let lastByPeer = null    // { login: unread }，null 表示还没跑过第一轮（首轮不弹窗）
-let lastRequests = null  // 上一轮待处理好友请求数，null 表示首轮（不弹窗）
+let lastByPeer = null       // { login: unread }，null = 首轮（不提醒历史）
+let lastRequests = null     // 上一轮待处理好友请求数，null = 首轮
+let lastActivityAt = null   // 见过的最新互动时间(ISO)，null = 首轮
+let pushInited = false
 
 export function startNotify() {
-  if (timer || !isLoggedIn()) return
-  poll()                        // 立刻先跑一次，别等第一个间隔
+  if (!isLoggedIn()) return
+  initPushRouting()
+  if (timer) return
+  poll()
   timer = setInterval(poll, INTERVAL)
 }
 
@@ -34,74 +42,120 @@ export function resetNotify() {
   stopNotify()
   lastByPeer = null
   lastRequests = null
+  lastActivityAt = null
   clearStore()
 }
+
+// ── 通知栏 ────────────────────────────────────────────────
+
+/** 往系统通知栏发一条；payload 里塞点击后要跳的页面路径 */
+function notify(title, content, route) {
+  // #ifdef APP-PLUS
+  try {
+    plus.push.createMessage(content || '', route || '', { title: title || 'z-chat' })
+    return
+  } catch (e) { /* 落到下面兜底 */ }
+  // #endif
+
+  // 非 App（H5 预览等）没有系统通知栏，给个轻提示，别完全无反馈
+  // #ifndef APP-PLUS
+  uni.showToast({ title: (title || '新通知'), icon: 'none' })
+  // #endif
+}
+
+/** 点击通知栏的通知：解析 payload 里的路径跳过去。只注册一次 */
+function initPushRouting() {
+  // #ifdef APP-PLUS
+  if (pushInited) return
+  pushInited = true
+  try {
+    plus.push.addEventListener('click', (msg) => {
+      const route = msg && msg.payload
+      if (route && typeof route === 'string' && route.charAt(0) === '/') {
+        uni.navigateTo({ url: route, fail: () => uni.reLaunch({ url: route }) })
+      }
+    }, false)
+  } catch (e) { /* 老平台没有就算了 */ }
+  // #endif
+}
+
+/** [img]/[shake] 翻成人话，进通知栏文本 */
+function preview(body) {
+  if (!body) return ''
+  if (body === '[shake]') return '[窗口抖动]'
+  if (body.indexOf('[img]') === 0) return '[图片]'
+  return body.length > 40 ? body.slice(0, 40) + '…' : body
+}
+
+// ── 轮询 ──────────────────────────────────────────────────
 
 async function poll() {
   if (!isLoggedIn()) { stopNotify(); return }
 
+  await pollMessages()
+  await pollRequests()
+  await pollActivity()
+}
+
+async function pollMessages() {
   try {
-    const convs = await api.social.conversations()
+    const convs = await api.social.conversations() || []
 
     let total = 0
     const byPeer = {}
-    for (const c of convs) {
-      total += c.unread
-      byPeer[c.login] = c.unread
-    }
+    for (const c of convs) { total += c.unread; byPeer[c.login] = c.unread }
     setUnread(total)
 
-    // 首轮只建基线，不弹窗 —— 否则一进 App 就把历史未读全弹一遍
-    let popped = false
     if (lastByPeer !== null) {
-      const bumped = convs.find(c =>
-        c.unread > (lastByPeer[c.login] || 0) &&   // 这个人未读变多了
-        c.login !== store.currentChat)             // 而且我没在跟他聊
-      if (bumped) { popup(bumped); popped = true }
+      // 未读比上一轮变多、且我没在跟他聊的会话，逐个通知（限个数别刷屏）
+      const bumped = convs.filter((c) =>
+        c.unread > (lastByPeer[c.login] || 0) && c.login !== store.currentChat)
+      bumped.slice(0, 3).forEach((c) => {
+        notify('新消息 · ' + (c.name || c.login), preview(c.lastBody),
+          '/pages/chat/chat?login=' + encodeURIComponent(c.login) +
+          '&name=' + encodeURIComponent(c.name || c.login))
+      })
     }
     lastByPeer = byPeer
-
-    // 好友申请：刷新红点，数量变多且这一轮没弹过私信时，弹一个可点的提醒
-    try {
-      const reqs = await api.social.requests()
-      const count = reqs.length
-      if (lastRequests !== null && count > lastRequests && !popped) {
-        popupRequest(reqs[0])   // pendingRequests 按时间倒序，[0] 是最新一条
-      }
-      lastRequests = count
-      setRequests(count)
-    } catch (e) { /* 忽略：请求红点不是关键路径 */ }
-
-  } catch (e) {
-    // 令牌失效时 request 已自行跳登录页；这里静默，等下一轮或停表
-  }
+  } catch (e) { /* 令牌失效时 request 已自处理；静默等下一轮 */ }
 }
 
-function popup(conv) {
-  const preview = (conv.lastBody || '').slice(0, 24)
-  uni.showModal({
-    title: '新消息 · ' + (conv.name || conv.login),
-    content: preview,
-    confirmText: '查看',
-    cancelText: '忽略',
-    success: ({ confirm }) => {
-      if (confirm) {
-        uni.navigateTo({ url: '/pages/chat/chat?login=' + encodeURIComponent(conv.login)
-          + '&name=' + encodeURIComponent(conv.name || conv.login) })
-      }
-    },
-  })
+async function pollRequests() {
+  try {
+    const reqs = await api.social.requests() || []
+    const count = reqs.length
+    if (lastRequests !== null && count > lastRequests) {
+      const who = (reqs[0] && (reqs[0].name || reqs[0].login)) || '有人'
+      notify('新的好友申请', who + ' 请求加你为好友', '/pages/add-friend/add-friend')
+    }
+    lastRequests = count
+    setRequests(count)
+  } catch (e) { /* 好友红点不是关键路径 */ }
 }
 
-function popupRequest(req) {
-  const who = (req && (req.name || req.login)) || '有人'
-  uni.showModal({
-    title: '新的好友申请',
-    content: who + ' 请求加你为好友',
-    confirmText: '查看',
-    cancelText: '忽略',
-    success: ({ confirm }) => {
-      if (confirm) uni.navigateTo({ url: '/pages/add-friend/add-friend' })
-    },
-  })
+async function pollActivity() {
+  try {
+    const items = await api.social.activity(lastActivityAt || '') || []
+    if (!items.length) {
+      if (lastActivityAt === null) lastActivityAt = new Date().toISOString()
+      return
+    }
+    // 后端按时间倒序，[0] 最新
+    const newest = items[0].createdAt
+    if (lastActivityAt === null) {
+      // 首轮只建基线，不把历史互动全弹一遍
+      lastActivityAt = newest
+      return
+    }
+    // since 过滤后返回的都是新的：倒序取几条，正序提醒（旧→新）更自然
+    items.slice(0, 5).reverse().forEach((it) => {
+      const who = it.actorName || '有人'
+      const title = it.type === 'like' ? '收到一个赞' : '收到一条评论'
+      const content = it.type === 'like'
+        ? who + ' 赞了《' + it.postTitle + '》'
+        : who + ' 评论《' + it.postTitle + '》：' + preview(it.excerpt)
+      notify(title, content, '/pages/article/article?number=' + it.postNumber)
+    })
+    lastActivityAt = newest
+  } catch (e) { /* 静默 */ }
 }

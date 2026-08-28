@@ -1,9 +1,11 @@
 <script>
 import { isLoggedIn } from './utils/auth.js'
-import { startNotify, stopNotify } from './utils/notify.js'
+import { startNotify } from './utils/notify.js'
 
 export default {
   onLaunch() {
+    // Android 13+ 发通知要先要权限，best-effort 申请一次
+    this.ensureNotifyPermission()
     // 首页固定是登录页；已经登录过就直接换成消息 tab（微信式首页）
     if (isLoggedIn()) {
       uni.reLaunch({ url: '/pages/tab-messages/tab-messages' })
@@ -11,12 +13,27 @@ export default {
     }
   },
   onShow() {
-    // 从后台回到前台：恢复消息轮询
+    // 从后台回到前台：确保轮询在跑
     if (isLoggedIn()) startNotify()
   },
   onHide() {
-    // 退到后台：停表，别空耗电和流量
-    stopNotify()
+    // 退到后台【不再停表】：正是后台时才需要往通知栏推提醒。
+    // 系统会自行节流后台定时器，杀进程后收不到属预期（要离线推送才行）。
+  },
+  methods: {
+    ensureNotifyPermission() {
+      // #ifdef APP-PLUS
+      try {
+        const main = plus.android.runtimeMainActivity()
+        const Build = plus.android.importClass('android.os.Build')
+        if (Build && Build.VERSION && Build.VERSION.SDK_INT >= 33) {
+          plus.android.requestPermissions(
+            ['android.permission.POST_NOTIFICATIONS'],
+            () => {}, () => {})
+        }
+      } catch (e) { /* iOS 或老系统无需处理 */ }
+      // #endif
+    },
   },
 }
 </script>

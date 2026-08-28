@@ -115,6 +115,19 @@ public class SocialController {
                 body == null ? null : body.getParentId());
     }
 
+    /**
+     * 别人在我文章上的最近互动（点赞/评论），App 轮询做通知栏提醒。
+     * since 传上次见过的最新时间（ISO）；不传就取最近一批供客户端建基线。
+     */
+    @GetMapping("/activity")
+    public List<ActivityDto> activity(@RequestParam(required = false) String since) {
+        java.time.Instant from = null;
+        if (since != null && !since.isEmpty()) {
+            try { from = java.time.Instant.parse(since); } catch (Exception ignore) { from = null; }
+        }
+        return social.myActivity(accounts.requireUser(), from, 30);
+    }
+
     // ── 私信 ────────────────────────────────────────────────
 
     @GetMapping("/conversations")

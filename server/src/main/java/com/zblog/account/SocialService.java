@@ -350,6 +350,52 @@ public class SocialService {
         return out;
     }
 
+    /**
+     * 别人在我文章上的最近互动（点赞 + 评论），给 App 拉去做通知栏提醒。
+     * since 之后的才算「新」；传 null 就取最近的一批（客户端首轮建基线用）。
+     * 事务内完成 DTO 转换 —— actor / post 都是 LAZY。
+     */
+    @Transactional(readOnly = true)
+    public List<ActivityDto> myActivity(User me, Instant since, int limit) {
+        Instant from = since == null ? Instant.EPOCH : since;
+        PageRequest pageable = PageRequest.of(0, Math.max(1, Math.min(limit, 50)));
+
+        List<ActivityDto> out = new ArrayList<>();
+
+        for (Comment c : comments.findRecentOnAuthorPosts(me.getId(), from, pageable)) {
+            User a = c.getAuthor();
+            Post p = c.getPost();
+            out.add(new ActivityDto("comment",
+                    p.getNumber() == null ? 0 : p.getNumber(),
+                    p.getTitle() == null ? "" : p.getTitle(),
+                    actorName(a), a == null ? "" : a.getLogin(),
+                    a == null || a.getAvatarUrl() == null ? "" : a.getAvatarUrl(),
+                    excerpt(c.getBody(), 60),
+                    c.getCreatedAt().toString()));
+        }
+
+        for (PostLike pl : likes.findRecentOnAuthorPosts(me.getId(), from, pageable)) {
+            User a = pl.getUser();
+            Post p = pl.getPost();
+            out.add(new ActivityDto("like",
+                    p.getNumber() == null ? 0 : p.getNumber(),
+                    p.getTitle() == null ? "" : p.getTitle(),
+                    actorName(a), a == null ? "" : a.getLogin(),
+                    a == null || a.getAvatarUrl() == null ? "" : a.getAvatarUrl(),
+                    "",
+                    pl.getCreatedAt().toString()));
+        }
+
+        // 两路合并后按时间倒序，截到 limit
+        out.sort((x, y) -> y.getCreatedAt().compareTo(x.getCreatedAt()));
+        return out.size() > limit ? out.subList(0, limit) : out;
+    }
+
+    private static String actorName(User u) {
+        if (u == null) return "有人";
+        return StringUtils.hasText(u.getName()) ? u.getName() : u.getLogin();
+    }
+
     // ── 私信 ────────────────────────────────────────────────
 
     public long unreadCount(User me) {

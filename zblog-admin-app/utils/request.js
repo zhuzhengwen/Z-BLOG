@@ -415,6 +415,11 @@ export default {
       return request('/api/me/social/unread')
     },
 
+    /** 别人在我文章上的最近互动（点赞/评论），通知栏提醒轮询用。since 传 ISO */
+    activity(since) {
+      return request('/api/me/social/activity' + (since ? '?since=' + encodeURIComponent(since) : ''))
+    },
+
     /** 朋友圈：给某篇文章点赞（后端幂等） */
     like(number) {
       return request('/api/me/social/posts/' + number + '/like', { method: 'POST' })
