@@ -304,11 +304,12 @@ public class SocialService {
 
     /**
      * 登录用户在朋友圈直接发一条评论。审核默认放行（跟站长后台评论口径一致）。
+     * parentId 非空时是回复：要求被回复的评论存在且属于同一篇文章。
      * DTO 转换必须在事务里做完 —— Comment.author 是 LAZY，出事务后再访问会
      * LazyInitializationException（这是「评论会报错」的根因）。
      */
     @Transactional
-    public CommentDto addComment(User me, int number, String body) {
+    public CommentDto addComment(User me, int number, String body, Long parentId) {
         String text = body == null ? "" : body.trim();
         if (text.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "评论不能为空");
@@ -323,6 +324,15 @@ public class SocialService {
         c.setAuthor(me);
         c.setBody(text);
         c.setApproved(true);
+        if (parentId != null) {
+            Comment parent = comments.findById(parentId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "被回复的评论不存在"));
+            // 朋友圈抽屉里点开的是同一篇文章，回复串到别的文章下没有任何意义
+            if (!parent.getPost().getId().equals(post.getId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "只能回复这篇文章下的评论");
+            }
+            c.setParent(parent);
+        }
         Instant now = Instant.now();
         c.setCreatedAt(now);
         c.setUpdatedAt(now);

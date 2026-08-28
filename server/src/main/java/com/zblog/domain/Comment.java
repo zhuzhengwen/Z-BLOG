@@ -28,6 +28,11 @@ public class Comment {
     @JoinColumn(name = "author_id", nullable = false)
     private User author;
 
+    /** 被回复的那条评论；null = 顶层评论。只有一层直接引用，回复的回复也指向被回复条目 */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    private Comment parent;
+
     /** 留言审核用，false 时不出现在公开接口 */
     @Column(nullable = false)
     private Boolean approved = true;

@@ -68,12 +68,9 @@ public class PostMapper {
     }
 
     public CommentDto toComment(Comment comment) {
-        return new CommentDto(
-                comment.getId(),
-                orEmpty(comment.getBody()),
-                toAuthor(comment.getAuthor()),
-                comment.getCreatedAt().toString(),
-                comment.getUpdatedAt().toString());
+        // 委托 CommentDto.of：author 兜底逻辑两边一致，顺带带上 parentId/replyTo，
+        // 公开接口的评论也能表达回复关系。调用点在 BlogService 的事务里，LAZY 安全。
+        return CommentDto.of(comment);
     }
 
     private static String orEmpty(String s) {

@@ -371,10 +371,12 @@ export default {
     comments(number) {
       return request('/api/me/social/posts/' + number + '/comments')
     },
-    /** 在朋友圈直接发一条评论 */
-    addComment(number, body) {
+    /** 在朋友圈发一条评论；parentId 非空 = 回复那条评论 */
+    addComment(number, body, parentId) {
+      const data = { body }
+      if (parentId) data.parentId = parentId
       return request('/api/me/social/posts/' + number + '/comments',
-        { method: 'POST', data: { body } })
+        { method: 'POST', data })
     },
   },
 

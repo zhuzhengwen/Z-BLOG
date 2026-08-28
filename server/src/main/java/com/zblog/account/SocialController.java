@@ -111,7 +111,8 @@ public class SocialController {
     @PostMapping("/posts/{number}/comments")
     public CommentDto addComment(@PathVariable int number, @RequestBody CommentBody body) {
         return social.addComment(accounts.requireUser(), number,
-                body == null ? null : body.getBody());
+                body == null ? null : body.getBody(),
+                body == null ? null : body.getParentId());
     }
 
     // ── 私信 ────────────────────────────────────────────────
@@ -147,8 +148,12 @@ public class SocialController {
 
     public static class CommentBody {
         private String body;
+        /** 非空 = 回复这条评论（朋友圈两层评论的下一层） */
+        private Long parentId;
         public String getBody()        { return body; }
         public void setBody(String v)  { this.body = v; }
+        public Long getParentId()        { return parentId; }
+        public void setParentId(Long v)  { this.parentId = v; }
     }
 
     public static class SendBody {

@@ -82,7 +82,8 @@
             <view class="actions">
               <view class="actions__btn" hover-class="actions__btn--press" :hover-stay-time="60"
                 @click.stop="toggleLike(m)">
-                <image class="actions__ic" :src="heartIcon(m.liked)" mode="widthFix" />
+                <image class="actions__ic" :class="{ 'actions__ic--liked': m.liked }"
+                  :src="heartIcon(m.liked)" mode="widthFix" />
                 <text class="actions__label" :class="{ 'actions__label--liked': m.liked }">
                   {{ m.likeCount > 0 ? m.likeCount : '赞' }}
                 </text>
@@ -116,9 +117,9 @@
       </view>
       <scroll-view class="drawer__body" scroll-y>
         <view v-if="commentPanel.loading" class="tip"><text class="tip__text">加载中…</text></view>
-        <view v-else-if="!commentPanel.list.length" class="tip"><text class="tip__text">还没有评论，第一个来评论吧</text></view>
+        <view v-else-if="!commentTree.length" class="tip"><text class="tip__text">还没有评论，第一个来评论吧</text></view>
         <view v-else class="cmts">
-          <view v-for="c in commentPanel.list" :key="c.id" class="cmt">
+          <view v-for="c in commentTree" :key="c.id" class="cmt">
             <image v-if="c.author && c.author.avatarUrl" class="cmt__avatar"
               :src="fullUrl(c.author.avatarUrl)" mode="aspectFill" />
             <view v-else class="cmt__avatar cmt__avatar--empty">
@@ -135,6 +136,19 @@
                 <image class="cmt__act-ic" :src="replyIcon" mode="widthFix" />
                 <text class="cmt__act-text">回复</text>
               </view>
+
+              <!-- 回复区：挂在顶层评论下平铺一层（微信朋友圈做法） -->
+              <view v-if="c.replies.length" class="replies">
+                <view v-for="r in c.replies" :key="r.id" class="reply"
+                  hover-class="reply--press" :hover-stay-time="60" @click="startReply(r)">
+                  <view class="reply__row">
+                    <text class="reply__name">{{ r.author ? r.author.name : '匿名' }}</text>
+                    <text v-if="r.replyTo" class="reply__to">回复 @{{ r.replyTo }}</text>
+                  </view>
+                  <text class="reply__body" selectable>{{ r.body }}</text>
+                  <text class="reply__time">{{ relative(r.createdAt) }}</text>
+                </view>
+              </view>
             </view>
           </view>
         </view>
@@ -147,7 +161,9 @@
         </view>
         <view class="drawer__row">
           <input class="drawer__input" v-model="commentPanel.draft"
-            :placeholder="commentPanel.replyTo ? '回复…' : '说点什么…'"
+            :placeholder="commentPanel.replyTo
+              ? '回复 @' + ((commentPanel.replyTo.author && commentPanel.replyTo.author.name) || '匿名') + '…'
+              : '说点什么…'"
             placeholder-class="ph" confirm-type="send" :adjust-position="true" @confirm="submitComment" />
           <view class="drawer__send" :class="{ 'drawer__send--on': commentPanel.draft.trim() }"
             hover-class="drawer__send--press" :hover-stay-time="60" @click="submitComment">
@@ -183,6 +199,8 @@ export default {
   computed: {
     commentIcon() { return iconUri('message-square', '#94a3b8') },
     replyIcon() { return iconUri('reply', '#94a3b8') },
+    /** 评论 → 两层树：顶层评论 + 挂在其下的回复。回复的回复也回到顶层下平铺 */
+    commentTree() { return this.buildTree(this.commentPanel.list) },
   },
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() {
@@ -296,36 +314,46 @@ export default {
     },
     closeComments() { this.commentPanel.show = false },
 
-    /** 回复某条评论：把它设为回复对象，输入框自动带上 @对方 前缀 */
+    /**
+     * 平铺评论 → 两层树。
+     * 后端每条回复只记「直接被回复的那条」（parentId）；这里的 parentId 若指向
+     * 另一条回复，就顺着往上爬到顶层祖先，把整串都挂到同一个顶层评论下
+     * 平铺展示（微信朋友圈样式）。parent 不在列表里（被删/未过审）的当顶层。
+     */
+    buildTree(list) {
+      const byId = {}
+      list.forEach(c => { byId[c.id] = Object.assign({}, c, { replies: [] }) })
+      const tops = []
+      list.forEach(c => {
+        const node = byId[c.id]
+        let pid = c.parentId
+        const parent = pid && byId[pid] ? byId[pid] : null
+        if (!parent) { tops.push(node); return }
+        // 爬到顶层祖先（被回复的那条本身是回复时）
+        let root = parent
+        while (root.parentId && byId[root.parentId]) root = byId[root.parentId]
+        root.replies.push(node)
+      })
+      return tops
+    },
+
+    /** 点回复：记住目标（提交时带 parentId），不动用户已输入的草稿 */
     startReply(c) {
-      const name = (c.author && c.author.name) || '匿名'
       this.commentPanel.replyTo = c
-      // 前缀是给用户看的提示，服务端存下来的是「回复 @X: 内容」这样一行
-      this.commentPanel.draft = '@' + name + ' '
     },
     cancelReply() {
       this.commentPanel.replyTo = null
-      this.commentPanel.draft = ''
     },
 
     async submitComment() {
-      let body = this.commentPanel.draft.trim()
+      const body = this.commentPanel.draft.trim()
       if (!body || this.commentPanel.sending) return
       const m = this.commentPanel.moment
-
-      // 回复对象带上「回复 @X: 」前缀存起来 —— 用同一张评论表实现的一层引用
-      if (this.commentPanel.replyTo) {
-        const name = (this.commentPanel.replyTo.author && this.commentPanel.replyTo.author.name) || '匿名'
-        const at = '@' + name
-        // 用户可能已经手动打了 @X，去掉重复的前缀，正文只留自己的话
-        if (body.indexOf(at) === 0) body = body.slice(at.length).trim()
-        body = '回复 ' + at + '：' + body
-      }
-      if (!body) return
+      const target = this.commentPanel.replyTo
 
       this.commentPanel.sending = true
       try {
-        const c = await api.social.addComment(m.number, body)
+        const c = await api.social.addComment(m.number, body, target ? target.id : null)
         this.commentPanel.list.push(c)
         this.commentPanel.draft = ''
         this.commentPanel.replyTo = null
@@ -457,6 +485,13 @@ export default {
 }
 .actions__btn--press { background: #f1f4f8; }
 .actions__ic { width: 32rpx; height: 32rpx; flex-shrink: 0; }
+/* 点赞瞬间心跳一下：class 挂上时 animation 播一次 */
+.actions__ic--liked { animation: heartPop .35s ease; }
+@keyframes heartPop {
+  0%   { transform: scale(.55); }
+  55%  { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
 .actions__label { font-size: 23rpx; color: #64748b; }
 .actions__label--liked { color: #ef4444; font-weight: 600; }
 .actions__sep { width: 1rpx; height: 28rpx; background: #eef0f5; margin: 0 6rpx; }
@@ -532,6 +567,20 @@ export default {
 .cmt__act--press { opacity: .55; }
 .cmt__act-ic { width: 24rpx; height: 24rpx; }
 .cmt__act-text { font-size: 22rpx; color: #94a3b8; }
+
+/* 回复区：顶层评论下的浅灰块，一层平铺（微信朋友圈样式） */
+.replies {
+  margin-top: 12rpx; padding: 14rpx 20rpx;
+  background: #f5f7fa; border-radius: 12rpx;
+  display: flex; flex-direction: column; gap: 14rpx;
+}
+.reply { display: flex; flex-direction: column; gap: 4rpx; }
+.reply--press { opacity: .6; }
+.reply__row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 8rpx; }
+.reply__name { font-size: 23rpx; font-weight: 600; color: #2563eb; }
+.reply__to { font-size: 22rpx; color: #64748b; }
+.reply__body { font-size: 24rpx; color: #18212f; line-height: 1.5; word-break: break-word; }
+.reply__time { font-size: 19rpx; color: #b6bfcc; }
 
 .drawer__composer {
   display: flex; flex-direction: column; gap: 10rpx;

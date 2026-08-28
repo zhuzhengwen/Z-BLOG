@@ -202,6 +202,84 @@ class SocialControllerTest {
                 .andExpect(jsonPath("$[0].relation").value("none"));
     }
 
+    // ── 评论 / 回复 ──────────────────────────────────────
+
+    @Test
+    @DisplayName("评论 → 回复 → 列表读到 parentId / replyTo")
+    void commentAndReply() throws Exception {
+        // alice 评论 bob 的文章 101（修复前这里 GET 列表会因 LAZY author 500）
+        String topJson = mvc.perform(post(BASE + "/posts/101/comments").with(csrf()).with(user("alice"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(Collections.singletonMap("body", "写得不错"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.body").value("写得不错"))
+                .andExpect(jsonPath("$.parentId").value(org.hamcrest.Matchers.nullValue()))
+                .andReturn().getResponse().getContentAsString();
+        int topId = JsonPath.read(topJson, "$.id");
+
+        // bob 回复 alice：带上 parentId
+        java.util.Map<String, Object> reply = new java.util.HashMap<>();
+        reply.put("body", "谢谢！");
+        reply.put("parentId", topId);
+        mvc.perform(post(BASE + "/posts/101/comments").with(csrf()).with(user("bob"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(reply)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.body").value("谢谢！"))
+                .andExpect(jsonPath("$.parentId").value(topId))
+                .andExpect(jsonPath("$.replyTo").value("Alice"));
+
+        // 两条都在列表里，回复带着指向顶层的关系
+        mvc.perform(get(BASE + "/posts/101/comments").with(user("alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].parentId").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$[1].parentId").value(topId))
+                .andExpect(jsonPath("$[1].replyTo").value("Alice"));
+    }
+
+    @Test
+    @DisplayName("回复不存在的评论：404")
+    void replyToMissingComment() throws Exception {
+        java.util.Map<String, Object> body = new java.util.HashMap<>();
+        body.put("body", "ddos");
+        body.put("parentId", 99999L);
+        mvc.perform(post(BASE + "/posts/101/comments").with(csrf()).with(user("alice"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(body)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("拿别处评论的 id 回复这篇文章：400")
+    void replyAcrossPostsRejected() throws Exception {
+        // alice 先在 carol 的文章 102 下评论一条
+        String foreign = mvc.perform(post(BASE + "/posts/102/comments").with(csrf()).with(user("alice"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(Collections.singletonMap("body", "路过"))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        int foreignId = JsonPath.read(foreign, "$.id");
+
+        // 拿着 102 的评论 id 去 101 下回复 —— 拒绝
+        java.util.Map<String, Object> body = new java.util.HashMap<>();
+        body.put("body", "串门");
+        body.put("parentId", foreignId);
+        mvc.perform(post(BASE + "/posts/101/comments").with(csrf()).with(user("bob"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(body)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("空评论：400")
+    void emptyCommentRejected() throws Exception {
+        mvc.perform(post(BASE + "/posts/101/comments").with(csrf()).with(user("alice"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(Collections.singletonMap("body", "   "))))
+                .andExpect(status().isBadRequest());
+    }
+
     // ── 小工具 ────────────────────────────────────────────
 
     private java.util.Map<String, String> msg(String to, String body) {
