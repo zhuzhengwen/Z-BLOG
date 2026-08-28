@@ -392,7 +392,9 @@ export default {
 }
 .cover__img {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-  width: 100%; height: 100%;
+  /* 高度写死成和 .cover 一样的 500rpx：app-plus 里 <image> 只给百分比高度
+     常常塌成 0 高、图片不显示（头像是固定 px 所以没事），这里给个确定值兜住 */
+  width: 100%; height: 500rpx;
 }
 .cover__img--gradient {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);

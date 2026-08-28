@@ -12,6 +12,8 @@ public class PhotoDto {
     private final String url;
     /** 缩略图地址；没有缩略图时和 url 相同 */
     private final String thumbUrl;
+    /** 中等预览图地址（手机全屏看图用）；没有时和 url 相同 */
+    private final String previewUrl;
     private final String title;
     private final String album;
     private final String description;
@@ -21,15 +23,16 @@ public class PhotoDto {
     private final String createdAt;
 
     public static PhotoDto of(Photo p) {
-        return of(p, p.getUrl());
+        return of(p, p.getUrl(), p.getUrl());
     }
 
-    /** 带缩略图的工厂方法；thumbUrl 由调用方（Service）查磁盘确定 */
-    public static PhotoDto of(Photo p, String thumbUrl) {
+    /** 带缩略图 + 预览图的工厂方法；两者由调用方（Service）查磁盘确定 */
+    public static PhotoDto of(Photo p, String thumbUrl, String previewUrl) {
         return new PhotoDto(
                 p.getId(),
                 p.getUrl(),
                 thumbUrl == null ? p.getUrl() : thumbUrl,
+                previewUrl == null ? p.getUrl() : previewUrl,
                 p.getTitle() == null ? "" : p.getTitle(),
                 p.getAlbum() == null ? "" : p.getAlbum(),
                 p.getDescription() == null ? "" : p.getDescription(),

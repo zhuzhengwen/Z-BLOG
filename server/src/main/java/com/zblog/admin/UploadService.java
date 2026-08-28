@@ -86,9 +86,17 @@ public class UploadService {
     /** 缩略图短边 */
     private static final int THUMB_WIDTH = 400;
 
+    /**
+     * 中等预览图最大边。手机全屏看图用这张：1440px 在手机屏（多为 1080px 宽）上
+     * 已经足够清晰，体积却只有 2560px 原图的三分之一左右，打开快很多。
+     * 原图短边 ≤ 1440 时不另存预览图，直接用原图（本来就不大）。
+     */
+    private static final int MEDIUM_EDGE = 1440;
+
     /** JPEG 压缩质量（0~1）；0.85 在视觉无损和体积之间是个好平衡 */
     private static final float QUALITY = 0.85f;
     private static final float THUMB_QUALITY = 0.75f;
+    private static final float MEDIUM_QUALITY = 0.82f;
 
     private final Path root;
 
@@ -149,6 +157,12 @@ public class UploadService {
                     Path thumbPath = dir.resolve(baseName + "_thumb.jpg");
                     writeJpeg(thumb, thumbPath, THUMB_QUALITY);
 
+                    // 中等预览图：手机全屏看图用，只有原图明显更大时才值得多存一张
+                    if (Math.max(original.getWidth(), original.getHeight()) > MEDIUM_EDGE) {
+                        BufferedImage medium = scaleDown(original, MEDIUM_EDGE);
+                        writeJpeg(medium, dir.resolve(baseName + "_preview.jpg"), MEDIUM_QUALITY);
+                    }
+
                     // 原图和缩略图都写完了，把扩展名统一成 jpg
                     // （PNG 原图压成 JPEG 后体积大幅缩小，值得换格式）
                     String savedName = baseName + ".jpg";
@@ -192,6 +206,62 @@ public class UploadService {
         Path thumbPath = root.resolve(relative).normalize();
         if (!thumbPath.startsWith(root)) return originalUrl;
         return Files.exists(thumbPath) ? thumbUrl : originalUrl;
+    }
+
+    /**
+     * 中等预览图 URL（_preview.jpg）。约定同 {@link #thumbUrlFor}：同目录、去扩展名加
+     * _preview.jpg。原图不够大（上传时没生成预览）或老图没有预览时，回退成原图 URL。
+     */
+    public String mediumUrlFor(String originalUrl) {
+        Path p = derivedPath(originalUrl, "_preview.jpg");
+        if (p == null) return originalUrl;
+        return Files.exists(p) ? previewUrlOf(originalUrl) : originalUrl;
+    }
+
+    /**
+     * 给一张已存在的原图补生成缺失的 _preview.jpg（老图批量回填用）。
+     * 已存在、不是本站 /uploads 图、原图读不出或本来就不大，都直接跳过。
+     * 返回是否真的新生成了一张。
+     */
+    public boolean ensurePreview(String originalUrl) {
+        Path preview = derivedPath(originalUrl, "_preview.jpg");
+        if (preview == null || Files.exists(preview)) return false;
+
+        Path original = derivedPath(originalUrl, null);
+        if (original == null || !Files.exists(original)) return false;
+
+        try {
+            BufferedImage src = ImageIO.read(original.toFile());
+            if (src == null) return false;
+            if (Math.max(src.getWidth(), src.getHeight()) <= MEDIUM_EDGE) return false;
+            writeJpeg(scaleDown(src, MEDIUM_EDGE), preview, MEDIUM_QUALITY);
+            return true;
+        } catch (IOException e) {
+            log.warn("生成预览图失败 {}: {}", originalUrl, e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * 把一个 /uploads 原图 URL 换算成同目录的派生文件磁盘路径。
+     * suffix 传 null 表示要原图本身；否则去掉扩展名再拼上 suffix（如 _preview.jpg）。
+     * 非本站图、越界路径一律返回 null。
+     */
+    private Path derivedPath(String originalUrl, String suffix) {
+        if (originalUrl == null || !originalUrl.startsWith("/uploads/")) return null;
+        String url = originalUrl;
+        if (suffix != null) {
+            int dot = originalUrl.lastIndexOf('.');
+            if (dot < 0) return null;
+            url = originalUrl.substring(0, dot) + suffix;
+        }
+        Path path = root.resolve(url.substring("/uploads/".length())).normalize();
+        return path.startsWith(root) ? path : null;
+    }
+
+    private static String previewUrlOf(String originalUrl) {
+        int dot = originalUrl.lastIndexOf('.');
+        return originalUrl.substring(0, dot) + "_preview.jpg";
     }
 
     // ── 内部 ────────────────────────────────────────────────

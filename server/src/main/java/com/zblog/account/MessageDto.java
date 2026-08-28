@@ -11,6 +11,7 @@ public class MessageDto {
     private final String to;
     private final String body;
     private final boolean mine;
+    private final boolean unread;
     private final String createdAt;
 
     public MessageDto(Message m, Long meId) {
@@ -19,6 +20,8 @@ public class MessageDto {
         this.to = m.getRecipient().getLogin();
         this.body = m.getBody();
         this.mine = m.getSender().getId().equals(meId);
+        // 对方发来、且还没被标记已读的消息 —— 前端靠它定位「最早未读」
+        this.unread = !this.mine && m.getReadAt() == null;
         this.createdAt = m.getCreatedAt().toString();
     }
 }

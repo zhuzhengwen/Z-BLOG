@@ -148,7 +148,7 @@ public class PhotoService {
 
     /** 带缩略图的 DTO 转换 */
     private PhotoDto toDto(Photo p) {
-        return PhotoDto.of(p, uploads.thumbUrlFor(p.getUrl()));
+        return PhotoDto.of(p, uploads.thumbUrlFor(p.getUrl()), uploads.mediumUrlFor(p.getUrl()));
     }
 
     private void apply(Photo photo, PhotoRequest req) {

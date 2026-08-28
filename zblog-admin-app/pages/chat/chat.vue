@@ -27,13 +27,18 @@
             <text class="time-sep__text">{{ formatTime(m.createdAt) }}</text>
           </view>
 
+          <!-- 「以下为新消息」分隔线：定位到最早一条未读 -->
+          <view v-if="m.id === firstUnreadId" :key="'u-'+m.id" :id="'unread-anchor'" class="unread-sep">
+            <text class="unread-sep__text">以下为新消息</text>
+          </view>
+
           <!-- 窗口抖动消息 -->
-          <view v-if="isShake(m)" :key="m.id" class="sys-msg">
+          <view v-if="isShake(m)" :key="m.id" :id="'m-'+m.id" class="sys-msg">
             <text class="sys-msg__text">{{ m.mine ? '你' : peerName }} 发送了一个窗口抖动</text>
           </view>
 
           <!-- 普通消息 / 图片消息 -->
-          <view v-else :key="m.id" class="msg" :class="m.mine ? 'msg--mine' : 'msg--peer'">
+          <view v-else :key="m.id" :id="'m-'+m.id" class="msg" :class="m.mine ? 'msg--mine' : 'msg--peer'">
             <!-- 头像永远放第一个：自己的消息整行 row-reverse，头像自然翻到最右 -->
             <block v-if="!m.mine">
               <image v-if="peerAvatar" class="msg__avatar" :src="fullUrl(peerAvatar)" mode="aspectFill" />
@@ -162,6 +167,7 @@ export default {
       peerLogin: '', peerName: '', peerAvatar: '',
       myName: '', myAvatar: '',
       messages: [], draft: '', loading: false, sending: false,
+      firstUnreadId: 0,
       anchor: '', statusBarHeight: 20,
       showEmoji: false, showMore: false,
       shaking: false,
@@ -267,7 +273,15 @@ export default {
       try {
         const list = await api.social.messages(this.peerLogin) || []
         this.messages = list
-        this.scrollToEnd()
+        // 打开会话时定位到「最早一条未读」，没有未读则落到底部
+        const firstUnread = list.find(m => m.unread)
+        if (firstUnread) {
+          this.firstUnreadId = firstUnread.id
+          this.scrollToUnread()
+        } else {
+          this.firstUnreadId = 0
+          this.scrollToEnd()
+        }
         // 如果最后一条是对方发的抖动，自动播放抖动动画
         if (list.length) {
           const last = list[list.length - 1]
@@ -368,6 +382,12 @@ export default {
         setTimeout(() => { this.anchor = 'msg-end' }, 30)
       })
     },
+    scrollToUnread() {
+      this.$nextTick(() => {
+        this.anchor = ''
+        setTimeout(() => { this.anchor = 'unread-anchor' }, 30)
+      })
+    },
   },
 }
 </script>
@@ -411,6 +431,11 @@ export default {
 .time-sep { text-align: center; padding: 12rpx 0; }
 .time-sep__text { font-size: 22rpx; color: #b0b0b0; background: rgba(0,0,0,.04); padding: 4rpx 16rpx;
   border-radius: 8rpx; }
+
+/* 「以下为新消息」分隔 */
+.unread-sep { display: flex; flex-direction: row; align-items: center; gap: 16rpx; padding: 8rpx 0; }
+.unread-sep::before, .unread-sep::after { content: ''; flex: 1; height: 1rpx; background: #d8d8d8; }
+.unread-sep__text { font-size: 21rpx; color: #a0a0a0; }
 
 /* 系统消息（抖动提示） */
 .sys-msg { text-align: center; padding: 8rpx 0; }

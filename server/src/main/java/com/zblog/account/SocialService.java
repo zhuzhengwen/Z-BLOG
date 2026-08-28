@@ -431,11 +431,13 @@ public class SocialService {
     @Transactional
     public List<MessageDto> conversation(User me, String login) {
         User peer = requireFriend(me, login);
-        messages.markRead(me.getId(), peer.getId(), Instant.now());
 
+        // 先取记录、并按「此刻的已读状态」构建 DTO（unread 才准），再把未读标记已读。
         List<Message> list = messages.conversation(me.getId(), peer.getId());
         List<MessageDto> out = new ArrayList<>(list.size());
         for (Message m : list) out.add(new MessageDto(m, me.getId()));
+
+        messages.markRead(me.getId(), peer.getId(), Instant.now());
         return out;
     }
 

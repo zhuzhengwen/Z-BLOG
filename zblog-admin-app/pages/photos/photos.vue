@@ -164,8 +164,10 @@ export default {
     },
 
     preview(index) {
+      // 全屏看图用中等预览图（1440px）而不是 2560px 原图，手机上打开快很多；
+      // 老图没有预览图时 previewUrl 会等于 url，自动回退成原图。
       uni.previewImage({
-        urls: this.photos.map((p) => this.fullUrl(p.url)),
+        urls: this.photos.map((p) => this.fullUrl(p.previewUrl || p.url)),
         current: index,
       })
     },
