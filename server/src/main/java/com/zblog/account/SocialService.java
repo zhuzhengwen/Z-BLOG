@@ -272,8 +272,7 @@ public class SocialService {
     /** 给某篇文章点赞（幂等：已点过则原样返回） */
     @Transactional
     public Map<String, Object> likePost(User me, int number) {
-        Post post = posts.findByNumber(number)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
+        Post post = requireVisiblePost(me, number);
         if (!likes.existsByUserIdAndPostId(me.getId(), post.getId())) {
             PostLike pl = new PostLike();
             pl.setUser(me);
@@ -287,8 +286,7 @@ public class SocialService {
     /** 取消赞。幂等：没点过也照样返回状态 */
     @Transactional
     public Map<String, Object> unlikePost(User me, int number) {
-        Post post = posts.findByNumber(number)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
+        Post post = requireVisiblePost(me, number);
         likes.deleteByUserAndPost(me.getId(), post.getId());
         return likeState(me, post);
     }
@@ -316,8 +314,7 @@ public class SocialService {
         }
         if (text.length() > MSG_MAX) text = text.substring(0, MSG_MAX);
 
-        Post post = posts.findByNumber(number)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
+        Post post = requireVisiblePost(me, number);
 
         Comment c = new Comment();
         c.setPost(post);
@@ -341,9 +338,8 @@ public class SocialService {
 
     /** 某篇文章的已审评论列表。同样在事务内转 DTO，避免 LAZY author 出错 */
     @Transactional(readOnly = true)
-    public List<CommentDto> listComments(int number) {
-        Post post = posts.findByNumber(number)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
+    public List<CommentDto> listComments(User me, int number) {
+        Post post = requireVisiblePost(me, number);
         List<Comment> list = comments.findByPostIdAndApprovedTrueOrderByCreatedAtAsc(post.getId());
         List<CommentDto> out = new ArrayList<>(list.size());
         for (Comment c : list) out.add(CommentDto.of(c));
@@ -430,10 +426,23 @@ public class SocialService {
     /** 拉某个好友的聊天记录，顺手把对方发来的未读标记已读 */
     @Transactional
     public List<MessageDto> conversation(User me, String login) {
+        return conversation(me, login, null);
+    }
+
+    /**
+     * 拉某个好友的聊天记录，顺手把对方发来的未读标记已读。
+     *
+     * after 非空时只取 id 比它大的消息（聊天页每几秒轮询增量拉取用），
+     * 避免每次把整段历史重新传一遍。首次进入会话传 null 取全量。
+     */
+    @Transactional
+    public List<MessageDto> conversation(User me, String login, Long after) {
         User peer = requireFriend(me, login);
 
         // 先取记录、并按「此刻的已读状态」构建 DTO（unread 才准），再把未读标记已读。
-        List<Message> list = messages.conversation(me.getId(), peer.getId());
+        List<Message> list = after == null
+                ? messages.conversation(me.getId(), peer.getId())
+                : messages.conversationAfter(me.getId(), peer.getId(), after);
         List<MessageDto> out = new ArrayList<>(list.size());
         for (Message m : list) out.add(new MessageDto(m, me.getId()));
 
@@ -461,6 +470,26 @@ public class SocialService {
     }
 
     // ── 内部 ────────────────────────────────────────────────
+
+    /**
+     * 取一篇文章，并确认当前访问者能看到它。
+     *
+     * 已发布对所有登录用户开放；草稿（state != open）只有作者本人和站长能碰 ——
+     * 否则任何注册用户拿连续编号就能给别人未发布的文章点赞、评论、读评论。
+     * 不可见时回 404 而非 403，不泄露「这个编号有文章」。
+     */
+    private Post requireVisiblePost(User me, int number) {
+        Post post = posts.findByNumber(number)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
+        if (!"open".equals(post.getState())) {
+            boolean owner = Roles.isOwner(Roles.effectiveRole(me));
+            boolean author = post.getAuthor() != null && post.getAuthor().getId().equals(me.getId());
+            if (!owner && !author) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在");
+            }
+        }
+        return post;
+    }
 
     private User requireUserByLogin(String login) {
         return users.findByLogin(AccountService.normalizeLogin(login)).orElseThrow(

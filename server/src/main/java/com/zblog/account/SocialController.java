@@ -105,7 +105,7 @@ public class SocialController {
 
     @GetMapping("/posts/{number}/comments")
     public List<CommentDto> listComments(@PathVariable int number) {
-        return social.listComments(number);
+        return social.listComments(accounts.requireUser(), number);
     }
 
     @PostMapping("/posts/{number}/comments")
@@ -136,8 +136,9 @@ public class SocialController {
     }
 
     @GetMapping("/messages/{login}")
-    public List<MessageDto> messages(@PathVariable String login) {
-        return social.conversation(accounts.requireUser(), login);
+    public List<MessageDto> messages(@PathVariable String login,
+                                     @RequestParam(required = false) Long after) {
+        return social.conversation(accounts.requireUser(), login, after);
     }
 
     @PostMapping("/messages")

@@ -18,6 +18,18 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             + "order by m.createdAt asc")
     List<Message> conversation(@Param("a") Long a, @Param("b") Long b);
 
+    /**
+     * 两人之间、id 大于 after 的消息（聊天页轮询增量拉取用）。
+     * id 是自增主键，天然与发送先后一致，用它做「比这条更新」的游标，
+     * 比按 createdAt 更稳（同一毫秒内两条也能区分）。
+     */
+    @Query("select m from Message m "
+            + "where ((m.sender.id = :a and m.recipient.id = :b) "
+            + "    or (m.sender.id = :b and m.recipient.id = :a)) "
+            + "  and m.id > :after "
+            + "order by m.createdAt asc")
+    List<Message> conversationAfter(@Param("a") Long a, @Param("b") Long b, @Param("after") Long after);
+
     /** 某人的总未读，轮询接口用 */
     long countByRecipientIdAndReadAtIsNull(Long recipientId);
 

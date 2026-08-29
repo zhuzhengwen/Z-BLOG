@@ -407,9 +407,13 @@ export default {
     conversations() {
       return request('/api/me/social/conversations')
     },
-    /** 某个好友的聊天记录（拉取即标记已读） */
-    messages(login) {
-      return request('/api/me/social/messages/' + encodeURIComponent(login))
+    /**
+     * 某个好友的聊天记录（拉取即标记已读）。
+     * 传 after=最后一条消息 id 时只取更新的那几条，聊天页轮询增量拉取用。
+     */
+    messages(login, after) {
+      const q = (after != null) ? ('?after=' + encodeURIComponent(after)) : ''
+      return request('/api/me/social/messages/' + encodeURIComponent(login) + q)
     },
     /** 发消息 */
     send(to, body) {

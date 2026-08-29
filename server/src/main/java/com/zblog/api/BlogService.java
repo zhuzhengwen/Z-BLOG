@@ -1,5 +1,7 @@
 package com.zblog.api;
 
+import com.zblog.account.AccountService;
+import com.zblog.account.Roles;
 import com.zblog.api.dto.CommentDto;
 import com.zblog.api.dto.LabelDto;
 import com.zblog.api.dto.PostDto;
@@ -41,15 +43,18 @@ public class BlogService {
     private final CommentRepository comments;
     private final UserRepository users;
     private final PostMapper mapper;
+    private final AccountService accounts;
 
     public BlogService(PostRepository posts, LabelRepository labels, MenuRepository menus,
-                       CommentRepository comments, UserRepository users, PostMapper mapper) {
+                       CommentRepository comments, UserRepository users, PostMapper mapper,
+                       AccountService accounts) {
         this.posts = posts;
         this.labels = labels;
         this.menus = menus;
         this.comments = comments;
         this.users = users;
         this.mapper = mapper;
+        this.accounts = accounts;
     }
 
     /**
@@ -66,9 +71,11 @@ public class BlogService {
                                          String sort, String direction) {
         Specification<Post> spec = inSpace(space);
 
-        if (state != null && !"all".equals(state)) {
-            spec = spec.and(PostSpecs.hasState(state));
-        }
+        // 公开列表只暴露已发布内容。state 入参一律忽略：早先它由调用方决定，
+        // 传 state=closed 就能列出草稿、传 state=all 更是连过滤都跳过，等于把
+        // 全站所有人未发布的文章开放给匿名访客。草稿只在后台 /api/admin/posts
+        // 和作者自己的 /api/me/posts 里可见，那两条各有鉴权，不走这里。
+        spec = spec.and(PostSpecs.hasState("open"));
         for (String name : splitLabels(labelsParam)) {
             spec = spec.and(PostSpecs.hasLabel(name));
         }
@@ -90,20 +97,42 @@ public class BlogService {
         return new PageResult<>(toPosts(result), result.getTotalElements());
     }
 
-    /** 单篇文章。顺手记一次阅读量 */
+    /**
+     * 单篇文章。顺手记一次阅读量。
+     *
+     * 草稿（state != open）不对外：只有作者本人和站长能读到自己的草稿，
+     * 其余人一律当作不存在（空 Optional → 404），免得靠连续编号把未发布
+     * 内容一篇篇枚举出来。
+     */
     @Transactional
     public Optional<PostDto> getPost(int number) {
-        return posts.findByNumber(number).map(post -> {
-            post.setViews(post.getViews() + 1);
-            return mapper.toPost(post);
-        });
+        return posts.findByNumber(number)
+                .filter(this::visible)
+                .map(post -> {
+                    post.setViews(post.getViews() + 1);
+                    return mapper.toPost(post);
+                });
     }
 
-    /** 某篇文章下已审核的评论；文章不存在时返回空 Optional（对外 404） */
+    /** 某篇文章下已审核的评论；文章不存在或为不可见草稿时返回空 Optional（对外 404） */
     public Optional<List<CommentDto>> listComments(int number) {
         return posts.findByNumber(number)
+                .filter(this::visible)
                 .map(post -> comments.findByPostIdAndApprovedTrueOrderByCreatedAtAsc(post.getId())
                         .stream().map(mapper::toComment).collect(Collectors.toList()));
+    }
+
+    /**
+     * 这篇文章此刻的访问者能不能看：已发布对所有人可见；草稿只对作者本人
+     * 和站长可见。判断当前登录者用 AccountService，未登录时只看得到已发布的。
+     */
+    private boolean visible(Post post) {
+        if ("open".equals(post.getState())) return true;
+        return accounts.currentUser().map(u ->
+                Roles.isOwner(Roles.effectiveRole(u))
+                        || (post.getAuthor() != null
+                            && post.getAuthor().getId().equals(u.getId())))
+                .orElse(false);
     }
 
     public List<LabelDto> listLabels() {

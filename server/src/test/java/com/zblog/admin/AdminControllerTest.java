@@ -26,6 +26,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -220,6 +221,52 @@ class AdminControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(2))
                 .andExpect(jsonPath("$.items[?(@.title=='这是一篇草稿')].state").value("closed"));
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("公开接口不能靠 state 参数或直连编号翻出草稿")
+    void draftsNotLeakedViaStateParamOrNumber() throws Exception {
+        String created = mvc.perform(post("/api/admin/posts").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("秘密草稿", "closed")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        int number = json.readTree(created).get("number").asInt();
+
+        // state=closed：以前会专门筛出草稿
+        mvc.perform(get(PUBLIC + "/posts").with(anonymous())
+                        .param("state", "closed").param("perPage", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.title=='秘密草稿')]").isEmpty());
+
+        // state=all：以前会整段跳过过滤，连草稿一起返回
+        mvc.perform(get(PUBLIC + "/posts").with(anonymous())
+                        .param("state", "all").param("perPage", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.title=='秘密草稿')]").isEmpty());
+
+        // 直连编号：匿名访客读草稿正文与评论，一律 404（不泄露编号存在）
+        mvc.perform(get(PUBLIC + "/posts/" + number).with(anonymous()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(PUBLIC + "/posts/" + number + "/comments").with(anonymous()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("站长仍能按编号读到自己的草稿")
+    void ownerCanReadOwnDraftByNumber() throws Exception {
+        String created = mvc.perform(post("/api/admin/posts").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("站长的草稿", "closed")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        int number = json.readTree(created).get("number").asInt();
+
+        mvc.perform(get(PUBLIC + "/posts/" + number))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("站长的草稿"));
     }
 
     @Test

@@ -16,6 +16,7 @@
 
     <!-- 消息区 -->
     <scroll-view class="msgs" scroll-y :scroll-into-view="anchor" :scroll-with-animation="true"
+      :lower-threshold="80" @scroll="onScroll" @scrolltolower="atBottom = true"
       @click="closeAllPanels">
       <view class="msgs__inner">
         <view v-if="loading" class="loading"><text class="loading__text">加载中…</text></view>
@@ -173,6 +174,10 @@ export default {
       shaking: false,
       emojis: EMOJI_LIST,
       imgFull: {},   // 消息 id -> true：缩略图 404 了，改用原图兜底
+      poller: null,       // 聊天页打开时的增量轮询定时器
+      polling: false,     // 一次拉取还没回来，别叠第二次
+      atBottom: true,     // 视图是否停在底部：决定新消息来了要不要自动滚下去
+      lastScrollTop: 0,   // 上次滚动位置，用来判断用户是不是在往上翻历史
     }
   },
   computed: {
@@ -189,9 +194,14 @@ export default {
     this.fetchSelf()
     this.load()
   },
-  onShow() { setCurrentChat(this.peerLogin) },
-  onHide() { setCurrentChat('') },
-  onUnload() { setCurrentChat('') },
+  onShow() {
+    setCurrentChat(this.peerLogin)
+    this.startPoll()
+    // 从后台/资料页回到聊天页时立刻补一次，别等下一个轮询周期
+    if (!this.loading && this.messages.length) this.refresh()
+  },
+  onHide() { setCurrentChat(''); this.stopPoll() },
+  onUnload() { setCurrentChat(''); this.stopPoll() },
   methods: {
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
@@ -277,9 +287,12 @@ export default {
         const firstUnread = list.find(m => m.unread)
         if (firstUnread) {
           this.firstUnreadId = firstUnread.id
+          // 停在「最早未读」而不是底部：此时新消息来了先别把人拽到最下面
+          this.atBottom = false
           this.scrollToUnread()
         } else {
           this.firstUnreadId = 0
+          this.atBottom = true
           this.scrollToEnd()
         }
         // 如果最后一条是对方发的抖动，自动播放抖动动画
@@ -292,6 +305,46 @@ export default {
       } finally {
         this.loading = false
       }
+    },
+
+    // ── 实时刷新：聊天页开着时增量拉新消息 ────────────────
+    startPoll() {
+      if (this.poller) return
+      // 4 秒比全局 notify 的 9 秒勤一些：正开着的会话要更跟手
+      this.poller = setInterval(() => this.refresh(), 4000)
+    },
+    stopPoll() {
+      if (this.poller) { clearInterval(this.poller); this.poller = null }
+    },
+    /** 用最后一条 id 做游标增量拉取，去重后把新消息追加到末尾 */
+    async refresh() {
+      if (this.polling || this.loading) return
+      this.polling = true
+      try {
+        // 最大 id 即已有最新一条：消息按时间升序，id 自增，取末尾即可
+        const after = this.messages.length ? this.messages[this.messages.length - 1].id : null
+        const list = await api.social.messages(this.peerLogin, after) || []
+        const known = {}
+        this.messages.forEach(m => { known[m.id] = true })
+        const fresh = list.filter(m => !known[m.id])
+        if (fresh.length) {
+          this.messages = this.messages.concat(fresh)
+          const last = fresh[fresh.length - 1]
+          if (this.isShake(last) && !last.mine) this.playShake()
+          // 只有停在底部时才自动滚下去，别打断正在上翻历史的人
+          if (this.atBottom) this.scrollToEnd()
+        }
+      } catch (e) {
+        // 静默：令牌失效 request 已自处理，网络抖动等下一轮
+      } finally {
+        this.polling = false
+      }
+    },
+    /** 记录滚动位置：明显往上翻就认为离开了底部，回到底部由 @scrolltolower 复位 */
+    onScroll(e) {
+      const top = (e && e.detail && e.detail.scrollTop) || 0
+      if (top < this.lastScrollTop - 10) this.atBottom = false
+      this.lastScrollTop = top
     },
 
     async send() {
@@ -329,6 +382,8 @@ export default {
       })
     },
     async uploadAndSend(filePath) {
+      if (this.sending) return
+      this.sending = true            // 占用发送锁：上传期间别让文字/抖动插进来
       uni.showLoading({ title: '发送中…', mask: true })
       try {
         const result = await api.uploadImageMe(filePath)
@@ -341,6 +396,7 @@ export default {
         uni.showToast({ title: e.message || '发送失败', icon: 'none', duration: 2500 })
       } finally {
         uni.hideLoading()
+        this.sending = false
       }
     },
     previewImage(m) {
@@ -377,6 +433,8 @@ export default {
     },
 
     scrollToEnd() {
+      // 滚到底就意味着「跟住最新」，之后轮询来的新消息继续自动滚
+      this.atBottom = true
       this.$nextTick(() => {
         this.anchor = ''
         setTimeout(() => { this.anchor = 'msg-end' }, 30)

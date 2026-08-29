@@ -156,6 +156,49 @@ class SocialControllerTest {
     }
 
     @Test
+    @DisplayName("增量拉取：after=最后一条 id 只返回更新的消息，仍标记已读")
+    void incrementalFetchAfterCursor() throws Exception {
+        friendMe("alice", "bob");
+
+        String first = mvc.perform(post(BASE + "/messages").with(csrf()).with(user("alice"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(msg("bob", "第一条"))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        long firstId = json.readTree(first).get("id").asLong();
+
+        mvc.perform(post(BASE + "/messages").with(csrf()).with(user("alice"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(msg("bob", "第二条"))))
+                .andExpect(status().isOk());
+
+        // bob 用第一条 id 做游标：只应拿到「第二条」
+        mvc.perform(get(BASE + "/messages/bob").with(user("alice")).param("after", String.valueOf(firstId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].body").value("第二条"));
+
+        // 不带 after 仍是全量
+        mvc.perform(get(BASE + "/messages/bob").with(user("alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        // 增量拉取同样把对方发来的未读标记已读
+        mvc.perform(post(BASE + "/messages").with(csrf()).with(user("bob"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody(msg("alice", "收到"))))
+                .andExpect(status().isOk());
+        mvc.perform(get(BASE + "/unread").with(user("alice")))
+                .andExpect(jsonPath("$.unread").value(1));
+        long third = messages.count(); // 3 条
+        assertThat(third).isEqualTo(3);
+        mvc.perform(get(BASE + "/messages/bob").with(user("alice")).param("after", String.valueOf(firstId)))
+                .andExpect(status().isOk());
+        mvc.perform(get(BASE + "/unread").with(user("alice")))
+                .andExpect(jsonPath("$.unread").value(0));
+    }
+
+    @Test
     @DisplayName("不是好友不能发消息：403")
     void cannotMessageStranger() throws Exception {
         mvc.perform(post(BASE + "/messages").with(csrf()).with(user("alice"))
