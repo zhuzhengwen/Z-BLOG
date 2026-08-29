@@ -7,7 +7,7 @@
  *   entry(app)     点了图标去哪
  *   fields         这个模块能配什么，后台照着它渲染配置表单
  *   adminTabs      这个模块在后台还有哪些独立的管理页
- *   inTabs         要不要出现在门户顶部那排页签上
+ *   inTabs         这个模块的应用要不要出现在门户顶栏那排导航上
  *
  * 门户渲染器（portal.js）和后台配置面板（admin.js）读的是同一份，
  * 所以「加一个新模块类型」只改这个文件加后端 AppService.MODULES 一行，
@@ -34,7 +34,8 @@
       summary: '文章列表、标签、栏目导航',
       // 博客是整块搬过来的老站，它自己有一套路由，直接进那个页面
       entry: () => 'blog.html',
-      inTabs: true,
+      // 不上顶栏导航 —— 应用卡片区已有入口，导航里再放一遍就重复了
+      inTabs: false,
       fields: [
         { key: 'perPage', label: '每页文章数', type: 'number', min: 1, max: 50, def: 10,
           hint: '首页和栏目页一次显示多少篇' },
@@ -66,7 +67,8 @@
       icon: "image",
       summary: '照片墙',
       entry: () => 'photos.html',
-      inTabs: true,
+      // 同博客：卡片区已有入口，不占顶栏导航
+      inTabs: false,
       fields: [
         { key: 'columns', label: '每行张数', type: 'number', min: 1, max: 6, def: 3 },
         { key: 'album', label: '只看某个相册', type: 'text', def: '',
@@ -81,8 +83,7 @@
       summary: '用页面搭建器拼出来的页面',
       // 页面走博客那套 hash 路由，#/p/{slug}
       entry: (app) => 'blog.html#/p/' + encodeURIComponent(cfg(app).slug || ''),
-      // 不上页签。页签那一排对应 GitHub 的 Repositories / Stars，装的是
-      // 【一批内容】；一个静态页面是一个终点，它在下面的应用卡片里已经有位置了。
+      // 不上顶栏导航 —— 卡片区已有入口，导航那排整体留空
       inTabs: false,
       fields: [
         { key: 'slug', label: '页面标识', type: 'text', def: '', required: true,
@@ -100,8 +101,9 @@
       // 点这个图标进博客的收藏链接页；那一页读的就是打了 link 标签、
       // 正文含网址的已发布文章（和门户首页那块收藏链接墙同一份数据）。
       entry: () => 'blog.html#/category/link',
-      // 它装的是「一批内容」，和博客/相册一样可以上页签
-      inTabs: true,
+      // 不上顶栏导航 —— 门户首页本来就有一块收藏链接墙，卡片区也有入口，
+      // 导航里再放就三处重复了。
+      inTabs: false,
       fields: [],
       // 内容就是带 link 标签的文章，在博客那个应用的「文章」页里管，
       // 这里不再单开一套后台页签。
@@ -113,7 +115,7 @@
       icon: "link",
       summary: '跳到站外的任意网址',
       entry: (app) => cfg(app).url || '#',
-      // 同上：外链是一个终点，而且点了就离开本站，不该混在站内导航里
+      // 不上顶栏导航 —— 卡片区已有入口，导航那排整体留空
       inTabs: false,
       fields: [
         { key: 'url', label: '网址', type: 'url', def: '', required: true,

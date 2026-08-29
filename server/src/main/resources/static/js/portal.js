@@ -335,23 +335,29 @@
   // ── 顶栏应用导航 ────────────────────────────────────────
 
   /**
-   * 顶栏那排应用 pill（#portalNav）。只用单色图标 —— 图片和 emoji 在
-   * 这个尺寸上糊成一团（同 iconName 的取舍）。外链在新标签页开；
-   * 带空间的博客/相册链接跟着当前主人走（withSpace）。
+   * 顶栏那排应用 pill（#portalNav），放不放由 modules.js 的 inTabs 说了算。
+   * 目前所有模块都是 inTabs: false —— 应用卡片区已给了每个应用入口，
+   * 导航这排整体留空；将来想让哪类应用上榜，去 modules.js 把它的
+   * inTabs 翻成 true 就行。
    */
   function renderNav() {
     const top = $('portalNav');
     if (!top) return;
 
-    if (!state.apps.length) {
+    const navApps = state.apps.filter((app) => {
+      const type = window.ZModules.get(app.module);
+      return !!(type && type.inTabs);
+    });
+
+    if (!navApps.length) {
       top.innerHTML = '';
       return;
     }
 
-    top.innerHTML = state.apps.map((app) => {
+    top.innerHTML = navApps.map((app) => {
       const type = window.ZModules.get(app.module);
       const conf = window.ZModules.configWithDefaults(app);
-      const href = withSpace(window.ZModules.entryOf(app), app);
+      const href = window.ZModules.entryOf(app);
       const newTab = app.module === 'link' && conf.newTab !== false;
       const target = newTab ? ' target="_blank" rel="noopener noreferrer"' : '';
       return '<a class="pv2-nav__item" href="' + escapeHtml(href || '#') + '"' + target + '>' +
