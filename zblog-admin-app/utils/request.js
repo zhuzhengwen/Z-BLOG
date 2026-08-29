@@ -353,6 +353,14 @@ export default {
     return request('/api/site/apps')
   },
 
+  /**
+   * 门户配置：一次拿齐 apps（各带 categoryId）与 categories（应用类型，含
+   * title/sortOrder）。「我的」页据此把应用按类型分组，和门户首页一致。
+   */
+  siteConfig() {
+    return request('/api/site/config')
+  },
+
   getMyProfile() {
     return request('/api/me/profile')
   },

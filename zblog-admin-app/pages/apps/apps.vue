@@ -183,7 +183,7 @@ export default {
   methods: {
     emptyForm() {
       return { id: null, appKey: '', title: '', module: 'blog', icon: '', color: '64748b',
-        description: '', visibility: 'public', enabled: true, cfg: {} }
+        description: '', visibility: 'public', enabled: true, categoryId: null, cfg: {} }
     },
     measure() {
       uni.createSelectorQuery().in(this).select('.topbar').boundingClientRect((r) => {
@@ -239,7 +239,9 @@ export default {
         id: a.id, appKey: a.appKey, title: a.title, module: a.module,
         icon: a.icon || '', color: (a.color || '64748b').replace('#', ''),
         description: a.description || '', visibility: a.visibility || 'public',
-        enabled: a.enabled !== false, cfg,
+        // App 端没有应用类型选择器，但编辑时把现有 categoryId 透传回去，
+        // 否则保存会把站长在 PC 上设好的类型清成「未分类」
+        enabled: a.enabled !== false, categoryId: a.categoryId != null ? a.categoryId : null, cfg,
       }
       this.applyCfgDefaults()
       this.editing = true
@@ -285,6 +287,7 @@ export default {
         description: this.form.description.trim(),
         visibility: this.form.visibility,
         enabled: this.form.enabled,
+        categoryId: this.form.categoryId,
         config: this.buildConfig(),
       }
       if (!this.form.id) payload.appKey = this.form.appKey.trim()

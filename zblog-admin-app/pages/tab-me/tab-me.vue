@@ -22,11 +22,12 @@
           <text class="profile__arrow">›</text>
         </view>
 
-        <!-- 门户应用：所有可见应用的访问入口，人人可见 -->
-        <block v-if="apps.length">
-          <text class="group-label">门户应用</text>
+        <!-- 门户应用：按应用类型分组展示，和门户首页一致。分组标题即类型名，
+             未归类的一组垫在最后，标题回退成「门户应用」。 -->
+        <block v-for="(g, gi) in appGroups" :key="'g' + gi">
+          <text class="group-label">{{ g.title || '门户应用' }}</text>
           <view class="apps">
-            <view v-for="a in apps" :key="a.appKey"
+            <view v-for="a in g.apps" :key="a.appKey"
               class="app" hover-class="app--press" :hover-stay-time="60" @click="openApp(a)">
               <view class="app__tile"><image class="app__icon" :src="appIcon(a)" mode="widthFix" /></view>
               <text class="app__name">{{ a.title }}</text>
@@ -103,7 +104,7 @@ import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
-    return { login: '', owner: false, profile: {}, apps: [], hasFavlinks: false, statusBarHeight: 20 }
+    return { login: '', owner: false, profile: {}, appGroups: [], hasFavlinks: false, statusBarHeight: 20 }
   },
   computed: {
     initial() { return (this.profile.name || this.login || '?').charAt(0).toUpperCase() },
@@ -130,13 +131,35 @@ export default {
         this.owner = !!(who && who.user && who.user.owner)
       } catch (e) { /* 默认不显示管理入口 */ }
       try {
-        const list = await api.siteApps() || []
+        // 一次拿齐 apps 与 categories（应用类型），按类型分组，和门户首页一致
+        const cfg = await api.siteConfig() || {}
+        const list = cfg.apps || []
         // 只留启用的，外链缺地址的也过滤掉，免得点了个死链
         const usable = list.filter((a) => a.enabled !== false && this.appEntry(a))
         // 收藏链接不当成门户应用图标，而是单独一张入口卡片（见模板），点开进原生列表页
-        this.apps = usable.filter((a) => a.module !== 'favlinks')
+        const apps = usable.filter((a) => a.module !== 'favlinks')
         this.hasFavlinks = usable.some((a) => a.module === 'favlinks')
-      } catch (e) { this.apps = []; this.hasFavlinks = false /* 拉不到就不显示 */ }
+        this.appGroups = this.groupApps(apps, cfg.categories || [])
+      } catch (e) { this.appGroups = []; this.hasFavlinks = false /* 拉不到就不显示 */ }
+    },
+
+    /**
+     * 按应用类型分组，镜像门户 portal.js#renderApps：
+     * 类型按后台排序（categories 已按 sortOrder 返回），组内保持应用自身顺序；
+     * 归不到任何类型的应用（categoryId 为空或该类型已删）垫在最后一组（无标题）；
+     * 空的类型整组不出现。
+     */
+    groupApps(apps, categories) {
+      const byId = {}
+      const groups = (categories || []).map((c) => {
+        const g = { title: c.title, apps: [] }
+        byId[c.id] = g
+        return g
+      })
+      const rest = { title: '', apps: [] }
+      apps.forEach((a) => { (byId[a.categoryId] || rest).apps.push(a) })
+      if (rest.apps.length) groups.push(rest)
+      return groups.filter((g) => g.apps.length)
     },
 
     // ── 门户应用入口 ──────────────────────────────────────
