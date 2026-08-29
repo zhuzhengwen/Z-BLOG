@@ -121,6 +121,10 @@
         { key: 'url', label: '网址', type: 'url', def: '', required: true,
           hint: '要带 http:// 或 https://' },
         { key: 'newTab', label: '新标签页打开', type: 'boolean', def: true },
+        // 开着 = 这个链接进「收藏链接墙」（门户 + 博客），而不是当作一个门户图标。
+        // 门户/我的页的图标网格会把它排除，收藏链接页/墙会把它列出来。
+        { key: 'showInBlog', label: '收进收藏链接墙', type: 'boolean', def: false,
+          hint: '开启后出现在门户和博客的「收藏链接」里，不再当作一个单独的门户图标' },
       ],
       adminTabs: [],
     },
@@ -171,6 +175,21 @@
     return MODULES[moduleName] || null;
   }
 
+  /** 这个应用是不是「收藏链接墙」条目：启用的 link 应用、且勾了 showInBlog */
+  function isBlogLink(app) {
+    return !!app && app.module === 'link' && app.enabled !== false && cfg(app).showInBlog === true;
+  }
+
+  /** 从应用列表挑出收藏链接墙条目，映射成 { title, url, desc, color }（丢掉没网址的） */
+  function blogLinks(apps) {
+    return (apps || []).filter(isBlogLink).map((app) => ({
+      title: app.title || '',
+      url: (cfg(app).url || '').trim(),
+      desc: app.description || '',
+      color: app.color || '',
+    })).filter((l) => l.url);
+  }
+
   /**
    * 点这个图标该去哪。
    * 返回空字符串表示「不跳转，由门户就地处理」（目前只有「我的」）。
@@ -192,6 +211,8 @@
     entryOf,
     config: cfg,
     configWithDefaults,
+    isBlogLink,
+    blogLinks,
     /** 后台新建应用时的类型下拉 */
     options: () => Object.keys(MODULES).map((k) => ({
       value: k, label: MODULES[k].label, icon: MODULES[k].icon, summary: MODULES[k].summary,

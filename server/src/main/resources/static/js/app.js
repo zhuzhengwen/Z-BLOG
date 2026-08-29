@@ -1094,51 +1094,43 @@ class App {
 
     // ── 收藏链接 ──
     try {
-      let allIssues = [], page = 1;
-      // 和 _showList 同一条规则：菜单 id 拿得到就【只】按菜单查。
-      // menu 查询本身就是「显式挂在该菜单 或 带该菜单的标签」的并集，
-      // 再 and 一个 label 会把整个条件塌缩成「必须打了这个标签」——
-      // 于是在后台只勾了菜单、没手打标签的那些链接一篇都出不来。
-      const linkMenu = this._menuIdFor('link');
-      while (true) {
-        const batch = await this.api.getPosts({
-          page, perPage: 100,
-          label: linkMenu ? null : 'link',
-          menu: linkMenu,
-        });
-        allIssues = allIssues.concat(batch);
-        if (batch.length < 100) break;
-        page++;
-      }
+      // 收藏链接 = 勾了「收进收藏链接墙」的 link 应用（和门户首页那块同源）。
+      // blog.html 不载 modules.js，这里内联判定：启用的 link 应用 + config.showInBlog。
+      let apps = [];
+      try {
+        const base = CONFIG.apiBase.replace(/\/$/, '');
+        const res = await fetch(`${base}/api/site/apps`);
+        if (res.ok) apps = await res.json();
+      } catch (e) { apps = []; }
+
+      const parseCfg = (a) => { try { return a.config ? JSON.parse(a.config) : {}; } catch (e) { return {}; } };
+      const items = (apps || [])
+        .filter((a) => a && a.module === 'link' && a.enabled !== false && parseCfg(a).showInBlog === true && parseCfg(a).url)
+        .map((a) => ({ title: a.title || '', url: String(parseCfg(a).url || '').trim(), color: a.color || '' }));
 
       const el = document.getElementById('linksList');
-      if (!allIssues.length) {
-        // 说清楚这一页的内容从哪来 —— 站长常不知道「收藏链接」对应后台的什么：
-        // 就是打了 link 标签、正文里放了网址的已发布文章。
-        el.innerHTML = renderEmpty('还没有收藏链接。在后台发一篇打上「link」标签、正文放一个网址的文章，就会出现在这里。');
+      if (!items.length) {
+        // 说清楚内容从哪来：到应用管理建「外部链接」应用、勾上「收进收藏链接墙」即可
+        el.innerHTML = renderEmpty('还没有收藏链接。到后台「应用管理」新建一个「外部链接」应用，勾上「收进收藏链接墙」，就会显示在这里。');
       } else {
-        document.getElementById('linkCount').textContent = `共 ${allIssues.length} 个`;
-        el.innerHTML = allIssues.map((issue, idx) => {
-          const body = (issue.body || '').trim();
-          const urlM = body.match(/(https?:\/\/|www\.)[^\s<>"'\]]+/);
-          let url = urlM ? urlM[0] : '';
-          if (url.startsWith('www.')) url = 'https://' + url;
-          if (!url) url = `#/post/${issue.number}`;
+        document.getElementById('linkCount').textContent = `共 ${items.length} 个`;
+        el.innerHTML = items.map((l, idx) => {
+          const url = l.url;
           let host = '';
           try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
-          const color = COLORS[idx % COLORS.length];
-          const letter = escapeHtml(issue.title.charAt(0).toUpperCase());
+          const color = l.color ? '#' + String(l.color).replace('#', '') : COLORS[idx % COLORS.length];
+          const letter = escapeHtml((l.title || '?').charAt(0).toUpperCase());
           // 站点图标：DuckDuckGo favicon 经 wsrv.nl 代理压缩，失败时回退首字母
           const fav = host
             ? `https://wsrv.nl/?url=${encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico')}&w=64&output=webp`
             : '';
-          return `<a class="lk" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="--lk-color:${color}" title="${escapeHtml(issue.title)}">
+          return `<a class="lk" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="--lk-color:${color}" title="${escapeHtml(l.title)}">
             <span class="lk__ico">
               <span class="lk__letter">${letter}</span>
               ${fav ? `<img class="lk__fav" src="${fav}" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">` : ''}
             </span>
             <span class="lk__body">
-              <span class="lk__name">${escapeHtml(issue.title)}</span>
+              <span class="lk__name">${escapeHtml(l.title)}</span>
               ${host ? `<span class="lk__host">${escapeHtml(host)}</span>` : ''}
             </span>
             <svg class="lk__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>

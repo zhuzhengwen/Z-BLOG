@@ -78,25 +78,21 @@ export default {
     initial(n) { return (n || '?').charAt(0).toUpperCase() },
     tint(i) { return COLORS[i % COLORS.length] },
 
-    /** 和门户 portal.js#linkMenuId 一致：找派生 label 为 'link' 的菜单 */
-    async linkFilter() {
-      try {
-        const menus = await api.siteMenus() || []
-        const hit = menus.find((m) => (m.kind === 'label' ? m.target : m.title) === 'link')
-        if (hit && hit.id) return 'menu=' + hit.id
-      } catch (e) { /* 拿不到菜单就用标签兜底 */ }
-      return 'label=link'
+    /** 是不是收藏链接墙条目：启用的 link 应用、勾了 showInBlog、有网址 */
+    showInBlog(a) {
+      if (!a || a.module !== 'link' || a.enabled === false) return false
+      let cfg = {}
+      try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
+      return cfg.showInBlog === true && !!cfg.url
     },
 
     async load() {
       this.loading = true; this.error = ''
       try {
-        const filter = await this.linkFilter()
-        const login = getLogin()
-        const data = await api.publicPosts(
-          filter + '&perPage=100&page=1' + (login ? '&u=' + encodeURIComponent(login) : ''))
-        const items = (data && data.items) || []
-        this.links = items.map((it) => this.toLink(it))
+        // 收藏链接 = 勾了「收进收藏链接墙」的 link 应用（和门户/博客同源），
+        // 不再读打了 link 标签的文章
+        const apps = await api.siteApps() || []
+        this.links = apps.filter((a) => this.showInBlog(a)).map((a) => this.toLink(a))
       } catch (e) {
         if (e.message !== '登录已失效') this.error = e.message
       } finally {
@@ -106,28 +102,22 @@ export default {
     },
     onRefresh() { this.refreshing = true; this.load() },
 
-    /** 正文里第一个 http(s):// 或 www. 网址，就是这条收藏的目标地址 */
-    toLink(it) {
-      const body = (it.body || '').trim()
-      const m = body.match(/(https?:\/\/|www\.)[^\s<>"'\]]+/)
-      let url = m ? m[0] : ''
-      if (url.indexOf('www.') === 0) url = 'https://' + url
+    /** 一个 link 应用 → 卡片数据（标题 + 网址 + 站点图标） */
+    toLink(a) {
+      let cfg = {}
+      try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
+      const url = String(cfg.url || '').trim()
       let host = ''
       let fav = ''
       if (url) {
-        try {
-          host = url.replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0]
-        } catch (e) { host = '' }
+        host = url.replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0]
         if (host) {
           fav = 'https://wsrv.nl/?url=' +
             encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico') +
             '&w=64&output=webp'
         }
       }
-      return {
-        number: it.number, title: it.title || '(无标题)',
-        url: url || '', host, fav,
-      }
+      return { title: a.title || '(无标题)', url, host, fav }
     },
 
     open(l) {

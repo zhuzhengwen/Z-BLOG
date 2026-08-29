@@ -485,7 +485,10 @@
     const grid = $('appGrid');
     const empty = $('portalEmpty');
 
-    if (!state.apps.length) {
+    // 收进收藏链接墙的 link 应用不在图标网格里露面（它们摆在下面的收藏链接墙）
+    const gridApps = state.apps.filter((app) => !window.ZModules.isBlogLink(app));
+
+    if (!gridApps.length) {
       grid.innerHTML = '';
       empty.hidden = false;
       $('appCount').textContent = '';
@@ -502,7 +505,7 @@
       groups.push(g);
     });
     const rest = { title: '', apps: [] };
-    state.apps.forEach((app) => {
+    gridApps.forEach((app) => {
       const g = byId[app.categoryId];
       if (g) g.apps.push(app); else rest.apps.push(app);
     });
@@ -518,7 +521,7 @@
         : '<div class="repo-grid">' + g.apps.map(cardHtml).join('') + '</div>')
       .join('');
 
-    $('appCount').textContent = state.apps.length + ' 个';
+    $('appCount').textContent = gridApps.length + ' 个';
   }
 
   /**
@@ -819,28 +822,16 @@
     return hit && hit.id ? hit.id : null;
   }
 
-  async function renderLinks() {
+  function renderLinks() {
     const head = $('linksHead');
     const grid = $('portalLinks');
-    const login = (state.profile && state.profile.login) || '';
     const COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b',
                     '#ef4444', '#ec4899', '#6366f1', '#14b8a6', '#f97316'];
 
-    // 和博客链接页（app.js#_showLinks）同一条规则：链接栏目做成菜单时，
-    // 只按菜单 id 查（「显式挂在该菜单 或 带该菜单标签」的并集），别再 and
-    // 一个 label=link —— 那会把只勾了菜单、没手打标签的链接全滤掉，门户就空了。
-    // 拿不到菜单时才回退到 label=link。
-    const menuId = linkMenuId();
-    const filter = menuId ? 'menu=' + menuId : 'label=link';
-
-    let items = [];
-    try {
-      const data = await request('/api/posts?' + filter + '&perPage=100&page=1' +
-        (login ? '&u=' + encodeURIComponent(login) : ''));
-      items = (data && data.items) || [];
-    } catch (e) {
-      items = [];
-    }
+    // 收藏链接墙 = 勾了「收进收藏链接墙」的 link 应用（见 modules.js）。
+    // 不再读「打了 link 标签的文章」——链接现在就是应用管理里的一个个 link 应用，
+    // 一眼看得出从哪来、怎么加。这些应用同时被 renderApps 排除出图标网格。
+    const items = window.ZModules.blogLinks(state.apps);
 
     if (!items.length) {
       head.hidden = true;
@@ -853,18 +844,13 @@
     grid.hidden = false;
     $('linksCount').textContent = items.length + ' 个';
 
-    grid.innerHTML = items.map((issue, idx) => {
-      const body = (issue.body || '').trim();
-      const m = body.match(/(https?:\/\/|www\.)[^\s<>"'\]]+/);
-      let url = m ? m[0] : '';
-      if (url.indexOf('www.') === 0) url = 'https://' + url;
-      if (!url) url = 'blog.html#/post/' + encodeURIComponent(issue.number);
-
+    grid.innerHTML = items.map((l, idx) => {
+      const url = l.url;
       let host = '';
-      try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { /* 相对地址没有 host */ }
+      try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { /* 非法地址没有 host */ }
 
-      const color = COLORS[idx % COLORS.length];
-      const letter = escapeHtml((issue.title || '?').charAt(0).toUpperCase());
+      const color = l.color ? '#' + String(l.color).replace('#', '') : COLORS[idx % COLORS.length];
+      const letter = escapeHtml((l.title || '?').charAt(0).toUpperCase());
       const fav = host
         ? 'https://wsrv.nl/?url=' +
           encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico') +
@@ -872,12 +858,12 @@
         : '';
 
       return '<a class="lk" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer"' +
-        ' style="--lk-color:' + color + '" title="' + escapeHtml(issue.title) + '">' +
+        ' style="--lk-color:' + color + '" title="' + escapeHtml(l.title) + '">' +
         '<span class="lk__ico"><span class="lk__letter">' + letter + '</span>' +
         (fav ? '<img class="lk__fav" src="' + fav + '" alt="" loading="lazy"' +
           ' onload="this.classList.add(\'ok\')" onerror="this.remove()">' : '') +
         '</span>' +
-        '<span class="lk__body"><span class="lk__name">' + escapeHtml(issue.title) + '</span>' +
+        '<span class="lk__body"><span class="lk__name">' + escapeHtml(l.title) + '</span>' +
         (host ? '<span class="lk__host">' + escapeHtml(host) + '</span>' : '') +
         '</span>' +
         '<svg class="lk__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +

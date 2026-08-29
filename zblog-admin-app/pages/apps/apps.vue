@@ -150,6 +150,8 @@ const MODULES = [
   { key: 'link',   label: '外链', icon: 'link', fields: [
     { key: 'url', label: '网址', type: 'url', def: '', required: true, hint: '带 http:// 或 https://' },
     { key: 'newTab', label: '新标签页打开', type: 'boolean', def: true },
+    { key: 'showInBlog', label: '收进收藏链接墙', type: 'boolean', def: false,
+      hint: '开启后进门户和博客的「收藏链接」，不再当作一个门户图标' },
   ] },
   { key: 'favlinks', label: '收藏链接', icon: 'link', fields: [] },
 ]

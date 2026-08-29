@@ -136,8 +136,9 @@ export default {
         const list = cfg.apps || []
         // 只留启用的，外链缺地址的也过滤掉，免得点了个死链
         const usable = list.filter((a) => a.enabled !== false && this.appEntry(a))
-        // 收藏链接不当成门户应用图标，而是单独一张入口卡片（见模板），点开进原生列表页
-        const apps = usable.filter((a) => a.module !== 'favlinks')
+        // 收藏链接不当成门户应用图标：favlinks 应用走单独入口卡片，勾了
+        // 「收进收藏链接墙」的 link 应用也是墙条目、不在图标网格里露面
+        const apps = usable.filter((a) => a.module !== 'favlinks' && !this.isBlogLink(a))
         this.hasFavlinks = usable.some((a) => a.module === 'favlinks')
         this.appGroups = this.groupApps(apps, cfg.categories || [])
       } catch (e) { this.appGroups = []; this.hasFavlinks = false /* 拉不到就不显示 */ }
@@ -149,6 +150,14 @@ export default {
      * 归不到任何类型的应用（categoryId 为空或该类型已删）垫在最后一组（无标题）；
      * 空的类型整组不出现。
      */
+    /** 是不是收藏链接墙条目：启用的 link 应用、勾了 showInBlog */
+    isBlogLink(a) {
+      if (!a || a.module !== 'link' || a.enabled === false) return false
+      let cfg = {}
+      try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
+      return cfg.showInBlog === true
+    },
+
     groupApps(apps, categories) {
       const byId = {}
       const groups = (categories || []).map((c) => {
