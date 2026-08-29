@@ -114,7 +114,7 @@
       label: '外部链接',
       icon: "link",
       summary: '跳到站外的任意网址',
-      entry: (app) => cfg(app).url || '#',
+      entry: (app) => normalizeUrl(cfg(app).url) || '#',
       // 不上顶栏导航 —— 卡片区已有入口，导航那排整体留空
       inTabs: false,
       fields: [
@@ -137,6 +137,20 @@
     // 一个点进去无事可管的条目。它带的那两项配置（开不开放注册、提示语）
     // 是全站级的，V9 搬进了 settings 表，后台在「站点」区管。
   };
+
+  /**
+   * 把站长填的网址补成能跳出站的绝对地址。
+   * 只填「www.baidu.com」时浏览器会当成相对路径，拼成
+   * http://本站/www.baidu.com —— 补个 https:// 才会真正跳到站外。
+   * 已经带协议(http/https/mailto…)、锚点、站内绝对路径的原样返回。
+   */
+  function normalizeUrl(raw) {
+    const url = String(raw || '').trim();
+    if (!url) return '';
+    // 带协议(scheme:)、协议相对(//)、锚点、站内绝对路径(/x)—— 都别动
+    if (/^[a-z][a-z0-9+.-]*:/i.test(url) || /^(\/\/|#|\/)/.test(url)) return url;
+    return 'https://' + url;
+  }
 
   /** 解析某个应用的 config；坏 JSON 当空对象，不让一行脏数据把门户整页打挂 */
   function cfg(app) {
@@ -184,7 +198,7 @@
   function blogLinks(apps) {
     return (apps || []).filter(isBlogLink).map((app) => ({
       title: app.title || '',
-      url: (cfg(app).url || '').trim(),
+      url: normalizeUrl(cfg(app).url),
       desc: app.description || '',
       color: app.color || '',
     })).filter((l) => l.url);

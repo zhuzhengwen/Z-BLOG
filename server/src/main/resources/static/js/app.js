@@ -18,7 +18,10 @@ function navHash(hash) {
 function navTo(target) {
   if (!target) return;
   if (target.charAt(0) === '#') navHash(target);
-  else location.href = target;
+  // 站长填「www.baidu.com」没带协议时补 https://，否则当相对路径拼成 本站/www.baidu.com；
+  // 带协议、协议相对(//)、站内绝对路径(/photos.html) 都原样跳。
+  else if (/^[a-z][a-z0-9+.-]*:/i.test(target) || /^(\/\/|\/)/.test(target)) location.href = target;
+  else location.href = 'https://' + target;
 }
 
 class App {
@@ -1104,9 +1107,16 @@ class App {
       } catch (e) { apps = []; }
 
       const parseCfg = (a) => { try { return a.config ? JSON.parse(a.config) : {}; } catch (e) { return {}; } };
+      // 只填「www.baidu.com」时补个 https://，否则浏览器当相对路径拼成 本站/www.baidu.com
+      const normalizeUrl = (raw) => {
+        const url = String(raw || '').trim();
+        if (!url) return '';
+        if (/^[a-z][a-z0-9+.-]*:/i.test(url) || /^(\/\/|#|\/)/.test(url)) return url;
+        return 'https://' + url;
+      };
       const items = (apps || [])
         .filter((a) => a && a.module === 'link' && a.enabled !== false && parseCfg(a).showInBlog === true && parseCfg(a).url)
-        .map((a) => ({ title: a.title || '', url: String(parseCfg(a).url || '').trim(), color: a.color || '' }));
+        .map((a) => ({ title: a.title || '', url: normalizeUrl(parseCfg(a).url), color: a.color || '' }));
 
       const el = document.getElementById('linksList');
       if (!items.length) {
