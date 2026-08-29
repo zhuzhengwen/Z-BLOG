@@ -563,45 +563,55 @@
     const windowStart = parseYmd(data.from);
     const windowEnd = parseYmd(data.to);
 
+    // 整周的总列数：start 落在周日、end 落在周六，中间跨的就是整周。
+    const DAY_MS = 86400000;
+    const weeks = Math.round(((end - start) / DAY_MS + 1) / 7);
+
     const cells = [];
-    const monthStart = [];   // [{ label, column }]，按出现顺序
-    let column = 0;
+    const monthStart = [];   // [{ month, label, col }]，col 是 0 基的周列
 
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      if (d.getDay() === 0) column++;
-
       // 窗口之外（补整周补出来的）和还没到的日子都不画格子。
       // 不画而不是画一个透明格：显式定位的网格不需要占位元素，
       // 少掉的那一百多个 span 也就不必存在了。
       if (d < windowStart || d > windowEnd || d > today) continue;
 
+      // 列和星期都由「距首个周日的天数」纯算术算出，而不是逐日累加计数。
+      // 累加法一旦碰上跳日/重复日（时区或夏令时边界）就会和 getDay() 错位，
+      // 个别格子被算到相邻列、甚至挤进最左那条星期标签列 —— 就是「最下面几排
+      // 小格子从左边吐出来」。offset 法的列号恒为 col+2 ≥ 2，标签列永远只留给
+      // 星期标签，结构上不可能再吐出来。
+      const offset = Math.round((d - start) / DAY_MS);
+      const col = Math.floor(offset / 7);   // 0 基周列
+      const weekday = offset % 7;           // 0=周日 … 6=周六
+
       const key = ymd(d);
       const hit = counts[key];
       const n = hit ? hit.count : 0;
 
-      cells.push('<span class="contrib__cell" style="grid-column:' + (column + 1) +
-        ';grid-row:' + (d.getDay() + 2) + '" data-level="' + level(n, max) +
+      cells.push('<span class="contrib__cell" style="grid-column:' + (col + 2) +
+        ';grid-row:' + (weekday + 2) + '" data-level="' + level(n, max) +
         '" data-date="' + key + '" data-count="' + n + '"></span>');
 
       // 每月第一个【画出来的】日子给这个月开一个标签
       if (!monthStart.length || monthStart[monthStart.length - 1].month !== d.getMonth()) {
-        monthStart.push({ month: d.getMonth(), label: MONTHS[d.getMonth()], column: column });
+        monthStart.push({ month: d.getMonth(), label: MONTHS[d.getMonth()], col: col });
       }
     }
-
-    const weeks = column;
 
     // 标签横跨自己那几周，到下个月为止。头一个月如果只剩一两周就不标了 ——
     // 半个月的宽度写不下「12月」，只会和后面那个挤在一起
     const months = monthStart.map((m, i) => {
       const next = monthStart[i + 1];
-      const span = (next ? next.column : weeks + 1) - m.column;
+      const span = (next ? next.col : weeks) - m.col;
       if (span < 3) return '';
-      return '<span class="contrib__month" style="grid-column:' + (m.column + 1) +
+      return '<span class="contrib__month" style="grid-column:' + (m.col + 2) +
         '/span ' + span + '">' + m.label + '</span>';
     });
 
-    graph.style.setProperty('--weeks', weeks);
+    // setProperty 传数字在个别浏览器会被当成非法值忽略，--weeks 便退回 CSS 里
+    // 写死的兜底 53，一到 54 周的年份就会少一列、末尾的格子被挤出去。传字符串稳妥。
+    graph.style.setProperty('--weeks', String(weeks));
     graph.innerHTML =
       months.join('') +
       WEEKDAYS.map((w, i) => (w
