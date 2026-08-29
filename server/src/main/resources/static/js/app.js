@@ -1113,7 +1113,9 @@ class App {
 
       const el = document.getElementById('linksList');
       if (!allIssues.length) {
-        el.innerHTML = renderEmpty('暂无收藏链接');
+        // 说清楚这一页的内容从哪来 —— 站长常不知道「收藏链接」对应后台的什么：
+        // 就是打了 link 标签、正文里放了网址的已发布文章。
+        el.innerHTML = renderEmpty('还没有收藏链接。在后台发一篇打上「link」标签、正文放一个网址的文章，就会出现在这里。');
       } else {
         document.getElementById('linkCount').textContent = `共 ${allIssues.length} 个`;
         el.innerHTML = allIssues.map((issue, idx) => {

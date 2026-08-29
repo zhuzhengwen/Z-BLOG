@@ -680,47 +680,81 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 }
 .about-page__footer a { color: var(--mint-deep); font-weight: 600; }
 
-/* ── 17c. About Me（注册用户空间的资料卡）───────────────────── */
+/* ── 17c. About Me（个人资料卡，站长与注册用户共用）─────────── */
 .about-me {
-  background: var(--surface); border: 1.5px solid var(--border-light);
-  border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
-  padding: 34px 38px;
+  background: var(--surface); border: 1px solid var(--border-light);
+  border-radius: 16px; box-shadow: var(--shadow-md); overflow: hidden;
 }
-.about-me__head { display: flex; align-items: center; gap: 20px; }
+/* 顶部封面：主色渐变 + 极淡网点，卡片一眼就有「人」的感觉 */
+.about-me__cover {
+  position: relative; height: 108px;
+  background: linear-gradient(120deg, var(--mint) 0%, var(--mint-deep) 100%);
+}
+.about-me__cover::after {
+  content: ''; position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, .16) 1px, transparent 1px);
+  background-size: 15px 15px;
+}
+.about-me__body { padding: 0 30px 30px; }
+
+/* 只让头像叠上封面，名字落在封面下方白底上 —— 深色字压在蓝底上不好看 */
+.about-me__head { display: flex; align-items: flex-end; gap: 18px; }
 .about-me__avatar {
-  width: 84px; height: 84px; border-radius: 20px; object-fit: cover;
-  background: var(--border-light); flex-shrink: 0;
+  width: 98px; height: 98px; border-radius: 26px; object-fit: cover; flex-shrink: 0;
+  margin-top: -54px;
+  border: 4px solid var(--surface); box-shadow: var(--shadow-md); background: var(--surface-2);
 }
 .about-me__avatar--empty {
   display: flex; align-items: center; justify-content: center;
-  font-size: 2rem; font-weight: 700; color: #fff;
+  font-size: 2.5rem; font-weight: 800; color: #fff;
   background: linear-gradient(135deg, var(--mint) 0%, var(--mint-deep) 100%);
 }
-.about-me__id { min-width: 0; }
-.about-me__name { margin: 0; font-size: 1.4rem; font-weight: 700; color: var(--text); }
-.about-me__login { font-size: .86rem; color: var(--text-muted); }
-.about-me__bio { margin: 20px 0 0; color: var(--text); line-height: 1.7; }
-.about-me__meta { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
-.about-me__row { display: flex; gap: 14px; font-size: .92rem; }
-.about-me__k { flex-shrink: 0; width: 4em; color: var(--text-muted); }
-.about-me__v { color: var(--text); word-break: break-word; }
-.about-me__v a { color: var(--mint-deep); font-weight: 600; }
-.about-me__tags { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+.about-me__id { min-width: 0; padding-bottom: 6px; }
+.about-me__name { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+.about-me__login { font-size: .84rem; color: var(--text-muted); }
+.about-me__bio { margin: 20px 0 0; color: var(--text); line-height: 1.75; font-size: .98rem; }
+
+/* 资料行：小图标 + 值，两列自适应 */
+.about-me__meta {
+  margin-top: 22px; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 22px;
+}
+.about-me__row { display: flex; align-items: center; gap: 10px; font-size: .92rem; color: var(--text); min-width: 0; }
+.about-me__ic { flex-shrink: 0; color: var(--mint); }
+.about-me__v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.about-me__v a { color: var(--mint-deep); font-weight: 600; text-decoration: none; }
+.about-me__v a:hover { text-decoration: underline; }
+
+.about-me__section { margin-top: 26px; }
+.about-me__h {
+  margin: 0 0 12px; font-size: .74rem; font-weight: 700; letter-spacing: .08em;
+  color: var(--text-muted); text-transform: uppercase;
+}
+.about-me__tags { display: flex; flex-wrap: wrap; gap: 9px; }
 .about-me__tag {
-  padding: 5px 14px; border-radius: 999px; font-size: .82rem;
-  background: var(--mint-soft, rgba(16, 185, 129, .1)); color: var(--mint-deep);
-  border: 1px solid var(--border-light);
+  padding: 6px 15px; border-radius: 999px; font-size: .84rem; font-weight: 500;
+  background: var(--mint-soft); color: var(--mint-deep);
 }
 .about-me__photos {
-  margin-top: 24px;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px;
 }
-.about-me__photos .image-gallery__item { margin: 0; border-radius: 12px; overflow: hidden; cursor: zoom-in; }
-.about-me__photos img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+.about-me__photos .image-gallery__item {
+  margin: 0; border-radius: 12px; overflow: hidden; cursor: zoom-in; box-shadow: var(--shadow-sm);
+}
+.about-me__photos img {
+  width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block;
+  transition: transform .4s var(--bounce, ease);
+}
+.about-me__photos .image-gallery__item:hover img { transform: scale(1.06); }
 
 @media (max-width: 640px) {
-  .about-me { padding: 26px 22px; }
-  .about-me__photos { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  .about-me__cover { height: 88px; }
+  .about-me__body { padding: 0 20px 24px; }
+  .about-me__head { gap: 14px; }
+  .about-me__avatar { width: 84px; height: 84px; border-radius: 22px; margin-top: -46px; }
+  .about-me__name { font-size: 1.3rem; }
+  .about-me__meta { grid-template-columns: 1fr; }
+  .about-me__photos { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); }
 }
 
 
@@ -783,6 +817,8 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 
 /* 收藏链接：简洁扁平的站点列表卡 */
 .links-grid-pc { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+/* 空态是唯一子元素时，让它横跨整行，否则只占一格宽、看着偏左 */
+.links-grid-pc > .empty-state { grid-column: 1 / -1; }
 .lk {
   display: flex; align-items: center; gap: 11px; min-width: 0;
   padding: 12px 14px;
@@ -1150,6 +1186,8 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 .sidebar-card__avatar {
   width: 84px; height: 84px; border-radius: 50%;
   border: 3px solid var(--surface); box-shadow: none; margin: 0; display: block;
+  /* 头像多半不是正方形，不裁切就会被压扁 */
+  object-fit: cover;
 }
 .sidebar-card__name { font-size: 1.05rem; font-weight: 800; color: var(--text); text-align: center; letter-spacing: -.01em; }
 .sidebar-card__handle { text-align: center; font-size: .78rem; color: var(--mint-deep); font-weight: 600; margin-top: 2px; }

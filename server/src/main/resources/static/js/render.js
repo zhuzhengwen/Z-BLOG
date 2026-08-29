@@ -490,43 +490,57 @@ function renderProfileAbout(p) {
     ? `<img class="about-me__avatar" src="${escapeHtml(p.avatarUrl)}" alt="${name}">`
     : `<div class="about-me__avatar about-me__avatar--empty">${initial}</div>`;
 
+  const ic = (path) => '<svg class="about-me__ic" width="16" height="16" viewBox="0 0 24 24" fill="none" '
+    + 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>';
+  const ICON = {
+    location: ic('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'),
+    school:   ic('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/>'),
+    work:     ic('<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>'),
+    link:     ic('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
+  };
+
   const rows = [];
-  const row = (k, v) => `<div class="about-me__row"><span class="about-me__k">${k}</span><span class="about-me__v">${v}</span></div>`;
-  if (p.location) rows.push(row('所在地', escapeHtml(p.location)));
-  if (p.school)   rows.push(row('学校', escapeHtml(p.school)));
+  const row = (icon, v) => `<div class="about-me__row">${icon}<span class="about-me__v">${v}</span></div>`;
+  if (p.location) rows.push(row(ICON.location, escapeHtml(p.location)));
+  if (p.school)   rows.push(row(ICON.school, escapeHtml(p.school)));
   const job = [p.company, p.jobTitle].filter(Boolean).map(escapeHtml).join(' · ');
-  if (job) rows.push(row('工作', job));
+  if (job) rows.push(row(ICON.work, job));
   if (p.blog) {
     let href = p.blog.trim();
     if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
-    rows.push(row('网站', `<a href="${escapeHtml(href)}" target="_blank" rel="noopener nofollow">${escapeHtml(p.blog)}</a>`));
+    rows.push(row(ICON.link, `<a href="${escapeHtml(href)}" target="_blank" rel="noopener nofollow">${escapeHtml(p.blog)}</a>`));
   }
+
+  const section = (title, inner) => `<div class="about-me__section"><h3 class="about-me__h">${title}</h3>${inner}</div>`;
 
   const hobbies = (p.hobbies || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
   const hobbyHtml = hobbies.length
-    ? `<div class="about-me__tags">${hobbies.map(h => `<span class="about-me__tag">${escapeHtml(h)}</span>`).join('')}</div>`
+    ? section('兴趣爱好', `<div class="about-me__tags">${hobbies.map(h => `<span class="about-me__tag">${escapeHtml(h)}</span>`).join('')}</div>`)
     : '';
 
   const photos = Array.isArray(p.photos) ? p.photos : [];
   const photoHtml = photos.length
-    ? `<div class="about-me__photos image-gallery">${photos.map((u, i) =>
+    ? section('照片', `<div class="about-me__photos image-gallery">${photos.map((u, i) =>
         `<div class="image-gallery__item" data-lb-src="${escapeHtml(u)}"><img src="${escapeHtml(compressImg(u, 600))}" loading="lazy" alt="照片 ${i + 1}"></div>`
-      ).join('')}</div>`
+      ).join('')}</div>`)
     : '';
 
   return `
   <article class="about-me">
-    <header class="about-me__head">
-      ${avatarHtml}
-      <div class="about-me__id">
-        <h2 class="about-me__name">${name}</h2>
-        <span class="about-me__login">@${login}</span>
+    <div class="about-me__cover"></div>
+    <div class="about-me__body">
+      <div class="about-me__head">
+        ${avatarHtml}
+        <div class="about-me__id">
+          <h2 class="about-me__name">${name}</h2>
+          <span class="about-me__login">@${login}</span>
+        </div>
       </div>
-    </header>
-    ${p.bio ? `<p class="about-me__bio">${escapeHtml(p.bio)}</p>` : ''}
-    ${rows.length ? `<div class="about-me__meta">${rows.join('')}</div>` : ''}
-    ${hobbyHtml}
-    ${photoHtml}
+      ${p.bio ? `<p class="about-me__bio">${escapeHtml(p.bio)}</p>` : ''}
+      ${rows.length ? `<div class="about-me__meta">${rows.join('')}</div>` : ''}
+      ${hobbyHtml}
+      ${photoHtml}
+    </div>
   </article>`;
 }
 
