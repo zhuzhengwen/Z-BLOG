@@ -1184,20 +1184,17 @@ class App {
 
   // ── 关于我：按空间分流 ─────────────────────────────────
   //
-  // 站点根（没有 ?u=）永远是站长的关于页（搭建器那张富页面）；看某个注册
-  // 用户的空间时，关于我 = TA 自己的资料卡。要先异步取一次该空间的资料才
-  // 知道对方是不是站长，所以单拎出来一个 async 方法。
+  // 站长和注册用户都用自己的个人资料拼出关于页 —— 头像/简介/学校/公司/
+  // 爱好/照片，谁在 App「我的资料」里改了这里立刻变。只有取不到资料时
+  // （网络失败）才退回站长那张搭建页或 about 文章兜底。
   async _routeAbout() {
-    const space = (CONFIG.space || '').trim();
-    if (space) {
-      try {
-        const prof = await this.api.getProfile();
-        if (prof && prof.login && !prof.owner) {
-          this._showProfileAbout(prof);
-          return;
-        }
-      } catch (e) { /* 取不到就退回站长的关于页 */ }
-    }
+    try {
+      const prof = await this.api.getProfile();
+      if (prof && prof.login) {
+        this._showProfileAbout(prof);
+        return;
+      }
+    } catch (e) { /* 取不到资料就退回兜底 */ }
     if ((this.pages || []).some(p => p.slug === 'about')) {
       this._showBuiltPage('about');
       this._setActiveNav(this._navKeyForPage('about'));

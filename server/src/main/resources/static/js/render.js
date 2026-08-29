@@ -477,10 +477,10 @@ function renderAboutPage(issue) {
   </article>`;
 }
 
-// ── 关于我：注册用户空间的资料卡（非搭建页）─────────────────
-// 站长的「关于我」是页面搭建器那张富页面；注册用户没有搭建器，他们空间的
-// 关于就由自己的资料（头像/简介/学校/公司/爱好/照片）拼出来，本人在
-// App「我的资料」里就能改。字段来自 /api/site/profile?u=login 的 ProfileDto。
+// ── 关于我：个人资料拼出的资料卡 ─────────────────────────
+// 站长和注册用户的关于我页都用这一份：头像/简介/学校/公司/爱好/照片，
+// 本人在 App「我的资料」或后台「我的资料」里改了这里立刻变。
+// 字段来自 /api/site/profile（?u= 时取该空间主人）的 ProfileDto。
 function renderProfileAbout(p) {
   const name  = escapeHtml(p.name || p.login || '');
   const login = escapeHtml(p.login || '');
