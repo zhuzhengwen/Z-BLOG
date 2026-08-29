@@ -48,6 +48,7 @@ import java.util.Optional;
 public class SiteController {
 
     private final AppService apps;
+    private final com.zblog.admin.AppCategoryService appCategories;
     private final MenuService menus;
     private final PhotoService photos;
     private final ProfileService profile;
@@ -60,12 +61,13 @@ public class SiteController {
     private final PhotoRepository photoRepo;
     private final LabelRepository labelRepo;
 
-    public SiteController(AppService apps, MenuService menus, PhotoService photos,
+    public SiteController(AppService apps, com.zblog.admin.AppCategoryService appCategories, MenuService menus, PhotoService photos,
                           ProfileService profile, PageService pages,
                           AccountService accounts, PortalSettings portal, UserRepository users,
                           ContributionService contributions,
                           PostRepository posts, PhotoRepository photoRepo, LabelRepository labelRepo) {
         this.apps = apps;
+        this.appCategories = appCategories;
         this.menus = menus;
         this.photos = photos;
         this.profile = profile;
@@ -194,6 +196,9 @@ public class SiteController {
 
         Map<String, Object> body = new HashMap<String, Object>();
         body.put("apps", apps.listVisible(me.isPresent(), owner));
+        // 应用按分类分组展示：apps 各自带 categoryId，这里给全部分类和顺序；
+        // 空分类由前端不渲染（有应用才显示，和收藏链接墙同一个取舍）
+        body.put("categories", appCategories.listAll());
         body.put("menus", menus.listVisible());
         body.put("profile", viewed == null ? profile.get() : ProfileDto.of(viewed));
         // 当前这一屏是谁的空间，前端据此给博客/相册的链接带上 ?u=

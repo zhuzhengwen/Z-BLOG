@@ -280,6 +280,7 @@
           <th>图标</th>
           <th>名称</th>
           <th class="col-state">类型</th>
+          <th class="col-state">分类</th>
           <th class="col-state">谁可见</th>
           <th class="col-labels">说明</th>
           <th class="col-state">启用</th>
@@ -287,6 +288,34 @@
         </tr>
         </thead>
         <tbody id="app-rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- 应用分类 -->
+  <main id="appcats-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">应用分类</h2>
+        <p class="section-hint">
+          门户首页的应用按分类分组、从上往下排列；组内再按应用的排序。
+          没归到任何分类的应用垫在最后，删除分类不删应用。
+        </p>
+      </div>
+      <button class="btn btn--primary" id="new-appcat-btn">＋ 新建分类</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+        <tr>
+          <th class="col-sort">排序</th>
+          <th>名称</th>
+          <th class="col-state">应用数</th>
+          <th class="col-act"></th>
+        </tr>
+        </thead>
+        <tbody id="appcat-rows"></tbody>
       </table>
     </div>
   </main>

@@ -23,6 +23,7 @@ public class AppDto {
     private final String description;
     private final String config;
     private final String visibility;
+    private final Long categoryId;
     private final int sortOrder;
     private final boolean enabled;
 
@@ -37,6 +38,7 @@ public class AppDto {
                 a.getDescription() == null ? "" : a.getDescription(),
                 a.getConfig() == null ? "{}" : a.getConfig(),
                 a.getVisibility(),
+                a.getCategoryId(),
                 a.getSortOrder() == null ? 0 : a.getSortOrder(),
                 !Boolean.FALSE.equals(a.getEnabled()));
     }

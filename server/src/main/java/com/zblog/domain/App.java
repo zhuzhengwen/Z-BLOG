@@ -57,6 +57,14 @@ public class App {
     @Column(nullable = false, length = 16)
     private String visibility = "public";
 
+    /**
+     * 归属的应用分类；空 = 未分类，门户上垫在所有分类组的后面。
+     * 只存 id 不做 JPA 关联 —— 应用和分类各自独立增删改，级联没有意义
+     * （删分类时数据库外键 SET NULL 已经把应用放回未分类了）。
+     */
+    @Column(name = "category_id")
+    private Long categoryId;
+
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder = 0;
 

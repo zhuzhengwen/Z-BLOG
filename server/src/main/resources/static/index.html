@@ -106,6 +106,11 @@
 
         <div class="pv2-stats" id="profileStats"></div>
         <ul class="pv2-meta" id="profileMeta"></ul>
+
+        <!-- 爱好与个人照片：App/后台「更多资料」里填的那批，
+             与博客「关于我」页同一份数据，没填时整块不出现 -->
+        <div class="pv2-hobbies" id="profileHobbies" hidden></div>
+        <div class="pv2-photos" id="profilePhotos" hidden></div>
       </div>
     </div>
 
@@ -132,12 +137,15 @@
       <a class="gh-section-action" id="manageApps" href="/admin#apps" hidden>管理应用</a>
     </div>
 
-    <!-- 仓库卡片式的应用列表。骨架先占位，portal.js 拿到 /api/site/config 后替换 -->
-    <div class="repo-grid" id="appGrid" aria-label="应用">
-      <div class="repo-card repo-card--skeleton"><span class="skeleton skeleton--short"></span><span class="skeleton"></span></div>
-      <div class="repo-card repo-card--skeleton"><span class="skeleton skeleton--short"></span><span class="skeleton"></span></div>
-      <div class="repo-card repo-card--skeleton"><span class="skeleton skeleton--short"></span><span class="skeleton"></span></div>
-      <div class="repo-card repo-card--skeleton"><span class="skeleton skeleton--short"></span><span class="skeleton"></span></div>
+    <!-- 仓库卡片式的应用列表，按分类分组从上往下排。骨架先占位，
+         portal.js 拿到 /api/site/config 后替换。 -->
+    <div id="appGrid" aria-label="应用">
+      <div class="repo-grid">
+        <div class="repo-card repo-card--skeleton"><span class="skeleton skeleton--short"></span><span class="skeleton"></span></div>
+        <div class="repo-card repo-card--skeleton"><span class="skeleton skeleton--short"></span><span class="skeleton"></span></div>
+        <div class="repo-card repo-card--skeleton"><span class="skeleton skeleton--short"></span><span class="skeleton"></span></div>
+        <div class="repo-card repo-card--skeleton"><span class="skeleton skeleton--short"></span><span class="skeleton"></span></div>
+      </div>
     </div>
 
     <p class="gh-empty" id="portalEmpty" hidden>

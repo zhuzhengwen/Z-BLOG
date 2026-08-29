@@ -148,7 +148,7 @@ function bounceToPortal() {
  * 每个应用有哪些功能页由 js/modules.js 的 adminTabs 说了算，
  * 和门户共用同一份定义，这里不写死任何模块名。
  */
-const VIEWS = ['home', 'apps', 'blank', 'pages', 'list', 'edit',
+const VIEWS = ['home', 'apps', 'appcats', 'blank', 'pages', 'list', 'edit',
                'menus', 'labels', 'photos', 'users', 'appearance', 'portalauth', 'beian', 'profile',
                'account'];
 
@@ -162,6 +162,7 @@ const VIEW_LOADERS = {
   users: loadUsers,
   profile: loadProfile,
   apps: loadApps,
+  appcats: loadAppCats,
   portalauth: loadPortalAuth,
   appearance: loadAppearance,
   beian: loadBeian,
@@ -181,6 +182,8 @@ const SITE_ENTRIES = [
   // 而 home 那一页还会接管前台首页。挂在应用底下就等于没有任何 page 类型
   // 应用时它就打不开了。
   { view: 'pages',   icon: 'page',     title: '页面',     hint: '用区块搭页面，供「自定义页面」应用引用' },
+  // 应用分类也是站点级的：一个分类不属于任何单个应用，反过来每个应用挑一个归属
+  { view: 'appcats', icon: 'folder',   title: '应用分类', hint: '门户首页应用的分组与组间排序' },
   { view: 'appearance', icon: 'image', title: '门户外观', hint: '首页背景图与压暗强度' },
   { view: 'portalauth', icon: 'user', title: '登录与注册', hint: '开不开放注册、注册页提示语' },
   { view: 'beian',   icon: 'check',    title: '备案信息', hint: 'ICP 与公安备案号，显示在前台页脚' },
@@ -2702,20 +2705,143 @@ window.addEventListener('beforeunload', (e) => {
 
 let appsCache = [];
 
+// ── 应用分类 ──────────────────────────────────────────────
+//
+// 门户首页的应用按分类分组展示（从上往下），仿照菜单/标签做成站点可
+// 管理的一张表。应用的编辑弹窗里那个「分类」下拉也从这里取选项。
+
+let appCatsCache = [];
+
+/** 应用表单要显示分类下拉，先保证选项拉到了手；已拉过就不再重复请求 */
+async function ensureAppCats() {
+  if (!appCatsCache.length) {
+    const data = await api('/app-categories');
+    appCatsCache = data.items || [];
+  }
+  return appCatsCache;
+}
+
+async function loadAppCats() {
+  const tbody = $('appcat-rows');
+  tbody.innerHTML = skeletonRows(3);
+
+  try {
+    // 这个接口顺带返回每个分类下的应用数，和未分类的应用数
+    const data = await api('/app-categories');
+    appCatsCache = data.items || [];
+    renderAppCatRows();
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty">${escapeHtml(e.message)}</td></tr>`;
+  }
+}
+
+function renderAppCatRows() {
+  const tbody = $('appcat-rows');
+  tbody.innerHTML = appCatsCache.length
+    ? appCatsCache.map(appCatRowHtml).join('')
+    : '<tr><td colspan="4" class="empty">还没有分类。应用不分类也能用，只是门户上平铺一排。</td></tr>';
+}
+
+function appCatRowHtml(c, i) {
+  return `
+  <tr data-id="${c.id}">
+    <td class="col-sort">
+      <button class="sort-btn" data-act="up" title="上移" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button class="sort-btn" data-act="down" title="下移" ${i === appCatsCache.length - 1 ? 'disabled' : ''}>↓</button>
+    </td>
+    <td class="cell-title" data-act="edit">${escapeHtml(c.title)}</td>
+    <td><span class="badge badge--open">${c.appCount} 个</span></td>
+    <td class="col-act">
+      <button class="btn--link" data-act="edit">编辑</button>
+      <button class="btn--link is-danger" data-act="delete">删除</button>
+    </td>
+  </tr>`;
+}
+
+function openAppCatModal(cat) {
+  const isNew = !cat;
+  const c = cat || { title: '' };
+  const fields = [
+    { key: 'title', label: '名称', value: c.title, placeholder: '内容 / 工具 / 项目…',
+      hint: '门户上显示在这组应用上方的一行小标题。' },
+  ];
+
+  openModal(isNew ? '新建应用分类' : '编辑应用分类', fields, async () => {
+    await api(isNew ? '/app-categories' : '/app-categories/' + c.id, {
+      method: isNew ? 'POST' : 'PUT',
+      body: JSON.stringify(readModal(fields)),
+    });
+    toast(isNew ? '已创建' : '已保存');
+    appCatsCache = [];
+    loadAppCats();
+  });
+}
+
+$('new-appcat-btn').addEventListener('click', () => openAppCatModal(null));
+
+$('appcat-rows').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+
+  const id = Number(e.target.closest('tr').dataset.id);
+  const index = appCatsCache.findIndex((c) => c.id === id);
+  const cat = appCatsCache[index];
+  const act = btn.dataset.act;
+
+  if (act === 'edit') {
+    openAppCatModal(cat);
+
+  } else if (act === 'delete') {
+    if (!confirm(`确定删除分类「${cat.title}」？归在这一组的应用不会删，会回到「未分类」。`)) return;
+    try {
+      await api('/app-categories/' + id, { method: 'DELETE' });
+      toast('已删除');
+      appCatsCache = [];
+      loadAppCats();
+      // 应用回到「未分类」，应用列表那一列也得跟着换字
+      loadApps();
+    } catch (err) { toast(err.message, true); }
+
+  } else if (act === 'up' || act === 'down') {
+    const to = act === 'up' ? index - 1 : index + 1;
+    if (to < 0 || to >= appCatsCache.length) return;
+
+    const order = appCatsCache.map((c) => c.id);
+    const swap = order[index];
+    order[index] = order[to];
+    order[to] = swap;
+
+    try {
+      // reorder 返回的是不含 appCount 的 DTO 列表，重拉一次补全
+      await api('/app-categories/order', { method: 'PUT', body: JSON.stringify(order) });
+      loadAppCats();
+    } catch (err) { toast(err.message, true); }
+  }
+});
+
 async function loadApps() {
   const tbody = $('app-rows');
   tbody.innerHTML = skeletonRows(4);
 
   try {
+    // 分类下拉的选项也从这里来；失败不拦着应用列表本身
+    await ensureAppCats();
     appsCache = await api('/apps');
     tbody.innerHTML = appsCache.length
       ? appsCache.map(appRowHtml).join('')
-      : '<tr><td colspan="8" class="empty">还没有应用。点右上角新建一个。</td></tr>';
+      : '<tr><td colspan="9" class="empty">还没有应用。点右上角新建一个。</td></tr>';
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="8" class="empty">${escapeHtml(e.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">${escapeHtml(e.message)}</td></tr>`;
   }
   // 这里也会改 appsCache（新建/删除应用后重新拉取），树要跟着变
   renderNav();
+}
+
+/** 分类名；没归类的显示「未分类」，后台列表用它 */
+function appCatName(categoryId) {
+  if (categoryId == null) return '未分类';
+  const hit = appCatsCache.find((c) => c.id === categoryId);
+  return hit ? hit.title : '未分类';
 }
 
 function appRowHtml(a) {
@@ -2728,6 +2854,7 @@ function appRowHtml(a) {
     <td>${appChipHtml(a, type)}</td>
     <td class="cell-title">${escapeHtml(a.title)}<br><span class="cell-sub">${escapeHtml(a.appKey)}</span></td>
     <td>${escapeHtml(typeName)}</td>
+    <td>${escapeHtml(appCatName(a.categoryId))}</td>
     <td>${escapeHtml(visibility)}</td>
     <td class="cell-desc">${escapeHtml(a.description || '')}</td>
     <td>${a.enabled ? '是' : '否'}</td>
@@ -2759,14 +2886,23 @@ function appChipHtml(a, type, size) {
   return `<span class="app-chip app-chip--emoji"${style}>${escapeHtml(icon)}</span>`;
 }
 
-/** 新建/编辑图标本身：名字、类型、图标、颜色、可见性。配置在另一个弹窗里改 */
-function openAppDialog(app) {
+/** 新建/编辑图标本身：名字、类型、分类、图标、颜色、可见性。配置在另一个弹窗里改 */
+async function openAppDialog(app) {
   const creating = !app;
+
+  // 分类下拉的选项要现拉（这个弹窗可能从总览磁贴进，那时还没加载过分类）
+  try { await ensureAppCats(); } catch (e) { /* 拉不到分类就只显示「未分类」 */ }
+
   const fields = [
     { key: 'title', label: '名称', value: app ? app.title : '', placeholder: '博客' },
     { key: 'module', label: '类型', type: 'select', value: app ? app.module : 'link',
       options: window.ZModules.options().map((o) => ({ value: o.value, label: o.label + ' — ' + o.summary })),
       hint: creating ? '建好之后类型还能改，但配置项会跟着换一套。' : '' },
+    { key: 'categoryId', label: '分类', type: 'select',
+      value: app && app.categoryId != null ? String(app.categoryId) : '',
+      options: [{ value: '', label: '未分类 —— 门户上垫在最后' }].concat(
+        appCatsCache.map((c) => ({ value: String(c.id), label: c.title }))),
+      hint: '门户首页按分类分组展示；分类在「站点 → 应用分类」里建。' },
     { key: 'icon', label: '图标', value: app ? app.icon : '', half: true,
       placeholder: 'note', list: window.ZIcons.names(),
       hint: '从下拉里挑一个单色图标（推荐）。也接受一个 emoji，或上传图片后填它的地址。' },
@@ -2790,6 +2926,8 @@ function openAppDialog(app) {
 
   openModal(creating ? '新建应用' : '编辑应用', fields, async () => {
     const body = readModal(fields);
+    // 下拉的值是字符串：空串表示未分类，要转成 null 才是后端认的「没有分类」
+    body.categoryId = body.categoryId ? Number(body.categoryId) : null;
     if (creating) {
       await api('/apps', { method: 'POST', body: JSON.stringify(body) });
     } else {

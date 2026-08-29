@@ -26,6 +26,9 @@ public class AppRequest {
     /** public / user / owner */
     private String visibility;
 
+    /** 归属的应用分类 id；null / 缺省 = 未分类 */
+    private Long categoryId;
+
     private Integer sortOrder;
     private Boolean enabled;
 }

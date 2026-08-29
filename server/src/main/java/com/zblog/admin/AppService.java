@@ -56,10 +56,12 @@ public class AppService {
             "public", "user", "owner"));
 
     private final AppRepository apps;
+    private final com.zblog.repo.AppCategoryRepository appCategories;
     private final ObjectMapper json;
 
-    public AppService(AppRepository apps, ObjectMapper json) {
+    public AppService(AppRepository apps, com.zblog.repo.AppCategoryRepository appCategories, ObjectMapper json) {
         this.apps = apps;
+        this.appCategories = appCategories;
         this.json = json;
     }
 
@@ -196,6 +198,7 @@ public class AppService {
         app.setColor(MenuService.normalizeColor(req.getColor()));
         app.setDescription(req.getDescription() == null ? "" : req.getDescription().trim());
         app.setVisibility(VISIBILITIES.contains(req.getVisibility()) ? req.getVisibility() : "public");
+        app.setCategoryId(validCategory(req.getCategoryId()));
         app.setEnabled(!Boolean.FALSE.equals(req.getEnabled()));
         if (req.getConfig() != null) {
             app.setConfig(validConfig(req.getConfig()));
@@ -223,6 +226,20 @@ public class AppService {
     private App mustFind(Long id) {
         return apps.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "应用不存在"));
+    }
+
+    /**
+     * 分类 id 要么没有（未分类）、要么真实存在。
+     *
+     * 宁可 400 也不静默落到未分类：后台下拉里选不到的 id 传进来
+     * 多半是前端出了 bug 或请求被改过，静默吞掉会让站长以为归上了。
+     */
+    private Long validCategory(Long id) {
+        if (id == null) return null;
+        if (!appCategories.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "应用分类不存在：" + id);
+        }
+        return id;
     }
 
     private int nextOrder() {

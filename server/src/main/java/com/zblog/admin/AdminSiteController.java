@@ -24,6 +24,7 @@ import java.util.Map;
 public class AdminSiteController {
 
     private final AppService apps;
+    private final AppCategoryService appCategories;
     private final UserAdminService accounts;
     private final com.zblog.account.PortalSettings portal;
     private final MenuService menus;
@@ -33,11 +34,12 @@ public class AdminSiteController {
     private final PageService pages;
     private final UploadService uploads;
 
-    public AdminSiteController(AppService apps, UserAdminService accounts,
+    public AdminSiteController(AppService apps, AppCategoryService appCategories, UserAdminService accounts,
                                com.zblog.account.PortalSettings portal,
                                MenuService menus, LabelAdminService labels, PhotoService photos,
                                ProfileService profile, PageService pages, UploadService uploads) {
         this.apps = apps;
+        this.appCategories = appCategories;
         this.accounts = accounts;
         this.portal = portal;
         this.menus = menus;
@@ -242,6 +244,55 @@ public class AdminSiteController {
     public Map<String, Object> deleteApp(@PathVariable Long id) {
         apps.delete(id);
         return ok();
+    }
+
+    // ── 应用分类（站点级） ──────────────────────────────────
+
+    /** 门户首页的应用按这些分类分组展示；返回值带应用数，供后台列表用 */
+    @GetMapping("/app-categories")
+    public Map<String, Object> listAppCategories() {
+        List<AppCategoryDto> cats = appCategories.listAll();
+        Map<Long, Long> counts = apps.listAll().stream()
+                .filter(a -> a.getCategoryId() != null)
+                .collect(java.util.stream.Collectors.groupingBy(AppDto::getCategoryId, java.util.stream.Collectors.counting()));
+
+        List<Map<String, Object>> items = new java.util.ArrayList<>();
+        for (AppCategoryDto c : cats) {
+            Map<String, Object> row = new HashMap<>();
+            row.put("id", c.getId());
+            row.put("title", c.getTitle());
+            row.put("sortOrder", c.getSortOrder());
+            row.put("appCount", counts.getOrDefault(c.getId(), 0L));
+            items.add(row);
+        }
+        Map<String, Object> body = new HashMap<>();
+        body.put("items", items);
+        body.put("uncategorized", apps.listAll().stream().filter(a -> a.getCategoryId() == null).count());
+        return body;
+    }
+
+    @PostMapping("/app-categories")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AppCategoryDto createAppCategory(@RequestBody AppCategoryRequest req) {
+        return appCategories.create(req);
+    }
+
+    @PutMapping("/app-categories/{id}")
+    public AppCategoryDto updateAppCategory(@PathVariable Long id, @RequestBody AppCategoryRequest req) {
+        return appCategories.update(id, req);
+    }
+
+    /** 删除分类不删应用：归在这一组的应用回到「未分类」 */
+    @DeleteMapping("/app-categories/{id}")
+    public Map<String, Object> deleteAppCategory(@PathVariable Long id) {
+        appCategories.delete(id);
+        return ok();
+    }
+
+    /** 请求体就是按新顺序排好的 id 数组 */
+    @PutMapping("/app-categories/order")
+    public List<AppCategoryDto> reorderAppCategories(@RequestBody List<Long> ids) {
+        return appCategories.reorder(ids);
     }
 
     // ── 登录与注册（站点级） ────────────────────────────────

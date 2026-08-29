@@ -20,6 +20,7 @@
 
   const state = {
     apps: [],
+    categories: [],   // 应用分类，门户卡片区按它分组展示
     me: null,        // 未登录时是 null
     profile: null,
     auth: null,       // 站点级的登录/注册设置，来自 /api/site/config 的 auth 段
@@ -212,6 +213,8 @@
 
     renderProfileStats(p);
     renderProfileMeta(p);
+    renderHobbies(p);
+    renderPhotos(p);
 
     $('footerTitle').textContent = name;
     document.title = name;
@@ -240,12 +243,20 @@
     $('profileStats').innerHTML = stats.join('');
   }
 
-  /** 所在地、网站、加入时间、当地时间 —— GitHub 侧栏那几行 */
+  /** 所在地、学校、工作、网站、加入时间、当地时间 —— GitHub 侧栏那几行 */
   function renderProfileMeta(p) {
     const meta = [];
 
     if (p.location) {
       meta.push(metaRow(SVG.location, escapeHtml(p.location)));
+    }
+    if (p.school) {
+      meta.push(metaRow(icon('book', 16), escapeHtml(p.school)));
+    }
+    // 公司和职位合一行「公司 · 职位」—— 和博客「关于我」页的拼法一致
+    const job = [p.company, p.jobTitle].filter(Boolean).map(escapeHtml).join(' · ');
+    if (job) {
+      meta.push(metaRow(icon('box', 16), job));
     }
     if (p.blog) {
       const href = /^https?:\/\//.test(p.blog) ? p.blog : 'https://' + p.blog;
@@ -274,6 +285,36 @@
 
   function metaRow(iconHtml, inner) {
     return '<li>' + iconHtml + '<span>' + inner + '</span></li>';
+  }
+
+  /**
+   * 爱好标签。逗号分隔的字符串拆成 chips —— 和博客「关于我」页
+   * （render.js）同一条解析规则：中英文逗号都认。没填时整块不出现。
+   */
+  function renderHobbies(p) {
+    const box = $('profileHobbies');
+    if (!box) return;
+
+    const list = (p.hobbies || '').split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+    box.innerHTML = list.map((h) =>
+      '<span class="pv2-hobbies__tag">' + escapeHtml(h) + '</span>').join('');
+    box.hidden = !list.length;
+  }
+
+  /**
+   * 个人照片。App/后台「个人信息」里传的那批（最多 12 张），
+   * 铺成三列小方格，点开看原图 —— 首页没有灯箱，交给浏览器新标签页。
+   * 与「关于我」页的照片墙同一份数据，没传就整块不出现。
+   */
+  function renderPhotos(p) {
+    const box = $('profilePhotos');
+    if (!box) return;
+
+    const photos = Array.isArray(p.photos) ? p.photos : [];
+    box.innerHTML = photos.map((u) =>
+      '<a class="pv2-photos__item" href="' + escapeHtml(u) + '" target="_blank" rel="noopener noreferrer">' +
+      '<img src="' + escapeHtml(u) + '" loading="lazy" alt="个人照片"></a>').join('');
+    box.hidden = !photos.length;
   }
 
   function tickClock() {
@@ -433,6 +474,13 @@
 
   // ── 右栏：应用卡片 ──────────────────────────────────────
 
+  /**
+   * 应用按分类分组、从上往下排。
+   *
+   * 分类的顺序由后台「站点 → 应用分类」定；组内仍按应用自己的排序。
+   * 没归类的应用垫在最后（不带标题）—— 不强制站长先建分类才有应用看。
+   * 空的分类整组不出现，和收藏链接墙「有才显示」同一个取舍。
+   */
   function renderApps() {
     const grid = $('appGrid');
     const empty = $('portalEmpty');
@@ -445,7 +493,31 @@
     }
 
     empty.hidden = true;
-    grid.innerHTML = state.apps.map(cardHtml).join('');
+
+    const groups = [];
+    const byId = {};
+    state.categories.forEach((c) => {
+      const g = { title: c.title, apps: [] };
+      byId[c.id] = g;
+      groups.push(g);
+    });
+    const rest = { title: '', apps: [] };
+    state.apps.forEach((app) => {
+      const g = byId[app.categoryId];
+      if (g) g.apps.push(app); else rest.apps.push(app);
+    });
+    if (rest.apps.length) groups.push(rest);
+
+    grid.innerHTML = groups
+      .filter((g) => g.apps.length)
+      .map((g) => g.title
+        ? '<section class="repo-group">' +
+            '<h3 class="repo-group__title">' + escapeHtml(g.title) + '</h3>' +
+            '<div class="repo-grid">' + g.apps.map(cardHtml).join('') + '</div>' +
+          '</section>'
+        : '<div class="repo-grid">' + g.apps.map(cardHtml).join('') + '</div>')
+      .join('');
+
     $('appCount').textContent = state.apps.length + ' 个';
   }
 
@@ -1135,6 +1207,7 @@
       const config = await request('/api/site/config' +
         (asked ? '?u=' + encodeURIComponent(asked) : ''));
       state.apps = config.apps || [];
+      state.categories = config.categories || [];
       state.me = config.me || null;
       state.profile = config.profile || null;
       state.auth = config.auth || null;
