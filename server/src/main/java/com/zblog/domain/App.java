@@ -58,9 +58,9 @@ public class App {
     private String visibility = "public";
 
     /**
-     * 归属的应用分类；空 = 未分类，门户上垫在所有分类组的后面。
-     * 只存 id 不做 JPA 关联 —— 应用和分类各自独立增删改，级联没有意义
-     * （删分类时数据库外键 SET NULL 已经把应用放回未分类了）。
+     * 归属的应用类型；空 = 没归类型，门户上垫在所有类型组的后面。
+     * 只存 id 不做 JPA 关联 —— 应用和类型各自独立增删改，级联没有意义
+     * （删类型时数据库外键 SET NULL 已经把应用放回队尾了）。
      */
     @Column(name = "category_id")
     private Long categoryId;

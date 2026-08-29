@@ -196,8 +196,8 @@ public class SiteController {
 
         Map<String, Object> body = new HashMap<String, Object>();
         body.put("apps", apps.listVisible(me.isPresent(), owner));
-        // 应用按分类分组展示：apps 各自带 categoryId，这里给全部分类和顺序；
-        // 空分类由前端不渲染（有应用才显示，和收藏链接墙同一个取舍）
+        // 应用按类型分组展示：apps 各自带 categoryId，这里给全部类型和顺序；
+        // 空类型由前端不渲染（有应用才显示，和收藏链接墙同一个取舍）
         body.put("categories", appCategories.listAll());
         body.put("menus", menus.listVisible());
         body.put("profile", viewed == null ? profile.get() : ProfileDto.of(viewed));

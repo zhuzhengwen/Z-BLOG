@@ -12,10 +12,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 应用分类的增删改查。
+ * 应用类型的增删改查。
  *
  * 比菜单还简单：只有名字和顺序，没有指向哪、给谁看这些事。
- * 删除时应用由外键 ON DELETE SET NULL 放回「未分类」，内容无损。
+ * 删除时应用由外键 ON DELETE SET NULL 放回队尾，内容无损。
  */
 @Service
 @Transactional(readOnly = true)
@@ -62,8 +62,8 @@ public class AppCategoryService {
     }
 
     /**
-     * 删除分类不删应用：apps.category_id 被外键置空，
-     * 归在这一组的应用回到「未分类」，门户上垫到最后。
+     * 删除类型不删应用：apps.category_id 被外键置空，
+     * 归在这一组的应用门户上垫到最后。
      */
     @Transactional
     public void delete(Long id) {
@@ -98,16 +98,16 @@ public class AppCategoryService {
 
     private void validate(AppCategoryRequest req) {
         if (req == null || !StringUtils.hasText(req.getTitle())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "分类名称不能为空");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "类型名称不能为空");
         }
         if (req.getTitle().trim().length() > 64) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "分类名称过长");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "类型名称过长");
         }
     }
 
     private AppCategory mustFind(Long id) {
         return cats.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "分类不存在"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "类型不存在"));
     }
 
     private int nextOrder() {

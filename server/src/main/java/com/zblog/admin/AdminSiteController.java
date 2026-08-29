@@ -246,9 +246,9 @@ public class AdminSiteController {
         return ok();
     }
 
-    // ── 应用分类（站点级） ──────────────────────────────────
+    // ── 应用类型（站点级） ──────────────────────────────────
 
-    /** 门户首页的应用按这些分类分组展示；返回值带应用数，供后台列表用 */
+    /** 门户首页的应用按这些类型分组展示；返回值带应用数，供后台列表用 */
     @GetMapping("/app-categories")
     public Map<String, Object> listAppCategories() {
         List<AppCategoryDto> cats = appCategories.listAll();
@@ -282,7 +282,7 @@ public class AdminSiteController {
         return appCategories.update(id, req);
     }
 
-    /** 删除分类不删应用：归在这一组的应用回到「未分类」 */
+    /** 删除类型不删应用：归在这一组的应用门户上垫到最后 */
     @DeleteMapping("/app-categories/{id}")
     public Map<String, Object> deleteAppCategory(@PathVariable Long id) {
         appCategories.delete(id);

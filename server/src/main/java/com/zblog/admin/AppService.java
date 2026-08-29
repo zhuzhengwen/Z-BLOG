@@ -229,15 +229,15 @@ public class AppService {
     }
 
     /**
-     * 分类 id 要么没有（未分类）、要么真实存在。
+     * 类型 id 要么没有（不分组）、要么真实存在。
      *
-     * 宁可 400 也不静默落到未分类：后台下拉里选不到的 id 传进来
+     * 宁可 400 也不静默落空：后台下拉里选不到的 id 传进来
      * 多半是前端出了 bug 或请求被改过，静默吞掉会让站长以为归上了。
      */
     private Long validCategory(Long id) {
         if (id == null) return null;
         if (!appCategories.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "应用分类不存在：" + id);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "应用类型不存在：" + id);
         }
         return id;
     }

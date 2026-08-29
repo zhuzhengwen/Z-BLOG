@@ -182,8 +182,8 @@ const SITE_ENTRIES = [
   // 而 home 那一页还会接管前台首页。挂在应用底下就等于没有任何 page 类型
   // 应用时它就打不开了。
   { view: 'pages',   icon: 'page',     title: '页面',     hint: '用区块搭页面，供「自定义页面」应用引用' },
-  // 应用分类也是站点级的：一个分类不属于任何单个应用，反过来每个应用挑一个归属
-  { view: 'appcats', icon: 'folder',   title: '应用分类', hint: '门户首页应用的分组与组间排序' },
+  // 应用类型也是站点级的：一个类型不属于任何单个应用，反过来每个应用挑一个归属
+  { view: 'appcats', icon: 'folder',   title: '应用类型', hint: '门户首页应用的分组与组间排序' },
   { view: 'appearance', icon: 'image', title: '门户外观', hint: '首页背景图与压暗强度' },
   { view: 'portalauth', icon: 'user', title: '登录与注册', hint: '开不开放注册、注册页提示语' },
   { view: 'beian',   icon: 'check',    title: '备案信息', hint: 'ICP 与公安备案号，显示在前台页脚' },
@@ -413,13 +413,21 @@ function landOnHash() {
   const key = (location.hash || '').replace(/^#/, '').trim();
   if (!key) return;
   landOnHash._done = true;
+  gotoHashView(key);
+}
 
-  // 外面传进来的只是一个视图名（/admin#profile、/admin#account），
-  // 而菜单里的 key 带着分组前缀：站长的站点条目是 site-*，
-  // 注册用户的是 my-*，应用页是 app-{id}-{view}。挨个试过去。
+/**
+ * 落到 # 指定的视图（视图名，不带分组前缀）。
+ *
+ * 菜单里的 key 带着分组前缀：站长的站点条目是 site-*，
+ * 注册用户的是 my-*，应用页是 app-{id}-{view}。挨个试过去。
+ * 返回找没找到 —— 找不到（树还没建、名字拼错）时不挪窝。
+ */
+function gotoHashView(key) {
   const candidates = ['site-' + key, 'my-' + key, key];
   const hit = candidates.find((k) => leafIndex[k]);
   if (hit) goToLeaf(hit);
+  return !!hit;
 }
 
 function homeTileHtml(a) {
@@ -712,7 +720,17 @@ function renderUser(me) {
 
   // 「个人资料」按角色分流：站长进站点配置页，注册用户进自己的资料页
   const profile = $('profile-link');
-  if (profile) profile.href = me.owner ? '/admin#profile' : '/admin#account';
+  if (profile) {
+    profile.href = me.owner ? '/admin#profile' : '/admin#account';
+    // href 只对「从别页带 # 进来」有用；人已经站在 /admin 里再点它，
+    // 同页 hash 跳转不会刷新页面，而后台的视图切换又不认 hash ——
+    // 不拦下这个点击就是点了没动静。直接把人领到那一页。
+    profile.addEventListener('click', (e) => {
+      e.preventDefault();
+      toggleUserMenu(false);
+      gotoHashView(me.owner ? 'profile' : 'account');
+    });
+  }
 
   // 置顶影响的是全站列表，不是自己的空间 —— 服务端只认站长传的这个字段，
   // 那就别给注册用户看一个按下去没反应的开关
@@ -2705,10 +2723,11 @@ window.addEventListener('beforeunload', (e) => {
 
 let appsCache = [];
 
-// ── 应用分类 ──────────────────────────────────────────────
+// ── 应用类型 ──────────────────────────────────────────────
 //
-// 门户首页的应用按分类分组展示（从上往下），仿照菜单/标签做成站点可
-// 管理的一张表。应用的编辑弹窗里那个「分类」下拉也从这里取选项。
+// 门户首页的应用按类型分组展示（从上往下），仿照菜单/标签做成站点可
+// 管理的一张表：默认的「应用」类型装着博客和相册，站长再自建好友链接、
+// 导航链接这些类型。应用的编辑弹窗里那个「类型」下拉也从这里取选项。
 
 let appCatsCache = [];
 
@@ -2739,7 +2758,7 @@ function renderAppCatRows() {
   const tbody = $('appcat-rows');
   tbody.innerHTML = appCatsCache.length
     ? appCatsCache.map(appCatRowHtml).join('')
-    : '<tr><td colspan="4" class="empty">还没有分类。应用不分类也能用，只是门户上平铺一排。</td></tr>';
+    : '<tr><td colspan="4" class="empty">还没有类型。先建一个，再在应用里选它。</td></tr>';
 }
 
 function appCatRowHtml(c, i) {
@@ -2762,11 +2781,11 @@ function openAppCatModal(cat) {
   const isNew = !cat;
   const c = cat || { title: '' };
   const fields = [
-    { key: 'title', label: '名称', value: c.title, placeholder: '内容 / 工具 / 项目…',
+    { key: 'title', label: '名称', value: c.title, placeholder: '应用 / 好友链接 / 导航链接…',
       hint: '门户上显示在这组应用上方的一行小标题。' },
   ];
 
-  openModal(isNew ? '新建应用分类' : '编辑应用分类', fields, async () => {
+  openModal(isNew ? '新建应用类型' : '编辑应用类型', fields, async () => {
     await api(isNew ? '/app-categories' : '/app-categories/' + c.id, {
       method: isNew ? 'POST' : 'PUT',
       body: JSON.stringify(readModal(fields)),
@@ -2792,13 +2811,13 @@ $('appcat-rows').addEventListener('click', async (e) => {
     openAppCatModal(cat);
 
   } else if (act === 'delete') {
-    if (!confirm(`确定删除分类「${cat.title}」？归在这一组的应用不会删，会回到「未分类」。`)) return;
+    if (!confirm(`确定删除类型「${cat.title}」？归在这一组的应用不会删，门户上垫到最后。`)) return;
     try {
       await api('/app-categories/' + id, { method: 'DELETE' });
       toast('已删除');
       appCatsCache = [];
       loadAppCats();
-      // 应用回到「未分类」，应用列表那一列也得跟着换字
+      // 应用回到队尾，应用列表那一列也得跟着换字
       loadApps();
     } catch (err) { toast(err.message, true); }
 
@@ -2837,7 +2856,7 @@ async function loadApps() {
   renderNav();
 }
 
-/** 分类名；没归类的显示「未分类」，后台列表用它 */
+/** 类型名；没归类的（删类型后残留）显示「未分类」，后台列表用它 */
 function appCatName(categoryId) {
   if (categoryId == null) return '未分类';
   const hit = appCatsCache.find((c) => c.id === categoryId);
@@ -2886,7 +2905,7 @@ function appChipHtml(a, type, size) {
   return `<span class="app-chip app-chip--emoji"${style}>${escapeHtml(icon)}</span>`;
 }
 
-/** 新建/编辑图标本身：名字、类型、分类、图标、颜色、可见性。配置在另一个弹窗里改 */
+/** 新建/编辑图标本身：名字、模块、类型、图标、颜色、可见性。配置在另一个弹窗里改 */
 async function openAppDialog(app) {
   const creating = !app;
 
@@ -2895,14 +2914,15 @@ async function openAppDialog(app) {
 
   const fields = [
     { key: 'title', label: '名称', value: app ? app.title : '', placeholder: '博客' },
-    { key: 'module', label: '类型', type: 'select', value: app ? app.module : 'link',
+    { key: 'module', label: '模块', type: 'select', value: app ? app.module : 'link',
       options: window.ZModules.options().map((o) => ({ value: o.value, label: o.label + ' — ' + o.summary })),
-      hint: creating ? '建好之后类型还能改，但配置项会跟着换一套。' : '' },
-    { key: 'categoryId', label: '分类', type: 'select',
-      value: app && app.categoryId != null ? String(app.categoryId) : '',
-      options: [{ value: '', label: '未分类 —— 门户上垫在最后' }].concat(
-        appCatsCache.map((c) => ({ value: String(c.id), label: c.title }))),
-      hint: '门户首页按分类分组展示；分类在「站点 → 应用分类」里建。' },
+      hint: creating ? '决定点了图标去哪（博客、相册还是站外网址）。建好之后还能改，但配置项会跟着换一套。' : '' },
+    { key: 'categoryId', label: '类型', type: 'select',
+      // 新建默认归第一个类型（「应用」）；编辑已归类的沿用，没归的也显示第一个
+      value: app && app.categoryId != null ? String(app.categoryId)
+        : (appCatsCache.length ? String(appCatsCache[0].id) : ''),
+      options: appCatsCache.map((c) => ({ value: String(c.id), label: c.title })),
+      hint: '门户首页按类型分组从上往下排；类型在「站点 → 应用类型」里建。' },
     { key: 'icon', label: '图标', value: app ? app.icon : '', half: true,
       placeholder: 'note', list: window.ZIcons.names(),
       hint: '从下拉里挑一个单色图标（推荐）。也接受一个 emoji，或上传图片后填它的地址。' },

@@ -169,7 +169,6 @@
           menuItem('link', '/admin#profile', icon('user'), '编辑个人资料')
         : menuItem('link', '/admin', icon('pen'), '写文章 / 管理内容') +
           menuItem('link', '/admin#account', icon('user'), '编辑个人资料')) +
-      menuItem('link', 'blog.html?u=' + encodeURIComponent(me.login), icon('note'), '我的博客') +
       '<div class="gh-menu__sep"></div>' +
       menuItem('button', 'logout', SVG.signOut, '退出登录');
   }
@@ -475,11 +474,12 @@
   // ── 右栏：应用卡片 ──────────────────────────────────────
 
   /**
-   * 应用按分类分组、从上往下排。
+   * 应用按类型分组、从上往下排。
    *
-   * 分类的顺序由后台「站点 → 应用分类」定；组内仍按应用自己的排序。
-   * 没归类的应用垫在最后（不带标题）—— 不强制站长先建分类才有应用看。
-   * 空的分类整组不出现，和收藏链接墙「有才显示」同一个取舍。
+   * 类型的顺序由后台「站点 → 应用类型」定；组内仍按应用自己的排序。
+   * 默认的「应用」类型装着博客和相册，排最前；没归类的应用垫在最后
+   * （不带标题）—— 删类型后应用回到队尾，不至于凭空消失。
+   * 空的类型整组不出现，和收藏链接墙「有才显示」同一个取舍。
    */
   function renderApps() {
     const grid = $('appGrid');
