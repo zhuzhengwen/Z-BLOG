@@ -613,6 +613,22 @@
           <input class="meta-input" type="text" id="profile-html" placeholder="点击头像跳转的地址">
         </div>
         <div class="meta-item">
+          <label class="meta-label" for="profile-school">学校</label>
+          <input class="meta-input" type="text" id="profile-school" placeholder="毕业 / 在读院校">
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="profile-company">公司</label>
+          <input class="meta-input" type="text" id="profile-company" placeholder="工作单位">
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="profile-job">职位</label>
+          <input class="meta-input" type="text" id="profile-job" placeholder="担任的角色">
+        </div>
+        <div class="meta-item">
+          <label class="meta-label" for="profile-hobbies">爱好</label>
+          <input class="meta-input" type="text" id="profile-hobbies" placeholder="逗号分隔，如 摄影, 篮球">
+        </div>
+        <div class="meta-item">
           <label class="meta-label" for="profile-followers">关注者数</label>
           <input class="meta-input" type="number" id="profile-followers" min="0">
         </div>
@@ -621,6 +637,11 @@
           <input class="meta-input" type="number" id="profile-repos" min="0">
         </div>
       </div>
+
+      <h3 class="section-title section-title--sub">个人照片</h3>
+      <p class="section-hint">显示在你博客的「关于我」页，最多 12 张。</p>
+      <div class="me-photos" id="profile-photos"></div>
+      <input type="file" id="profile-photos-input" accept="image/*" multiple hidden>
 
       <h3 class="section-title section-title--sub">修改密码</h3>
       <p class="section-hint">留空表示不改。</p>

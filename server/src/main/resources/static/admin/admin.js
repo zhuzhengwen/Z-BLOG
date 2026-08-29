@@ -1835,9 +1835,17 @@ const PROFILE_FIELDS = {
   'profile-location':  'location',
   'profile-blog':      'blog',
   'profile-html':      'htmlUrl',
+  // 和注册用户的「我的资料」一致的几项：博客「关于我」的资料卡就靠它们渲染
+  'profile-school':    'school',
+  'profile-company':   'company',
+  'profile-job':       'jobTitle',
+  'profile-hobbies':   'hobbies',
   'profile-followers': 'followers',
   'profile-repos':     'publicRepos',
 };
+
+/** 站长「个人信息」里当前这几张个人照片的地址，保存时随表单一起提交 */
+let profilePhotos = [];
 
 async function loadProfile() {
   try {
@@ -1847,12 +1855,27 @@ async function loadProfile() {
       const key = PROFILE_FIELDS[id];
       $(id).value = p[key] == null ? '' : p[key];
     });
+    profilePhotos = Array.isArray(p.photos) ? p.photos.slice() : [];
     $('profile-current-pass').value = '';
     $('profile-new-pass').value = '';
     updateAvatarPreview();
+    renderProfilePhotos();
   } catch (e) {
     toast(e.message, true);
   }
+}
+
+function renderProfilePhotos() {
+  const box = $('profile-photos');
+  if (!box) return;
+  const tiles = profilePhotos.map((u, i) =>
+    '<div class="me-photos__cell"><img src="' + escapeHtml(u) + '" alt="">' +
+    '<button type="button" class="me-photos__del" data-i="' + i + '" aria-label="删除">×</button></div>'
+  ).join('');
+  const add = profilePhotos.length < 12
+    ? '<button type="button" class="me-photos__add" id="profile-photos-add">＋ 添加</button>'
+    : '';
+  box.innerHTML = tiles + add;
 }
 
 function updateAvatarPreview() {
@@ -1888,10 +1911,36 @@ $('avatar-input').addEventListener('change', async (e) => {
   }
 });
 
+// 个人照片：点「＋ 添加」选图上传，点某张右上角的 × 删除
+$('profile-photos').addEventListener('click', (e) => {
+  const del = e.target.closest('.me-photos__del');
+  if (del) { profilePhotos.splice(Number(del.dataset.i), 1); renderProfilePhotos(); return; }
+  if (e.target.closest('#profile-photos-add')) $('profile-photos-input').click();
+});
+
+$('profile-photos-input').addEventListener('change', async (e) => {
+  const files = [].slice.call(e.target.files);
+  e.target.value = '';
+  if (!files.length) return;
+
+  for (const raw of files) {
+    if (profilePhotos.length >= 12) { toast('最多 12 张', true); break; }
+    try {
+      const file = await ensureUploadable(raw);
+      const form = new FormData();
+      form.append('file', file);
+      const data = await api('/upload', { method: 'POST', body: form });
+      if (data && data.url) { profilePhotos.push(data.url); renderProfilePhotos(); }
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+});
+
 $('profile-form').addEventListener('submit', async (e) => {
   e.preventDefault();
 
-  const payload = {};
+  const payload = { photos: profilePhotos };
   Object.keys(PROFILE_FIELDS).forEach((id) => {
     const el = $(id);
     payload[PROFILE_FIELDS[id]] = el.type === 'number' ? Number(el.value || 0) : el.value.trim();

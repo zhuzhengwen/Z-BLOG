@@ -296,9 +296,8 @@ class App {
     if (parts[0] === 'about') {
       this.activeTag = null;
       this.currentCategory = null;
-      // 关于我按「看的是谁的空间」分流：注册用户空间显示 TA 自己的资料卡，
-      // 站长空间/站点根仍是站长在搭建器里维护的那张关于页。逻辑在 _routeAbout 里，
-      // 因为要先异步取一次该空间的资料才知道对方是不是站长。
+      // 关于我：站长和注册用户都由「当前空间主人的资料」拼成资料卡，逻辑在
+      // _routeAbout 里（要先异步取一次该空间的资料）。
       this._routeAbout();
     } else if (parts[0] === 'p' && parts[1]) {
       this.activeTag = null;
