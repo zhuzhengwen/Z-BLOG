@@ -216,12 +216,13 @@ function showView(name) {
 let leafIndex = {};
 
 function highlightLeaf() {
-  document.querySelectorAll('#sidenav .snav-leaf').forEach((el) => {
+  // 顶栏横条和手机面板里同一个 leaf 的按钮一起点亮
+  document.querySelectorAll('#topnav [data-leaf], #nav-panel [data-leaf]').forEach((el) => {
     el.classList.toggle('is-active', el.dataset.leaf === activeLeaf);
   });
-  // 父节点跟着高亮：菜单收起时，你至少还看得出在哪个应用里
-  document.querySelectorAll('#sidenav .snav-node').forEach((node) => {
-    node.classList.toggle('has-active', !!node.querySelector('.snav-leaf.is-active'));
+  // 下拉入口跟着高亮：收起时也看得出当前在哪个应用/站点里
+  document.querySelectorAll('#topnav .topnav__group, #nav-panel .np-group').forEach((g) => {
+    g.classList.toggle('has-active', !!g.querySelector('[data-leaf].is-active'));
   });
 }
 
@@ -233,8 +234,8 @@ function navTo(leafKey, view, app) {
   openTab(leafKey);
   renderCrumb();
   showView(view);
-  // 手机端导航后收起抽屉
-  if (isMobile()) closeDrawer();
+  // 手机端导航后收起菜单面板
+  if (isMobile()) closeNavPanel();
 }
 
 // ── 面包屑 ────────────────────────────────────────────────
@@ -325,39 +326,35 @@ $('tabbar').addEventListener('click', (e) => {
   if (tab) goToLeaf(tab.dataset.tab);
 });
 
-// ── 侧边栏折叠 / 手机端抽屉 ──────────────────────────────
+// ── 手机端菜单面板 ───────────────────────────────────────
+//
+// 桌面横向菜单放不下时（窄屏），汉堡按钮点开一个竖排面板 #nav-panel，
+// 里面是整棵菜单树。桌面下这个面板和汉堡都隐藏，靠顶栏横条导航。
 
 /** 手机端判定：和 CSS @media (max-width: 768px) 保持一致 */
 function isMobile() { return window.innerWidth <= 768; }
 
-function openDrawer() {
-  const drawer = $('sidenav-drawer');
-  const backdrop = $('sidenav-backdrop');
-  drawer.classList.add('is-drawer-open');
-  backdrop.hidden = false;
+function openNavPanel() {
+  $('nav-panel').classList.add('is-open');
+  $('nav-backdrop').hidden = false;
+  const t = $('nav-toggle');
+  if (t) t.setAttribute('aria-expanded', 'true');
 }
 
-function closeDrawer() {
-  const drawer = $('sidenav-drawer');
-  const backdrop = $('sidenav-backdrop');
-  drawer.classList.remove('is-drawer-open');
-  backdrop.hidden = true;
+function closeNavPanel() {
+  $('nav-panel').classList.remove('is-open');
+  $('nav-backdrop').hidden = true;
+  const t = $('nav-toggle');
+  if (t) t.setAttribute('aria-expanded', 'false');
 }
 
-$('collapse-btn').addEventListener('click', () => {
-  if (isMobile()) {
-    // 手机端：开关抽屉
-    const drawer = $('sidenav-drawer');
-    if (drawer.classList.contains('is-drawer-open')) closeDrawer();
-    else openDrawer();
-  } else {
-    // PC端：折叠/展开侧边栏
-    $('admin-shell').classList.toggle('is-collapsed');
-  }
+$('nav-toggle').addEventListener('click', () => {
+  if ($('nav-panel').classList.contains('is-open')) closeNavPanel();
+  else openNavPanel();
 });
 
-// 点遮罩层关闭抽屉
-$('sidenav-backdrop').addEventListener('click', closeDrawer);
+// 点遮罩层关闭面板
+$('nav-backdrop').addEventListener('click', closeNavPanel);
 
 function showApp() {
   $('app-view').hidden = false;
@@ -365,7 +362,7 @@ function showApp() {
   if (!isOwner) {
     // 注册用户没有「总览」可看 —— 那一页是应用和站点设置的入口。
     // 直接落在他唯一关心的地方：自己的文章。
-    renderSidebar();
+    renderNav();
     navTo('my-posts', 'list');
     // 门户上「个人资料」指的是 /admin#account，带 # 进来就落到那一页
     landOnHash();
@@ -397,7 +394,7 @@ async function renderHomeGrids() {
     grid.innerHTML = `<p class="section-hint">${escapeHtml(e.message)}</p>`;
   }
   // 应用列表就是菜单树的数据源，列表变了树跟着重建
-  renderSidebar();
+  renderNav();
   landOnHash();
 }
 
@@ -468,160 +465,196 @@ $('home-site').addEventListener('click', (e) => {
 
 $('manage-apps-btn').addEventListener('click', () => navTo('site-apps', 'apps'));
 
-// ── 左侧菜单树 ────────────────────────────────────────────
+// ── 顶栏横向菜单 + 手机端竖排面板 ─────────────────────────
 //
-// 树有两组：「应用」按 appsCache 动态生成，每个应用一个可折叠节点，
-// 子项来自 js/modules.js 的 adminTabs（和门户共用同一份定义）；
-// 「站点」是固定的几个站点级条目。顶栏从此只管全局动作（看门户、退出），
-// 「你在哪儿」这件事完全交给树的高亮。
+// 同一份数据渲染两处：
+//   #topnav    桌面横向条 —— 应用和「站点」是带下拉的入口，点开选一项即跳转
+//   #nav-panel 手机竖排面板 —— 汉堡点开，整棵树平铺（分组标题 + 子项）
+// 两处按钮都带同样的 data-leaf / data-view / data-app-id / data-action，
+// 点击与高亮共用 onNavActivate + highlightLeaf。面包屑/标签页要用的 leafIndex
+// 在 navModel 里一并建好。
 
-/** 收起的应用节点。默认全展开 —— 应用就两三个，收着反而多一步 */
-const collapsedNodes = new Set();
+/**
+ * 当前用户的菜单模型：返回顶层条目数组（leaf 或 menu），顺便把每个能落地的
+ * leaf（有 view 的）记进 leafIndex。站长看应用/站点两组，注册用户看自己三项。
+ */
+function navModel() {
+  const items = [];
 
-function renderSidebar() {
-  const nav = $('sidenav');
-  if (!nav) return;
-
-  // 每次重建菜单都重建索引，两者永远同步
-  leafIndex = {};
-
-  // 注册用户只有自己的内容：应用是站点结构、用户和备案是站点设置，
-  // 那些接口他一个都调不通，摆在菜单里只会点一个 403 一个
   if (!isOwner) {
-    nav.innerHTML =
-      '<p class="snav-group">我的内容</p>' +
-      leafHtml('my-posts', '我的文章', {
-        view: 'list', icon: 'note', hint: '写文章、管理草稿', crumbs: ['我的内容', '我的文章'],
-      }) +
-      leafHtml('my-photos', '我的相册', {
-        view: 'photos', icon: 'image', hint: '上传和整理照片', crumbs: ['我的内容', '我的相册'],
-      }) +
-      '<p class="snav-group">账号</p>' +
-      leafHtml('my-account', '我的资料', {
-        view: 'account', icon: 'user', hint: '头像、昵称与密码', crumbs: ['账号', '我的资料'],
-      });
-
-    highlightLeaf();
-    renderTabs();
-    renderCrumb();
-    return;
+    items.push(leafEntry('my-posts', '我的文章', { view: 'list', icon: 'note', crumbs: ['我的内容', '我的文章'] }));
+    items.push(leafEntry('my-photos', '我的相册', { view: 'photos', icon: 'image', crumbs: ['我的内容', '我的相册'] }));
+    items.push(leafEntry('my-account', '我的资料', { view: 'account', icon: 'user', crumbs: ['账号', '我的资料'] }));
+    return items;
   }
 
-  const appNodes = appsCache.map((app) => {
+  items.push(leafEntry('home', '总览', { view: 'home', icon: 'home', crumbs: ['总览'] }));
+
+  appsCache.forEach((app) => {
     const type = window.ZModules.get(app.module);
     const tabs = (type && type.adminTabs) || [];
-    const collapsed = collapsedNodes.has(app.id);
+    const children = tabs.map((t) => leafEntry(`app-${app.id}-${t.view}`, t.title, {
+      view: t.view,
+      appId: app.id,
+      pageSlug: t.slug,
+      tabTitle: t.title === app.title ? app.title : `${app.title}·${t.title}`,
+      crumbs: ['应用', app.title, t.title],
+    }));
+    children.push(leafEntry(`app-${app.id}-config`, '配置', { appId: app.id, action: 'config', icon: 'settings' }));
+    items.push({ kind: 'menu', key: `app-${app.id}`, title: app.title, app: app, type: type, children: children });
+  });
 
-    const leaves = tabs.map((t) =>
-      leafHtml(`app-${app.id}-${t.view}`, t.title, {
-        view: t.view,
-        appId: app.id,
-        pageSlug: t.slug,
-        hint: t.hint || '',
-        tabTitle: t.title === app.title ? app.title : `${app.title}·${t.title}`,
-        crumbs: ['应用', app.title, t.title],
-      })
-    ).join('') + leafHtml(`app-${app.id}-config`, '配置', {
-      appId: app.id, action: 'config', icon: 'settings',
-      hint: '图标、颜色与模块设置',
-    });
+  items.push(leafEntry('new-app', '新建应用', { action: 'new-app', icon: 'plus' }));
 
-    const typeName = type ? type.label : app.module;
-    const nodeHint = app.description || typeName;
+  const siteChildren = [
+    leafEntry('site-apps', '应用图标', { view: 'apps', icon: 'grid', crumbs: ['站点', '应用图标'] }),
+  ].concat(SITE_ENTRIES.map((s) => leafEntry('site-' + s.view, s.title, {
+    view: s.view, icon: s.icon, badge: s.view === 'users', crumbs: ['站点', s.title],
+  })));
+  items.push({ kind: 'menu', key: 'site', title: '站点', icon: 'settings', badge: true, children: siteChildren });
 
-    return `<div class="snav-node${collapsed ? ' is-collapsed' : ''}" data-node="${app.id}">
-      <button class="snav-node__head" type="button" title="${escapeHtml(app.title)}">
-        ${appChipHtml(app, type, 16)}
-        <span class="snav-node__body">
-          <span class="snav-node__title">${escapeHtml(app.title)}${app.enabled ? '' : ' <span class="snav-node__off">停用</span>'}</span>
-          <span class="snav-node__hint">${escapeHtml(nodeHint)}</span>
-        </span>
-        <span class="snav-node__chevron" aria-hidden="true"></span>
-      </button>
-      <div class="snav-node__children">${leaves}</div>
-    </div>`;
-  }).join('');
-
-  nav.innerHTML =
-    leafHtml('home', '总览', { view: 'home', icon: 'home', hint: '应用和站点一览', crumbs: ['总览'] }) +
-    '<p class="snav-group">应用</p>' +
-    appNodes +
-    leafHtml('new-app', '新建应用', { action: 'new-app', icon: 'plus', hint: '添加一个图标到门户' }) +
-    '<p class="snav-group">站点</p>' +
-    leafHtml('site-apps', '应用图标', { view: 'apps', icon: 'grid', hint: '门户图标的排列与管理', crumbs: ['站点', '应用图标'] }) +
-    SITE_ENTRIES.map((s) => leafHtml('site-' + s.view, s.title, {
-      view: s.view, icon: s.icon, hint: s.hint, badge: s.view === 'users', crumbs: ['站点', s.title],
-    })).join('');
-
-  highlightLeaf();
-  renderTabs();
-  renderCrumb();
+  return items;
 }
 
-function leafHtml(key, title, opts) {
+/** 建一个 leaf 条目，并把能落地的（有 view 的）记进 leafIndex */
+function leafEntry(key, title, opts) {
   const o = opts || {};
-
-  // 只有真正能落地的页面才进索引 —— 「配置」「新建应用」是弹窗，
-  // 进了索引就会被开成一个永远空白的标签页
   if (o.view) {
     leafIndex[key] = {
       title: o.tabTitle || title,
       view: o.view,
       appId: o.appId,
-      // 页面搭建器专用：这个入口想直接打开哪一页（按 slug）。
-      // 没有就按老规矩停在首页上。
       pageSlug: o.pageSlug,
       crumbs: o.crumbs || [title],
     };
   }
-
-  const icon = o.icon
-    ? `<span class="snav-leaf__icon">${window.ZIcons.render(o.icon, 16)}</span>`
-    : '<span class="snav-leaf__icon snav-leaf__icon--dot" aria-hidden="true"></span>';
-  const badge = o.badge ? '<span class="tab__badge js-pending-badge" hidden></span>' : '';
-  const hint = o.hint
-    ? `<span class="snav-leaf__hint">${escapeHtml(o.hint)}</span>`
-    : '';
-  const attrs =
-    ` data-leaf="${key}"` +
-    (o.view ? ` data-view="${o.view}"` : '') +
-    (o.appId != null ? ` data-app-id="${o.appId}"` : '') +
-    (o.action ? ` data-action="${o.action}"` : '');
-  return `<button class="snav-leaf" type="button"${attrs} title="${escapeHtml(title)}">` +
-         `${icon}<span class="snav-leaf__body"><span class="snav-leaf__text">${escapeHtml(title)}</span>${hint}</span>${badge}</button>`;
+  return Object.assign({ kind: 'leaf', key: key, title: title }, o);
 }
 
-$('sidenav').addEventListener('click', (e) => {
-  const head = e.target.closest('.snav-node__head');
-  if (head) {
-    const node = head.parentElement;
-    const id = Number(node.dataset.node);
-    node.classList.toggle('is-collapsed');
-    if (node.classList.contains('is-collapsed')) collapsedNodes.add(id);
-    else collapsedNodes.delete(id);
+function renderNav() {
+  leafIndex = {};
+  const model = navModel();
+  renderTopnav(model);
+  renderNavPanel(model);
+  highlightLeaf();
+  renderTabs();
+  renderCrumb();
+}
+
+// ── 桌面横向条 ───────────────────────────────────────────
+
+function renderTopnav(model) {
+  const nav = $('topnav');
+  if (!nav) return;
+  nav.innerHTML = model.map((it) => it.kind === 'menu' ? topGroupHtml(it) : topLeafHtml(it)).join('');
+}
+
+function topLeafHtml(leaf) {
+  return `<button class="topnav__item"${leafAttrs(leaf)} title="${escapeHtml(leaf.title)}">` +
+         `${leafIcon(leaf)}<span class="topnav__label">${escapeHtml(leaf.title)}</span>${leafBadge(leaf)}</button>`;
+}
+
+function topGroupHtml(group) {
+  const chip = group.app
+    ? appChipHtml(group.app, group.type, 16)
+    : `<span class="topnav__ic">${window.ZIcons.render(group.icon || 'grid', 16)}</span>`;
+  const badge = group.badge ? '<span class="tab__badge js-pending-badge" hidden></span>' : '';
+  const off = group.app && !group.app.enabled ? ' <span class="topnav__off">停用</span>' : '';
+  const menu = group.children.map((c) => menuItemHtml(c)).join('');
+  return `<div class="topnav__group" data-group="${escapeHtml(group.key)}">` +
+           `<button class="topnav__item topnav__item--toggle" type="button" title="${escapeHtml(group.title)}">` +
+             `${chip}<span class="topnav__label">${escapeHtml(group.title)}${off}</span>${badge}` +
+             `<span class="topnav__caret" aria-hidden="true"></span>` +
+           `</button>` +
+           `<div class="topnav__menu">${menu}</div>` +
+         `</div>`;
+}
+
+/** 下拉里的一项 */
+function menuItemHtml(leaf) {
+  return `<button class="topnav__mitem"${leafAttrs(leaf)} title="${escapeHtml(leaf.title)}">` +
+         `${leafIcon(leaf)}<span class="topnav__mtext">${escapeHtml(leaf.title)}</span>${leafBadge(leaf)}</button>`;
+}
+
+// ── 手机竖排面板 ─────────────────────────────────────────
+
+function renderNavPanel(model) {
+  const nav = $('nav-panel');
+  if (!nav) return;
+  nav.innerHTML = model.map((it) => {
+    if (it.kind !== 'menu') return panelLeafHtml(it);
+    const chip = it.app
+      ? appChipHtml(it.app, it.type, 16)
+      : `<span class="topnav__ic">${window.ZIcons.render(it.icon || 'grid', 16)}</span>`;
+    const badge = it.badge ? '<span class="tab__badge js-pending-badge" hidden></span>' : '';
+    return `<div class="np-group" data-group="${escapeHtml(it.key)}">` +
+             `<div class="np-glabel">${chip}<span>${escapeHtml(it.title)}</span>${badge}</div>` +
+             it.children.map((c) => panelLeafHtml(c)).join('') +
+           `</div>`;
+  }).join('');
+}
+
+function panelLeafHtml(leaf) {
+  return `<button class="np-leaf"${leafAttrs(leaf)}>` +
+         `${leafIcon(leaf)}<span class="np-text">${escapeHtml(leaf.title)}</span>${leafBadge(leaf)}</button>`;
+}
+
+// ── 共用小工具 ───────────────────────────────────────────
+
+function leafAttrs(leaf) {
+  return ` data-leaf="${escapeHtml(leaf.key)}"` +
+         (leaf.view ? ` data-view="${escapeHtml(leaf.view)}"` : '') +
+         (leaf.appId != null ? ` data-app-id="${leaf.appId}"` : '') +
+         (leaf.action ? ` data-action="${escapeHtml(leaf.action)}"` : '');
+}
+function leafIcon(leaf) {
+  return leaf.icon
+    ? `<span class="nav-ic">${window.ZIcons.render(leaf.icon, 16)}</span>`
+    : '<span class="nav-ic nav-ic--dot" aria-hidden="true"></span>';
+}
+function leafBadge(leaf) {
+  return leaf.badge ? '<span class="tab__badge js-pending-badge" hidden></span>' : '';
+}
+
+// ── 点击与下拉开合（顶栏和手机面板共用一套）───────────────
+
+function closeAllMenus() {
+  document.querySelectorAll('#topnav .topnav__group.is-open').forEach((g) => g.classList.remove('is-open'));
+}
+
+function onNavActivate(e) {
+  // 桌面下拉入口：开/关它自己的菜单
+  const toggle = e.target.closest('.topnav__item--toggle');
+  if (toggle) {
+    const group = toggle.closest('.topnav__group');
+    const wasOpen = group.classList.contains('is-open');
+    closeAllMenus();
+    if (!wasOpen) group.classList.add('is-open');
     return;
   }
 
-  const leaf = e.target.closest('.snav-leaf');
+  const leaf = e.target.closest('[data-leaf]');
   if (!leaf) return;
 
   const app = leaf.dataset.appId
     ? appsCache.find((a) => a.id === Number(leaf.dataset.appId))
     : null;
 
-  // 配置和新建都是弹窗不是视图，开完弹窗高亮留在原地
-  if (leaf.dataset.action === 'config') {
-    if (isMobile()) closeDrawer();
-    if (app) openAppConfigDialog(app);
-    return;
-  }
-  if (leaf.dataset.action === 'new-app') {
-    if (isMobile()) closeDrawer();
-    openAppDialog(null);
-    return;
-  }
+  closeAllMenus();
+  if (isMobile()) closeNavPanel();
+
+  // 配置和新建是弹窗不是视图，开完弹窗高亮留在原地
+  if (leaf.dataset.action === 'config') { if (app) openAppConfigDialog(app); return; }
+  if (leaf.dataset.action === 'new-app') { openAppDialog(null); return; }
 
   navTo(leaf.dataset.leaf, leaf.dataset.view, app);
+}
+
+$('topnav').addEventListener('click', onNavActivate);
+$('nav-panel').addEventListener('click', onNavActivate);
+// 点顶栏以外的地方，收起打开着的下拉
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#topnav')) closeAllMenus();
 });
 
 /** 从总览磁贴进入某个应用：跳到它的第一个功能页 */
@@ -2628,7 +2661,7 @@ async function loadApps() {
     tbody.innerHTML = `<tr><td colspan="8" class="empty">${escapeHtml(e.message)}</td></tr>`;
   }
   // 这里也会改 appsCache（新建/删除应用后重新拉取），树要跟着变
-  renderSidebar();
+  renderNav();
 }
 
 function appRowHtml(a) {
