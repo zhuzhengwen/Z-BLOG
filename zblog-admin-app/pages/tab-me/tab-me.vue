@@ -34,20 +34,14 @@
           </view>
         </block>
 
-        <!-- 收藏链接：站长收藏的外链平铺成入口，和门户应用一样每行最多 4 个 -->
-        <block v-if="favLinks.length">
-          <text class="group-label">收藏链接</text>
-          <view class="apps">
-            <view v-for="(l, i) in favLinks" :key="l.number"
-              class="app" hover-class="app--press" :hover-stay-time="60" @click="openLink(l)">
-              <view class="app__tile app__tile--link" :style="{ background: tint(i) }">
-                <text class="app__tile-letter">{{ initialOf(l.title) }}</text>
-                <image v-if="l.fav" class="app__tile-fav" :src="l.fav" mode="aspectFill" @error="l.fav = ''" />
-              </view>
-              <text class="app__name">{{ l.title }}</text>
-            </view>
+        <!-- 收藏链接：门户应用下方单独一张入口卡片，点开进 App 原生收藏链接列表页 -->
+        <view v-if="hasFavlinks" class="group group--gap" hover-class="item--press" :hover-stay-time="60"
+          @click="go('/pages/links/links')">
+          <view class="item item--last">
+            <view class="item__chip"><image class="item__chip-img" :src="ic('link')" mode="widthFix" /></view>
+            <text class="item__title">收藏链接</text><text class="item__arrow">›</text>
           </view>
-        </block>
+        </view>
 
         <!-- 内容管理（仅站长） -->
         <block v-if="owner">
@@ -107,12 +101,9 @@ import { getServer, getLogin, logout } from '../../utils/auth.js'
 import { resetNotify, startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
 
-const LINK_COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b',
-                     '#ef4444', '#ec4899', '#6366f1', '#14b8a6', '#f97316']
-
 export default {
   data() {
-    return { login: '', owner: false, profile: {}, apps: [], favLinks: [], statusBarHeight: 20 }
+    return { login: '', owner: false, profile: {}, apps: [], hasFavlinks: false, statusBarHeight: 20 }
   },
   computed: {
     initial() { return (this.profile.name || this.login || '?').charAt(0).toUpperCase() },
@@ -142,66 +133,10 @@ export default {
         const list = await api.siteApps() || []
         // 只留启用的，外链缺地址的也过滤掉，免得点了个死链
         const usable = list.filter((a) => a.enabled !== false && this.appEntry(a))
-        // 收藏链接不再当成一个「门户应用」图标，而是把它收藏的链接单独平铺在下面
+        // 收藏链接不当成门户应用图标，而是单独一张入口卡片（见模板），点开进原生列表页
         this.apps = usable.filter((a) => a.module !== 'favlinks')
-        if (usable.some((a) => a.module === 'favlinks')) this.loadFavLinks()
-        else this.favLinks = []
-      } catch (e) { this.apps = []; this.favLinks = [] /* 拉不到就不显示这一栏 */ }
-    },
-
-    // ── 收藏链接（和门户「收藏链接」分类同源：打了 link 标签的文章）──
-    tint(i) { return LINK_COLORS[i % LINK_COLORS.length] },
-    initialOf(n) { return (n || '?').charAt(0).toUpperCase() },
-
-    /** 和门户 portal.js#linkMenuId 一致：找派生 label 为 'link' 的菜单 */
-    async linkFilter() {
-      try {
-        const menus = await api.siteMenus() || []
-        const hit = menus.find((m) => (m.kind === 'label' ? m.target : m.title) === 'link')
-        if (hit && hit.id) return 'menu=' + hit.id
-      } catch (e) { /* 拿不到菜单就用标签兜底 */ }
-      return 'label=link'
-    },
-
-    async loadFavLinks() {
-      try {
-        const filter = await this.linkFilter()
-        const login = getLogin()
-        const data = await api.publicPosts(
-          filter + '&perPage=100&page=1' + (login ? '&u=' + encodeURIComponent(login) : ''))
-        const items = (data && data.items) || []
-        this.favLinks = items.map((it) => this.toLink(it))
-      } catch (e) { this.favLinks = [] }
-    },
-
-    /** 正文里第一个 http(s):// 或 www. 网址，就是这条收藏的目标地址 */
-    toLink(it) {
-      const body = (it.body || '').trim()
-      const m = body.match(/(https?:\/\/|www\.)[^\s<>"'\]]+/)
-      let url = m ? m[0] : ''
-      if (url.indexOf('www.') === 0) url = 'https://' + url
-      let host = ''
-      let fav = ''
-      if (url) {
-        host = url.replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0]
-        if (host) {
-          fav = 'https://wsrv.nl/?url=' +
-            encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico') +
-            '&w=64&output=webp'
-        }
-      }
-      return { number: it.number, title: it.title || '(无标题)', url: url || '', host, fav }
-    },
-
-    openLink(l) {
-      // 有外链就在 App 内打开那个网址；没有就打开这篇文章
-      const url = l.url
-        ? l.url
-        : getServer().replace(/\/$/, '') + '/blog.html#/post/' + l.number
-      uni.navigateTo({
-        url: '/pages/webview/webview?url=' + encodeURIComponent(url) +
-             '&title=' + encodeURIComponent(l.title),
-      })
+        this.hasFavlinks = usable.some((a) => a.module === 'favlinks')
+      } catch (e) { this.apps = []; this.hasFavlinks = false /* 拉不到就不显示 */ }
     },
 
     // ── 门户应用入口 ──────────────────────────────────────
@@ -282,6 +217,8 @@ export default {
 
 .group-label { display: block; font-size: 23rpx; color: #94a3b8; margin: 34rpx 8rpx 14rpx; }
 .group { background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx; overflow: hidden; }
+/* 紧跟门户应用下方的独立入口卡片：不带分组标题，靠自身留出上间距 */
+.group--gap { margin-top: 24rpx; }
 
 /* 门户应用：一排图标启动器（每行 4 个，超出自动换行） */
 .apps {
@@ -302,9 +239,6 @@ export default {
   display: flex; align-items: center; justify-content: center;
 }
 .app__icon { width: 46rpx; height: 46rpx; }
-/* 收藏链接磁贴：底色首字母 +（能拿到就盖上）站点 favicon */
-.app__tile-letter { font-size: 42rpx; font-weight: 700; color: #fff; }
-.app__tile-fav { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .app__name {
   font-size: 22rpx; color: #475569; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
