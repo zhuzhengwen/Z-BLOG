@@ -9,6 +9,7 @@ import com.zblog.domain.Post;
 import com.zblog.repo.CommentRepository;
 import com.zblog.repo.LabelRepository;
 import com.zblog.repo.MenuRepository;
+import com.zblog.repo.PostLikeRepository;
 import com.zblog.repo.PostRepository;
 import com.zblog.repo.UserRepository;
 import org.springframework.data.domain.Page;
@@ -22,8 +23,10 @@ import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -41,17 +44,19 @@ public class BlogService {
     private final LabelRepository labels;
     private final MenuRepository menus;
     private final CommentRepository comments;
+    private final PostLikeRepository likes;
     private final UserRepository users;
     private final PostMapper mapper;
     private final AccountService accounts;
 
     public BlogService(PostRepository posts, LabelRepository labels, MenuRepository menus,
-                       CommentRepository comments, UserRepository users, PostMapper mapper,
-                       AccountService accounts) {
+                       CommentRepository comments, PostLikeRepository likes, UserRepository users,
+                       PostMapper mapper, AccountService accounts) {
         this.posts = posts;
         this.labels = labels;
         this.menus = menus;
         this.comments = comments;
+        this.likes = likes;
         this.users = users;
         this.mapper = mapper;
         this.accounts = accounts;
@@ -110,7 +115,9 @@ public class BlogService {
                 .filter(this::visible)
                 .map(post -> {
                     post.setViews(post.getViews() + 1);
-                    return mapper.toPost(post);
+                    int likeN = (int) likes.countByPostId(post.getId());
+                    int commentN = (int) comments.countByPostIdAndApprovedTrue(post.getId());
+                    return mapper.toPost(post, likeN, commentN);
                 });
     }
 
@@ -156,7 +163,21 @@ public class BlogService {
     }
 
     private List<PostDto> toPosts(Page<Post> page) {
-        return page.getContent().stream().map(mapper::toPost).collect(Collectors.toList());
+        List<Post> content = page.getContent();
+        if (content.isEmpty()) return new ArrayList<>();
+
+        // 一页的点赞数、已审评论数各一次批量查，避免逐篇 N 次查库
+        List<Long> ids = content.stream().map(Post::getId).collect(Collectors.toList());
+        Map<Long, Long> likeCount = new HashMap<>();
+        for (Object[] row : likes.countByPostIds(ids)) likeCount.put((Long) row[0], (Long) row[1]);
+        Map<Long, Long> commentCount = new HashMap<>();
+        for (Object[] row : comments.countByPostIds(ids)) commentCount.put((Long) row[0], (Long) row[1]);
+
+        return content.stream()
+                .map(p -> mapper.toPost(p,
+                        likeCount.getOrDefault(p.getId(), 0L).intValue(),
+                        commentCount.getOrDefault(p.getId(), 0L).intValue()))
+                .collect(Collectors.toList());
     }
 
     /** label=a,b 表示「同时含有 a 和 b」 */

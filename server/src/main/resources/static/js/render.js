@@ -308,9 +308,23 @@ function renderPostCard(issue, categories) {
     ${gridHtml}
     <div class="moment-card__footer">
       <time class="moment-card__date">${formatDate(issue.createdAt)}</time>
-      <span class="moment-card__comments"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg> ${issue.comments}</span>
+      ${renderPostStats(issue)}
     </div>
   </article>`;
+}
+
+/** 卡片右下角的三个计数：阅读 / 点赞 / 评论。点赞、评论数由后端按真实表现算 */
+function renderPostStats(issue) {
+  const eye = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const heart = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.5 1.1-1a5.5 5.5 0 0 0 0-7.9z"/></svg>';
+  const chat = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>';
+  const stat = (icon, n, label) =>
+    `<span class="moment-card__stat" title="${label}">${icon}<span>${n || 0}</span></span>`;
+  return '<div class="moment-card__stats">' +
+    stat(eye, issue.views, '阅读') +
+    stat(heart, issue.likes, '点赞') +
+    stat(chat, issue.comments, '评论') +
+    '</div>';
 }
 
 // ── 思考时间线 ─────────────────────────────────────────────────
@@ -527,20 +541,17 @@ function renderProfileAbout(p) {
 
   return `
   <article class="about-me">
-    <div class="about-me__cover"></div>
-    <div class="about-me__body">
-      <div class="about-me__head">
-        ${avatarHtml}
-        <div class="about-me__id">
-          <h2 class="about-me__name">${name}</h2>
-          <span class="about-me__login">@${login}</span>
-        </div>
+    <div class="about-me__head">
+      ${avatarHtml}
+      <div class="about-me__id">
+        <h2 class="about-me__name">${name}</h2>
+        <span class="about-me__login">@${login}</span>
       </div>
-      ${p.bio ? `<p class="about-me__bio">${escapeHtml(p.bio)}</p>` : ''}
-      ${rows.length ? `<div class="about-me__meta">${rows.join('')}</div>` : ''}
-      ${hobbyHtml}
-      ${photoHtml}
     </div>
+    ${p.bio ? `<p class="about-me__bio">${escapeHtml(p.bio)}</p>` : ''}
+    ${rows.length ? `<div class="about-me__meta">${rows.join('')}</div>` : ''}
+    ${hobbyHtml}
+    ${photoHtml}
   </article>`;
 }
 

@@ -47,6 +47,17 @@ public class PostMapper {
     }
 
     public PostDto toPost(Post post) {
+        // post.commentsCount 这个冗余计数没人维护，一直是 0；点赞也没有列。
+        // 单篇场景交给带计数的重载去算真实值，这里退化成 0 只作兜底。
+        return toPost(post, 0, post.getCommentsCount() == null ? 0 : post.getCommentsCount());
+    }
+
+    /**
+     * 带上真实的点赞数、已审评论数。列表/单篇都从 post_likes、comments 两张表
+     * 现算 —— commentsCount 那个冗余列没人维护、一直是 0。调用方（BlogService）
+     * 一次批量数好一页的数，再传进来，避免逐篇 N 次查库。
+     */
+    public PostDto toPost(Post post, int likes, int comments) {
         List<LabelDto> labels = post.getLabels().stream()
                 // Set 无序，固定按名字排，避免同一篇文章两次请求标签顺序不一样
                 .sorted(Comparator.comparing(Label::getName))
@@ -60,7 +71,8 @@ public class PostMapper {
                 post.getState(),
                 labels,
                 toAuthor(post.getAuthor()),
-                post.getCommentsCount() == null ? 0 : post.getCommentsCount(),
+                comments,
+                likes,
                 Boolean.TRUE.equals(post.getPinned()),
                 post.getViews() == null ? 0 : post.getViews(),
                 post.getCreatedAt().toString(),

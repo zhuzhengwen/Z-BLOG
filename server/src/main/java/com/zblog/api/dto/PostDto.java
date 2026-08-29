@@ -32,6 +32,9 @@ public class PostDto {
     /** 评论【条数】，不是评论列表 */
     private final int comments;
 
+    /** 点赞数（来自 post_likes 表，App 朋友圈点的赞也算在内） */
+    private final int likes;
+
     private final boolean pinned;
     private final int views;
 
