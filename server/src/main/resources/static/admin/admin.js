@@ -1915,21 +1915,44 @@ $('profile-form').addEventListener('submit', async (e) => {
    站长两页都能进，但他没必要用这一页 —— 对他来说「站长资料」就是
    「我的资料」，是同一行数据。所以菜单里只给注册用户放这一条。 */
 
+/** 「我的资料」里当前这几张个人照片的地址，保存时随表单一起提交 */
+let accountPhotos = [];
+
 async function loadAccount() {
   try {
-    const body = await request('/api/auth/me');
-    const me = (body && body.user) || {};
+    // 走 /api/me/profile 而不是 /api/auth/me：前者返回 school/company/jobTitle/
+    // hobbies/photos 这些丰富字段（博客「关于我」就靠它们渲染），后者只有基础三项。
+    const me = await request('/api/me/profile') || {};
 
     $('account-login').value = me.login || '';
     $('account-name').value = me.name || '';
     $('account-bio').value = me.bio || '';
     $('account-avatar').value = me.avatarUrl || '';
+    $('account-school').value = me.school || '';
+    $('account-company').value = me.company || '';
+    $('account-job').value = me.jobTitle || '';
+    $('account-hobbies').value = me.hobbies || '';
+    accountPhotos = Array.isArray(me.photos) ? me.photos.slice() : [];
     $('account-old-pass').value = '';
     $('account-new-pass').value = '';
     updateAccountAvatarPreview();
+    renderAccountPhotos();
   } catch (e) {
     toast(e.message, true);
   }
+}
+
+function renderAccountPhotos() {
+  const box = $('account-photos');
+  if (!box) return;
+  const tiles = accountPhotos.map((u, i) =>
+    '<div class="me-photos__cell"><img src="' + escapeHtml(u) + '" alt="">' +
+    '<button type="button" class="me-photos__del" data-i="' + i + '" aria-label="删除">×</button></div>'
+  ).join('');
+  const add = accountPhotos.length < 12
+    ? '<button type="button" class="me-photos__add" id="account-photos-add">＋ 添加</button>'
+    : '';
+  box.innerHTML = tiles + add;
 }
 
 function updateAccountAvatarPreview() {
@@ -1966,6 +1989,32 @@ $('account-avatar-input').addEventListener('change', async (e) => {
   }
 });
 
+// 个人照片：点「＋ 添加」选图上传，点某张右上角的 × 删除
+$('account-photos').addEventListener('click', (e) => {
+  const del = e.target.closest('.me-photos__del');
+  if (del) { accountPhotos.splice(Number(del.dataset.i), 1); renderAccountPhotos(); return; }
+  if (e.target.closest('#account-photos-add')) $('account-photos-input').click();
+});
+
+$('account-photos-input').addEventListener('change', async (e) => {
+  const files = [].slice.call(e.target.files);
+  e.target.value = '';
+  if (!files.length) return;
+
+  for (const raw of files) {
+    if (accountPhotos.length >= 12) { toast('最多 12 张', true); break; }
+    try {
+      const file = await ensureUploadable(raw);
+      const form = new FormData();
+      form.append('file', file);
+      const data = await contentApi('/upload', { method: 'POST', body: form });
+      if (data && data.url) { accountPhotos.push(data.url); renderAccountPhotos(); }
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+});
+
 $('account-form').addEventListener('submit', async (e) => {
   e.preventDefault();
 
@@ -1982,13 +2031,18 @@ $('account-form').addEventListener('submit', async (e) => {
 
   try {
     // 资料和密码是两个接口：密码要单独校验原密码，混在一起的话
-    // 「改简介」这种小事也得把密码带上
-    const saved = await request('/api/auth/me', {
+    // 「改简介」这种小事也得把密码带上。资料走 /api/me/profile（吃丰富字段）。
+    const saved = await request('/api/me/profile', {
       method: 'PUT',
       body: JSON.stringify({
         name: $('account-name').value.trim(),
         bio: $('account-bio').value.trim(),
         avatarUrl: $('account-avatar').value.trim(),
+        school: $('account-school').value.trim(),
+        company: $('account-company').value.trim(),
+        jobTitle: $('account-job').value.trim(),
+        hobbies: $('account-hobbies').value.trim(),
+        photos: accountPhotos,
       }),
     });
 
