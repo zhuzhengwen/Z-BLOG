@@ -53,6 +53,40 @@
           </view>
         </view>
 
+        <text class="group-label">更多资料</text>
+        <view class="group">
+          <view class="item">
+            <text class="item__label">学校</text>
+            <input class="item__input" v-model="form.school" placeholder="毕业 / 在读院校" placeholder-class="ph">
+          </view>
+          <view class="item">
+            <text class="item__label">公司</text>
+            <input class="item__input" v-model="form.company" placeholder="工作单位" placeholder-class="ph">
+          </view>
+          <view class="item">
+            <text class="item__label">职位</text>
+            <input class="item__input" v-model="form.jobTitle" placeholder="担任的角色" placeholder-class="ph">
+          </view>
+          <view class="item item--last">
+            <text class="item__label">爱好</text>
+            <input class="item__input" v-model="form.hobbies" placeholder="逗号分隔，如 摄影, 篮球" placeholder-class="ph">
+          </view>
+        </view>
+
+        <text class="group-label">个人照片</text>
+        <view class="photos">
+          <view v-for="(u, i) in form.photos" :key="i" class="photos__cell">
+            <image class="photos__img" :src="fullUrl(u)" mode="aspectFill" @click="previewPhoto(i)" />
+            <view class="photos__del" @click.stop="removePhoto(i)"><text class="photos__del-x">×</text></view>
+          </view>
+          <view v-if="form.photos.length < 12" class="photos__add" hover-class="photos__add--press"
+            :hover-stay-time="60" @click="addPhotos">
+            <text class="photos__add-plus">＋</text>
+            <text class="photos__add-text">{{ photoUploading ? '上传中…' : '添加' }}</text>
+          </view>
+        </view>
+        <text class="group-hint">这些会显示在你博客的「关于我」页，最多 12 张。</text>
+
         <text class="group-label">头像地址</text>
         <view class="group">
           <view class="item item--last">
@@ -92,11 +126,15 @@ export default {
     return {
       login: '',
       owner: false,   // 只有站长才展示「主页链接」字段（普通注册用户没有门户头像跳转的场景）
-      form: { name: '', avatarUrl: '', bio: '', location: '', blog: '', htmlUrl: '' },
+      form: {
+        name: '', avatarUrl: '', bio: '', location: '', blog: '', htmlUrl: '',
+        school: '', company: '', jobTitle: '', hobbies: '', photos: [],
+      },
       currentPassword: '',
       newPassword: '',
       saving: false,
       uploading: false,
+      photoUploading: false,
       statusBarHeight: 20,
     }
   },
@@ -131,10 +169,20 @@ export default {
           location: p.location || '',
           blog: p.blog || '',
           htmlUrl: p.htmlUrl || '',
+          school: p.school || '',
+          company: p.company || '',
+          jobTitle: p.jobTitle || '',
+          hobbies: p.hobbies || '',
+          photos: Array.isArray(p.photos) ? p.photos.slice() : [],
         }
       } catch (e) {
         if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
       }
+    },
+
+    /** 站长走 /api/admin/upload，注册用户走 /api/me/upload —— 否则非站长会 403 */
+    uploadOne(path) {
+      return this.owner ? api.uploadImage(path) : api.uploadImageMe(path)
     },
 
     pickAvatar() {
@@ -145,7 +193,7 @@ export default {
         success: async ({ tempFilePaths }) => {
           this.uploading = true
           try {
-            const data = await api.uploadImage(tempFilePaths[0])
+            const data = await this.uploadOne(tempFilePaths[0])
             this.form.avatarUrl = data.url
             uni.showToast({ title: '已上传，别忘了保存', icon: 'none' })
           } catch (e) {
@@ -157,6 +205,41 @@ export default {
       })
     },
 
+    // ── 个人照片 ──────────────────────────────────────────
+    addPhotos() {
+      if (this.photoUploading) return
+      const room = 12 - this.form.photos.length
+      if (room <= 0) { uni.showToast({ title: '最多 12 张', icon: 'none' }); return }
+      uni.chooseImage({
+        count: room,
+        sizeType: ['compressed'],
+        success: async ({ tempFilePaths }) => {
+          this.photoUploading = true
+          uni.showLoading({ title: '上传中…', mask: true })
+          try {
+            for (const path of tempFilePaths) {
+              if (this.form.photos.length >= 12) break
+              const data = await this.uploadOne(path)
+              if (data && data.url) this.form.photos.push(data.url)
+            }
+            uni.showToast({ title: '已上传，别忘了保存', icon: 'none' })
+          } catch (e) {
+            if (e.message !== '登录已失效') uni.showToast({ title: e.message || '上传失败', icon: 'none', duration: 2500 })
+          } finally {
+            uni.hideLoading()
+            this.photoUploading = false
+          }
+        },
+      })
+    },
+    removePhoto(i) {
+      this.form.photos.splice(i, 1)
+    },
+    previewPhoto(i) {
+      const urls = this.form.photos.map((u) => this.fullUrl(u))
+      uni.previewImage({ current: urls[i], urls })
+    },
+
     async save() {
       if (this.saving) return
 
@@ -165,7 +248,7 @@ export default {
         return
       }
 
-      // /api/me/profile 只吃这几个字段（服务端 MeProfileRequest）——
+      // /api/me/profile 吃这些字段（服务端 SelfProfileUpdate）——
       // htmlUrl 只对站长有意义，就不下发；密码走独立的 /api/auth/me/password。
       const payload = {
         name: this.form.name,
@@ -173,6 +256,11 @@ export default {
         avatarUrl: this.form.avatarUrl,
         blog: this.form.blog,
         location: this.form.location,
+        school: this.form.school,
+        company: this.form.company,
+        jobTitle: this.form.jobTitle,
+        hobbies: this.form.hobbies,
+        photos: this.form.photos,
       }
 
       this.saving = true
@@ -258,6 +346,22 @@ export default {
 .ph { color: #94a3b8; }
 
 .group-hint { display: block; font-size: 22rpx; color: #94a3b8; line-height: 1.6; margin: 14rpx 8rpx 0; }
+
+/* 个人照片：方格网格，每行 4 个 */
+.photos { display: flex; flex-direction: row; flex-wrap: wrap; gap: 16rpx;
+  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx; padding: 20rpx; }
+.photos__cell { position: relative; width: calc((100% - 48rpx) / 4); aspect-ratio: 1 / 1; }
+.photos__img { width: 100%; height: 100%; border-radius: 14rpx; background: #eef1f6; }
+.photos__del { position: absolute; top: -10rpx; right: -10rpx; width: 36rpx; height: 36rpx;
+  border-radius: 50%; background: rgba(17, 24, 39, .78); border: 2rpx solid #fff;
+  display: flex; align-items: center; justify-content: center; }
+.photos__del-x { font-size: 26rpx; color: #fff; line-height: 1; margin-top: -2rpx; }
+.photos__add { width: calc((100% - 48rpx) / 4); aspect-ratio: 1 / 1; border-radius: 14rpx;
+  border: 2rpx dashed #cbd5e1; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 6rpx; }
+.photos__add--press { background: #f8fafc; }
+.photos__add-plus { font-size: 44rpx; color: #94a3b8; line-height: 1; }
+.photos__add-text { font-size: 21rpx; color: #94a3b8; }
 
 .save-btn {
   height: 96rpx; border-radius: 20rpx; margin-top: 44rpx;

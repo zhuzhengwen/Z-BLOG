@@ -294,17 +294,12 @@ class App {
     const pageNum = Math.max(1, parseInt(new URLSearchParams(query).get('page'), 10) || 1);
 
     if (parts[0] === 'about') {
-      // 老链接和旧书签。「关于我」现在是 menus 里一条指向 about 页面的
-      // kind=page 菜单，内容在页面搭建器里 —— 页面还在就走页面，
-      // 被站长删了才退回那篇打 about 标签的老文章。
       this.activeTag = null;
       this.currentCategory = null;
-      if ((this.pages || []).some(p => p.slug === 'about')) {
-        this._showBuiltPage('about');
-        this._setActiveNav(this._navKeyForPage('about'));
-      } else {
-        this._showAbout();
-      }
+      // 关于我按「看的是谁的空间」分流：注册用户空间显示 TA 自己的资料卡，
+      // 站长空间/站点根仍是站长在搭建器里维护的那张关于页。逻辑在 _routeAbout 里，
+      // 因为要先异步取一次该空间的资料才知道对方是不是站长。
+      this._routeAbout();
     } else if (parts[0] === 'p' && parts[1]) {
       this.activeTag = null;
       this.currentCategory = null;
@@ -1185,6 +1180,43 @@ class App {
     sec.querySelectorAll('.tag-pc').forEach(btn => {
       btn.addEventListener('click', () => this._selectTag(btn.dataset.tagName));
     });
+  }
+
+  // ── 关于我：按空间分流 ─────────────────────────────────
+  //
+  // 站点根（没有 ?u=）永远是站长的关于页（搭建器那张富页面）；看某个注册
+  // 用户的空间时，关于我 = TA 自己的资料卡。要先异步取一次该空间的资料才
+  // 知道对方是不是站长，所以单拎出来一个 async 方法。
+  async _routeAbout() {
+    const space = (CONFIG.space || '').trim();
+    if (space) {
+      try {
+        const prof = await this.api.getProfile();
+        if (prof && prof.login && !prof.owner) {
+          this._showProfileAbout(prof);
+          return;
+        }
+      } catch (e) { /* 取不到就退回站长的关于页 */ }
+    }
+    if ((this.pages || []).some(p => p.slug === 'about')) {
+      this._showBuiltPage('about');
+      this._setActiveNav(this._navKeyForPage('about'));
+    } else {
+      this._showAbout();
+    }
+  }
+
+  /** 注册用户空间的关于我：由 TA 的资料拼出一张卡片 */
+  _showProfileAbout(profile) {
+    document.documentElement.setAttribute('data-view', 'post');
+    this._setActiveNav('about');
+    const main = document.getElementById('main');
+    main.innerHTML = `
+      <div class="section-header">
+        <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> 关于我</h1>
+      </div>
+      <div id="postContent">${renderProfileAbout(profile)}</div>`;
+    document.title = `关于 ${profile.name || profile.login} - ${this._siteTitle()}`;
   }
 
   // ── 关于我（独立页面版式，非文章详情）────────────────────

@@ -52,6 +52,11 @@ public class ProfileService {
         if (req.getHtmlUrl() != null)   user.setHtmlUrl(trimTo(req.getHtmlUrl(), 512));
         if (req.getFollowers() != null)   user.setFollowers(Math.max(0, req.getFollowers()));
         if (req.getPublicRepos() != null) user.setPublicRepos(Math.max(0, req.getPublicRepos()));
+        if (req.getSchool() != null)    user.setSchool(trimTo(req.getSchool(), 128));
+        if (req.getCompany() != null)   user.setCompany(trimTo(req.getCompany(), 128));
+        if (req.getJobTitle() != null)  user.setJobTitle(trimTo(req.getJobTitle(), 128));
+        if (req.getHobbies() != null)   user.setHobbies(trimTo(req.getHobbies(), 255));
+        if (req.getPhotos() != null)    user.setPhotos(joinPhotos(req.getPhotos()));
 
         if (StringUtils.hasText(req.getNewPassword())) {
             changePassword(user, req.getCurrentPassword(), req.getNewPassword());
@@ -97,5 +102,21 @@ public class ProfileService {
     private static String trimTo(String raw, int max) {
         String v = raw == null ? "" : raw.trim();
         return v.length() > max ? v.substring(0, max) : v;
+    }
+
+    /** 照片列表 → 换行分隔文本：去空、逐条限长、最多 12 张（和注册用户口径一致） */
+    private static String joinPhotos(java.util.List<String> urls) {
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        for (String raw : urls) {
+            if (n >= 12) break;
+            String u = raw == null ? "" : raw.trim();
+            if (u.isEmpty()) continue;
+            if (u.length() > 512) u = u.substring(0, 512);
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(u);
+            n++;
+        }
+        return sb.toString();
     }
 }

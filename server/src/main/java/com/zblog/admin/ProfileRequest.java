@@ -3,6 +3,8 @@ package com.zblog.admin;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.List;
+
 /**
  * 编辑个人信息的请求体。
  *
@@ -21,6 +23,13 @@ public class ProfileRequest {
     private String htmlUrl;
     private Integer followers;
     private Integer publicRepos;
+
+    // ── 让「关于我」更丰富的几项，和注册用户那套字段对齐 ──
+    private String school;
+    private String company;
+    private String jobTitle;
+    private String hobbies;
+    private List<String> photos;
 
     /** 可选：填了就顺便改后台登录密码，留空表示不改 */
     private String newPassword;

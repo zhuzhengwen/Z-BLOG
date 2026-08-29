@@ -56,31 +56,8 @@ public class MeController {
     }
 
     @PutMapping("/profile")
-    public ProfileDto updateProfile(@RequestBody MeProfileRequest req) {
-        return ProfileDto.of(accounts.updateSelf(
-                req.getName(), req.getBio(), req.getAvatarUrl(), req.getBlog(), req.getLocation(), req.getCoverUrl()));
-    }
-
-    /** 「我的」资料表单。字段传 null = 不改，传空串 = 清空。 */
-    public static class MeProfileRequest {
-        private String name;
-        private String bio;
-        private String avatarUrl;
-        private String blog;
-        private String location;
-        private String coverUrl;
-        public String getName()            { return name; }
-        public void setName(String v)      { this.name = v; }
-        public String getBio()             { return bio; }
-        public void setBio(String v)       { this.bio = v; }
-        public String getAvatarUrl()       { return avatarUrl; }
-        public void setAvatarUrl(String v) { this.avatarUrl = v; }
-        public String getBlog()            { return blog; }
-        public void setBlog(String v)      { this.blog = v; }
-        public String getLocation()        { return location; }
-        public void setLocation(String v)  { this.location = v; }
-        public String getCoverUrl()        { return coverUrl; }
-        public void setCoverUrl(String v)  { this.coverUrl = v; }
+    public ProfileDto updateProfile(@RequestBody SelfProfileUpdate req) {
+        return ProfileDto.of(accounts.updateSelf(req));
     }
 
     // ── 我的文章 ────────────────────────────────────────────

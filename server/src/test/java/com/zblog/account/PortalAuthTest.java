@@ -396,6 +396,43 @@ class PortalAuthTest {
 
     @Test
     @WithMockUser(username = "xiaoming", roles = "USER")
+    @DisplayName("注册用户能存丰富资料：学校/公司/职位/爱好/照片往返")
+    void readerRichProfileRoundTrip() throws Exception {
+        activeReader("xiaoming");
+
+        mvc.perform(put("/api/me/profile").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map(
+                                "name", "小明",
+                                "bio", "你好",
+                                "school", "杭州大学",
+                                "company", "字节",
+                                "jobTitle", "工程师",
+                                "hobbies", "摄影, 篮球",
+                                "photos", java.util.Arrays.asList("/uploads/a.jpg", "  ", "/uploads/b.jpg")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.school").value("杭州大学"))
+                .andExpect(jsonPath("$.hobbies").value("摄影, 篮球"))
+                // 空白项被丢弃：两张而不是三张
+                .andExpect(jsonPath("$.photos.length()").value(2));
+
+        mvc.perform(get("/api/me/profile"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.company").value("字节"))
+                .andExpect(jsonPath("$.jobTitle").value("工程师"))
+                .andExpect(jsonPath("$.photos[0]").value("/uploads/a.jpg"))
+                .andExpect(jsonPath("$.photos[1]").value("/uploads/b.jpg"));
+
+        // 博客「关于我」读的就是这条公开接口：注册用户 owner=false，且带上丰富字段
+        mvc.perform(get("/api/site/profile").param("u", "xiaoming"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.owner").value(false))
+                .andExpect(jsonPath("$.school").value("杭州大学"))
+                .andExpect(jsonPath("$.photos.length()").value(2));
+    }
+
+    @Test
+    @WithMockUser(username = "xiaoming", roles = "USER")
     @DisplayName("注册用户能上传：编辑器插图和相册各一个口")
     void readerCanUpload() throws Exception {
         activeReader("xiaoming");

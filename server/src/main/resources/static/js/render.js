@@ -477,6 +477,59 @@ function renderAboutPage(issue) {
   </article>`;
 }
 
+// ── 关于我：注册用户空间的资料卡（非搭建页）─────────────────
+// 站长的「关于我」是页面搭建器那张富页面；注册用户没有搭建器，他们空间的
+// 关于就由自己的资料（头像/简介/学校/公司/爱好/照片）拼出来，本人在
+// App「我的资料」里就能改。字段来自 /api/site/profile?u=login 的 ProfileDto。
+function renderProfileAbout(p) {
+  const name  = escapeHtml(p.name || p.login || '');
+  const login = escapeHtml(p.login || '');
+  const initial = escapeHtml((p.name || p.login || '?').charAt(0).toUpperCase());
+
+  const avatarHtml = p.avatarUrl
+    ? `<img class="about-me__avatar" src="${escapeHtml(p.avatarUrl)}" alt="${name}">`
+    : `<div class="about-me__avatar about-me__avatar--empty">${initial}</div>`;
+
+  const rows = [];
+  const row = (k, v) => `<div class="about-me__row"><span class="about-me__k">${k}</span><span class="about-me__v">${v}</span></div>`;
+  if (p.location) rows.push(row('所在地', escapeHtml(p.location)));
+  if (p.school)   rows.push(row('学校', escapeHtml(p.school)));
+  const job = [p.company, p.jobTitle].filter(Boolean).map(escapeHtml).join(' · ');
+  if (job) rows.push(row('工作', job));
+  if (p.blog) {
+    let href = p.blog.trim();
+    if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
+    rows.push(row('网站', `<a href="${escapeHtml(href)}" target="_blank" rel="noopener nofollow">${escapeHtml(p.blog)}</a>`));
+  }
+
+  const hobbies = (p.hobbies || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const hobbyHtml = hobbies.length
+    ? `<div class="about-me__tags">${hobbies.map(h => `<span class="about-me__tag">${escapeHtml(h)}</span>`).join('')}</div>`
+    : '';
+
+  const photos = Array.isArray(p.photos) ? p.photos : [];
+  const photoHtml = photos.length
+    ? `<div class="about-me__photos image-gallery">${photos.map((u, i) =>
+        `<div class="image-gallery__item" data-lb-src="${escapeHtml(u)}"><img src="${escapeHtml(compressImg(u, 600))}" loading="lazy" alt="照片 ${i + 1}"></div>`
+      ).join('')}</div>`
+    : '';
+
+  return `
+  <article class="about-me">
+    <header class="about-me__head">
+      ${avatarHtml}
+      <div class="about-me__id">
+        <h2 class="about-me__name">${name}</h2>
+        <span class="about-me__login">@${login}</span>
+      </div>
+    </header>
+    ${p.bio ? `<p class="about-me__bio">${escapeHtml(p.bio)}</p>` : ''}
+    ${rows.length ? `<div class="about-me__meta">${rows.join('')}</div>` : ''}
+    ${hobbyHtml}
+    ${photoHtml}
+  </article>`;
+}
+
 // ── 空状态 ────────────────────────────────────────────────────
 function renderEmpty(msg = '暂无内容') {
   return `<div class="empty-state"><span class="empty-state__icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg></span><p>${msg}</p></div>`;

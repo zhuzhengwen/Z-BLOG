@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -133,26 +134,66 @@ public class AccountService {
         return users.findFirstByOwnerTrue();
     }
 
+    /** 单张个人照片 URL 上限长度，以及一次最多几张 */
+    private static final int PHOTO_URL_MAX = 512;
+    private static final int PHOTO_MAX = 12;
+
+    /** 门户那条 /api/auth/me 只改这三项，包成 patch 走统一入口 */
     @Transactional
     public AccountDto updateSelf(String name, String bio, String avatarUrl) {
-        return AccountDto.of(updateSelf(name, bio, avatarUrl, null, null, null));
+        SelfProfileUpdate p = new SelfProfileUpdate();
+        p.setName(name);
+        p.setBio(bio);
+        p.setAvatarUrl(avatarUrl);
+        return AccountDto.of(updateSelf(p));
     }
 
     /**
-     * 自己改自己的资料。blog（网站）、location、coverUrl（朋友圈背景墙）是手机 App
-     * 「我的」新增的几项，门户那条 /api/auth/me 走上面的三参重载、不动它们，避免多改
-     * 一处契约。传 null 表示不改这一项，传空串表示清空。
+     * 自己改自己的资料。字段传 null 表示不改这一项，传空串（photos 传空数组）表示清空。
+     *
+     * 除头像/昵称/简介外，blog（网站）、location、coverUrl（朋友圈背景墙）以及
+     * school/company/jobTitle/hobbies/photos 都在这里统一落库 —— 注册用户空间的
+     * 「关于我」就靠这些字段渲染，每个人都能改自己的，不再共用站长那张搭建页。
      */
     @Transactional
-    public User updateSelf(String name, String bio, String avatarUrl, String blog, String location, String coverUrl) {
+    public User updateSelf(SelfProfileUpdate p) {
         User user = requireUser();
-        if (StringUtils.hasText(name)) user.setName(name.trim());
-        if (bio != null) user.setBio(bio.trim());
-        if (avatarUrl != null) user.setAvatarUrl(avatarUrl.trim());
-        if (blog != null) user.setBlog(blog.trim());
-        if (location != null) user.setLocation(location.trim());
-        if (coverUrl != null) user.setCoverUrl(coverUrl.trim());
+        if (p == null) return user;
+
+        if (StringUtils.hasText(p.getName())) user.setName(p.getName().trim());
+        if (p.getBio() != null) user.setBio(trimTo(p.getBio(), 512));
+        if (p.getAvatarUrl() != null) user.setAvatarUrl(p.getAvatarUrl().trim());
+        if (p.getBlog() != null) user.setBlog(trimTo(p.getBlog(), 255));
+        if (p.getLocation() != null) user.setLocation(trimTo(p.getLocation(), 128));
+        if (p.getCoverUrl() != null) user.setCoverUrl(p.getCoverUrl().trim());
+        if (p.getSchool() != null) user.setSchool(trimTo(p.getSchool(), 128));
+        if (p.getCompany() != null) user.setCompany(trimTo(p.getCompany(), 128));
+        if (p.getJobTitle() != null) user.setJobTitle(trimTo(p.getJobTitle(), 128));
+        if (p.getHobbies() != null) user.setHobbies(trimTo(p.getHobbies(), 255));
+        if (p.getPhotos() != null) user.setPhotos(joinPhotos(p.getPhotos()));
+
         return users.save(user);
+    }
+
+    private static String trimTo(String raw, int max) {
+        String v = raw == null ? "" : raw.trim();
+        return v.length() > max ? v.substring(0, max) : v;
+    }
+
+    /** 照片列表 → 换行分隔的一段文本：去空、逐条限长、最多 PHOTO_MAX 张 */
+    private static String joinPhotos(List<String> urls) {
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        for (String raw : urls) {
+            if (n >= PHOTO_MAX) break;
+            String u = raw == null ? "" : raw.trim();
+            if (u.isEmpty()) continue;
+            if (u.length() > PHOTO_URL_MAX) u = u.substring(0, PHOTO_URL_MAX);
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(u);
+            n++;
+        }
+        return sb.toString();
     }
 
     @Transactional

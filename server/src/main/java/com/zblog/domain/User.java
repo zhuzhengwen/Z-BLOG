@@ -50,6 +50,26 @@ public class User {
     @Column(name = "cover_url", nullable = false, length = 512)
     private String coverUrl = "";
 
+    // ── 更丰富的个人资料：注册用户空间的「关于我」由这些字段渲染 ──
+    // 都可空、默认空串；本人在「我的资料」里改。
+
+    @Column(nullable = false, length = 128)
+    private String school = "";
+
+    @Column(nullable = false, length = 128)
+    private String company = "";
+
+    @Column(name = "job_title", nullable = false, length = 128)
+    private String jobTitle = "";
+
+    /** 爱好，逗号分隔，前台渲染成标签 */
+    @Column(nullable = false, length = 255)
+    private String hobbies = "";
+
+    /** 个人照片：一批图片 URL，换行分隔（一张一行）。只本人读写 */
+    @Column(nullable = false, columnDefinition = "text")
+    private String photos = "";
+
     @Column(nullable = false)
     private Integer followers = 0;
 
