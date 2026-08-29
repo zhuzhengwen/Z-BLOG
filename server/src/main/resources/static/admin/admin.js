@@ -1378,6 +1378,24 @@ function openModal(title, fields, onSubmit) {
     });
   });
 
+  // 图标选择器：点一个格子把它的名字写进隐藏 input，底下的文本框也同步；
+  // 反过来在文本框里填 emoji/地址，选中态跟着清掉
+  $('modal-body').querySelectorAll('[data-icon-for]').forEach((box) => {
+    const hidden = $('f-' + box.dataset.iconFor);
+    const custom = box.querySelector('.icon-pick__custom');
+    const cells = box.querySelectorAll('.icon-pick__cell');
+    const sync = (v) => cells.forEach((c) => c.classList.toggle('is-on', c.dataset.icon === v));
+    cells.forEach((cell) => cell.addEventListener('click', () => {
+      hidden.value = cell.dataset.icon;
+      custom.value = cell.dataset.icon;
+      sync(cell.dataset.icon);
+    }));
+    custom.addEventListener('input', () => {
+      hidden.value = custom.value.trim();
+      sync(hidden.value);
+    });
+  });
+
   modalSubmit = onSubmit;
   $('modal').hidden = false;
 
@@ -1413,6 +1431,18 @@ function fieldHtml(f) {
       <input type="color" value="#${hex}" data-color-for="${f.key}" aria-label="选择颜色">
       <input class="meta-input" type="text" id="${id}" value="${escapeHtml(hex)}" placeholder="64748b" maxlength="7">
     </div>`;
+
+  } else if (f.type === 'icons') {
+    // 可视化图标选择器：点图标就行，不必看英文名。值仍存进一个隐藏 input，
+    // 底下留一个文本框，想用 emoji 或图片地址也填得进去。
+    const cells = window.ZIcons.names().map((n) =>
+      `<button type="button" class="icon-pick__cell${n === val ? ' is-on' : ''}" data-icon="${escapeHtml(n)}" title="${escapeHtml(n)}">${window.ZIcons.render(n, 20)}</button>`
+    ).join('');
+    control = `<input type="hidden" id="${id}" value="${escapeHtml(val)}">
+      <div class="icon-pick" data-icon-for="${f.key}">
+        <div class="icon-pick__grid">${cells}</div>
+        <input class="meta-input icon-pick__custom" type="text" value="${escapeHtml(val)}" placeholder="或填一个 emoji / 图片地址">
+      </div>`;
 
   } else {
     const listAttr = f.list ? ` list="dl-${f.key}"` : '';
@@ -2961,51 +2991,102 @@ async function openAppDialog(app) {
   // 分类下拉的选项要现拉（这个弹窗可能从总览磁贴进，那时还没加载过分类）
   try { await ensureAppCats(); } catch (e) { /* 拉不到分类就只显示「未分类」 */ }
 
-  const fields = [
-    { key: 'title', label: '名称', value: app ? app.title : '', placeholder: '博客' },
-    { key: 'module', label: '模块', type: 'select', value: app ? app.module : 'link',
+  const savedCfg = app ? window.ZModules.configWithDefaults(app) : {};
+
+  /**
+   * 按当前模块拼出整套字段。模块自己的配置项（外链的「网址」等）就插在
+   * 「模块」下拉后面 —— 选了外链，网址栏当场出现，不必建完再去点「配置」。
+   * carry 是切换模块时带过来的、用户已填的值，别让它们被重置。
+   */
+  function build(module, carry) {
+    const type = window.ZModules.get(module);
+    const cv = carry || {};
+    const pick = (k, dflt) => (k in cv ? cv[k] : dflt);
+
+    const f = [];
+    if (creating) {
+      f.push({ key: 'appKey', label: '标识（网址里的一段，不是网址本身）', value: pick('appKey', ''),
+        placeholder: 'github', hint: '小写字母、数字、连字符，用来拼后台地址；建好之后不能改。' });
+    }
+    f.push({ key: 'title', label: '名称', value: pick('title', app ? app.title : ''), placeholder: '我的 GitHub' });
+    f.push({ key: 'module', label: '模块', type: 'select', value: module,
       options: window.ZModules.options().map((o) => ({ value: o.value, label: o.label + ' — ' + o.summary })),
-      hint: creating ? '决定点了图标去哪（博客、相册还是站外网址）。建好之后还能改，但配置项会跟着换一套。' : '' },
-    { key: 'categoryId', label: '类型', type: 'select',
-      // 新建默认归第一个类型（「应用」）；编辑已归类的沿用，没归的也显示第一个
-      value: app && app.categoryId != null ? String(app.categoryId)
-        : (appCatsCache.length ? String(appCatsCache[0].id) : ''),
+      hint: '决定点了图标去哪。选「外部链接」下面就能填网址。' });
+
+    // 模块自己的配置字段（外链的 url / 新标签页 / 收进收藏链接墙…）
+    (type ? type.fields : []).forEach((mf) => {
+      const stored = savedCfg[mf.key] !== undefined ? savedCfg[mf.key] : mf.def;
+      f.push({
+        key: mf.key, label: mf.label,
+        type: mf.type === 'boolean' ? 'switch' : mf.type === 'number' ? 'number'
+            : mf.type === 'textarea' ? 'textarea' : mf.type === 'select' ? 'select'
+            : mf.type === 'url' ? 'url' : 'text',
+        options: mf.options,
+        value: (mf.key in cv) ? cv[mf.key]
+             : (mf.type === 'boolean' ? String(stored !== false) : (stored != null ? stored : '')),
+        placeholder: mf.type === 'url' ? 'https://…' : '',
+        hint: mf.hint,
+      });
+    });
+
+    f.push({ key: 'categoryId', label: '类型', type: 'select',
+      value: pick('categoryId', app && app.categoryId != null ? String(app.categoryId)
+        : (appCatsCache.length ? String(appCatsCache[0].id) : '')),
       options: appCatsCache.map((c) => ({ value: String(c.id), label: c.title })),
-      hint: '门户首页按类型分组从上往下排；类型在「站点 → 应用类型」里建。' },
-    { key: 'icon', label: '图标', value: app ? app.icon : '', half: true,
-      placeholder: 'note', list: window.ZIcons.names(),
-      hint: '从下拉里挑一个单色图标（推荐）。也接受一个 emoji，或上传图片后填它的地址。' },
-    { key: 'color', label: '底色', type: 'color', value: app ? app.color : '2563eb', half: true },
-    { key: 'description', label: '说明', value: app ? app.description : '',
-      hint: '鼠标停在图标上时显示' },
-    { key: 'visibility', label: '谁可见', type: 'select', value: app ? app.visibility : 'public',
+      hint: '门户首页按类型分组；类型在「站点 → 应用类型」里建。' });
+    f.push({ key: 'icon', label: '图标', type: 'icons', value: pick('icon', app ? app.icon : ''),
+      hint: '点一个图标就行。也可以填一个 emoji，或上传图片后填它的地址。' });
+    f.push({ key: 'color', label: '底色', type: 'color', value: pick('color', app ? app.color : '2563eb'), half: true });
+    f.push({ key: 'visibility', label: '谁可见', type: 'select', half: true,
+      value: pick('visibility', app ? app.visibility : 'public'),
       options: [
         { value: 'public', label: '所有人' },
         { value: 'user', label: '登录后才显示' },
         { value: 'owner', label: '只有我看得到' },
-      ] },
-    { key: 'enabled', label: '在门户上显示', type: 'switch', value: app ? String(app.enabled) : 'true' },
-  ];
-
-  // appKey 是路由键，建后不能改 —— 改了别人存的书签就断了
-  if (creating) {
-    fields.unshift({ key: 'appKey', label: '标识', value: '', placeholder: 'blog',
-      hint: '小写字母、数字、连字符。用于地址，建好之后不能改。' });
+      ] });
+    f.push({ key: 'description', label: '说明', value: pick('description', app ? app.description : ''),
+      hint: '鼠标停在图标上时显示' });
+    f.push({ key: 'enabled', label: '在门户上显示', type: 'switch',
+      value: pick('enabled', app ? String(app.enabled) : 'true') });
+    return f;
   }
 
-  openModal(creating ? '新建应用' : '编辑应用', fields, async () => {
+  // 跨模块切换时累积用户已填的值：切到没有该字段的模块（如从外链切到博客，
+  // 博客没有网址栏）时，值仍留在这里，切回来还在，不会被抹掉。
+  const values = {};
+  let fields = build(app ? app.module : 'link', values);
+
+  const submit = async () => {
     const body = readModal(fields);
+    // 模块自己的字段拆出去拼成 config JSON，其余才是应用本身的列
+    const type = window.ZModules.get(body.module);
+    const config = {};
+    (type ? type.fields : []).forEach((mf) => {
+      if (mf.key in body) { config[mf.key] = body[mf.key]; delete body[mf.key]; }
+    });
+    body.config = JSON.stringify(config);
     // 下拉的值是字符串：空串表示未分类，要转成 null 才是后端认的「没有分类」
     body.categoryId = body.categoryId ? Number(body.categoryId) : null;
-    if (creating) {
-      await api('/apps', { method: 'POST', body: JSON.stringify(body) });
-    } else {
-      await api('/apps/' + app.id, { method: 'PUT', body: JSON.stringify(body) });
-    }
+
+    if (creating) await api('/apps', { method: 'POST', body: JSON.stringify(body) });
+    else await api('/apps/' + app.id, { method: 'PUT', body: JSON.stringify(body) });
     closeModal();
     toast(creating ? '应用已创建' : '已保存');
     loadApps();
-  });
+  };
+
+  function render() {
+    openModal(creating ? '新建应用' : '编辑应用', fields, submit);
+    // 切模块 → 带着已填的值重建（配置项跟着换一套）
+    const sel = $('f-module');
+    if (sel) sel.addEventListener('change', () => {
+      Object.assign(values, readModal(fields));   // 记下当前已填的
+      values.module = sel.value;
+      fields = build(sel.value, values);
+      render();
+    });
+  }
+  render();
 }
 
 /**

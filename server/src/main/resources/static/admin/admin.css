@@ -2567,3 +2567,20 @@ body {
   font-size: 13px; cursor: pointer;
 }
 .me-photos__add:hover { background: var(--hover); color: var(--text); }
+
+/* ── 可视化图标选择器（新建/编辑应用弹窗）───────────────── */
+.icon-pick__grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 6px; max-height: 172px; overflow-y: auto;
+  padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.icon-pick__cell {
+  display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 1; border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text-dim); cursor: pointer;
+  transition: color .12s, border-color .12s, background .12s;
+}
+.icon-pick__cell:hover { color: var(--text); border-color: var(--border-strong); }
+.icon-pick__cell.is-on { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.icon-pick__custom { margin-top: 8px; }
