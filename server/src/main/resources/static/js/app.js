@@ -110,6 +110,10 @@ class App {
   /** 菜单的跳转地址：外链型直接用后台填的，页面型走 #/p/，标签型仍是老路由 */
   _catHref(c) {
     if (c.href) return c.href;
+    // 「关于我」不再走搭建页，改由个人资料渲染的资料卡（#/about）——
+    // 早年 V13 预置的那条「关于我」菜单是 kind=page、target=about，
+    // 这里把它重定向到资料卡，不再依赖那张搭建页存在。
+    if (c.pageSlug === 'about') return '#/about';
     if (c.pageSlug) return `#/p/${c.pageSlug}`;
     return c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
   }
