@@ -32,11 +32,16 @@ export function showsOnWall(cfg) {
   return c.showInBlog === true
 }
 
-/** 这条要上收藏链接墙吗：启用的 link 应用、勾了「在博客链接展示」、且真有网址 */
+/** 这条要上收藏链接墙吗：启用的 link 应用、勾了「只在博客链接展示」、且真有网址 */
 export function onWall(app) {
   if (!app || app.module !== 'link' || app.enabled === false) return false
   if (!showsOnWall(appConfig(app))) return false
   return !!String(appConfig(app).url || '').trim()
+}
+
+/** 这条要在图标网格里占一格吗：勾了「只在博客链接展示」的不占（摆到墙里了） */
+export function onGrid(app) {
+  return !(app && app.module === 'link' && showsOnWall(appConfig(app)))
 }
 
 /**

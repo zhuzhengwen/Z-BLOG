@@ -102,7 +102,7 @@ import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
 import { resetNotify, startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
-import { onWall, normalizeUrl } from '../../utils/links.js'
+import { onWall, onGrid, normalizeUrl } from '../../utils/links.js'
 
 export default {
   data() {
@@ -138,9 +138,9 @@ export default {
         const list = cfg.apps || []
         // 只留启用的，外链缺地址的也过滤掉，免得点了个死链
         const usable = list.filter((a) => a.enabled !== false && this.appEntry(a))
-        // 每个应用都在图标网格里占一格；勾了「在博客链接展示」的网址会另外
-        // 进下面那张收藏链接卡片（有收藏的网址才显示），图标这格照占
-        const apps = usable
+        // 勾了「只在博客链接展示」的网址是墙条目，不在图标网格里露面
+        const apps = usable.filter(onGrid)
+        // 收藏链接卡片：有收藏的网址才显示
         this.hasLinks = list.some(onWall)
         this.appGroups = this.groupApps(apps, cfg.categories || [])
       } catch (e) { this.appGroups = []; this.hasLinks = false /* 拉不到就不显示 */ }

@@ -148,10 +148,10 @@ const MODULES = [
   { key: 'link',   label: '网址', icon: 'link', fields: [
     { key: 'url', label: '网址', type: 'url', def: '', required: true, hint: '带 http:// 或 https://' },
     { key: 'newTab', label: '新标签页打开', type: 'boolean', def: true },
-    // 一个网址永远是门户图标；这个勾选框只决定要不要【另外】也收进博客链接。
+    // 一个网址二选一：默认当门户图标；勾上则【只】进博客链接墙、不再占图标位。
     // 老数据（showInBlog / placement）由 utils/links.js 就地认。
-    { key: 'showOnWall', label: '在博客链接展示', type: 'boolean', def: false,
-      hint: '勾上后也出现在门户和博客的「收藏链接」里' },
+    { key: 'showOnWall', label: '只在博客链接展示', type: 'boolean', def: false,
+      hint: '勾上后不再作为门户图标，只出现在「收藏链接」里' },
   ] },
 ]
 

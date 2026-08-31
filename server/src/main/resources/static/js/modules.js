@@ -99,8 +99,8 @@
         // 也收进博客链接」，勾了就两处都有，不勾就只当门户图标。它不改门户上
         // 那个图标的去留 —— 上一版那个会顺手撤掉图标的语义太绕，砍了。
         // 老数据（showInBlog / placement）由 configWithDefaults 就地认过来。
-        { key: 'showOnWall', label: '在博客链接展示', type: 'boolean', def: false,
-          hint: '勾上后，这个链接也出现在门户首页和博客的「收藏链接」里' },
+        { key: 'showOnWall', label: '只在博客链接展示', type: 'boolean', def: false,
+          hint: '勾上后不再作为门户图标，只出现在门户和博客的「收藏链接」里' },
       ],
       adminTabs: [],
     },
@@ -187,9 +187,18 @@
     return MODULES[moduleName] || null;
   }
 
-  /** 这条要上收藏链接墙吗：启用的 link 应用，勾了「在博客链接展示」 */
+  /** 这条要上收藏链接墙吗：启用的 link 应用，勾了「只在博客链接展示」 */
   function onWall(app) {
     return !!app && app.module === 'link' && app.enabled !== false && showsOnWall(cfg(app));
+  }
+
+  /**
+   * 这条要在门户图标网格里占一格吗。
+   * 勾了「只在博客链接展示」的网址不占 —— 它已经摆进同一屏下面那块墙了，
+   * 图标区再放一个只会让人以为是两个东西。其余一律占。
+   */
+  function onGrid(app) {
+    return !(app && app.module === 'link' && showsOnWall(cfg(app)));
   }
 
   /** 从应用列表挑出收藏链接墙条目，映射成 { title, url, desc, color }（丢掉没网址的） */
@@ -274,6 +283,7 @@
     configWithDefaults,
     showsOnWall,
     onWall,
+    onGrid,
     blogLinks,
     linkCardsHtml,
     /** 后台新建应用时的类型下拉 */
