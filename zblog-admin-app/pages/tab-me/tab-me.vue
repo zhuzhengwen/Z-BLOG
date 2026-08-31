@@ -35,8 +35,9 @@
           </view>
         </block>
 
-        <!-- 收藏链接：门户应用下方单独一张入口卡片，点开进 App 原生收藏链接列表页 -->
-        <view v-if="hasFavlinks" class="group group--gap" hover-class="item--press" :hover-stay-time="60"
+        <!-- 收藏链接：有收藏的网址就摆一张入口卡片，点开进 App 原生列表页。
+             不需要为它建应用 —— 和门户首页那块墙一样，有内容就自己出现 -->
+        <view v-if="hasLinks" class="group group--gap" hover-class="item--press" :hover-stay-time="60"
           @click="go('/pages/links/links')">
           <view class="item item--last">
             <view class="item__chip"><image class="item__chip-img" :src="ic('link')" mode="widthFix" /></view>
@@ -101,11 +102,11 @@ import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
 import { resetNotify, startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
-import { onGrid, normalizeUrl } from '../../utils/links.js'
+import { onGrid, onWall, normalizeUrl } from '../../utils/links.js'
 
 export default {
   data() {
-    return { login: '', owner: false, profile: {}, appGroups: [], hasFavlinks: false, statusBarHeight: 20 }
+    return { login: '', owner: false, profile: {}, appGroups: [], hasLinks: false, statusBarHeight: 20 }
   },
   computed: {
     initial() { return (this.profile.name || this.login || '?').charAt(0).toUpperCase() },
@@ -137,12 +138,12 @@ export default {
         const list = cfg.apps || []
         // 只留启用的，外链缺地址的也过滤掉，免得点了个死链
         const usable = list.filter((a) => a.enabled !== false && this.appEntry(a))
-        // 收藏链接不当成门户应用图标：favlinks 应用走单独入口卡片，
-        // 只上墙的 link 应用也是墙条目、不在图标网格里露面（见 utils/links.js）
-        const apps = usable.filter((a) => a.module !== 'favlinks' && onGrid(a))
-        this.hasFavlinks = usable.some((a) => a.module === 'favlinks')
+        // 只上墙的 link 应用是墙条目，不在图标网格里露面（见 utils/links.js）
+        const apps = usable.filter(onGrid)
+        // 收藏链接卡片由「有没有收藏的网址」决定，不再靠一个空壳 favlinks 应用
+        this.hasLinks = list.some(onWall)
         this.appGroups = this.groupApps(apps, cfg.categories || [])
-      } catch (e) { this.appGroups = []; this.hasFavlinks = false /* 拉不到就不显示 */ }
+      } catch (e) { this.appGroups = []; this.hasLinks = false /* 拉不到就不显示 */ }
     },
 
     /**
@@ -174,23 +175,22 @@ export default {
         case 'blog':     return base + '/blog.html'
         case 'photos':   return base + '/photos.html'
         case 'page':     return base + '/blog.html#/p/' + encodeURIComponent(cfg.slug || '')
-        case 'favlinks': return base + '/blog.html#/category/link'
-        // 缺协议的补 https://，不然 webview 把它拼成本站的相对路径
-        case 'link':     return normalizeUrl(cfg.url)
+        // 缺协议的补 https://，站内绝对路径（/blog.html#…）补上服务器地址，
+        // 不然 webview 拿到的是个拼不出主机的相对路径
+        case 'link':     return this.absolute(normalizeUrl(cfg.url), base)
         default:         return base + '/'   // 兜底：门户首页
       }
     },
     /** module → 图标名，统一走蓝色线性图标，不花 */
     appIcon(a) {
-      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link', favlinks: 'link' }
+      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link' }
       return iconUri(map[a.module] || 'grid', '#2563eb')
     },
+    /** 站内绝对路径补上服务器地址；已经是整地址的原样返回 */
+    absolute(url, base) {
+      return url.charAt(0) === '/' ? base + url : url
+    },
     openApp(a) {
-      // 收藏链接走 App 原生列表页，别塞进 webview
-      if (a.module === 'favlinks') {
-        uni.navigateTo({ url: '/pages/links/links' })
-        return
-      }
       const url = this.appEntry(a)
       if (!url) { uni.showToast({ title: '这个应用没有配置地址', icon: 'none' }); return }
       uni.navigateTo({

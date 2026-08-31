@@ -168,7 +168,6 @@ const MODULES = [
       hint: '选「收藏链接墙」就只出现在墙上，不再占一个门户图标位' },
     { key: 'newTab', label: '新标签页打开', type: 'boolean', def: true },
   ] },
-  { key: 'favlinks', label: '收藏链接墙', icon: 'link', fields: [] },
 ]
 
 export default {
@@ -215,7 +214,7 @@ export default {
       return 'rgba(' + [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) || 100).join(',') + ',0.12)'
     },
     appIcon(a) {
-      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link', favlinks: 'link' }
+      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link' }
       return iconUri(map[a.module] || 'grid', '#' + (a.color || '2563eb'))
     },
 
