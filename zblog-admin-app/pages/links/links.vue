@@ -52,7 +52,7 @@
 
 <script>
 import api from '../../utils/request.js'
-import { getServer, getLogin } from '../../utils/auth.js'
+import { onWall, appConfig, normalizeUrl } from '../../utils/links.js'
 
 const COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b',
                 '#ef4444', '#ec4899', '#6366f1', '#14b8a6', '#f97316']
@@ -78,21 +78,13 @@ export default {
     initial(n) { return (n || '?').charAt(0).toUpperCase() },
     tint(i) { return COLORS[i % COLORS.length] },
 
-    /** 是不是收藏链接墙条目：启用的 link 应用、勾了 showInBlog、有网址 */
-    showInBlog(a) {
-      if (!a || a.module !== 'link' || a.enabled === false) return false
-      let cfg = {}
-      try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
-      return cfg.showInBlog === true && !!cfg.url
-    },
-
     async load() {
       this.loading = true; this.error = ''
       try {
-        // 收藏链接 = 勾了「收进收藏链接墙」的 link 应用（和门户/博客同源），
-        // 不再读打了 link 标签的文章
+        // 收藏链接 = 显示位置选了「收藏链接墙」的 link 应用（和门户/博客同源），
+        // 判定在 utils/links.js，三个页面共用一份
         const apps = await api.siteApps() || []
-        this.links = apps.filter((a) => this.showInBlog(a)).map((a) => this.toLink(a))
+        this.links = apps.filter(onWall).map((a) => this.toLink(a))
       } catch (e) {
         if (e.message !== '登录已失效') this.error = e.message
       } finally {
@@ -104,9 +96,8 @@ export default {
 
     /** 一个 link 应用 → 卡片数据（标题 + 网址 + 站点图标） */
     toLink(a) {
-      let cfg = {}
-      try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
-      const url = String(cfg.url || '').trim()
+      // 缺协议的补 https://，否则 webview 把它当相对路径拼到本站上
+      const url = normalizeUrl(appConfig(a).url)
       let host = ''
       let fav = ''
       if (url) {
@@ -121,12 +112,9 @@ export default {
     },
 
     open(l) {
-      // 有外链就在 App 内打开那个网址；没有就打开这篇文章
-      const url = l.url
-        ? l.url
-        : getServer().replace(/\/$/, '') + '/blog.html#/post/' + l.number
+      // 墙上每条就是一个 link 应用，一定有网址（onWall 已经滤掉没网址的）
       uni.navigateTo({
-        url: '/pages/webview/webview?url=' + encodeURIComponent(url) +
+        url: '/pages/webview/webview?url=' + encodeURIComponent(l.url) +
              '&title=' + encodeURIComponent(l.title),
       })
     },

@@ -25,6 +25,9 @@
    *   number               —— 数字框，认 min / max
    *   boolean              —— 开关
    *   select               —— 下拉，选项在 options 里
+   *
+   * 可选的 when(cfg) 决定这个字段此刻要不要出现：收藏链接墙上的条目不看
+   * 「新标签页打开」（墙上一律新开），把它摆在那儿只会让人以为能关。
    */
   const MODULES = {
 
@@ -95,36 +98,45 @@
     },
 
     favlinks: {
-      label: '收藏链接',
+      label: '收藏链接墙',
       icon: "link",
-      summary: '博客「链接」栏目里收藏的那批网址',
-      // 点这个图标进博客的收藏链接页；那一页读的就是打了 link 标签、
-      // 正文含网址的已发布文章（和门户首页那块收藏链接墙同一份数据）。
+      summary: '一个图标，点开是收藏的所有网址',
+      // 这是「墙」的入口，不是墙上的一条。墙上的条目是一个个 link 应用
+      // （显示位置选了「收藏链接墙」的那些），不在这里配。
       entry: () => 'blog.html#/category/link',
       // 不上顶栏导航 —— 门户首页本来就有一块收藏链接墙，卡片区也有入口，
       // 导航里再放就三处重复了。
       inTabs: false,
       fields: [],
-      // 内容就是带 link 标签的文章，在博客那个应用的「文章」页里管，
+      // 墙上的内容按条增删，每条就是一个 link 应用，在「应用管理」里管，
       // 这里不再单开一套后台页签。
       adminTabs: [],
     },
 
     link: {
-      label: '外部链接',
+      label: '网址',
       icon: "link",
-      summary: '跳到站外的任意网址',
+      summary: '一个站外网址：摆成门户图标，或收进收藏链接墙',
       entry: (app) => normalizeUrl(cfg(app).url) || '#',
       // 不上顶栏导航 —— 卡片区已有入口，导航那排整体留空
       inTabs: false,
       fields: [
         { key: 'url', label: '网址', type: 'url', def: '', required: true,
           hint: '要带 http:// 或 https://' },
-        { key: 'newTab', label: '新标签页打开', type: 'boolean', def: true },
-        // 开着 = 这个链接进「收藏链接墙」（门户 + 博客），而不是当作一个门户图标。
-        // 门户/我的页的图标网格会把它排除，收藏链接页/墙会把它列出来。
-        { key: 'showInBlog', label: '收进收藏链接墙', type: 'boolean', def: false,
-          hint: '开启后出现在门户和博客的「收藏链接」里，不再当作一个单独的门户图标' },
+        // 「摆在哪」是一个选择，不是一串开关。以前是个叫「收进收藏链接墙」的
+        // 勾选框，勾上会【顺带】把图标从门户网格里撤掉 —— 一个勾选框做两件事，
+        // 光看名字想不到。列成三选一，选的是什么就是什么。
+        // 旧数据（showInBlog）由 configWithDefaults 就地迁过来。
+        { key: 'placement', label: '显示位置', type: 'select', def: 'portal',
+          options: [
+            { value: 'portal', label: '门户图标 —— 和博客、相册并排' },
+            { value: 'wall',   label: '收藏链接墙 —— 门户和博客的「收藏链接」里' },
+            { value: 'both',   label: '两处都放' },
+          ],
+          hint: '选「收藏链接墙」就只出现在墙上，不再占一个门户图标位。' },
+        { key: 'newTab', label: '新标签页打开', type: 'boolean', def: true,
+          // 墙上的卡片一律新开，那时这个开关是假的，索性不显示
+          when: (c) => placementFrom(c) !== 'wall' },
       ],
       adminTabs: [],
     },
@@ -182,26 +194,113 @@
     });
     // 表单里没有但已经存进去的字段照样保留，别让一次保存把它们抹掉
     Object.keys(raw).forEach((k) => { if (!(k in out)) out[k] = raw[k]; });
+    // 老配置里的 showInBlog 就地翻译成 placement，读的人只认一个字段。
+    // 不写回库：下次在后台保存时新字段自然落盘，没人碰的旧行也不会突然变样。
+    if (app.module === 'link' && raw.placement === undefined) {
+      out.placement = placementFrom(raw);
+    }
+    delete out.showInBlog;
     return out;
+  }
+
+  /**
+   * 这条网址摆在哪：portal（门户图标）/ wall（收藏链接墙）/ both。
+   * 认旧的 showInBlog=true —— 它当年的意思正是「只上墙」。
+   */
+  function placementFrom(config) {
+    const c = config || {};
+    if (c.placement === 'wall' || c.placement === 'both' || c.placement === 'portal') return c.placement;
+    return c.showInBlog === true ? 'wall' : 'portal';
+  }
+
+  /** 同上，入参是应用而不是配置 */
+  function placementOf(app) {
+    return app && app.module === 'link' ? placementFrom(cfg(app)) : 'portal';
+  }
+
+  /** 这个模块此刻要显示哪些配置项（when 说了不显示的就不显示） */
+  function fieldsFor(module, config) {
+    const type = get(module);
+    if (!type) return [];
+    return type.fields.filter((f) => typeof f.when !== 'function' || f.when(config || {}));
   }
 
   function get(moduleName) {
     return MODULES[moduleName] || null;
   }
 
-  /** 这个应用是不是「收藏链接墙」条目：启用的 link 应用、且勾了 showInBlog */
-  function isBlogLink(app) {
-    return !!app && app.module === 'link' && app.enabled !== false && cfg(app).showInBlog === true;
+  /** 这条要上收藏链接墙吗：启用的 link 应用，显示位置含「墙」 */
+  function onWall(app) {
+    return !!app && app.enabled !== false && ['wall', 'both'].indexOf(placementOf(app)) >= 0;
+  }
+
+  /**
+   * 这条要在门户的图标网格里占一格吗。
+   *
+   * 只上墙的网址不占 —— 墙就在同一屏下面，两处露脸只会让人以为是两个东西。
+   * 其余模块一律占（停用的在别处已经过滤掉了）。
+   */
+  function onGrid(app) {
+    return !!app && placementOf(app) !== 'wall';
   }
 
   /** 从应用列表挑出收藏链接墙条目，映射成 { title, url, desc, color }（丢掉没网址的） */
   function blogLinks(apps) {
-    return (apps || []).filter(isBlogLink).map((app) => ({
+    return (apps || []).filter(onWall).map((app) => ({
       title: app.title || '',
       url: normalizeUrl(cfg(app).url),
       desc: app.description || '',
       color: app.color || '',
     })).filter((l) => l.url);
+  }
+
+  // ── 收藏链接卡片 ────────────────────────────────────────
+
+  /** 没有配色时按顺序轮着用，和博客链接页同一组 */
+  const LINK_COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b',
+                       '#ef4444', '#ec4899', '#6366f1', '#14b8a6', '#f97316'];
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /**
+   * 收藏链接的卡片 HTML，门户（portal.js）和博客链接页（app.js）共用。
+   *
+   * 两边本来各写了一份一模一样的模板，改一处忘一处就长得不一样了 ——
+   * 数据来源已经统一成 blogLinks，渲染也该只有一份。
+   * 用的 .lk 类在 style.css 里，两个页面都加载了它。
+   */
+  function linkCardsHtml(items) {
+    return (items || []).map((l, idx) => {
+      let host = '';
+      try { host = new URL(l.url).hostname.replace(/^www./, ''); } catch (e) { /* 非法地址没有 host */ }
+
+      const color = l.color ? '#' + String(l.color).replace('#', '') : LINK_COLORS[idx % LINK_COLORS.length];
+      const letter = esc((l.title || '?').charAt(0).toUpperCase());
+      // 站点图标：DuckDuckGo favicon 经 wsrv.nl 代理压缩，拉不到就回退首字母
+      const fav = host
+        ? 'https://wsrv.nl/?url=' +
+          encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico') +
+          '&w=64&output=webp'
+        : '';
+
+      return '<a class="lk" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer"' +
+        ' style="--lk-color:' + color + '" title="' + esc(l.title) + '">' +
+        '<span class="lk__ico"><span class="lk__letter">' + letter + '</span>' +
+        (fav ? '<img class="lk__fav" src="' + fav + '" alt="" loading="lazy"' +
+          " onload=\"this.classList.add('ok')\" onerror=\"this.remove()\">" : '') +
+        '</span>' +
+        '<span class="lk__body"><span class="lk__name">' + esc(l.title) + '</span>' +
+        (host ? '<span class="lk__host">' + esc(host) + '</span>' : '') +
+        '</span>' +
+        '<svg class="lk__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
+        ' stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>' +
+        '</a>';
+    }).join('');
   }
 
   /**
@@ -225,8 +324,13 @@
     entryOf,
     config: cfg,
     configWithDefaults,
-    isBlogLink,
+    fieldsFor,
+    placementOf,
+    placementFrom,
+    onWall,
+    onGrid,
     blogLinks,
+    linkCardsHtml,
     /** 后台新建应用时的类型下拉 */
     options: () => Object.keys(MODULES).map((k) => ({
       value: k, label: MODULES[k].label, icon: MODULES[k].icon, summary: MODULES[k].summary,

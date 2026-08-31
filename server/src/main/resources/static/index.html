@@ -152,9 +152,9 @@
       还没有配置任何应用。站长登录后进「后台 → 应用」就能添加。
     </p>
 
-    <!-- 收藏链接：博客里归到「链接」栏目的那批，门户这里直接摆出来。
-         有才显示；数据与卡片渲染由 portal.js#renderLinks 负责，
-         .lk / .links-grid-pc 样式沿用 style.css（和博客链接页一模一样）。 -->
+    <!-- 收藏链接：显示位置选了「收藏链接墙」的那些网址应用，摆在这里。
+         有才显示；挑条目和画卡片都在 js/modules.js（blogLinks / linkCardsHtml），
+         博客的收藏链接页读的是同两个函数，.lk 样式沿用 style.css，两处一模一样。 -->
     <div class="gh-section-head gh-section-head--tight" id="linksHead" hidden>
       <h2 class="gh-section-title">收藏链接</h2>
       <span class="gh-section-count" id="linksCount"></span>
@@ -229,8 +229,8 @@
 <!-- 单色图标库 + 模块注册表：门户和后台共用同一份，必须排在 portal.js 之前 -->
 <script src="js/icons.js?v=20260829e"></script>
 <script src="js/beian.js?v=20260822a"></script>
-<script src="js/modules.js?v=20260829f"></script>
-<script src="js/portal.js?v=20260829c"></script>
+<script src="js/modules.js?v=20260831a"></script>
+<script src="js/portal.js?v=20260831a"></script>
 
 </body>
 </html>

@@ -2999,9 +2999,13 @@ async function openAppDialog(app) {
    * carry 是切换模块时带过来的、用户已填的值，别让它们被重置。
    */
   function build(module, carry) {
-    const type = window.ZModules.get(module);
     const cv = carry || {};
     const pick = (k, dflt) => (k in cv ? cv[k] : dflt);
+
+    // 模块配置的当前值 = 已存的 + 这次表单里改过的，when 拿它判断
+    const cur = Object.assign({}, savedCfg, cv);
+    // 只上收藏链接墙的网址不进图标网格，图标和类型（分组）对它没有意义
+    const wallOnly = module === 'link' && window.ZModules.placementFrom(cur) === 'wall';
 
     const f = [];
     if (creating) {
@@ -3011,10 +3015,10 @@ async function openAppDialog(app) {
     f.push({ key: 'title', label: '名称', value: pick('title', app ? app.title : ''), placeholder: '我的 GitHub' });
     f.push({ key: 'module', label: '模块', type: 'select', value: module,
       options: window.ZModules.options().map((o) => ({ value: o.value, label: o.label + ' — ' + o.summary })),
-      hint: '决定点了图标去哪。选「外部链接」下面就能填网址。' });
+      hint: '决定点了图标去哪。选「网址」下面就能填地址、挑摆在哪。' });
 
-    // 模块自己的配置字段（外链的 url / 新标签页 / 收进收藏链接墙…）
-    (type ? type.fields : []).forEach((mf) => {
+    // 模块自己的配置字段（网址的 url / 显示位置 / 新标签页…）
+    window.ZModules.fieldsFor(module, cur).forEach((mf) => {
       const stored = savedCfg[mf.key] !== undefined ? savedCfg[mf.key] : mf.def;
       f.push({
         key: mf.key, label: mf.label,
@@ -3029,13 +3033,14 @@ async function openAppDialog(app) {
       });
     });
 
-    f.push({ key: 'categoryId', label: '类型', type: 'select',
+    if (!wallOnly) f.push({ key: 'categoryId', label: '类型', type: 'select',
       value: pick('categoryId', app && app.categoryId != null ? String(app.categoryId)
         : (appCatsCache.length ? String(appCatsCache[0].id) : '')),
       options: appCatsCache.map((c) => ({ value: String(c.id), label: c.title })),
       hint: '门户首页按类型分组；类型在「站点 → 应用类型」里建。' });
-    f.push({ key: 'icon', label: '图标', type: 'icons', value: pick('icon', app ? app.icon : ''),
+    if (!wallOnly) f.push({ key: 'icon', label: '图标', type: 'icons', value: pick('icon', app ? app.icon : ''),
       hint: '点一个图标就行。也可以填一个 emoji，或上传图片后填它的地址。' });
+    // 底色墙上也用得着（首字母底色），两种摆法都留着
     f.push({ key: 'color', label: '底色', type: 'color', value: pick('color', app ? app.color : '2563eb'), half: true });
     f.push({ key: 'visibility', label: '谁可见', type: 'select', half: true,
       value: pick('visibility', app ? app.visibility : 'public'),
@@ -3046,7 +3051,7 @@ async function openAppDialog(app) {
       ] });
     f.push({ key: 'description', label: '说明', value: pick('description', app ? app.description : ''),
       hint: '鼠标停在图标上时显示' });
-    f.push({ key: 'enabled', label: '在门户上显示', type: 'switch',
+    f.push({ key: 'enabled', label: wallOnly ? '显示这条链接' : '在门户上显示', type: 'switch',
       value: pick('enabled', app ? String(app.enabled) : 'true') });
     return f;
   }
@@ -3058,13 +3063,19 @@ async function openAppDialog(app) {
 
   const submit = async () => {
     const body = readModal(fields);
-    // 模块自己的字段拆出去拼成 config JSON，其余才是应用本身的列
+    // 模块自己的字段拆出去拼成 config JSON，其余才是应用本身的列。
+    // 被 when 藏起来的字段这次没渲染，沿用已存的值，别一保存就抹掉。
     const type = window.ZModules.get(body.module);
     const config = {};
     (type ? type.fields : []).forEach((mf) => {
       if (mf.key in body) { config[mf.key] = body[mf.key]; delete body[mf.key]; }
+      else if (savedCfg[mf.key] !== undefined) { config[mf.key] = savedCfg[mf.key]; }
     });
     body.config = JSON.stringify(config);
+    // 藏起来的「类型」「图标」同理：没渲染就保持原样，不是「清空」——
+    // 一条只上墙的链接改回门户图标时，原来挑的图标还得在
+    if (!('categoryId' in body)) body.categoryId = app ? app.categoryId : null;
+    if (!('icon' in body)) body.icon = app ? app.icon : '';
     // 下拉的值是字符串：空串表示未分类，要转成 null 才是后端认的「没有分类」
     body.categoryId = body.categoryId ? Number(body.categoryId) : null;
 
@@ -3077,13 +3088,16 @@ async function openAppDialog(app) {
 
   function render() {
     openModal(creating ? '新建应用' : '编辑应用', fields, submit);
-    // 切模块 → 带着已填的值重建（配置项跟着换一套）
-    const sel = $('f-module');
-    if (sel) sel.addEventListener('change', () => {
-      Object.assign(values, readModal(fields));   // 记下当前已填的
-      values.module = sel.value;
-      fields = build(sel.value, values);
-      render();
+    // 换模块、换显示位置 → 带着已填的值重建（该出现的字段跟着换一套）
+    ['module', 'placement'].forEach((key) => {
+      const sel = $('f-' + key);
+      if (!sel) return;
+      sel.addEventListener('change', () => {
+        Object.assign(values, readModal(fields));   // 记下当前已填的
+        values[key] = sel.value;
+        fields = build(values.module || (app ? app.module : 'link'), values);
+        render();
+      });
     });
   }
   render();
@@ -3103,7 +3117,7 @@ function openAppConfigDialog(app) {
   }
 
   const current = window.ZModules.configWithDefaults(app);
-  const fields = type.fields.map((f) => ({
+  const fields = window.ZModules.fieldsFor(app.module, current).map((f) => ({
     key: f.key,
     label: f.label,
     type: f.type === 'boolean' ? 'switch'
@@ -3124,6 +3138,7 @@ function openAppConfigDialog(app) {
   openModal(app.title + ' · 配置', fields, async () => {
     // 表单里没出现过的键原样带回去，别让一次保存把它们抹掉
     const merged = Object.assign({}, window.ZModules.config(app), readModal(fields));
+    delete merged.showInBlog;   // 已被 placement 取代，别把旧字段又写回去
     await api('/apps/' + app.id + '/config', {
       method: 'PUT',
       body: JSON.stringify({ config: JSON.stringify(merged) }),

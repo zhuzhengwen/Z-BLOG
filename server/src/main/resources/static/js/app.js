@@ -1085,7 +1085,6 @@ class App {
   // ── 显示收藏链接页（含主题标签） ──────────────────────
   async _showLinks() {
     document.title = `${this.categories.find(c => c.label === 'link')?.name || '链接'} - ${this._siteTitle()}`;
-    const COLORS = ['#3b82f6','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ef4444','#ec4899','#6366f1','#14b8a6','#f97316'];
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
@@ -1096,9 +1095,9 @@ class App {
       <div id="tagsSection" style="margin-top:28px"></div>`;
 
     // ── 收藏链接 ──
+    // 和门户首页那块墙同一份数据、同一套卡片：都走 modules.js 的
+    // blogLinks / linkCardsHtml，blog.html 为此也载了 modules.js。
     try {
-      // 收藏链接 = 勾了「收进收藏链接墙」的 link 应用（和门户首页那块同源）。
-      // blog.html 不载 modules.js，这里内联判定：启用的 link 应用 + config.showInBlog。
       let apps = [];
       try {
         const base = CONFIG.apiBase.replace(/\/$/, '');
@@ -1106,46 +1105,15 @@ class App {
         if (res.ok) apps = await res.json();
       } catch (e) { apps = []; }
 
-      const parseCfg = (a) => { try { return a.config ? JSON.parse(a.config) : {}; } catch (e) { return {}; } };
-      // 只填「www.baidu.com」时补个 https://，否则浏览器当相对路径拼成 本站/www.baidu.com
-      const normalizeUrl = (raw) => {
-        const url = String(raw || '').trim();
-        if (!url) return '';
-        if (/^[a-z][a-z0-9+.-]*:/i.test(url) || /^(\/\/|#|\/)/.test(url)) return url;
-        return 'https://' + url;
-      };
-      const items = (apps || [])
-        .filter((a) => a && a.module === 'link' && a.enabled !== false && parseCfg(a).showInBlog === true && parseCfg(a).url)
-        .map((a) => ({ title: a.title || '', url: normalizeUrl(parseCfg(a).url), color: a.color || '' }));
-
+      const items = window.ZModules.blogLinks(apps);
       const el = document.getElementById('linksList');
+
       if (!items.length) {
-        // 说清楚内容从哪来：到应用管理建「外部链接」应用、勾上「收进收藏链接墙」即可
-        el.innerHTML = renderEmpty('还没有收藏链接。到后台「应用管理」新建一个「外部链接」应用，勾上「收进收藏链接墙」，就会显示在这里。');
+        // 说清楚内容从哪来：到应用管理建个「网址」应用，显示位置选「收藏链接墙」
+        el.innerHTML = renderEmpty('还没有收藏链接。到后台「应用管理」新建一个「网址」应用，把「显示位置」选成「收藏链接墙」，就会显示在这里。');
       } else {
         document.getElementById('linkCount').textContent = `共 ${items.length} 个`;
-        el.innerHTML = items.map((l, idx) => {
-          const url = l.url;
-          let host = '';
-          try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
-          const color = l.color ? '#' + String(l.color).replace('#', '') : COLORS[idx % COLORS.length];
-          const letter = escapeHtml((l.title || '?').charAt(0).toUpperCase());
-          // 站点图标：DuckDuckGo favicon 经 wsrv.nl 代理压缩，失败时回退首字母
-          const fav = host
-            ? `https://wsrv.nl/?url=${encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico')}&w=64&output=webp`
-            : '';
-          return `<a class="lk" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="--lk-color:${color}" title="${escapeHtml(l.title)}">
-            <span class="lk__ico">
-              <span class="lk__letter">${letter}</span>
-              ${fav ? `<img class="lk__fav" src="${fav}" alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()">` : ''}
-            </span>
-            <span class="lk__body">
-              <span class="lk__name">${escapeHtml(l.title)}</span>
-              ${host ? `<span class="lk__host">${escapeHtml(host)}</span>` : ''}
-            </span>
-            <svg class="lk__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>
-          </a>`;
-        }).join('');
+        el.innerHTML = window.ZModules.linkCardsHtml(items);
       }
     } catch (e) {
       const el = document.getElementById('linksList');

@@ -101,6 +101,7 @@ import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
 import { resetNotify, startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
+import { onGrid, normalizeUrl } from '../../utils/links.js'
 
 export default {
   data() {
@@ -136,9 +137,9 @@ export default {
         const list = cfg.apps || []
         // 只留启用的，外链缺地址的也过滤掉，免得点了个死链
         const usable = list.filter((a) => a.enabled !== false && this.appEntry(a))
-        // 收藏链接不当成门户应用图标：favlinks 应用走单独入口卡片，勾了
-        // 「收进收藏链接墙」的 link 应用也是墙条目、不在图标网格里露面
-        const apps = usable.filter((a) => a.module !== 'favlinks' && !this.isBlogLink(a))
+        // 收藏链接不当成门户应用图标：favlinks 应用走单独入口卡片，
+        // 只上墙的 link 应用也是墙条目、不在图标网格里露面（见 utils/links.js）
+        const apps = usable.filter((a) => a.module !== 'favlinks' && onGrid(a))
         this.hasFavlinks = usable.some((a) => a.module === 'favlinks')
         this.appGroups = this.groupApps(apps, cfg.categories || [])
       } catch (e) { this.appGroups = []; this.hasFavlinks = false /* 拉不到就不显示 */ }
@@ -150,14 +151,6 @@ export default {
      * 归不到任何类型的应用（categoryId 为空或该类型已删）垫在最后一组（无标题）；
      * 空的类型整组不出现。
      */
-    /** 是不是收藏链接墙条目：启用的 link 应用、勾了 showInBlog */
-    isBlogLink(a) {
-      if (!a || a.module !== 'link' || a.enabled === false) return false
-      let cfg = {}
-      try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
-      return cfg.showInBlog === true
-    },
-
     groupApps(apps, categories) {
       const byId = {}
       const groups = (categories || []).map((c) => {
@@ -182,7 +175,8 @@ export default {
         case 'photos':   return base + '/photos.html'
         case 'page':     return base + '/blog.html#/p/' + encodeURIComponent(cfg.slug || '')
         case 'favlinks': return base + '/blog.html#/category/link'
-        case 'link':     return cfg.url || ''
+        // 缺协议的补 https://，不然 webview 把它拼成本站的相对路径
+        case 'link':     return normalizeUrl(cfg.url)
         default:         return base + '/'   // 兜底：门户首页
       }
     },

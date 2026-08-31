@@ -485,8 +485,8 @@
     const grid = $('appGrid');
     const empty = $('portalEmpty');
 
-    // 收进收藏链接墙的 link 应用不在图标网格里露面（它们摆在下面的收藏链接墙）
-    const gridApps = state.apps.filter((app) => !window.ZModules.isBlogLink(app));
+    // 只上收藏链接墙的网址不在图标网格里露面（它们摆在下面那块墙里）
+    const gridApps = state.apps.filter((app) => window.ZModules.onGrid(app));
 
     if (!gridApps.length) {
       grid.innerHTML = '';
@@ -800,37 +800,17 @@
   // ── 收藏链接 ────────────────────────────────────────────
 
   /**
-   * 博客里归到「链接」栏目（label=link）的文章，门户直接摆一份。
+   * 收藏链接墙 = 显示位置选了「收藏链接墙」的那些网址应用（见 modules.js）。
    *
-   * 链接地址不是单独字段，而是藏在文章正文里的第一个 http(s):// 或 www.
-   * 网址 —— 和博客链接页（app.js#_showLinks）同一条解析规则，这样两处
-   * 认出来的地址完全一致。站点图标走 DuckDuckGo，经 wsrv.nl 压一道，
-   * 拉不到就回退成标题首字母。没有链接时整块（标题 + 网格）都不出现。
-   *
-   * 卡片用的 .lk / .links-grid-pc 是 style.css 里博客那套，门户也加载了
-   * style.css，所以不必再写一份样式，观感和博客链接页一模一样。
+   * 不是「打了 link 标签的文章」了 —— 链接现在就是应用管理里的一条条记录，
+   * 一眼看得出从哪来、怎么加。挑条目（blogLinks）和画卡片（linkCardsHtml）
+   * 都在 modules.js 里，博客的收藏链接页读的是同两个函数，两处不会长歪。
+   * 没有链接时整块（标题 + 网格）都不出现。
    */
-  /**
-   * 链接栏目对应的菜单 id，配置里没有就返回 null。
-   *
-   * 和 app.js#_menuIdFor('link') 一致：菜单派生的 label（label 型取 target、
-   * 其余取 title）等于 'link' 的那条，就是收藏链接栏目。
-   */
-  function linkMenuId() {
-    const hit = (state.menus || []).find(m =>
-      (m.kind === 'label' ? m.target : m.title) === 'link');
-    return hit && hit.id ? hit.id : null;
-  }
-
   function renderLinks() {
     const head = $('linksHead');
     const grid = $('portalLinks');
-    const COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b',
-                    '#ef4444', '#ec4899', '#6366f1', '#14b8a6', '#f97316'];
 
-    // 收藏链接墙 = 勾了「收进收藏链接墙」的 link 应用（见 modules.js）。
-    // 不再读「打了 link 标签的文章」——链接现在就是应用管理里的一个个 link 应用，
-    // 一眼看得出从哪来、怎么加。这些应用同时被 renderApps 排除出图标网格。
     const items = window.ZModules.blogLinks(state.apps);
 
     if (!items.length) {
@@ -843,34 +823,7 @@
     head.hidden = false;
     grid.hidden = false;
     $('linksCount').textContent = items.length + ' 个';
-
-    grid.innerHTML = items.map((l, idx) => {
-      const url = l.url;
-      let host = '';
-      try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { /* 非法地址没有 host */ }
-
-      const color = l.color ? '#' + String(l.color).replace('#', '') : COLORS[idx % COLORS.length];
-      const letter = escapeHtml((l.title || '?').charAt(0).toUpperCase());
-      const fav = host
-        ? 'https://wsrv.nl/?url=' +
-          encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico') +
-          '&w=64&output=webp'
-        : '';
-
-      return '<a class="lk" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer"' +
-        ' style="--lk-color:' + color + '" title="' + escapeHtml(l.title) + '">' +
-        '<span class="lk__ico"><span class="lk__letter">' + letter + '</span>' +
-        (fav ? '<img class="lk__fav" src="' + fav + '" alt="" loading="lazy"' +
-          ' onload="this.classList.add(\'ok\')" onerror="this.remove()">' : '') +
-        '</span>' +
-        '<span class="lk__body"><span class="lk__name">' + escapeHtml(l.title) + '</span>' +
-        (host ? '<span class="lk__host">' + escapeHtml(host) + '</span>' : '') +
-        '</span>' +
-        '<svg class="lk__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
-        ' stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
-        '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>' +
-        '</a>';
-    }).join('');
+    grid.innerHTML = window.ZModules.linkCardsHtml(items);
   }
 
   // ── 登录 / 注册弹窗 ─────────────────────────────────────
