@@ -29,7 +29,8 @@
         <template v-else>
           <view v-for="(a, i) in apps" :key="a.id" class="card" hover-class="card--press" :hover-stay-time="60" @click="openEdit(a)">
             <view class="card__tile" :style="{ background: tint(a.color) }">
-              <image class="card__icon" :src="appIcon(a)" mode="widthFix" />
+              <image v-if="appIconMode(a) !== 'emoji'" class="card__icon" :src="appIcon(a)" mode="widthFix" />
+              <text v-else class="card__emoji" :style="{ color: '#' + (a.color || '2563eb') }">{{ a.icon }}</text>
             </view>
             <view class="card__main">
               <view class="card__top">
@@ -76,18 +77,25 @@
           <input class="input" v-model="form.appKey" placeholder="小写字母/数字，如 blog、my-photos" placeholder-class="ph" />
         </template>
 
-        <view class="field-row">
-          <view class="field-row__col">
-            <text class="label">图标</text>
-            <input class="input" v-model="form.icon" :placeholder="defaultIcon" placeholder-class="ph" />
-          </view>
-          <view class="field-row__col">
-            <text class="label">颜色</text>
-            <view class="color-wrap">
-              <view class="color-dot" :style="{ background: '#' + (form.color || '64748b') }"></view>
-              <input class="input input--color" v-model="form.color" placeholder="64748b" placeholder-class="ph" />
+        <text class="label">图标</text>
+        <!-- 可视化选择器：点一个格子就行，不必记英文名；底下留个框可填
+             emoji 或图片地址。和 PC 后台「新建应用」弹窗同一套体验。 -->
+        <view class="icon-pick">
+          <scroll-view class="icon-pick__grid" scroll-y>
+            <view v-for="n in iconNames" :key="n" class="icon-pick__cell"
+              :class="{ 'icon-pick__cell--on': form.icon === n }"
+              hover-class="icon-pick__cell--press" :hover-stay-time="40" @click="pickIcon(n)">
+              <image class="icon-pick__img" :src="cellIcon(n)" mode="widthFix" />
             </view>
-          </view>
+          </scroll-view>
+          <input class="input icon-pick__custom" v-model="form.icon"
+            placeholder="或填一个 emoji / 图片地址" placeholder-class="ph" />
+        </view>
+
+        <text class="label">颜色</text>
+        <view class="color-wrap">
+          <view class="color-dot" :style="{ background: '#' + (form.color || '64748b') }"></view>
+          <input class="input input--color" v-model="form.color" placeholder="64748b" placeholder-class="ph" />
         </view>
 
         <text class="label">说明</text>
@@ -131,12 +139,12 @@
 
 <script>
 import api from '../../utils/request.js'
-import { iconUri } from '../../utils/icons.js'
+import { iconUri, iconNames, hasIcon } from '../../utils/icons.js'
 import { showsOnWall } from '../../utils/links.js'
 
 // 各类型的专属配置字段，镜像门户 js/modules.js
 const MODULES = [
-  { key: 'blog',   label: '博客', icon: 'file-text', fields: [
+  { key: 'blog',   label: '博客', icon: 'note', fields: [
     { key: 'perPage', label: '每页文章数', type: 'number', def: 10 },
     { key: 'showSidebar', label: '显示侧边栏', type: 'boolean', def: true },
     { key: 'defaultMenu', label: '默认栏目（栏目名，留空显示全部）', type: 'text', def: '' },
@@ -162,6 +170,7 @@ export default {
       statusBarHeight: 20, topbarH: 120,
       editing: false, saving: false,
       modules: MODULES.map((m) => ({ key: m.key, label: m.label })),
+      iconNames: iconNames(),
       vises: [
         { key: 'public', label: '所有人' },
         { key: 'user',   label: '登录用户' },
@@ -169,12 +178,6 @@ export default {
       ],
       form: this.emptyForm(),
     }
-  },
-  computed: {
-    defaultIcon() {
-      const m = MODULES.find((x) => x.key === this.form.module)
-      return m ? m.icon : '图标名或 emoji'
-    },
   },
   onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
@@ -198,10 +201,32 @@ export default {
       const h = (hex || '64748b').replace('#', '')
       return 'rgba(' + [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) || 100).join(',') + ',0.12)'
     },
-    appIcon(a) {
-      const map = { blog: 'file-text', photos: 'image', link: 'link' }
-      return iconUri(map[a.module] || 'grid', '#' + (a.color || '2563eb'))
+    /** 模块没设图标时的兜底图标，和门户 ZModules 的 type.icon 一致 */
+    moduleIcon(k) { const m = MODULES.find((x) => x.key === k); return m ? m.icon : 'grid' },
+    /**
+     * 图标按三档解析，和门户 portal.js#iconHtml 同一套顺序：
+     *   以 / 或 http 开头   → 图片地址
+     *   命中图标库的名字     → 那个单色 SVG（默认与推荐）
+     *   其它                → 原样当 emoji
+     * 站长在 PC 上挑的图标（名字/emoji/图片）在 App 上照原样显示，不再一律
+     * 退回模块固定图标。
+     */
+    appIconMode(a) {
+      const raw = a.icon || ''
+      if (/^(https?:)?\/\//.test(raw) || raw.charAt(0) === '/') return 'img'
+      if (!raw || hasIcon(raw)) return 'svg'
+      return 'emoji'
     },
+    appIcon(a) {
+      const raw = a.icon || ''
+      const color = '#' + (a.color || '2563eb')
+      if (this.appIconMode(a) === 'img') return raw
+      const name = raw && hasIcon(raw) ? raw : this.moduleIcon(a.module)
+      return iconUri(name, color)
+    },
+    /** 选择器格子的图标：选中态描蓝，未选描灰 */
+    cellIcon(n) { return iconUri(n, this.form.icon === n ? '#2563eb' : '#5b6472') },
+    pickIcon(n) { this.form.icon = n },
 
     async load() {
       this.loading = true; this.error = ''
@@ -362,6 +387,7 @@ export default {
 .card__tile { width: 80rpx; height: 80rpx; border-radius: 20rpx; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; }
 .card__icon { width: 42rpx; height: 42rpx; }
+.card__emoji { font-size: 40rpx; line-height: 1; }
 .card__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .card__top { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 .card__title { font-size: 28rpx; font-weight: 600; color: #18212f; }
@@ -408,8 +434,17 @@ export default {
 .mod__text { font-size: 25rpx; color: #5b6472; }
 .mod__text--on { color: #2563eb; font-weight: 600; }
 
-.field-row { display: flex; flex-direction: row; gap: 20rpx; }
-.field-row__col { flex: 1; }
+/* 图标选择器：一格一格点选，末尾留一个自定义框 */
+.icon-pick { }
+.icon-pick__grid { max-height: 300rpx; white-space: normal; background: #f6f7fb; border-radius: 14rpx; padding: 12rpx; box-sizing: border-box; }
+.icon-pick__cell { display: inline-flex; align-items: center; justify-content: center;
+  width: 76rpx; height: 76rpx; margin: 6rpx; border-radius: 12rpx; background: #fff;
+  border: 1rpx solid #e7ebf1; box-sizing: border-box; vertical-align: top; }
+.icon-pick__cell--press { opacity: .6; }
+.icon-pick__cell--on { border-color: #2563eb; background: rgba(37,99,235,.1); }
+.icon-pick__img { width: 40rpx; height: 40rpx; }
+.icon-pick__custom { margin-top: 12rpx; }
+
 .color-wrap { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 .color-dot { width: 44rpx; height: 44rpx; border-radius: 10rpx; flex-shrink: 0; border: 1rpx solid #e4e8ee; }
 .input--color { flex: 1; }

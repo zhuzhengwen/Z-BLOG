@@ -29,7 +29,10 @@
           <view class="apps">
             <view v-for="a in g.apps" :key="a.appKey"
               class="app" hover-class="app--press" :hover-stay-time="60" @click="openApp(a)">
-              <view class="app__tile"><image class="app__icon" :src="appIcon(a)" mode="widthFix" /></view>
+              <view class="app__tile">
+                <image v-if="appIconMode(a) !== 'emoji'" class="app__icon" :src="appIcon(a)" mode="widthFix" />
+                <text v-else class="app__emoji">{{ a.icon }}</text>
+              </view>
               <text class="app__name">{{ a.title }}</text>
             </view>
           </view>
@@ -101,7 +104,7 @@
 import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
 import { resetNotify, startNotify } from '../../utils/notify.js'
-import { iconUri } from '../../utils/icons.js'
+import { iconUri, hasIcon } from '../../utils/icons.js'
 import { onWall, onGrid, normalizeUrl } from '../../utils/links.js'
 
 export default {
@@ -180,10 +183,23 @@ export default {
         default:         return base + '/'   // 兜底：门户首页
       }
     },
-    /** module → 图标名，统一走蓝色线性图标，不花 */
+    /**
+     * 图标按三档解析，和门户 portal.js#iconHtml 一致：图片地址 / 图标名 / emoji。
+     * 站长在 PC 上给应用挑的图标照原样显示；只是这里的单色图标统一走蓝色、不花，
+     * 是「我的」页的设计选择，不改图标本身。
+     */
+    appIconMode(a) {
+      const raw = a.icon || ''
+      if (/^(https?:)?\/\//.test(raw) || raw.charAt(0) === '/') return 'img'
+      if (!raw || hasIcon(raw)) return 'svg'
+      return 'emoji'
+    },
     appIcon(a) {
-      const map = { blog: 'file-text', photos: 'image', link: 'link' }
-      return iconUri(map[a.module] || 'grid', '#2563eb')
+      const raw = a.icon || ''
+      if (this.appIconMode(a) === 'img') return raw
+      const def = { blog: 'note', photos: 'image', link: 'link' }[a.module] || 'grid'
+      const name = raw && hasIcon(raw) ? raw : def
+      return iconUri(name, '#2563eb')
     },
     /** 站内绝对路径补上服务器地址；已经是整地址的原样返回 */
     absolute(url, base) {
@@ -264,6 +280,7 @@ export default {
   display: flex; align-items: center; justify-content: center;
 }
 .app__icon { width: 46rpx; height: 46rpx; }
+.app__emoji { font-size: 44rpx; line-height: 1; }
 .app__name {
   font-size: 22rpx; color: #475569; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
