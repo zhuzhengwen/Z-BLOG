@@ -177,11 +177,10 @@ const VIEW_LOADERS = {
  */
 const SITE_ENTRIES = [
   { view: 'users',   icon: 'users',    title: '用户',     hint: '注册账号的审核与停用' },
-  // 页面是站点级的内容库，不是某个应用的内部结构：一个「自定义页面」应用
-  // 只是【指向】其中一个 slug，同一个页面可以被好几个应用指过来，
-  // 而 home 那一页还会接管前台首页。挂在应用底下就等于没有任何 page 类型
-  // 应用时它就打不开了。
-  { view: 'pages',   icon: 'page',     title: '页面',     hint: '用区块搭页面，供「自定义页面」应用引用' },
+  // 页面是站点级的内容库：home 那一页接管前台首页，「关于我」挂在博客导航上，
+  // 其余页面各有 slug。门户上想放一个指向某页的图标，就建一条 url 填
+  // /blog.html#/p/{slug} 的「网址」应用 —— 页面本身不归任何应用所有。
+  { view: 'pages',   icon: 'page',     title: '页面',     hint: '用区块搭页面；想在门户放入口就建一条指向它的「网址」' },
   // 应用类型也是站点级的：一个类型不属于任何单个应用，反过来每个应用挑一个归属
   { view: 'appcats', icon: 'folder',   title: '应用类型', hint: '门户首页应用的分组与组间排序' },
   { view: 'appearance', icon: 'image', title: '门户外观', hint: '首页背景图与压暗强度' },
@@ -3002,11 +3001,6 @@ async function openAppDialog(app) {
     const cv = carry || {};
     const pick = (k, dflt) => (k in cv ? cv[k] : dflt);
 
-    // 模块配置的当前值 = 已存的 + 这次表单里改过的，when 拿它判断
-    const cur = Object.assign({}, savedCfg, cv);
-    // 只上收藏链接墙的网址不进图标网格，图标和类型（分组）对它没有意义
-    const wallOnly = module === 'link' && window.ZModules.placementFrom(cur) === 'wall';
-
     const f = [];
     if (creating) {
       f.push({ key: 'appKey', label: '标识（网址里的一段，不是网址本身）', value: pick('appKey', ''),
@@ -3015,10 +3009,11 @@ async function openAppDialog(app) {
     f.push({ key: 'title', label: '名称', value: pick('title', app ? app.title : ''), placeholder: '我的 GitHub' });
     f.push({ key: 'module', label: '模块', type: 'select', value: module,
       options: window.ZModules.options().map((o) => ({ value: o.value, label: o.label + ' — ' + o.summary })),
-      hint: '决定点了图标去哪。选「网址」下面就能填地址、挑摆在哪。' });
+      hint: '决定点了图标去哪。选「网址」下面就能填地址。' });
 
-    // 模块自己的配置字段（网址的 url / 显示位置 / 新标签页…）
-    window.ZModules.fieldsFor(module, cur).forEach((mf) => {
+    // 模块自己的配置字段（网址的 url / 新标签页 / 在博客链接展示）
+    const type = window.ZModules.get(module);
+    (type ? type.fields : []).forEach((mf) => {
       const stored = savedCfg[mf.key] !== undefined ? savedCfg[mf.key] : mf.def;
       f.push({
         key: mf.key, label: mf.label,
@@ -3033,14 +3028,13 @@ async function openAppDialog(app) {
       });
     });
 
-    if (!wallOnly) f.push({ key: 'categoryId', label: '类型', type: 'select',
+    f.push({ key: 'categoryId', label: '类型', type: 'select',
       value: pick('categoryId', app && app.categoryId != null ? String(app.categoryId)
         : (appCatsCache.length ? String(appCatsCache[0].id) : '')),
       options: appCatsCache.map((c) => ({ value: String(c.id), label: c.title })),
       hint: '门户首页按类型分组；类型在「站点 → 应用类型」里建。' });
-    if (!wallOnly) f.push({ key: 'icon', label: '图标', type: 'icons', value: pick('icon', app ? app.icon : ''),
+    f.push({ key: 'icon', label: '图标', type: 'icons', value: pick('icon', app ? app.icon : ''),
       hint: '点一个图标就行。也可以填一个 emoji，或上传图片后填它的地址。' });
-    // 底色墙上也用得着（首字母底色），两种摆法都留着
     f.push({ key: 'color', label: '底色', type: 'color', value: pick('color', app ? app.color : '2563eb'), half: true });
     f.push({ key: 'visibility', label: '谁可见', type: 'select', half: true,
       value: pick('visibility', app ? app.visibility : 'public'),
@@ -3051,7 +3045,7 @@ async function openAppDialog(app) {
       ] });
     f.push({ key: 'description', label: '说明', value: pick('description', app ? app.description : ''),
       hint: '鼠标停在图标上时显示' });
-    f.push({ key: 'enabled', label: wallOnly ? '显示这条链接' : '在门户上显示', type: 'switch',
+    f.push({ key: 'enabled', label: '在门户上显示', type: 'switch',
       value: pick('enabled', app ? String(app.enabled) : 'true') });
     return f;
   }
@@ -3063,19 +3057,13 @@ async function openAppDialog(app) {
 
   const submit = async () => {
     const body = readModal(fields);
-    // 模块自己的字段拆出去拼成 config JSON，其余才是应用本身的列。
-    // 被 when 藏起来的字段这次没渲染，沿用已存的值，别一保存就抹掉。
+    // 模块自己的字段拆出去拼成 config JSON，其余才是应用本身的列
     const type = window.ZModules.get(body.module);
     const config = {};
     (type ? type.fields : []).forEach((mf) => {
       if (mf.key in body) { config[mf.key] = body[mf.key]; delete body[mf.key]; }
-      else if (savedCfg[mf.key] !== undefined) { config[mf.key] = savedCfg[mf.key]; }
     });
     body.config = JSON.stringify(config);
-    // 藏起来的「类型」「图标」同理：没渲染就保持原样，不是「清空」——
-    // 一条只上墙的链接改回门户图标时，原来挑的图标还得在
-    if (!('categoryId' in body)) body.categoryId = app ? app.categoryId : null;
-    if (!('icon' in body)) body.icon = app ? app.icon : '';
     // 下拉的值是字符串：空串表示未分类，要转成 null 才是后端认的「没有分类」
     body.categoryId = body.categoryId ? Number(body.categoryId) : null;
 
@@ -3088,16 +3076,13 @@ async function openAppDialog(app) {
 
   function render() {
     openModal(creating ? '新建应用' : '编辑应用', fields, submit);
-    // 换模块、换显示位置 → 带着已填的值重建（该出现的字段跟着换一套）
-    ['module', 'placement'].forEach((key) => {
-      const sel = $('f-' + key);
-      if (!sel) return;
-      sel.addEventListener('change', () => {
-        Object.assign(values, readModal(fields));   // 记下当前已填的
-        values[key] = sel.value;
-        fields = build(values.module || (app ? app.module : 'link'), values);
-        render();
-      });
+    // 切模块 → 带着已填的值重建（配置项跟着换一套）
+    const sel = $('f-module');
+    if (sel) sel.addEventListener('change', () => {
+      Object.assign(values, readModal(fields));   // 记下当前已填的
+      values.module = sel.value;
+      fields = build(sel.value, values);
+      render();
     });
   }
   render();
@@ -3117,7 +3102,7 @@ function openAppConfigDialog(app) {
   }
 
   const current = window.ZModules.configWithDefaults(app);
-  const fields = window.ZModules.fieldsFor(app.module, current).map((f) => ({
+  const fields = type.fields.map((f) => ({
     key: f.key,
     label: f.label,
     type: f.type === 'boolean' ? 'switch'
@@ -3138,7 +3123,7 @@ function openAppConfigDialog(app) {
   openModal(app.title + ' · 配置', fields, async () => {
     // 表单里没出现过的键原样带回去，别让一次保存把它们抹掉
     const merged = Object.assign({}, window.ZModules.config(app), readModal(fields));
-    delete merged.showInBlog;   // 已被 placement 取代，别把旧字段又写回去
+    delete merged.showInBlog; delete merged.placement;   // 已被 showOnWall 取代，别把旧字段写回去
     await api('/apps/' + app.id + '/config', {
       method: 'PUT',
       body: JSON.stringify({ config: JSON.stringify(merged) }),

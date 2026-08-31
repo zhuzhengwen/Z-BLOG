@@ -1,16 +1,9 @@
 /**
- * 「一条网址摆在哪」的判定，App 端只此一份。
+ * 收藏链接判定，App 端只此一份，镜像门户 js/modules.js。
  *
- * 镜像门户的 js/modules.js：一个 link 应用的 config.placement 说了算 ——
- *   portal  只当门户图标
- *   wall    只进收藏链接墙（门户首页那块、博客的收藏链接页、App 的收藏链接）
- *   both    两处都放
- *
- * 老数据里没有 placement，只有一个 showInBlog 布尔（勾上 = 只上墙），
- * 这里就地翻译，读的人只认 placement 一个字段。
- *
- * 之前 apps / links / tab-me 各写了一遍 showInBlog 判定，改一处漏两处 ——
- * 三个页面现在都从这里取。
+ * 一个网址永远是门户上的一个图标；config.showOnWall 只决定「要不要【另外】
+ * 也收进博客链接墙」。之前 apps / links / tab-me 各写一遍，改一处漏两处，
+ * 三个页面现在都从这里取。历史上这个开关有过三种写法，showsOnWall 都认。
  */
 
 /** 解析应用的 config，坏 JSON 当空对象 */
@@ -24,24 +17,26 @@ export function appConfig(app) {
   }
 }
 
-/** portal / wall / both；非 link 应用一律 portal */
-export function placementOf(app) {
-  if (!app || app.module !== 'link') return 'portal'
-  const cfg = appConfig(app)
-  if (cfg.placement === 'wall' || cfg.placement === 'both' || cfg.placement === 'portal') return cfg.placement
-  return cfg.showInBlog === true ? 'wall' : 'portal'
+/**
+ * 这条要不要收进博客链接墙。认历史上三种写法：
+ *   showOnWall  —— 现在的字段
+ *   placement   —— 上一版的三选一（wall / both 算上墙）
+ *   showInBlog  —— 更早的布尔（true 算上墙）
+ */
+export function showsOnWall(cfg) {
+  const c = cfg || {}
+  if (c.showOnWall === true) return true
+  if (c.showOnWall === false) return false
+  if (c.placement === 'wall' || c.placement === 'both') return true
+  if (c.placement === 'portal') return false
+  return c.showInBlog === true
 }
 
-/** 这条要上收藏链接墙吗：启用的 link 应用、显示位置含墙、且真有网址 */
+/** 这条要上收藏链接墙吗：启用的 link 应用、勾了「在博客链接展示」、且真有网址 */
 export function onWall(app) {
-  if (!app || app.enabled === false) return false
-  if (['wall', 'both'].indexOf(placementOf(app)) < 0) return false
+  if (!app || app.module !== 'link' || app.enabled === false) return false
+  if (!showsOnWall(appConfig(app))) return false
   return !!String(appConfig(app).url || '').trim()
-}
-
-/** 这条要在图标网格里占一格吗：只上墙的不占（墙就在同一屏，露两次像两个东西） */
-export function onGrid(app) {
-  return !!app && placementOf(app) !== 'wall'
 }
 
 /**

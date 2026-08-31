@@ -50,7 +50,7 @@ public class AppService {
      * 这是唯一需要同步改两处的地方。
      */
     private static final Set<String> MODULES = new HashSet<String>(Arrays.asList(
-            "blog", "photos", "page", "link"));
+            "blog", "photos", "link"));
 
     private static final Set<String> VISIBILITIES = new HashSet<String>(Arrays.asList(
             "public", "user", "owner"));

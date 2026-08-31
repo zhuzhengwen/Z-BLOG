@@ -102,7 +102,7 @@ import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
 import { resetNotify, startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
-import { onGrid, onWall, normalizeUrl } from '../../utils/links.js'
+import { onWall, normalizeUrl } from '../../utils/links.js'
 
 export default {
   data() {
@@ -138,9 +138,9 @@ export default {
         const list = cfg.apps || []
         // 只留启用的，外链缺地址的也过滤掉，免得点了个死链
         const usable = list.filter((a) => a.enabled !== false && this.appEntry(a))
-        // 只上墙的 link 应用是墙条目，不在图标网格里露面（见 utils/links.js）
-        const apps = usable.filter(onGrid)
-        // 收藏链接卡片由「有没有收藏的网址」决定，不再靠一个空壳 favlinks 应用
+        // 每个应用都在图标网格里占一格；勾了「在博客链接展示」的网址会另外
+        // 进下面那张收藏链接卡片（有收藏的网址才显示），图标这格照占
+        const apps = usable
         this.hasLinks = list.some(onWall)
         this.appGroups = this.groupApps(apps, cfg.categories || [])
       } catch (e) { this.appGroups = []; this.hasLinks = false /* 拉不到就不显示 */ }
@@ -174,7 +174,6 @@ export default {
       switch (a.module) {
         case 'blog':     return base + '/blog.html'
         case 'photos':   return base + '/photos.html'
-        case 'page':     return base + '/blog.html#/p/' + encodeURIComponent(cfg.slug || '')
         // 缺协议的补 https://，站内绝对路径（/blog.html#…）补上服务器地址，
         // 不然 webview 拿到的是个拼不出主机的相对路径
         case 'link':     return this.absolute(normalizeUrl(cfg.url), base)
@@ -183,7 +182,7 @@ export default {
     },
     /** module → 图标名，统一走蓝色线性图标，不花 */
     appIcon(a) {
-      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link' }
+      const map = { blog: 'file-text', photos: 'image', link: 'link' }
       return iconUri(map[a.module] || 'grid', '#2563eb')
     },
     /** 站内绝对路径补上服务器地址；已经是整地址的原样返回 */

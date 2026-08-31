@@ -80,54 +80,27 @@
       adminTabs: [{ view: 'photos', title: '相册', hint: '上传和整理照片' }],
     },
 
-    page: {
-      label: '自定义页面',
-      icon: "page",
-      summary: '用页面搭建器拼出来的页面',
-      // 页面走博客那套 hash 路由，#/p/{slug}
-      entry: (app) => 'blog.html#/p/' + encodeURIComponent(cfg(app).slug || ''),
-      // 不上顶栏导航 —— 卡片区已有入口，导航那排整体留空
-      inTabs: false,
-      fields: [
-        { key: 'slug', label: '页面标识', type: 'text', def: '', required: true,
-          hint: '在「页面」里建好并发布，然后把它的标识填在这里' },
-      ],
-      // 页面本身在后台首页的「站点」区管，不挂在这个应用下 ——
-      // 同一个页面可以被多个「自定义页面」应用指过来，它不属于其中任何一个。
-      adminTabs: [],
-    },
-
     link: {
       label: '网址',
       icon: "link",
-      summary: '一个站外网址：摆成门户图标，或收进收藏链接墙',
-      // 这里【没有】favlinks（「收藏链接墙」）模块。
-      //
-      // 它曾是「墙的入口」：一个不带任何配置的图标，点开是收藏链接页。
-      // 但门户首页只要有收藏的网址就自带一块墙，博客也有那一页，
-      // 再建一个空壳图标只是第三个入口，还和这里的「网址」重名到分不清
-      // 谁装谁。想要一个进墙的图标，就建一条 url 指向那一页的「网址」——
-      // 和别的链接一样，看得见地址。老数据由 FavlinksAppMigrationRunner 转过来。
+      summary: '一个站外网址，摆成门户图标；可另外收进博客链接',
+      // 门户上没有 favlinks（「收藏链接墙」）、也没有 page（「自定义页面」）模块了。
+      // 两者都是空壳/半吊子入口，和这里的「网址」重叠：想要一个进博客链接的图标、
+      // 或一个指向自建页面的图标，都建一条「网址」就行 —— 看得见地址、能自己改。
+      // 老的 favlinks / page 行由 RetiredModuleMigrationRunner 转成 link。
       entry: (app) => normalizeUrl(cfg(app).url) || '#',
       // 不上顶栏导航 —— 卡片区已有入口，导航那排整体留空
       inTabs: false,
       fields: [
         { key: 'url', label: '网址', type: 'url', def: '', required: true,
           hint: '要带 http:// 或 https://' },
-        // 「摆在哪」是一个选择，不是一串开关。以前是个叫「收进收藏链接墙」的
-        // 勾选框，勾上会【顺带】把图标从门户网格里撤掉 —— 一个勾选框做两件事，
-        // 光看名字想不到。列成三选一，选的是什么就是什么。
-        // 旧数据（showInBlog）由 configWithDefaults 就地迁过来。
-        { key: 'placement', label: '显示位置', type: 'select', def: 'portal',
-          options: [
-            { value: 'portal', label: '门户图标 —— 和博客、相册并排' },
-            { value: 'wall',   label: '收藏链接墙 —— 门户和博客的「收藏链接」里' },
-            { value: 'both',   label: '两处都放' },
-          ],
-          hint: '选「收藏链接墙」就只出现在墙上，不再占一个门户图标位。' },
-        { key: 'newTab', label: '新标签页打开', type: 'boolean', def: true,
-          // 墙上的卡片一律新开，那时这个开关是假的，索性不显示
-          when: (c) => placementFrom(c) !== 'wall' },
+        { key: 'newTab', label: '新标签页打开', type: 'boolean', def: true },
+        // 一个网址永远是门户上的一个图标；这个勾选框只决定「要不要【另外】
+        // 也收进博客链接」，勾了就两处都有，不勾就只当门户图标。它不改门户上
+        // 那个图标的去留 —— 上一版那个会顺手撤掉图标的语义太绕，砍了。
+        // 老数据（showInBlog / placement）由 configWithDefaults 就地认过来。
+        { key: 'showOnWall', label: '在博客链接展示', type: 'boolean', def: false,
+          hint: '勾上后，这个链接也出现在门户首页和博客的「收藏链接」里' },
       ],
       adminTabs: [],
     },
@@ -185,54 +158,38 @@
     });
     // 表单里没有但已经存进去的字段照样保留，别让一次保存把它们抹掉
     Object.keys(raw).forEach((k) => { if (!(k in out)) out[k] = raw[k]; });
-    // 老配置里的 showInBlog 就地翻译成 placement，读的人只认一个字段。
-    // 不写回库：下次在后台保存时新字段自然落盘，没人碰的旧行也不会突然变样。
-    if (app.module === 'link' && raw.placement === undefined) {
-      out.placement = placementFrom(raw);
+    // 老配置的两种写法都翻成 showOnWall，读的人只认这一个字段。
+    // 不写回库：下次在后台保存时自然落盘，没人碰的旧行也不会突然变样。
+    if (app.module === 'link') {
+      out.showOnWall = showsOnWall(raw);
     }
     delete out.showInBlog;
+    delete out.placement;
     return out;
   }
 
   /**
-   * 这条网址摆在哪：portal（门户图标）/ wall（收藏链接墙）/ both。
-   * 认旧的 showInBlog=true —— 它当年的意思正是「只上墙」。
+   * 这条网址要不要收进博客链接墙。认历史上三种写法：
+   *   showOnWall  —— 现在的字段
+   *   placement   —— 上一版的三选一（wall / both 算上墙）
+   *   showInBlog  —— 更早的布尔（true 算上墙）
    */
-  function placementFrom(config) {
+  function showsOnWall(config) {
     const c = config || {};
-    if (c.placement === 'wall' || c.placement === 'both' || c.placement === 'portal') return c.placement;
-    return c.showInBlog === true ? 'wall' : 'portal';
-  }
-
-  /** 同上，入参是应用而不是配置 */
-  function placementOf(app) {
-    return app && app.module === 'link' ? placementFrom(cfg(app)) : 'portal';
-  }
-
-  /** 这个模块此刻要显示哪些配置项（when 说了不显示的就不显示） */
-  function fieldsFor(module, config) {
-    const type = get(module);
-    if (!type) return [];
-    return type.fields.filter((f) => typeof f.when !== 'function' || f.when(config || {}));
+    if (c.showOnWall === true) return true;
+    if (c.showOnWall === false) return false;
+    if (c.placement === 'wall' || c.placement === 'both') return true;
+    if (c.placement === 'portal') return false;
+    return c.showInBlog === true;
   }
 
   function get(moduleName) {
     return MODULES[moduleName] || null;
   }
 
-  /** 这条要上收藏链接墙吗：启用的 link 应用，显示位置含「墙」 */
+  /** 这条要上收藏链接墙吗：启用的 link 应用，勾了「在博客链接展示」 */
   function onWall(app) {
-    return !!app && app.enabled !== false && ['wall', 'both'].indexOf(placementOf(app)) >= 0;
-  }
-
-  /**
-   * 这条要在门户的图标网格里占一格吗。
-   *
-   * 只上墙的网址不占 —— 墙就在同一屏下面，两处露脸只会让人以为是两个东西。
-   * 其余模块一律占（停用的在别处已经过滤掉了）。
-   */
-  function onGrid(app) {
-    return !!app && placementOf(app) !== 'wall';
+    return !!app && app.module === 'link' && app.enabled !== false && showsOnWall(cfg(app));
   }
 
   /** 从应用列表挑出收藏链接墙条目，映射成 { title, url, desc, color }（丢掉没网址的） */
@@ -315,11 +272,8 @@
     entryOf,
     config: cfg,
     configWithDefaults,
-    fieldsFor,
-    placementOf,
-    placementFrom,
+    showsOnWall,
     onWall,
-    onGrid,
     blogLinks,
     linkCardsHtml,
     /** 后台新建应用时的类型下拉 */

@@ -485,8 +485,9 @@
     const grid = $('appGrid');
     const empty = $('portalEmpty');
 
-    // 只上收藏链接墙的网址不在图标网格里露面（它们摆在下面那块墙里）
-    const gridApps = state.apps.filter((app) => window.ZModules.onGrid(app));
+    // 每个应用都在图标网格里占一格 —— 网址勾了「在博客链接展示」的，
+    // 会【另外】在下面那块墙里再出现一次，但图标这格照占。
+    const gridApps = state.apps;
 
     if (!gridApps.length) {
       grid.innerHTML = '';

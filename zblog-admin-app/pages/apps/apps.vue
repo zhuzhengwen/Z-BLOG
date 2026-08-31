@@ -99,13 +99,6 @@
             <text class="label">{{ f.label }}<text v-if="f.required" class="req"> *</text></text>
             <switch v-if="f.type === 'boolean'" :checked="!!form.cfg[f.key]" color="#2563eb"
               @change="setCfg(f.key, $event.detail.value)" />
-            <view v-else-if="f.type === 'select'" class="mods">
-              <view v-for="o in f.options" :key="o.value" class="mod"
-                :class="{ 'mod--on': form.cfg[f.key] === o.value }"
-                hover-class="mod--press" :hover-stay-time="60" @click="setCfg(f.key, o.value)">
-                <text class="mod__text" :class="{ 'mod__text--on': form.cfg[f.key] === o.value }">{{ o.label }}</text>
-              </view>
-            </view>
             <input v-else class="input" :type="f.type === 'number' ? 'number' : 'text'"
               :value="form.cfg[f.key]" @input="setCfg(f.key, $event.detail.value)"
               :placeholder="f.hint || ''" placeholder-class="ph" />
@@ -139,7 +132,7 @@
 <script>
 import api from '../../utils/request.js'
 import { iconUri } from '../../utils/icons.js'
-import { placementOf } from '../../utils/links.js'
+import { showsOnWall } from '../../utils/links.js'
 
 // 各类型的专属配置字段，镜像门户 js/modules.js
 const MODULES = [
@@ -152,21 +145,13 @@ const MODULES = [
     { key: 'columns', label: '每行张数', type: 'number', def: 3 },
     { key: 'album', label: '只看某相册（留空显示全部）', type: 'text', def: '' },
   ] },
-  { key: 'page',   label: '页面', icon: 'file-text', fields: [
-    { key: 'slug', label: '页面标识 slug', type: 'text', def: '', required: true, hint: '在 PC 后台建好页面后填它的标识' },
-  ] },
   { key: 'link',   label: '网址', icon: 'link', fields: [
     { key: 'url', label: '网址', type: 'url', def: '', required: true, hint: '带 http:// 或 https://' },
-    // 摆在哪是一个选择，不是一串开关：以前的 showInBlog 勾选框还顺手把图标
-    // 从门户网格里撤了，光看名字想不到。老数据由 utils/links.js 就地认。
-    { key: 'placement', label: '显示位置', type: 'select', def: 'portal',
-      options: [
-        { value: 'portal', label: '门户图标' },
-        { value: 'wall',   label: '收藏链接墙' },
-        { value: 'both',   label: '两处都放' },
-      ],
-      hint: '选「收藏链接墙」就只出现在墙上，不再占一个门户图标位' },
     { key: 'newTab', label: '新标签页打开', type: 'boolean', def: true },
+    // 一个网址永远是门户图标；这个勾选框只决定要不要【另外】也收进博客链接。
+    // 老数据（showInBlog / placement）由 utils/links.js 就地认。
+    { key: 'showOnWall', label: '在博客链接展示', type: 'boolean', def: false,
+      hint: '勾上后也出现在门户和博客的「收藏链接」里' },
   ] },
 ]
 
@@ -214,7 +199,7 @@ export default {
       return 'rgba(' + [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) || 100).join(',') + ',0.12)'
     },
     appIcon(a) {
-      const map = { blog: 'file-text', photos: 'image', page: 'file-text', link: 'link' }
+      const map = { blog: 'file-text', photos: 'image', link: 'link' }
       return iconUri(map[a.module] || 'grid', '#' + (a.color || '2563eb'))
     },
 
@@ -251,11 +236,11 @@ export default {
     openEdit(a) {
       let cfg = {}
       try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
-      // 老配置只有 showInBlog：先翻成 placement，否则 buildConfig 只写当前字段，
-      // 一保存就把这条链接悄悄从收藏链接墙上撤了
-      if (a.module === 'link' && cfg.placement === undefined) {
-        cfg = Object.assign({}, cfg, { placement: placementOf(a) })
-        delete cfg.showInBlog
+      // 老配置只有 showInBlog / placement：先翻成 showOnWall，否则 buildConfig
+      // 只写当前字段，一保存就把这条链接悄悄从收藏链接墙上撤了
+      if (a.module === 'link' && cfg.showOnWall === undefined) {
+        cfg = Object.assign({}, cfg, { showOnWall: showsOnWall(cfg) })
+        delete cfg.showInBlog; delete cfg.placement
       }
       this.form = {
         id: a.id, appKey: a.appKey, title: a.title, module: a.module,
