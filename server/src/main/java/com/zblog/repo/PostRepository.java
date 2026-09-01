@@ -55,4 +55,17 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     @Query("select distinct l.name from Post p join p.labels l "
             + "where p.author.login = :login order by l.name")
     List<String> findLabelNamesByAuthorLogin(@Param("login") String login);
+
+    /**
+     * 除了某篇之外，还有没有开启「同步到相册」的文章正文里带着这张图。
+     *
+     * 清理相册记录时用来兜底：同一张图可能被好几篇文章引用，只要还有一篇
+     * 开着的文章在用，照片记录就得留着，否则那篇的相册展示就缺了元数据。
+     * 用 locate 而不是 like，避免 URL 里的 %、_ 被当成通配符。
+     */
+    @Query("select count(p) from Post p where p.id <> :excludeId "
+            + "and (p.syncPhotos is null or p.syncPhotos = true) "
+            + "and locate(:url, p.body) > 0")
+    long countOtherPostsUsing(@Param("excludeId") Long excludeId,
+                              @Param("url") String url);
 }

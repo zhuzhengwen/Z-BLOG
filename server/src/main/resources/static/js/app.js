@@ -894,6 +894,8 @@ class App {
       // 和相册应用（js/photos.js）取的是同一批数据 —— 两个入口指向同一面墙，
       // 一边比另一边少一半图，那是 bug 不是特性。要求站长为了让图进相册
       // 就给文章打上 image 标签，也是让展示需求反过来绑架内容分类。
+      // syncPhotos 的过滤同样两边都要有：关掉「图片同步到相册」的文章，
+      // 只有一个入口不显示它，等于开关没关上。
       let page = 1, issues = [];
       while (true) {
         const batch = await this.api.getPosts({ page, perPage: 100 });
@@ -902,7 +904,7 @@ class App {
         page++;
       }
 
-      issues.forEach(issue => {
+      issues.filter(issue => issue.syncPhotos !== false).forEach(issue => {
         const d = new Date(issue.createdAt);
         extractImages(issue.body || '').forEach(src => {
           this._allPhotos.push({

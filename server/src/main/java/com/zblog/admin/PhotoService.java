@@ -3,6 +3,7 @@ package com.zblog.admin;
 import com.zblog.domain.Photo;
 import com.zblog.domain.User;
 import com.zblog.repo.PhotoRepository;
+import com.zblog.repo.PostRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** 相册照片的增删改查 */
@@ -24,10 +27,12 @@ public class PhotoService {
 
     private final PhotoRepository photos;
     private final UploadService uploads;
+    private final PostRepository posts;
 
-    public PhotoService(PhotoRepository photos, UploadService uploads) {
+    public PhotoService(PhotoRepository photos, UploadService uploads, PostRepository posts) {
         this.photos = photos;
         this.uploads = uploads;
+        this.posts = posts;
     }
 
     /** album 传空表示不限；传具体相册名只看那一个 */
@@ -159,6 +164,76 @@ public class PhotoService {
             photo.setSortOrder(req.getSortOrder());
         }
         photo.setTakenAt(parseInstant(req.getTakenAt()));
+    }
+
+    /**
+     * 文章保存时清理「当初上传入库」的照片记录。
+     *
+     * 触发条件：这篇文章的「图片同步到相册」被关掉了（syncPhotos=false）。
+     * 编辑器里插图时默认 addToAlbum=true，上传那一刻就在 photos 表建了记录；
+     * 之后编辑文章删图、关开关都不会动到它，照片就永远留在墙上 —— 关掉开关
+     * 等于没关。这里在保存文章时把正文里那些图对应的照片记录清掉。
+     *
+     * 两个保护条件，缺一个都会误删：
+     *  1. 所有权：只清文章作者名下（或站长视角下无主）的照片。别人空间里
+     *     的同 URL 照片不碰 —— 注册用户不能因为在自己的文章里贴了张站长的
+     *     图，就把站长的相册记录删掉。
+     *  2. 还有别的文章在用：只要还有一篇开着同步的文章正文带着这张图，
+     *     记录就留着 —— 那张图还在相册里展示，删了会丢它的元数据。
+     *
+     * @param body       文章正文，从里面提取图片 URL
+     * @param excludeId  正在保存的这篇文章，不算「别的文章」
+     * @param author     文章作者，用来限定能删谁的照片
+     * @param privileged 站长路径 true：能碰无主照片和作者的照片；注册用户
+     *                   路径 false：只能碰自己名下的
+     * @return 删掉的记录数
+     */
+    @Transactional
+    public int cleanupArticlePhotos(String body, Long excludeId, User author, boolean privileged) {
+        if (author == null || !StringUtils.hasText(body)) return 0;
+
+        Set<String> urls = extractImageUrls(body);
+        if (urls.isEmpty()) return 0;
+
+        int removed = 0;
+        for (Photo photo : photos.findByUrlIn(urls)) {
+            boolean deletable = Boolean.TRUE.equals(privileged)
+                    ? (photo.getOwner() == null || photo.getOwner().getId().equals(author.getId()))
+                    : (photo.getOwner() != null && photo.getOwner().getId().equals(author.getId()));
+            if (!deletable) continue;
+            if (posts.countOtherPostsUsing(excludeId, photo.getUrl()) > 0) continue;
+            photos.delete(photo);
+            removed++;
+        }
+        return removed;
+    }
+
+    /**
+     * 从 Markdown 正文里提取图片 URL，和前台照片墙（js/render.js 的
+     * extractImages）同一套规则：认 ![](…) 和 <img src="…"> 两种写法，
+     * 站内相对路径（/uploads/…）和外链都算。去重、去空白。
+     */
+    private static final Pattern MD_IMG =
+            Pattern.compile("!\\[[^\\]]*]\\(\\s*(/[^\\s)]+|https?://[^\\s)]+)");
+    private static final Pattern HTML_IMG =
+            Pattern.compile("<img\\b[^>]*?\\bsrc\\s*=\\s*[\"'](/[^\"']+|https?://[^\"']+)[\"']",
+                    Pattern.CASE_INSENSITIVE);
+
+    static Set<String> extractImageUrls(String markdown) {
+        Set<String> urls = new LinkedHashSet<>();
+        if (!StringUtils.hasText(markdown)) return urls;
+
+        Matcher md = MD_IMG.matcher(markdown);
+        while (md.find()) {
+            String url = md.group(1).trim();
+            if (StringUtils.hasText(url)) urls.add(url);
+        }
+        Matcher tag = HTML_IMG.matcher(markdown);
+        while (tag.find()) {
+            String url = tag.group(1).trim();
+            if (StringUtils.hasText(url)) urls.add(url);
+        }
+        return urls;
     }
 
     private Photo mustFind(Long id) {

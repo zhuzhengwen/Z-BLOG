@@ -51,4 +51,13 @@ public interface PhotoRepository extends JpaRepository<Photo, Long> {
     List<Photo> findInSpaceByAlbum(@Param("ownerId") Long ownerId,
                                    @Param("includeUnowned") boolean includeUnowned,
                                    @Param("album") String album);
+
+    /**
+     * 按图片地址反查照片记录。
+     *
+     * 文章「关掉同步到相册」后的清理靠它：拿正文里提取出的 URL 找出当初
+     * 编辑器上传时在 photos 表里建的那批记录。站内上传的 url 是相对地址
+     * （/uploads/...），外链是完整 URL，和正文里的写法一致。
+     */
+    List<Photo> findByUrlIn(java.util.Collection<String> urls);
 }

@@ -67,18 +67,20 @@ public class AdminService {
     private final CommentRepository comments;
     private final UserRepository users;
     private final AccountService accounts;
+    private final PhotoService photos;
     /** 自己的代理，用来让重试的每一次都跑在独立事务里 */
     private final ObjectProvider<AdminService> self;
 
     public AdminService(PostRepository posts, LabelRepository labels, MenuRepository menus,
                         CommentRepository comments, UserRepository users, AccountService accounts,
-                        ObjectProvider<AdminService> self) {
+                        PhotoService photos, ObjectProvider<AdminService> self) {
         this.posts = posts;
         this.labels = labels;
         this.menus = menus;
         this.comments = comments;
         this.users = users;
         this.accounts = accounts;
+        this.photos = photos;
         this.self = self;
     }
 
@@ -193,7 +195,9 @@ public class AdminService {
 
         // 立刻 flush，让撞号在【这里】就以 DataIntegrityViolationException 抛出来，
         // 而不是拖到事务提交时 —— 那时候已经出了 catch 的范围，重试接不住
-        return toDto(posts.saveAndFlush(post));
+        Post saved = posts.saveAndFlush(post);
+        cleanupPhotosWhenSyncingOff(saved, privileged);
+        return toDto(saved);
     }
 
     @Transactional
@@ -203,7 +207,9 @@ public class AdminService {
         Post post = mustFind(number);
         apply(post, req, true);
 
-        return toDto(posts.save(post));
+        Post saved = posts.save(post);
+        cleanupPhotosWhenSyncingOff(saved, true);
+        return toDto(saved);
     }
 
     @Transactional
@@ -282,6 +288,20 @@ public class AdminService {
         post.setMenus(attachedMenus);
     }
 
+    /**
+     * 文章保存后，如果它的「图片同步到相册」被关掉了，就把当初编辑器上传时
+     * 入库的照片记录清掉（细节见 PhotoService#cleanupArticlePhotos）。
+     *
+     * 开关本来就是「这篇文章的图片不再出现在相册里」的语义 —— 之前只挡了
+     * 前台从正文实时提取的那一路，编辑器上传时落库的那条照片记录没人动，
+     * 关掉开关图照样在墙上。两张来源、两种路径，关掉开关就得两边都消失。
+     */
+    private void cleanupPhotosWhenSyncingOff(Post saved, boolean privileged) {
+        if (Boolean.FALSE.equals(saved.getSyncPhotos())) {
+            photos.cleanupArticlePhotos(saved.getBody(), saved.getId(), saved.getAuthor(), privileged);
+        }
+    }
+
     private void validate(AdminPostRequest req) {
         if (req == null || !StringUtils.hasText(req.getTitle())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "标题不能为空");
@@ -348,7 +368,9 @@ public class AdminService {
         validate(req);
         Post post = mustOwn(number, authorLogin);
         apply(post, req, false);
-        return toDto(posts.save(post));
+        Post saved = posts.save(post);
+        cleanupPhotosWhenSyncingOff(saved, false);
+        return toDto(saved);
     }
 
     @Transactional

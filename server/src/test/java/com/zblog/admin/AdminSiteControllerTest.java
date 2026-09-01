@@ -400,6 +400,79 @@ class AdminSiteControllerTest {
 
     @Test
     @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("关掉图片同步到相册后保存文章，正文里那张图的照片记录被清掉")
+    void turningOffSyncCleansPhotos() throws Exception {
+        mvc.perform(post("/api/admin/photos").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("url", "/uploads/海边.png"))))
+                .andExpect(status().isCreated());
+        assertThat(photos.count()).isEqualTo(1);
+
+        mvc.perform(put("/api/admin/posts/7").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "一篇文章",
+                                "body", "看这图：![](/uploads/海边.png)",
+                                "state", "open", "syncPhotos", false,
+                                "labels", Arrays.asList("article")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.syncPhotos").value(false));
+
+        // 关掉开关后保存，当初入库的照片记录跟着消失
+        assertThat(photos.count()).isZero();
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("关掉同步时，别的文章还在用的图不会被误删")
+    void cleanupSkipsPhotoUsedByAnotherPost() throws Exception {
+        mvc.perform(post("/api/admin/photos").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("url", "/uploads/shared.png"))))
+                .andExpect(status().isCreated());
+
+        // 另一篇文章带着同一张图，且开着同步
+        mvc.perform(post("/api/admin/posts").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "引用同一张图",
+                                "body", "![](/uploads/shared.png)",
+                                "state", "open", "syncPhotos", true,
+                                "labels", Arrays.asList("article")))))
+                .andExpect(status().isCreated());
+
+        // 这篇关掉同步，照片记录不能被删 —— 那篇还在相册里展示它
+        mvc.perform(put("/api/admin/posts/7").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "一篇文章",
+                                "body", "![](/uploads/shared.png)",
+                                "state", "open", "syncPhotos", false,
+                                "labels", Arrays.asList("article")))))
+                .andExpect(status().isOk());
+
+        assertThat(photos.count()).isEqualTo(1);
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("开着同步时保存文章，照片记录不受影响")
+    void syncingOnKeepsPhotos() throws Exception {
+        mvc.perform(post("/api/admin/photos").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("url", "/uploads/keep.png"))))
+                .andExpect(status().isCreated());
+
+        mvc.perform(put("/api/admin/posts/7").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "一篇文章",
+                                "body", "![](/uploads/keep.png)",
+                                "state", "open",
+                                "labels", Arrays.asList("article")))))
+                .andExpect(status().isOk());
+
+        assertThat(photos.count()).isEqualTo(1);
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("拍摄日期接受 yyyy-MM-dd，乱填则 400")
     void photoTakenAtParsing() throws Exception {
         mvc.perform(post("/api/admin/photos").with(csrf())
