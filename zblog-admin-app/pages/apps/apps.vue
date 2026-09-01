@@ -60,7 +60,7 @@
         <text class="sheet__save" @click="save">{{ saving ? '…' : '保存' }}</text>
       </view>
 
-      <scroll-view class="sheet__body" scroll-y>
+      <scroll-view class="sheet__body" scroll-y :style="{ height: sheetBodyH + 'px' }">
         <text class="label">名称</text>
         <input class="input" v-model="form.title" placeholder="图标下显示的文字" placeholder-class="ph" />
 
@@ -168,7 +168,7 @@ export default {
     return {
       apps: [], loading: false, refreshing: false, error: '',
       statusBarHeight: 20, topbarH: 120,
-      editing: false, saving: false,
+      editing: false, saving: false, sheetBodyH: 500,
       modules: MODULES.map((m) => ({ key: m.key, label: m.label })),
       iconNames: iconNames(),
       vises: [
@@ -257,7 +257,18 @@ export default {
     },
 
     // ── 编辑 ──────────────────────────────
-    openNew() { this.form = this.emptyForm(); this.applyCfgDefaults(); this.editing = true },
+    /** 量出弹窗内 scroll-view 可用高度（App 端 flex:1 scroll-view 不滚，靠固定高度） */
+    measureSheet() {
+      this.$nextTick(() => {
+        const info = uni.getSystemInfoSync()
+        // sheet 占 84vh，头部约 90rpx ≈ 45px；再扣底部安全区
+        const sheetMax = info.windowHeight * 0.84
+        const headH = 50
+        const safeBottom = info.safeAreaInsets ? info.safeAreaInsets.bottom : 0
+        this.sheetBodyH = Math.floor(sheetMax - headH - safeBottom)
+      })
+    },
+    openNew() { this.form = this.emptyForm(); this.applyCfgDefaults(); this.editing = true; this.measureSheet() },
     openEdit(a) {
       let cfg = {}
       try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
@@ -277,6 +288,7 @@ export default {
       }
       this.applyCfgDefaults()
       this.editing = true
+      this.measureSheet()
     },
     close() { this.editing = false },
     switchModule(k) {
@@ -420,7 +432,7 @@ export default {
 .sheet__cancel { font-size: 27rpx; color: #94a3b8; }
 .sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: #18212f; }
 .sheet__save { font-size: 27rpx; color: #2563eb; font-weight: 600; }
-.sheet__body { flex: 1; min-height: 0; padding: 8rpx 30rpx calc(30rpx + env(safe-area-inset-bottom)); }
+.sheet__body { flex: 1; height: 0; overflow: hidden; padding: 8rpx 30rpx calc(30rpx + env(safe-area-inset-bottom)); }
 
 .label { display: block; font-size: 23rpx; color: #6b7280; margin: 22rpx 2rpx 10rpx; }
 .req { color: #dc2626; }
