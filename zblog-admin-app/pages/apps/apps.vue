@@ -257,15 +257,33 @@ export default {
     },
 
     // ── 编辑 ──────────────────────────────
-    /** 量出弹窗内 scroll-view 可用高度（App 端 flex:1 scroll-view 不滚，靠固定高度） */
+    /**
+     * 量出弹窗内 scroll-view 可用高度。
+     *
+     * App 端原生 scroll-view 不认 flex:1 撑高，必须给它一个确定的像素高度，
+     * 否则要么塌成 0、要么撑得比可视区还高（比可视区高时它以为内容装得下、
+     * 死活不滚，底部被 sheet 的 max-height 裁掉 —— 就是「拖不动」的现象）。
+     *
+     * 早先用 windowHeight*0.84 估算，在部分机型上高于真实可视高度，于是不滚。
+     * 这里改成弹窗渲染后实测：量 .sheet 真实高度减去 .sheet__head 高度，
+     * 得到 body 的精确可视高度，scroll-view 内容一超过它就能滚。
+     */
     measureSheet() {
       this.$nextTick(() => {
-        const info = uni.getSystemInfoSync()
-        // sheet 占 84vh，头部约 90rpx ≈ 45px；再扣底部安全区
-        const sheetMax = info.windowHeight * 0.84
-        const headH = 50
-        const safeBottom = info.safeAreaInsets ? info.safeAreaInsets.bottom : 0
-        this.sheetBodyH = Math.floor(sheetMax - headH - safeBottom)
+        // 量 .mask（fixed inset:0，等于真实视口高度）当 vh 基准，再乘 sheet 的
+        // 84%（对齐 CSS max-height:84vh），减去实测的头部高度 = body 精确可视高。
+        // 不去量 .sheet：scroll-view 已有固定高度会把 sheet 撑成「刚好装下」，
+        // 量它只会把当前值原样量回来。
+        uni.createSelectorQuery().in(this)
+          .select('.mask').boundingClientRect()
+          .select('.sheet__head').boundingClientRect()
+          .exec((res) => {
+            const mask = res && res[0]
+            const head = res && res[1]
+            if (mask && mask.height && head && head.height) {
+              this.sheetBodyH = Math.floor(mask.height * 0.84 - head.height)
+            }
+          })
       })
     },
     openNew() { this.form = this.emptyForm(); this.applyCfgDefaults(); this.editing = true; this.measureSheet() },
