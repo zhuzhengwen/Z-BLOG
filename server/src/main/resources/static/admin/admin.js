@@ -1287,6 +1287,9 @@ async function uploadImage(file) {
 
     const form = new FormData();
     form.append('file', file);
+    // 是否同步到相册：读编辑器工具栏上的勾选框
+    const albumCb = $('upload-to-album');
+    form.append('addToAlbum', albumCb ? albumCb.checked : true);
 
     const data = await contentApi('/upload', { method: 'POST', body: form });
 

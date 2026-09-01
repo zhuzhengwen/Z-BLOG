@@ -67,13 +67,13 @@ export function request(path, options = {}) {
 }
 
 /** 上传图片：uni.uploadFile 是 multipart，不能走上面的 JSON 通道 */
-export function uploadImage(filePath) {
-  return upload('/api/admin/upload', filePath)
+export function uploadImage(filePath, { addToAlbum = true } = {}) {
+  return upload('/api/admin/upload', filePath, { addToAlbum: String(addToAlbum) })
 }
 
 /** 同上，但落到「自己空间」，注册用户在编辑器里插图用 */
-export function uploadImageMe(filePath) {
-  return upload('/api/me/upload', filePath)
+export function uploadImageMe(filePath, { addToAlbum = true } = {}) {
+  return upload('/api/me/upload', filePath, { addToAlbum: String(addToAlbum) })
 }
 
 /**

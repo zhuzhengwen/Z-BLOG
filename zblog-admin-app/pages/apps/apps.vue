@@ -420,7 +420,7 @@ export default {
 .sheet__cancel { font-size: 27rpx; color: #94a3b8; }
 .sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: #18212f; }
 .sheet__save { font-size: 27rpx; color: #2563eb; font-weight: 600; }
-.sheet__body { padding: 8rpx 30rpx calc(30rpx + env(safe-area-inset-bottom)); }
+.sheet__body { flex: 1; min-height: 0; padding: 8rpx 30rpx calc(30rpx + env(safe-area-inset-bottom)); }
 
 .label { display: block; font-size: 23rpx; color: #6b7280; margin: 22rpx 2rpx 10rpx; }
 .req { color: #dc2626; }

@@ -22,12 +22,15 @@ public class AdminController {
 
     private final AdminService service;
     private final UploadService uploads;
+    private final PhotoService photos;
     private final com.zblog.account.AccountService accounts;
 
     public AdminController(AdminService service, UploadService uploads,
+                           PhotoService photos,
                            com.zblog.account.AccountService accounts) {
         this.service = service;
         this.uploads = uploads;
+        this.photos = photos;
         this.accounts = accounts;
     }
 
@@ -106,10 +109,23 @@ public class AdminController {
 
     // ── 图片上传 ────────────────────────────────────────────
 
+    /**
+     * 编辑器插图上传。
+     *
+     * addToAlbum 默认 true —— 上传的图片同时进相册，站长在编辑器里
+     * 可以取消勾选来关掉。传 false 则只存盘返回 URL，不进相册。
+     */
     @PostMapping("/upload")
     public Map<String, Object> upload(
-            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            @RequestParam(defaultValue = "true") boolean addToAlbum) {
         String url = uploads.store(file);
+
+        if (addToAlbum) {
+            PhotoRequest req = new PhotoRequest();
+            req.setUrl(url);
+            photos.create(req);
+        }
 
         Map<String, Object> body = new HashMap<>();
         body.put("url", url);

@@ -1207,6 +1207,127 @@
       '--portal-bg-dim', (isFinite(dim) ? Math.max(0, Math.min(100, dim)) : 55) / 100);
   }
 
+  // ── 系统日志（GitHub 提交记录） ────────────────────────
+  const GITHUB_REPO = 'zhuzhengwen/Z-BLOG';
+  const COMMITS_PER_PAGE = 20;
+  let changelogPage = 1;
+  let changelogLoading = false;
+
+  function openChangelog() {
+    $('changelogBackdrop').hidden = false;
+    $('changelogModal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    const card = $('changelogModal').querySelector('.modal-card');
+    card.classList.remove('modal-card--in');
+    void card.offsetWidth;
+    card.classList.add('modal-card--in');
+    // 首次打开才加载
+    if (!$('changelogBody').querySelector('.changelog-list')) {
+      changelogPage = 1;
+      $('changelogBody').innerHTML = '<p class="changelog-loading">加载中…</p>';
+      fetchCommits(true);
+    }
+  }
+  window.__openChangelog = openChangelog;
+
+  function closeChangelog() {
+    $('changelogBackdrop').hidden = true;
+    $('changelogModal').hidden = true;
+    if (!$('meSheet') || $('meSheet').hidden) document.body.style.overflow = '';
+  }
+
+  function fetchCommits(fresh) {
+    if (changelogLoading) return;
+    changelogLoading = true;
+    var url = 'https://api.github.com/repos/' + GITHUB_REPO + '/commits?per_page=' +
+      COMMITS_PER_PAGE + '&page=' + changelogPage;
+    fetch(url)
+      .then(function (r) {
+        if (!r.ok) throw new Error('GitHub API ' + r.status);
+        return r.json();
+      })
+      .then(function (commits) {
+        renderCommits(commits, fresh);
+        changelogPage++;
+      })
+      .catch(function (err) {
+        if (fresh) {
+          $('changelogBody').innerHTML =
+            '<p class="changelog-error">加载失败：' + err.message + '</p>';
+        }
+      })
+      .finally(function () { changelogLoading = false; });
+  }
+
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    var y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+    var hh = String(d.getHours()).padStart(2, '0');
+    var mm = String(d.getMinutes()).padStart(2, '0');
+    return y + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0') +
+      ' ' + hh + ':' + mm;
+  }
+
+  function renderCommits(commits, fresh) {
+    var body = $('changelogBody');
+    var ul = body.querySelector('.changelog-list');
+    if (fresh || !ul) {
+      body.innerHTML = '';
+      ul = document.createElement('ul');
+      ul.className = 'changelog-list';
+      body.appendChild(ul);
+    }
+    // 移除旧的"加载更多"按钮
+    var oldBtn = body.querySelector('.changelog-more');
+    if (oldBtn) oldBtn.remove();
+
+    commits.forEach(function (c) {
+      var li = document.createElement('li');
+      li.className = 'changelog-item';
+
+      var avatarUrl = c.author ? c.author.avatar_url : '';
+      var authorName = c.commit.author.name || '';
+      var msg = c.commit.message.split('\n')[0]; // 只取第一行
+      var sha7 = c.sha.substring(0, 7);
+      var commitUrl = 'https://github.com/' + GITHUB_REPO + '/commit/' + c.sha;
+      var dateStr = fmtDate(c.commit.author.date);
+
+      li.innerHTML =
+        (avatarUrl
+          ? '<img class="changelog-item__avatar" src="' + avatarUrl + '&s=64" alt="" loading="lazy">'
+          : '<div class="changelog-item__avatar"></div>') +
+        '<div class="changelog-item__main">' +
+          '<div class="changelog-item__msg">' + escHtml(msg) + '</div>' +
+          '<div class="changelog-item__meta">' +
+            '<span>' + escHtml(authorName) + '</span>' +
+            '<a class="changelog-item__hash" href="' + commitUrl + '" target="_blank" rel="noopener">' + sha7 + '</a>' +
+            '<span>' + dateStr + '</span>' +
+          '</div>' +
+        '</div>';
+      ul.appendChild(li);
+    });
+
+    // 如果返回了满页，说明可能还有更多
+    if (commits.length >= COMMITS_PER_PAGE) {
+      var btn = document.createElement('button');
+      btn.className = 'changelog-more';
+      btn.textContent = '加载更多';
+      btn.addEventListener('click', function () {
+        btn.textContent = '加载中…';
+        btn.disabled = true;
+        fetchCommits(false);
+      });
+      body.appendChild(btn);
+    }
+  }
+
+  /** 转义 HTML 特殊字符 */
+  function escHtml(s) {
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
   function init() {
     $('footerYear').textContent = new Date().getFullYear();
     $('searchForm').querySelector('.gh-search__ico').innerHTML = SVG.search;
@@ -1233,8 +1354,14 @@
       if (e.target === e.currentTarget) closeSheet();
     });
 
+    // 系统日志弹窗
+    $('changelogClose').addEventListener('click', closeChangelog);
+    $('changelogModal').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeChangelog();
+    });
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeSheet(); toggleMenu(false); }
+      if (e.key === 'Escape') { closeSheet(); closeChangelog(); toggleMenu(false); }
       // GitHub 的 / 快捷键：不在输入框里时按一下就聚焦搜索
       if (e.key === '/' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
         e.preventDefault();

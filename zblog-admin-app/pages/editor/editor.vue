@@ -166,6 +166,16 @@
               @change="onPinChange" />
           </view>
 
+          <!-- 图片同步到相册 -->
+          <view class="pin-row">
+            <view class="pin-row__main">
+              <text class="pin-row__title">图片同步到相册</text>
+              <text class="pin-row__sub">上传的图片同时出现在相册里</text>
+            </view>
+            <switch :checked="addToAlbum" color="#6366f1" style="transform: scale(.9)"
+              @change="addToAlbum = $event.detail.value" />
+          </view>
+
         </view>
       </view>
 
@@ -233,6 +243,7 @@ export default {
       loading:      false,
       saving:       false,
       uploading:    false,
+      addToAlbum:   true,     // 上传图片默认同步到相册
       dirty:        false,
       statusBarHeight: 20,
       topbarH:   200,    // 固定顶栏高度，onReady 实测后回填。默认给足高度，
@@ -391,7 +402,9 @@ export default {
           this.uploading = true
           uni.showLoading({ title: '上传中…', mask: true })
           try {
-            const res = this.owner ? await api.uploadImage(path) : await api.uploadImageMe(path)
+            const res = this.owner
+              ? await api.uploadImage(path, { addToAlbum: this.addToAlbum })
+              : await api.uploadImageMe(path, { addToAlbum: this.addToAlbum })
             const markdown = res.markdown || `![](${res.url})`
             const pos = typeof this.cursor === 'number' ? this.cursor : this.content.length
             this.content = this.content.slice(0, pos) + markdown + this.content.slice(pos)

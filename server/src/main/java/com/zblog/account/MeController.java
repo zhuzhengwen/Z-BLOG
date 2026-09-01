@@ -147,10 +147,19 @@ public class MeController {
     // 没有它们，注册用户在后台写文章时插不了图、往相册里也传不了照片 ——
     // 一个不能配图的编辑器等于不能用。
 
-    /** 编辑器里插图：只存文件、返回地址，不进相册 */
+    /**
+     * 编辑器里插图。addToAlbum 默认 true —— 同时在自己的相册里建一条记录。
+     */
     @PostMapping("/upload")
-    public Map<String, Object> upload(@RequestParam("file") MultipartFile file) {
+    public Map<String, Object> upload(@RequestParam("file") MultipartFile file,
+                                      @RequestParam(defaultValue = "true") boolean addToAlbum) {
         String url = uploads.store(file);
+
+        if (addToAlbum) {
+            PhotoRequest req = new PhotoRequest();
+            req.setUrl(url);
+            photos.create(req, accounts.requireUser());
+        }
 
         Map<String, Object> body = new HashMap<String, Object>();
         body.put("url", url);
