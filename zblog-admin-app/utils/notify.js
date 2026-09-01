@@ -52,7 +52,7 @@ export function resetNotify() {
 function notify(title, content, route) {
   // #ifdef APP-PLUS
   try {
-    plus.push.createMessage(content || '', route || '', { title: title || 'z-chat' })
+    plus.push.createMessage(content || '', route || '', { title: title || '墨语' })
     return
   } catch (e) { /* 落到下面兜底 */ }
   // #endif

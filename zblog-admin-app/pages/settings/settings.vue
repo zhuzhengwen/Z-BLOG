@@ -71,7 +71,7 @@
         <view class="group">
           <view class="item">
             <text class="item__title">应用</text>
-            <text class="item__value item__value--dim">z-chat v1.0.0</text>
+            <text class="item__value item__value--dim">墨语 v1.0.0</text>
           </view>
           <view class="item item--last">
             <text class="item__title">登录有效期</text>

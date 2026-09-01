@@ -1,7 +1,7 @@
 {
-    "name" : "z-chat",
+    "name" : "墨语",
     "appid" : "__UNI__88C5FC0",
-    "description" : "z-chat：连接你的博客与好友——写文章、朋友圈、私信",
+    "description" : "墨语：记录你的日常，和好友聊聊——写文章、朋友圈、私信",
     "versionName" : "1.0.1",
     "versionCode" : 101,
     "transformPx" : false,
@@ -72,7 +72,7 @@
                         "offline" : false,
                         "icons" : {
                             "small" : {
-                                "hdpi" : "C:/Users/Administrator/Desktop/z-chat-icon.png"
+                                "hdpi" : "static/app-icon-72.png"
                             }
                         }
                     }
@@ -82,7 +82,7 @@
     },
     "quickapp" : {},
     "h5" : {
-        "title" : "z-chat",
+        "title" : "墨语",
         "router" : {
             "mode" : "hash",
             "base" : "./"

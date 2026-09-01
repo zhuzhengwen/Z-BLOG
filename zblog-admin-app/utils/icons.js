@@ -146,34 +146,36 @@ export function iconUri(name, color = '#94a3b8', opts = {}) {
 }
 
 /**
- * z-chat 品牌图标（聊天气泡里的 Z）。
- * 和 static/z-chat-icon.svg 是同一套设计，登录页 / 关于页直接内联用，
- * 换皮时只改这一处。tile=true 带蓝色圆角底（当独立 logo 用），
+ * 墨语 品牌图标（聊天气泡里一支钢笔尖 —— 记录 + 聊天）。
+ * 登录页 / 关于页可直接内联用，换皮时只改这一处。
+ * tile=true 带青蓝圆角底（当独立 logo 用），
  * tile=false 只出气泡本体（贴在别的底色上时用）。
  */
-export function zChatLogo({ tile = true } = {}) {
+export function brandLogo({ tile = true } = {}) {
   const base = tile
-    ? '<rect x="16" y="16" width="480" height="480" rx="116" fill="url(#zc-bg)"/>' +
+    ? '<rect x="16" y="16" width="480" height="480" rx="116" fill="url(#my-bg)"/>' +
       '<rect x="16" y="16" width="480" height="250" rx="116" fill="#ffffff" opacity="0.10"/>'
     : ''
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
       '<defs>' +
-        '<linearGradient id="zc-bg" x1="0" y1="0" x2="1" y2="1">' +
-          '<stop offset="0" stop-color="#4f8cff"/><stop offset="1" stop-color="#1d4ed8"/>' +
+        '<linearGradient id="my-bg" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="#4fa6b8"/><stop offset="1" stop-color="#2f7d92"/>' +
         '</linearGradient>' +
-        '<linearGradient id="zc-z" x1="0" y1="0" x2="1" y2="1">' +
-          '<stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#1e40af"/>' +
+        '<linearGradient id="my-nib" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="#3f8ea0"/><stop offset="1" stop-color="#1e3a44"/>' +
         '</linearGradient>' +
       '</defs>' +
       base +
-      '<path d="M168 322 L150 372 L228 322 Z" fill="#ffffff"/>' +
-      '<rect x="120" y="128" width="272" height="198" rx="58" fill="#ffffff"/>' +
-      '<g fill="url(#zc-z)">' +
-        '<rect x="182" y="176" width="150" height="40" rx="10"/>' +
-        '<polygon points="298,176 332,176 214,286 180,286"/>' +
-        '<rect x="182" y="246" width="150" height="40" rx="10"/>' +
+      // 气泡本体 + 小尾巴
+      '<path d="M150 300 L132 356 L214 300 Z" fill="#ffffff"/>' +
+      '<rect x="112" y="120" width="288" height="210" rx="60" fill="#ffffff"/>' +
+      // 钢笔尖：向下三角 + 中缝 + 出气孔
+      '<g fill="url(#my-nib)">' +
+        '<path d="M256 300 L206 172 A54 54 0 0 1 306 172 Z"/>' +
       '</g>' +
+      '<rect x="251" y="205" width="10" height="86" rx="5" fill="#ffffff"/>' +
+      '<circle cx="256" cy="196" r="15" fill="#ffffff"/>' +
     '</svg>'
   return 'data:image/svg+xml,' + encodeURIComponent(svg)
 }
