@@ -249,6 +249,7 @@ public class AdminService {
         if (privileged) {
             post.setPinned(Boolean.TRUE.equals(req.getPinned()));
         }
+        post.setSyncPhotos(!Boolean.FALSE.equals(req.getSyncPhotos()));
         post.setUpdatedAt(Instant.now());
 
 
@@ -375,6 +376,7 @@ public class AdminService {
                 post.getBody() == null ? "" : post.getBody(),
                 post.getState(),
                 Boolean.TRUE.equals(post.getPinned()),
+                !Boolean.FALSE.equals(post.getSyncPhotos()),
                 post.getViews() == null ? 0 : post.getViews(),
                 post.getCommentsCount() == null ? 0 : post.getCommentsCount(),
                 labelNames,

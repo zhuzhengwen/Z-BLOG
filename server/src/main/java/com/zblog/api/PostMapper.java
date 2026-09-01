@@ -74,6 +74,7 @@ public class PostMapper {
                 comments,
                 likes,
                 Boolean.TRUE.equals(post.getPinned()),
+                !Boolean.FALSE.equals(post.getSyncPhotos()),
                 post.getViews() == null ? 0 : post.getViews(),
                 post.getCreatedAt().toString(),
                 post.getUpdatedAt().toString());

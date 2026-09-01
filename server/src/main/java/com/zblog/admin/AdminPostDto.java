@@ -19,6 +19,7 @@ public class AdminPostDto {
     private final String body;
     private final String state;
     private final boolean pinned;
+    private final boolean syncPhotos;
     private final int views;
     private final int comments;
     private final List<String> labels;

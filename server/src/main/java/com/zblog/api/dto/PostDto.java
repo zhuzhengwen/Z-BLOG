@@ -36,6 +36,8 @@ public class PostDto {
     private final int likes;
 
     private final boolean pinned;
+    /** 这篇文章的正文图片是否出现在门户相册里 */
+    private final boolean syncPhotos;
     private final int views;
 
     private final String createdAt;

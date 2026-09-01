@@ -922,6 +922,7 @@ function snapshotEditor() {
     body: $('post-body').value,
     labels: $('post-labels').value,
     pinned: $('post-pinned').checked,
+    syncPhotos: $('post-sync-photos').checked,
     // 存成排好序的字符串，比对时不必逐项比数组
     menus: selectedMenuIds().sort((a, b) => a - b).join(','),
   };
@@ -953,6 +954,7 @@ function restoreDraftIfAny() {
   const cur = snapshotEditor();
   const same = draft.title === cur.title && draft.body === cur.body &&
                draft.labels === cur.labels && !!draft.pinned === cur.pinned &&
+               (draft.syncPhotos === undefined || !!draft.syncPhotos === cur.syncPhotos) &&
                (draft.menus || '') === cur.menus;
   if (same) {
     clearDraft(state.editing);   // 草稿已同步到服务器，没必要留着
@@ -963,6 +965,7 @@ function restoreDraftIfAny() {
   $('post-body').value = draft.body || '';
   $('post-labels').value = draft.labels || '';
   $('post-pinned').checked = !!draft.pinned;
+  if (draft.syncPhotos !== undefined) $('post-sync-photos').checked = !!draft.syncPhotos;
   // menus 是旧版草稿里没有的字段，undefined 时保持服务器上的归属不动
   if (draft.menus !== undefined) {
     checkMenuPicks(String(draft.menus).split(',').filter(Boolean).map(Number));
@@ -977,6 +980,7 @@ async function openEditor(number) {
   $('post-body').value = '';
   $('post-labels').value = '';
   $('post-pinned').checked = false;
+  $('post-sync-photos').checked = true;
   $('upload-status').textContent = '';
 
   let menuIds = [];
@@ -991,6 +995,7 @@ async function openEditor(number) {
       $('post-body').value = p.body;
       $('post-labels').value = p.labels.join(', ');
       $('post-pinned').checked = p.pinned;
+      $('post-sync-photos').checked = p.syncPhotos !== false;
       menuIds = p.menus || [];
       // 只显示编号。原来这里还有个「本地 / 来自 GitHub」的来源徽章，
       // 内容不再有第二个来源之后，它恒等于「本地」，没有任何信息量。
@@ -1111,6 +1116,7 @@ async function save(publish) {
     body: $('post-body').value,
     state: publish ? 'open' : 'closed',
     pinned: $('post-pinned').checked,
+    syncPhotos: $('post-sync-photos').checked,
     labels: $('post-labels').value.split(',').map((s) => s.trim()).filter(Boolean),
     menus: selectedMenuIds(),
   };
@@ -1180,6 +1186,7 @@ $('post-body').addEventListener('input', () => { renderPreview(); queueDraftSave
 $('post-title').addEventListener('input', queueDraftSave);
 $('post-labels').addEventListener('input', queueDraftSave);
 $('post-pinned').addEventListener('change', queueDraftSave);
+$('post-sync-photos').addEventListener('change', queueDraftSave);
 
 // ── 编辑器工具条 ──────────────────────────────────────────
 

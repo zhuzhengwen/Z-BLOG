@@ -85,7 +85,7 @@ async function loadAllPhotos() {
       page++;
     }
 
-    issues.forEach(issue => {
+    issues.filter(issue => issue.syncPhotos !== false).forEach(issue => {
       const d = new Date(issue.createdAt);
       extractImages(issue.body || '').forEach(src => {
         allPhotos.push({

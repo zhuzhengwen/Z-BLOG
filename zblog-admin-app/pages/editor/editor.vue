@@ -170,10 +170,10 @@
           <view class="pin-row">
             <view class="pin-row__main">
               <text class="pin-row__title">图片同步到相册</text>
-              <text class="pin-row__sub">上传的图片同时出现在相册里</text>
+              <text class="pin-row__sub">关闭后，这篇文章的图片不再出现在相册里</text>
             </view>
-            <switch :checked="addToAlbum" color="#6366f1" style="transform: scale(.9)"
-              @change="addToAlbum = $event.detail.value" />
+            <switch :checked="syncPhotos" color="#6366f1" style="transform: scale(.9)"
+              @change="onSyncPhotosChange($event.detail.value)" />
           </view>
 
         </view>
@@ -243,7 +243,8 @@ export default {
       loading:      false,
       saving:       false,
       uploading:    false,
-      addToAlbum:   true,     // 上传图片默认同步到相册
+      syncPhotos:   true,     // 文章图片是否出现在门户相册
+      addToAlbum:   true,     // 上传图片同时写入相册表（跟着 syncPhotos 走）
       dirty:        false,
       statusBarHeight: 20,
       topbarH:   200,    // 固定顶栏高度，onReady 实测后回填。默认给足高度，
@@ -330,6 +331,8 @@ export default {
         this.labels    = (p.labels || []).slice()
         this.menuIds   = (p.menus || []).slice()
         this.pinned    = !!p.pinned
+        this.syncPhotos = p.syncPhotos !== false
+        this.addToAlbum = p.syncPhotos !== false
         this.state     = p.state
         this.dirty     = false
       } catch (e) {
@@ -360,6 +363,11 @@ export default {
 
     onInput() { this.dirty = true },
     onPinChange(e) { this.pinned = e.detail.value; this.dirty = true },
+    onSyncPhotosChange(v) {
+      this.syncPhotos = v
+      this.addToAlbum = v   // 上传时跟着走
+      this.dirty = true
+    },
 
     rememberCursor(e) {
       // textarea 失焦时记下光标，插入图片/标记时才知道插哪
@@ -499,6 +507,7 @@ export default {
           body: this.content,
           state: publish ? 'open' : 'closed',
           pinned: this.pinned,
+          syncPhotos: this.syncPhotos,
           labels: this.labels,
           menus: this.menuIds,
         }

@@ -44,6 +44,10 @@ public class Post {
     @Column(nullable = false)
     private Boolean pinned = false;
 
+    /** 这篇文章的正文图片是否出现在门户相册里。默认 true，站长可在编辑器里关掉。 */
+    @Column(name = "sync_photos", nullable = false)
+    private Boolean syncPhotos = true;
+
     @Column(nullable = false)
     private Integer views = 0;
 

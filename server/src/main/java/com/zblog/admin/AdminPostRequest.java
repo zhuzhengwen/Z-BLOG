@@ -29,4 +29,7 @@ public class AdminPostRequest {
     private List<Long> menus = new ArrayList<>();
 
     private Boolean pinned = Boolean.FALSE;
+
+    /** 这篇文章的正文图片是否出现在门户相册里 */
+    private Boolean syncPhotos = Boolean.TRUE;
 }
