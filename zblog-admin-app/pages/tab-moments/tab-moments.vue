@@ -475,8 +475,8 @@ export default {
 .card__author { font-size: 27rpx; font-weight: 600; color: #2563eb; }
 .card__time { font-size: 21rpx; color: #94a3b8; }
 
-.card__title { display: block; font-size: 36rpx; font-weight: 700; color: #18212f; line-height: 1.45; margin-top: 18rpx; }
-.card__excerpt { display: block; font-size: 25rpx; color: #64748b; line-height: 1.6; margin-top: 12rpx;
+.card__title { display: block; font-size: 38rpx; font-weight: 700; color: #18212f; line-height: 1.45; margin-top: 18rpx; }
+.card__excerpt { display: block; font-size: 28rpx; color: #64748b; line-height: 1.6; margin-top: 12rpx;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 16rpx; }
 .tag { font-size: 21rpx; padding: 5rpx 16rpx; border-radius: 99rpx; }
@@ -493,7 +493,7 @@ export default {
   padding: 10rpx 22rpx; border-radius: 99rpx;
 }
 .actions__btn--press { background: #f1f4f8; }
-.actions__ic { width: 32rpx; height: 32rpx; flex-shrink: 0; }
+.actions__ic { width: 38rpx; height: 38rpx; flex-shrink: 0; }
 /* 点赞瞬间心跳一下：class 挂上时 animation 播一次 */
 .actions__ic--liked { animation: heartPop .35s ease; }
 @keyframes heartPop {
@@ -501,9 +501,9 @@ export default {
   55%  { transform: scale(1.28); }
   100% { transform: scale(1); }
 }
-.actions__label { font-size: 23rpx; color: #64748b; }
+.actions__label { font-size: 26rpx; color: #64748b; }
 .actions__label--liked { color: #ef4444; font-weight: 600; }
-.actions__sep { width: 1rpx; height: 28rpx; background: #eef0f5; margin: 0 6rpx; }
+.actions__sep { width: 1rpx; height: 32rpx; background: #eef0f5; margin: 0 6rpx; }
 
 .footer { padding: 24rpx 0 8rpx; text-align: center; }
 .footer__text { font-size: 23rpx; color: #94a3b8; }
