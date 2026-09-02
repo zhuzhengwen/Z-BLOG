@@ -19,7 +19,6 @@
           <view class="cover__me">
             <view class="cover__me-info">
               <text class="cover__me-name">{{ me.name || me.login }}</text>
-              <text v-if="me.bio" class="cover__me-bio">{{ me.bio }}</text>
             </view>
             <image v-if="me.avatarUrl" class="cover__me-avatar" hover-class="cover__me-avatar--press"
               :hover-stay-time="60" :src="fullUrl(me.avatarUrl)" mode="aspectFill" @click="openMe" />
@@ -36,6 +35,9 @@
             <text class="cover__write-text">写文章</text>
           </view>
         </view>
+
+        <!-- 个性签名：移到头像下面（微信式）。已在背景墙之下的纸底上，用深灰字 -->
+        <view v-if="me.bio" class="cover__sign"><text class="cover__sign-text">{{ me.bio }}</text></view>
 
         <!-- ── 骨架 / 空态 / 错态 ─────────────────────────── -->
         <template v-if="loading && !moments.length">
@@ -395,7 +397,7 @@ export default {
   position: relative;
   width: 100%; height: 500rpx;
   overflow: visible;
-  margin-bottom: 80rpx; /* 给下方叠出来的头像留位置 */
+  margin-bottom: 96rpx; /* 给下方叠出来的头像 + 头像下的签名留位置 */
 }
 .cover__img {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0;
@@ -437,14 +439,18 @@ export default {
   pointer-events: none; /* 点名字不算点头像，穿透到下层「换背景」点击层 */
 }
 .cover__me-name {
-  font-size: 32rpx; font-weight: 700; color: #fff;
-  text-shadow: 0 2rpx 8rpx rgba(0,0,0,.4);
+  font-size: 40rpx; font-weight: 700; color: #fff;
+  text-shadow: 0 2rpx 8rpx rgba(0,0,0,.45);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
 }
-.cover__me-bio {
-  font-size: 22rpx; color: rgba(255,255,255,.85);
-  text-shadow: 0 1rpx 4rpx rgba(0,0,0,.4);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+
+/* 个性签名：头像下方、右对齐（对齐头像那一侧），纸底上用深灰字 */
+.cover__sign { padding: 8rpx 34rpx 4rpx 40rpx; }
+.cover__sign-text {
+  display: block; text-align: right;
+  font-size: 24rpx; color: #566a71; line-height: 1.5;
+  overflow: hidden; text-overflow: ellipsis;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
 .cover__me-avatar {
   width: 140rpx; height: 140rpx; border-radius: 24rpx;
