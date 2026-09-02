@@ -89,10 +89,77 @@
                 </text>
               </view>
               <view class="actions__sep"></view>
-              <view class="actions__btn" hover-class="actions__btn--press" :hover-stay-time="60"
-                @click.stop="openComments(m)">
-                <image class="actions__ic" :src="commentIcon" mode="widthFix" />
-                <text class="actions__label">{{ m.commentCount > 0 ? m.commentCount : '评论' }}</text>
+              <view class="actions__btn" :class="{ 'actions__btn--on': m.commentsOpen }"
+                hover-class="actions__btn--press" :hover-stay-time="60"
+                @click.stop="toggleComments(m)">
+                <image class="actions__ic" :src="m.commentsOpen ? commentIconOn : commentIcon" mode="widthFix" />
+                <text class="actions__label" :class="{ 'actions__label--on': m.commentsOpen }">
+                  {{ m.commentCount > 0 ? m.commentCount : '评论' }}
+                </text>
+              </view>
+            </view>
+
+            <!-- 评论区：内联展开在卡片内（替代原来的底部抽屉）。再点一次收起 -->
+            <view v-if="m.commentsOpen" class="cpanel">
+              <view v-if="m.commentsLoading && !(m.comments && m.comments.length)" class="cpanel__tip">
+                <text class="cpanel__tip-text">加载中…</text>
+              </view>
+              <view v-else-if="!tree(m).length" class="cpanel__tip">
+                <text class="cpanel__tip-text">还没有评论，来说两句吧</text>
+              </view>
+              <view v-else class="cmts">
+                <view v-for="c in tree(m)" :key="c.id" class="cmt">
+                  <image v-if="c.author && c.author.avatarUrl" class="cmt__avatar"
+                    :src="fullUrl(c.author.avatarUrl)" mode="aspectFill" />
+                  <view v-else class="cmt__avatar cmt__avatar--empty">
+                    <text class="cmt__letter">{{ initial(c.author && c.author.name) }}</text>
+                  </view>
+                  <view class="cmt__main">
+                    <view class="cmt__top">
+                      <text class="cmt__name">{{ c.author ? c.author.name : '匿名' }}</text>
+                      <text class="cmt__time">{{ relative(c.createdAt) }}</text>
+                    </view>
+                    <text class="cmt__body" selectable>{{ c.body }}</text>
+                    <view class="cmt__act" hover-class="cmt__act--press" :hover-stay-time="60"
+                      @click="startReply(m, c)">
+                      <image class="cmt__act-ic" :src="replyIcon" mode="widthFix" />
+                      <text class="cmt__act-text">回复</text>
+                    </view>
+
+                    <!-- 回复区：挂在顶层评论下平铺一层（微信朋友圈做法） -->
+                    <view v-if="c.replies.length" class="replies">
+                      <view v-for="r in c.replies" :key="r.id" class="reply"
+                        hover-class="reply--press" :hover-stay-time="60" @click="startReply(m, r)">
+                        <view class="reply__row">
+                          <text class="reply__name">{{ r.author ? r.author.name : '匿名' }}</text>
+                          <text v-if="r.replyTo" class="reply__to">回复 @{{ r.replyTo }}</text>
+                        </view>
+                        <text class="reply__body" selectable>{{ r.body }}</text>
+                        <text class="reply__time">{{ relative(r.createdAt) }}</text>
+                      </view>
+                    </view>
+                  </view>
+                </view>
+              </view>
+
+              <!-- 输入行 -->
+              <view class="cpanel__compose">
+                <view v-if="m.replyTo" class="reply-hint">
+                  <text class="reply-hint__text">回复 @{{ (m.replyTo.author && m.replyTo.author.name) || '匿名' }}</text>
+                  <text class="reply-hint__x" @click="cancelReply(m)">×</text>
+                </view>
+                <view class="cpanel__row">
+                  <input class="cpanel__input" v-model="m.draft"
+                    :placeholder="m.replyTo
+                      ? '回复 @' + ((m.replyTo.author && m.replyTo.author.name) || '匿名') + '…'
+                      : '说点什么…'"
+                    placeholder-class="ph" confirm-type="send" :adjust-position="true" :cursor-spacing="24"
+                    @confirm="submitComment(m)" />
+                  <view class="cpanel__send" :class="{ 'cpanel__send--on': m.draft && m.draft.trim() }"
+                    hover-class="cpanel__send--press" :hover-stay-time="60" @click="submitComment(m)">
+                    <text class="cpanel__send-text">发送</text>
+                  </view>
+                </view>
               </view>
             </view>
           </view>
@@ -103,75 +170,6 @@
         <view class="tabbar-space"></view>
       </view>
     </scroll-view>
-
-    <!-- ── 评论抽屉 ──────────────────────────────────────── -->
-    <view v-if="commentPanel.show" class="drawer-mask" @click="closeComments"></view>
-    <view v-if="commentPanel.show" class="drawer">
-      <view class="drawer__header">
-        <text class="drawer__title">
-          评论<text v-if="commentPanel.list.length" class="drawer__count"> · {{ commentPanel.list.length }}</text>
-        </text>
-        <view class="drawer__close" hover-class="drawer__close--press" :hover-stay-time="60" @click="closeComments">
-          <text class="drawer__close-x">×</text>
-        </view>
-      </view>
-      <scroll-view class="drawer__body" scroll-y>
-        <view v-if="commentPanel.loading" class="tip"><text class="tip__text">加载中…</text></view>
-        <view v-else-if="!commentTree.length" class="tip"><text class="tip__text">还没有评论，第一个来评论吧</text></view>
-        <view v-else class="cmts">
-          <view v-for="c in commentTree" :key="c.id" class="cmt">
-            <image v-if="c.author && c.author.avatarUrl" class="cmt__avatar"
-              :src="fullUrl(c.author.avatarUrl)" mode="aspectFill" />
-            <view v-else class="cmt__avatar cmt__avatar--empty">
-              <text class="cmt__letter">{{ initial(c.author && c.author.name) }}</text>
-            </view>
-            <view class="cmt__main">
-              <view class="cmt__top">
-                <text class="cmt__name">{{ c.author ? c.author.name : '匿名' }}</text>
-                <text class="cmt__time">{{ relative(c.createdAt) }}</text>
-              </view>
-              <text class="cmt__body" selectable>{{ c.body }}</text>
-              <view class="cmt__act" hover-class="cmt__act--press" :hover-stay-time="60"
-                @click="startReply(c)">
-                <image class="cmt__act-ic" :src="replyIcon" mode="widthFix" />
-                <text class="cmt__act-text">回复</text>
-              </view>
-
-              <!-- 回复区：挂在顶层评论下平铺一层（微信朋友圈做法） -->
-              <view v-if="c.replies.length" class="replies">
-                <view v-for="r in c.replies" :key="r.id" class="reply"
-                  hover-class="reply--press" :hover-stay-time="60" @click="startReply(r)">
-                  <view class="reply__row">
-                    <text class="reply__name">{{ r.author ? r.author.name : '匿名' }}</text>
-                    <text v-if="r.replyTo" class="reply__to">回复 @{{ r.replyTo }}</text>
-                  </view>
-                  <text class="reply__body" selectable>{{ r.body }}</text>
-                  <text class="reply__time">{{ relative(r.createdAt) }}</text>
-                </view>
-              </view>
-            </view>
-          </view>
-        </view>
-      </scroll-view>
-      <view class="drawer__composer" :style="{ paddingBottom: 'calc(16rpx + env(safe-area-inset-bottom))' }">
-        <!-- 回复提示条：告诉用户下面这条评论会回给谁，可关掉 -->
-        <view v-if="commentPanel.replyTo" class="reply-hint">
-          <text class="reply-hint__text">回复 @{{ commentPanel.replyTo.author && commentPanel.replyTo.author.name || '匿名' }}</text>
-          <text class="reply-hint__x" @click="cancelReply">×</text>
-        </view>
-        <view class="drawer__row">
-          <input class="drawer__input" v-model="commentPanel.draft"
-            :placeholder="commentPanel.replyTo
-              ? '回复 @' + ((commentPanel.replyTo.author && commentPanel.replyTo.author.name) || '匿名') + '…'
-              : '说点什么…'"
-            placeholder-class="ph" confirm-type="send" :adjust-position="true" @confirm="submitComment" />
-          <view class="drawer__send" :class="{ 'drawer__send--on': commentPanel.draft.trim() }"
-            hover-class="drawer__send--press" :hover-stay-time="60" @click="submitComment">
-            <text class="drawer__send-text">发送</text>
-          </view>
-        </view>
-      </view>
-    </view>
 
     <tab-bar active="moments" />
   </view>
@@ -193,14 +191,12 @@ export default {
       moments: [], page: 1, hasMore: true,
       loading: false, loadingMore: false, refreshing: false, error: '', statusBarHeight: 20,
       uploadingCover: false,
-      commentPanel: { show: false, moment: null, list: [], loading: false, draft: '', sending: false, replyTo: null },
     }
   },
   computed: {
     commentIcon() { return iconUri('message-square', '#869aa1') },
+    commentIconOn() { return iconUri('message-square', '#12808c') },
     replyIcon() { return iconUri('reply', '#869aa1') },
-    /** 评论 → 两层树：顶层评论 + 挂在其下的回复。回复的回复也回到顶层下平铺 */
-    commentTree() { return this.buildTree(this.commentPanel.list) },
   },
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() {
@@ -311,18 +307,34 @@ export default {
       }
     },
 
-    // ── 评论抽屉 ──────────────────────────────────────
-    async openComments(m) {
-      this.commentPanel = { show: true, moment: m, list: [], loading: true,
-        draft: '', sending: false, replyTo: null }
+    // ── 评论（内联展开在卡片里）──────────────────────────
+    /** 每条动态自带一份评论状态：直接挂到 m 上，各卡片互不影响、可各自展开 */
+    tree(m) { return this.buildTree(m.comments || []) },
+    toggleComments(m) {
+      if (m.commentsOpen) { m.commentsOpen = false; return }
+      // 首次展开：给这条动态补上评论相关的响应式字段
+      if (m.comments === undefined) {
+        this.$set(m, 'comments', [])
+        this.$set(m, 'commentsLoading', false)
+        this.$set(m, 'commentsLoaded', false)
+        this.$set(m, 'draft', '')
+        this.$set(m, 'replyTo', null)
+        this.$set(m, 'sending', false)
+        this.$set(m, 'commentsOpen', false)
+      }
+      m.commentsOpen = true
+      if (!m.commentsLoaded) this.loadComments(m)
+    },
+    async loadComments(m) {
+      m.commentsLoading = true
       try {
         const list = await api.social.comments(m.number)
-        this.commentPanel.list = list || []
+        m.comments = list || []
+        m.commentsLoaded = true
       } catch (e) {
         if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
-      } finally { this.commentPanel.loading = false }
+      } finally { m.commentsLoading = false }
     },
-    closeComments() { this.commentPanel.show = false },
 
     /**
      * 平铺评论 → 两层树。
@@ -348,30 +360,25 @@ export default {
     },
 
     /** 点回复：记住目标（提交时带 parentId），不动用户已输入的草稿 */
-    startReply(c) {
-      this.commentPanel.replyTo = c
-    },
-    cancelReply() {
-      this.commentPanel.replyTo = null
-    },
+    startReply(m, c) { m.replyTo = c },
+    cancelReply(m) { m.replyTo = null },
 
-    async submitComment() {
-      const body = this.commentPanel.draft.trim()
-      if (!body || this.commentPanel.sending) return
-      const m = this.commentPanel.moment
-      const target = this.commentPanel.replyTo
+    async submitComment(m) {
+      const body = (m.draft || '').trim()
+      if (!body || m.sending) return
+      const target = m.replyTo
 
-      this.commentPanel.sending = true
+      m.sending = true
       try {
         const c = await api.social.addComment(m.number, body, target ? target.id : null)
-        this.commentPanel.list.push(c)
-        this.commentPanel.draft = ''
-        this.commentPanel.replyTo = null
+        m.comments.push(c)
+        m.draft = ''
+        m.replyTo = null
         // 同步卡片上的评论数
         m.commentCount = (m.commentCount || 0) + 1
       } catch (e) {
         if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
-      } finally { this.commentPanel.sending = false }
+      } finally { m.sending = false }
     },
   },
 }
@@ -493,6 +500,8 @@ export default {
   padding: 10rpx 22rpx; border-radius: 99rpx;
 }
 .actions__btn--press { background: #e9eff0; }
+.actions__btn--on { background: rgba(18, 128, 140, .10); }
+.actions__label--on { color: #12808c; font-weight: 600; }
 .actions__ic { width: 38rpx; height: 38rpx; flex-shrink: 0; }
 /* 点赞瞬间心跳一下：class 挂上时 animation 播一次 */
 .actions__ic--liked { animation: heartPop .35s ease; }
@@ -528,38 +537,17 @@ export default {
 
 .tabbar-space { height: calc(120rpx + env(safe-area-inset-bottom)); }
 
-/* ── 评论抽屉 ──────────────────────────────────────────── */
-.drawer-mask {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,.4); z-index: 200;
+/* ── 评论区（内联展开在卡片内）─────────────────────────── */
+.cpanel { background: #f6f9f9; border-top: 1rpx solid #e9eff0;
+  animation: cpanelIn .22s ease both; }
+@keyframes cpanelIn {
+  from { opacity: 0; transform: translateY(-8rpx); }
+  to   { opacity: 1; transform: translateY(0); }
 }
-.drawer {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 201;
-  max-height: 70vh; background: #fff;
-  border-top-left-radius: 24rpx; border-top-right-radius: 24rpx;
-  display: flex; flex-direction: column;
-  animation: drawerIn .25s ease both;
-}
-@keyframes drawerIn {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-.drawer__header {
-  display: flex; flex-direction: row; align-items: center;
-  padding: 24rpx 28rpx; border-bottom: 1rpx solid #e9eff0;
-}
-.drawer__title { flex: 1; font-size: 30rpx; font-weight: 600; color: #16232b; }
-.drawer__count { font-size: 24rpx; color: #869aa1; font-weight: 500; }
-.drawer__close {
-  width: 60rpx; height: 60rpx; border-radius: 30rpx;
-  display: flex; align-items: center; justify-content: center;
-}
-.drawer__close--press { background: #e9eff0; }
-.drawer__close-x { font-size: 40rpx; color: #869aa1; line-height: 1; margin-top: -6rpx; }
+.cpanel__tip { padding: 30rpx 28rpx; text-align: center; }
+.cpanel__tip-text { font-size: 23rpx; color: #869aa1; }
 
-.drawer__body { flex: 1; max-height: 44vh; }
-
-.cmts { padding: 20rpx 28rpx; }
+.cmts { padding: 10rpx 28rpx 4rpx; }
 .cmt { display: flex; flex-direction: row; gap: 16rpx; padding: 16rpx 0; align-items: flex-start; }
 .cmt__avatar { width: 64rpx; height: 64rpx; border-radius: 12rpx; background: #e7edee; flex-shrink: 0; }
 .cmt__avatar--empty {
@@ -596,11 +584,11 @@ export default {
 .reply__body { font-size: 24rpx; color: #16232b; line-height: 1.5; word-break: break-word; }
 .reply__time { font-size: 19rpx; color: #b2bfc1; }
 
-.drawer__composer {
+.cpanel__compose {
   display: flex; flex-direction: column; gap: 10rpx;
-  padding: 14rpx 24rpx 16rpx; border-top: 1rpx solid #e9eff0; background: #f9fafc;
+  padding: 16rpx 24rpx 18rpx; border-top: 1rpx solid #e9eff0;
 }
-.drawer__row { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
+.cpanel__row { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 /* 回复提示条：告诉用户下面这条评论会回给谁 */
 .reply-hint {
   display: flex; flex-direction: row; align-items: center; justify-content: space-between;
@@ -611,21 +599,18 @@ export default {
 .reply-hint__x {
   padding: 0 10rpx; font-size: 32rpx; color: #4a8f97; line-height: 1;
 }
-.drawer__input {
-  flex: 1; height: 72rpx; padding: 0 24rpx; border-radius: 36rpx;
-  background: #fff; font-size: 27rpx; color: #16232b;
+.cpanel__input {
+  flex: 1; height: 68rpx; padding: 0 24rpx; border-radius: 34rpx;
+  background: #fff; font-size: 26rpx; color: #16232b;
   border: 1rpx solid #e2e9ea;
 }
-.drawer__send {
-  padding: 0 30rpx; height: 72rpx; border-radius: 36rpx; background: #d6d6d6;
+.cpanel__send {
+  padding: 0 28rpx; height: 68rpx; border-radius: 34rpx; background: #d6d6d6;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.drawer__send--on { background: linear-gradient(135deg, #1a95a1 0%, #0f7a86 100%);
+.cpanel__send--on { background: linear-gradient(135deg, #1a95a1 0%, #0f7a86 100%);
   box-shadow: 0 6rpx 16rpx rgba(15, 122, 134, .30); }
-.drawer__send--press { opacity: .85; }
-.drawer__send-text { font-size: 26rpx; color: #fff; font-weight: 600; }
+.cpanel__send--press { opacity: .85; }
+.cpanel__send-text { font-size: 25rpx; color: #fff; font-weight: 600; }
 .ph { color: #869aa1; }
-
-.tip { padding: 60rpx 0; text-align: center; }
-.tip__text { font-size: 25rpx; color: #869aa1; }
 </style>
