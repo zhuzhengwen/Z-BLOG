@@ -23,26 +23,26 @@
         </view>
 
         <block v-else-if="user">
-          <!-- 资料卡 -->
-          <view class="card">
-            <image v-if="user.avatarUrl" class="card__avatar" :src="fullUrl(user.avatarUrl)" mode="aspectFill" />
-            <view v-else class="card__avatar card__avatar--empty"><text class="card__letter">{{ initial(user.name) }}</text></view>
-            <view class="card__info">
-              <text class="card__name">{{ user.name }}</text>
-              <text class="card__login">@{{ user.login }}</text>
+          <!-- 资料 Hero：头像居中，名字、简介依次向下，信息一目了然 -->
+          <view class="hero">
+            <view class="hero__avatar-wrap">
+              <image v-if="user.avatarUrl" class="hero__avatar" :src="fullUrl(user.avatarUrl)" mode="aspectFill" />
+              <view v-else class="hero__avatar hero__avatar--empty"><text class="hero__letter">{{ initial(user.name) }}</text></view>
             </view>
-          </view>
+            <text class="hero__name">{{ user.name }}</text>
+            <text class="hero__login">@{{ user.login }}</text>
+            <text v-if="user.bio" class="hero__bio">{{ user.bio }}</text>
 
-          <view v-if="user.bio" class="block"><text class="block__text">{{ user.bio }}</text></view>
-
-          <view class="group">
-            <view class="item">
-              <text class="item__label">文章</text>
-              <text class="item__value">{{ user.postCount }} 篇</text>
-            </view>
-            <view v-if="user.blog" class="item item--last" hover-class="item--press" @click="openBlog">
-              <text class="item__label">网站</text>
-              <text class="item__value item__value--link">{{ user.blog }}</text>
+            <!-- 元信息胶囊：文章数固定在，网站有才显示、可点 -->
+            <view class="hero__meta">
+              <view class="pill">
+                <text class="pill__num">{{ user.postCount || 0 }}</text>
+                <text class="pill__label">篇文章</text>
+              </view>
+              <view v-if="user.blog" class="pill pill--link" hover-class="pill--press" :hover-stay-time="60" @click="openBlog">
+                <image class="pill__ic" :src="ic('link', '#12808c')" mode="widthFix" />
+                <text class="pill__link-text">{{ user.blog }}</text>
+              </view>
             </view>
           </view>
 
@@ -51,8 +51,8 @@
             <view class="cta cta--primary" hover-class="cta--press" :hover-stay-time="60" @click="chat">
               <text class="cta__text cta__text--primary">发消息</text>
             </view>
-            <view class="cta cta--danger" hover-class="cta--press" :hover-stay-time="60" @click="confirmRemove">
-              <text class="cta__text cta__text--danger">删除好友</text>
+            <view class="text-btn" hover-class="text-btn--press" :hover-stay-time="60" @click="confirmRemove">
+              <text class="text-btn__text">删除好友</text>
             </view>
           </block>
           <view v-else-if="user.relation === 'none'" class="cta cta--primary" hover-class="cta--press" :hover-stay-time="60" @click="add">
@@ -68,6 +68,7 @@
           <!-- ── 朋友圈 ─────────────────────────────────── -->
           <view class="section-header">
             <text class="section-header__title">朋友圈</text>
+            <text v-if="moments.length" class="section-header__count">{{ moments.length }}{{ noMore ? '' : '+' }}</text>
           </view>
 
           <view v-if="momentsLoading && !moments.length" class="tip">
@@ -229,43 +230,53 @@ export default {
 .body { flex: 1; height: 0; }
 .body__inner { padding: 24rpx; }
 
-.card { display: flex; flex-direction: row; align-items: center; gap: 24rpx;
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; padding: 32rpx 28rpx; }
-.card__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: #e7edee; flex-shrink: 0; }
-.card__avatar--empty { display: flex; align-items: center; justify-content: center;
+/* ── 资料 Hero（居中）─────────────────────────────────── */
+.hero { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 28rpx;
+  padding: 44rpx 32rpx 34rpx; display: flex; flex-direction: column; align-items: center; }
+.hero__avatar-wrap { padding: 6rpx; border-radius: 40rpx; background: #fff;
+  box-shadow: 0 10rpx 30rpx rgba(15, 40, 45, .12); }
+.hero__avatar { width: 148rpx; height: 148rpx; border-radius: 34rpx; background: #e7edee; display: block; }
+.hero__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, #12808c 0%, #0c626c 100%); }
-.card__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
-.card__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10rpx; }
-.card__name { font-size: 36rpx; font-weight: 700; color: #16232b; }
-.card__login { font-size: 24rpx; color: #869aa1; }
+.hero__letter { font-size: 64rpx; font-weight: 700; color: #fff; }
+.hero__name { margin-top: 22rpx; font-size: 40rpx; font-weight: 700; color: #16232b; text-align: center;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero__login { margin-top: 6rpx; font-size: 24rpx; color: #869aa1; }
+.hero__bio { margin-top: 18rpx; font-size: 26rpx; color: #566a71; line-height: 1.6; text-align: center;
+  max-width: 520rpx; }
 
-.block { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; padding: 26rpx 28rpx; margin-top: 20rpx; }
-.block__text { font-size: 26rpx; color: #566a71; line-height: 1.6; }
-
-.group { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; overflow: hidden; margin-top: 20rpx; }
-.item { display: flex; flex-direction: row; align-items: center; padding: 26rpx 28rpx; border-bottom: 1rpx solid #e9eff0; gap: 20rpx; }
-.item--last { border-bottom: none; }
-.item--press { background: #f2f6f6; }
-.item__label { font-size: 27rpx; color: #16232b; flex-shrink: 0; }
-.item__value { flex: 1; text-align: right; font-size: 25rpx; color: #566a71;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item__value--link { color: #12808c; }
+.hero__meta { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center;
+  align-items: center; gap: 14rpx; margin-top: 26rpx; max-width: 100%; }
+.pill { display: flex; flex-direction: row; align-items: center; gap: 8rpx;
+  background: #eef2f3; border-radius: 999rpx; padding: 12rpx 24rpx; }
+.pill__num { font-size: 27rpx; font-weight: 700; color: #16232b; }
+.pill__label { font-size: 23rpx; color: #566a71; }
+.pill--link { background: rgba(18, 128, 140, .10); max-width: 460rpx; }
+.pill--press { opacity: .65; }
+.pill__ic { width: 26rpx; height: 26rpx; flex-shrink: 0; }
+.pill__link-text { font-size: 24rpx; color: #12808c; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
 
 .cta { height: 92rpx; border-radius: 20rpx; margin-top: 24rpx;
   display: flex; align-items: center; justify-content: center; }
 .cta--press { opacity: .85; }
 .cta--primary { background: linear-gradient(135deg, #1a95a1 0%, #0f7a86 100%);
   box-shadow: 0 10rpx 24rpx rgba(15, 122, 134, .30); }
-.cta--danger { background: #fff; border: 1rpx solid rgba(220, 38, 38, .25); }
 .cta--dim { background: #e9eff0; border: 1rpx solid #e2e9ea; }
 .cta__text { font-size: 29rpx; font-weight: 600; }
 .cta__text--primary { color: #fff; }
-.cta__text--danger { color: #dc2626; }
 .cta__text--dim { color: #869aa1; }
 
+/* 删除好友：破坏性操作压成安静的文字按钮，不与主操作抢视觉 */
+.text-btn { height: 76rpx; margin-top: 6rpx; display: flex; align-items: center; justify-content: center; }
+.text-btn--press { opacity: .55; }
+.text-btn__text { font-size: 26rpx; color: #dc2626; font-weight: 500; }
+
 /* ── 朋友圈 section ─────────────────────────────────────── */
-.section-header { margin-top: 36rpx; padding: 0 4rpx 16rpx; }
+.section-header { margin-top: 36rpx; padding: 0 4rpx 16rpx;
+  display: flex; flex-direction: row; align-items: baseline; gap: 12rpx; }
 .section-header__title { font-size: 30rpx; font-weight: 700; color: #16232b; }
+.section-header__count { font-size: 23rpx; color: #869aa1; font-weight: 600; }
 
 .moment-card { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 20rpx;
   padding: 24rpx 28rpx; margin-top: 16rpx; }
