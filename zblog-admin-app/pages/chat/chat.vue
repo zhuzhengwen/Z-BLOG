@@ -542,7 +542,8 @@ export default {
 .ph { color: #b0b0b0; }
 .composer__send { padding: 0 28rpx; height: 72rpx; border-radius: 12rpx; background: #d6d6d6;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.composer__send--on { background: linear-gradient(135deg, #1a95a1 0%, #0f7a86 100%); }
+.composer__send--on { background: linear-gradient(135deg, #1a95a1 0%, #0f7a86 100%);
+  box-shadow: 0 6rpx 16rpx rgba(15, 122, 134, .30); }
 .composer__send--press { opacity: .85; }
 .composer__send-text { font-size: 28rpx; color: #fff; font-weight: 600; }
 

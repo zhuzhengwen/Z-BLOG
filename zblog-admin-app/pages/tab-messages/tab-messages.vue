@@ -157,7 +157,12 @@ export default {
 .state__btn--press { background: #e9eff0; }
 .state__btn-text { font-size: 26rpx; color: #12808c; }
 
-.sk { background: #e7edee; border-radius: 8rpx; }
+.sk { position: relative; overflow: hidden; background: #e7edee; border-radius: 8rpx; }
+.sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
+  animation: skShimmer 1.4s ease-in-out infinite; }
+@keyframes skShimmer { to { transform: translateX(100%); } }
 .sk--avatar { width: 92rpx; height: 92rpx; border-radius: 20rpx; flex-shrink: 0; }
 .sk--name { width: 40%; height: 28rpx; margin-bottom: 14rpx; }
 .sk--line { width: 70%; height: 22rpx; }

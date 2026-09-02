@@ -431,9 +431,15 @@ export default {
 
 /* 骨架 */
 .sk {
+  position: relative; overflow: hidden;
   background: #e7edee; border-radius: 8rpx; height: 26rpx;
   margin-bottom: 16rpx;
 }
+.sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
+  animation: skShimmer 1.4s ease-in-out infinite; }
+@keyframes skShimmer { to { transform: translateX(100%); } }
 .sk--title { width: 65%; height: 32rpx; }
 .sk--line  { width: 100%; }
 .sk--short { width: 40%; margin-bottom: 0; }

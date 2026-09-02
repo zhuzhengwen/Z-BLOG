@@ -515,7 +515,12 @@ export default {
 .state__btn--press { background: #e9eff0; }
 .state__btn-text { font-size: 26rpx; color: #12808c; }
 
-.sk { background: #e7edee; border-radius: 8rpx; }
+.sk { position: relative; overflow: hidden; background: #e7edee; border-radius: 8rpx; }
+.sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
+  animation: skShimmer 1.4s ease-in-out infinite; }
+@keyframes skShimmer { to { transform: translateX(100%); } }
 .sk--avatar { width: 72rpx; height: 72rpx; border-radius: 16rpx; }
 .sk--name { width: 30%; height: 26rpx; align-self: center; }
 .sk--title { width: 70%; height: 30rpx; margin: 20rpx 0 14rpx; }
@@ -615,7 +620,8 @@ export default {
   padding: 0 30rpx; height: 72rpx; border-radius: 36rpx; background: #d6d6d6;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.drawer__send--on { background: linear-gradient(180deg, #23a3ad 0%, #0c626c 100%); }
+.drawer__send--on { background: linear-gradient(135deg, #1a95a1 0%, #0f7a86 100%);
+  box-shadow: 0 6rpx 16rpx rgba(15, 122, 134, .30); }
 .drawer__send--press { opacity: .85; }
 .drawer__send-text { font-size: 26rpx; color: #fff; font-weight: 600; }
 .ph { color: #869aa1; }

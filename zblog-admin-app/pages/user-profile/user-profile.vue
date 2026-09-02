@@ -254,7 +254,8 @@ export default {
 .cta { height: 92rpx; border-radius: 20rpx; margin-top: 24rpx;
   display: flex; align-items: center; justify-content: center; }
 .cta--press { opacity: .85; }
-.cta--primary { background: linear-gradient(180deg, #12808c 0%, #0c626c 100%); }
+.cta--primary { background: linear-gradient(135deg, #1a95a1 0%, #0f7a86 100%);
+  box-shadow: 0 10rpx 24rpx rgba(15, 122, 134, .30); }
 .cta--danger { background: #fff; border: 1rpx solid rgba(220, 38, 38, .25); }
 .cta--dim { background: #e9eff0; border: 1rpx solid #e2e9ea; }
 .cta__text { font-size: 29rpx; font-weight: 600; }

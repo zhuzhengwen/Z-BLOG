@@ -319,7 +319,7 @@ export default {
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 24rpx 18rpx; flex-shrink: 0; }
+.topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 28rpx 18rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 4rpx 14rpx; }
 .topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #16232b; }
 .icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(18, 128, 140, .1);
@@ -409,7 +409,12 @@ export default {
 .tip { padding: 90rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: #869aa1; }
 
-.sk { background: #e7edee; border-radius: 8rpx; }
+.sk { position: relative; overflow: hidden; background: #e7edee; border-radius: 8rpx; }
+.sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
+  animation: skShimmer 1.4s ease-in-out infinite; }
+@keyframes skShimmer { to { transform: translateX(100%); } }
 .sk--avatar { width: 84rpx; height: 84rpx; border-radius: 20rpx; flex-shrink: 0; }
 .sk--name { width: 40%; height: 28rpx; margin-bottom: 12rpx; }
 .sk--line { width: 68%; height: 22rpx; }
