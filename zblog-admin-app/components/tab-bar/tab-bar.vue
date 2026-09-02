@@ -53,7 +53,7 @@ export default {
   },
   methods: {
     iconOf(key) {
-      return iconUri(ICON[key], this.active === key ? '#2563eb' : '#9aa7b8')
+      return iconUri(ICON[key], this.active === key ? '#12808c' : '#8f9fa4')
     },
     go(t) {
       if (t.key === this.active) return
@@ -93,14 +93,14 @@ export default {
 .tabbar__icon-wrap--on { transform: translateY(-4rpx) scale(1.12); }
 .tabbar__icon { width: 46rpx; height: 46rpx; }
 
-.tabbar__label { font-size: 21rpx; color: #9aa7b8; transition: color .2s; }
-.tabbar__label--on { color: #2563eb; font-weight: 600; }
+.tabbar__label { font-size: 21rpx; color: #8f9fa4; transition: color .2s; }
+.tabbar__label--on { color: #12808c; font-weight: 600; }
 
 /* 未读数角标 */
 .tabbar__badge {
   position: absolute; top: -8rpx; right: -12rpx;
   min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: 16rpx;
-  background: #f43f5e;
+  background: #ef4444;
   display: flex; align-items: center; justify-content: center;
   border: 2rpx solid #fff;
   box-shadow: 0 2rpx 8rpx rgba(244, 63, 94, .4);
@@ -111,6 +111,6 @@ export default {
 .tabbar__dot {
   position: absolute; top: -2rpx; right: -4rpx;
   width: 16rpx; height: 16rpx; border-radius: 50%;
-  background: #f43f5e; border: 2rpx solid #fff;
+  background: #ef4444; border: 2rpx solid #fff;
 }
 </style>

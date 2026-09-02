@@ -124,7 +124,7 @@ const PATHS = {
 }
 
 /**
- * name → data URI，color 例如 '#2563eb'。
+ * name → data URI，color 例如 '#12808c'。
  * opts.filled=true 让图标实心（fill 同 stroke），用于「已点赞」的实心红心。
  */
 export function hasIcon(name) {
@@ -136,7 +136,7 @@ export function iconNames() {
   return Object.keys(PATHS)
 }
 
-export function iconUri(name, color = '#94a3b8', opts = {}) {
+export function iconUri(name, color = '#869aa1', opts = {}) {
   const inner = PATHS[name] || ''
   const fill = opts && opts.filled ? color : 'none'
   const svg =

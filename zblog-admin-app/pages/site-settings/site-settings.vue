@@ -27,7 +27,7 @@
                 <text class="item__title">开放注册</text>
                 <text class="item__sub">关掉后，登录页的注册入口不再可用</text>
               </view>
-              <switch :checked="auth.allowRegister" color="#2563eb" @change="auth.allowRegister = $event.detail.value" />
+              <switch :checked="auth.allowRegister" color="#12808c" @change="auth.allowRegister = $event.detail.value" />
             </view>
             <view class="item item--col item--last">
               <text class="item__title">注册页提示语</text>
@@ -50,7 +50,7 @@
             <view class="slider-row">
               <text class="slider-row__label">压暗强度</text>
               <slider class="slider" :value="appearance.bgDim" :min="0" :max="100" :step="5"
-                activeColor="#2563eb" block-size="20" @change="appearance.bgDim = $event.detail.value" />
+                activeColor="#12808c" block-size="20" @change="appearance.bgDim = $event.detail.value" />
               <text class="slider-row__val">{{ appearance.bgDim }}%</text>
             </view>
             <text class="hint">背景越亮越需要压暗，文字才看得清。没有背景图时这项不生效。</text>
@@ -169,17 +169,17 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #f4f6f9; }
+.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: #fff; border-bottom: 1rpx solid #e4e8ee; padding: 0 16rpx 12rpx; }
+  background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 16rpx 12rpx; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #f1f4f8; }
-.nav-btn__icon { font-size: 52rpx; color: #18212f; line-height: 1; margin-top: -6rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #18212f; }
+.nav-btn--press { background: #e9eff0; }
+.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 .save-btn { min-width: 96rpx; height: 62rpx; border-radius: 31rpx; padding: 0 24rpx;
-  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  background: linear-gradient(180deg, #23a3ad 0%, #0c626c 100%);
   display: flex; align-items: center; justify-content: center; }
 .save-btn--press { opacity: .85; }
 .save-btn__text { font-size: 26rpx; font-weight: 600; color: #fff; }
@@ -188,30 +188,30 @@ export default {
 .body__inner { padding: 20rpx 24rpx; }
 
 .state { padding: 120rpx 0; text-align: center; }
-.state__text { font-size: 26rpx; color: #94a3b8; }
+.state__text { font-size: 26rpx; color: #869aa1; }
 
-.group-label { display: block; font-size: 23rpx; color: #94a3b8; margin: 30rpx 8rpx 12rpx; }
-.group { background: #fff; border: 1rpx solid #e4e8ee; border-radius: 22rpx; overflow: hidden; }
+.group-label { display: block; font-size: 23rpx; color: #869aa1; margin: 30rpx 8rpx 12rpx; }
+.group { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 22rpx; overflow: hidden; }
 .group--pad { padding: 24rpx; }
 
 .item { display: flex; flex-direction: row; align-items: center; gap: 16rpx;
-  padding: 24rpx 26rpx; border-bottom: 1rpx solid #f1f4f8; }
+  padding: 24rpx 26rpx; border-bottom: 1rpx solid #e9eff0; }
 .item--last { border-bottom: none; }
 .item--col { flex-direction: column; align-items: stretch; gap: 14rpx; }
 .item__main { flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
-.item__title { font-size: 27rpx; font-weight: 600; color: #18212f; }
-.item__sub { font-size: 21rpx; color: #94a3b8; }
+.item__title { font-size: 27rpx; font-weight: 600; color: #16232b; }
+.item__sub { font-size: 21rpx; color: #869aa1; }
 
-.input { height: 84rpx; background: #f6f7fb; border-radius: 14rpx; padding: 0 22rpx; font-size: 26rpx; color: #18212f; }
-.ta { min-height: 96rpx; background: #f6f7fb; border-radius: 14rpx; padding: 18rpx 22rpx; font-size: 26rpx; color: #18212f; width: 100%; box-sizing: border-box; }
-.ph { color: #a7b2c1; }
+.input { height: 84rpx; background: #f0f4f4; border-radius: 14rpx; padding: 0 22rpx; font-size: 26rpx; color: #16232b; }
+.ta { min-height: 96rpx; background: #f0f4f4; border-radius: 14rpx; padding: 18rpx 22rpx; font-size: 26rpx; color: #16232b; width: 100%; box-sizing: border-box; }
+.ph { color: #a3b1b4; }
 
-.cover-box { position: relative; width: 100%; height: 280rpx; border-radius: 18rpx; overflow: hidden; background: #eef1f6; }
+.cover-box { position: relative; width: 100%; height: 280rpx; border-radius: 18rpx; overflow: hidden; background: #e7edee; }
 .cover-box--press { opacity: .9; }
 .cover-box__img { width: 100%; height: 100%; }
 .cover-box__empty { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, #eef2ff, #f5f3ff); }
-.cover-box__empty-text { font-size: 26rpx; color: #6b7fd7; }
+.cover-box__empty-text { font-size: 26rpx; color: #4a8f97; }
 .cover-box__mask { position: absolute; left: 0; right: 0; bottom: 0; padding: 12rpx 0;
   background: rgba(0,0,0,.28); display: flex; align-items: center; justify-content: center; }
 .cover-box__mask-text { font-size: 22rpx; color: #fff; }
@@ -221,9 +221,9 @@ export default {
 .clear-row__text { font-size: 23rpx; color: #dc2626; }
 
 .slider-row { display: flex; flex-direction: row; align-items: center; gap: 16rpx; margin-top: 20rpx; }
-.slider-row__label { font-size: 24rpx; color: #475569; flex-shrink: 0; }
+.slider-row__label { font-size: 24rpx; color: #465a61; flex-shrink: 0; }
 .slider { flex: 1; }
-.slider-row__val { font-size: 23rpx; color: #94a3b8; width: 70rpx; text-align: right; }
+.slider-row__val { font-size: 23rpx; color: #869aa1; width: 70rpx; text-align: right; }
 
-.hint { display: block; font-size: 21rpx; color: #94a3b8; line-height: 1.6; margin-top: 12rpx; }
+.hint { display: block; font-size: 21rpx; color: #869aa1; line-height: 1.6; margin-top: 12rpx; }
 </style>

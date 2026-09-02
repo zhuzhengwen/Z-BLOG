@@ -1,17 +1,50 @@
-// Z-BLOG 管理端全局 SCSS 变量
-// 与网页后台同一套配色，两端看起来是一个产品
+// 墨语 · 设计令牌（Design Tokens）
+// ------------------------------------------------------------------
+// 一套「水墨青（ink-teal）」视觉：品牌取自应用名「墨语」——墨的沉静 +
+// 青的清透。登录页与图标本就是这套青绿，这里把它贯穿到全站，取代原先
+// 通用的 SaaS 蓝，让每一屏都长得像它自己的名字。
+//
+// 说明：uni-app 会把本文件的变量自动注入每个组件的 <style lang="scss">。
+// 目前各页面多为直接写死色值（历史原因），本文件作为「唯一事实来源」记录
+// 新配色，页面色值按此表迁移；新代码请优先引用这里的变量。
+// ------------------------------------------------------------------
 
-$primary:      #2563eb;
-$primary-deep: #1d4ed8;
-$bg:           #f4f6f9;
-$surface:      #ffffff;
-$surface-2:    #f1f4f8;
-$border:       #e4e8ee;
-$text:         #18212f;
-$text-dim:     #64748b;
-$text-faint:   #94a3b8;
-$ok:           #16a34a;
-$warn:         #d97706;
-$danger:       #dc2626;
-$radius:       24rpx;
-$radius-sm:    16rpx;
+// —— 品牌 / 交互色（青）——
+$primary:        #12808c;   // 主色：链接、选中、按钮、图标
+$primary-deep:   #0c626c;   // 主色加深：渐变尾、按下态
+$primary-bright: #23a3ad;   // 主色提亮：渐变头、点缀
+$primary-tint:   rgba(18, 128, 140, .10);  // 主色淡底：选中格、chip、图标底
+
+// 品牌渐变（头像占位、主按钮、启动图标底）
+$grad-brand:     linear-gradient(135deg, #2fa6b0 0%, #147d8a 100%);
+
+// —— 墨色文字阶梯（青调墨，比冷灰更沉、更暖）——
+$ink:            #16232b;   // 主文本 / 标题
+$text-dim:       #566a71;   // 次级文本
+$text-faint:     #869aa1;   // 三级文本 / 辅助标签 / 占位
+$text-mute:      #b9c6c8;   // 极弱：箭头、分隔文字
+
+// —— 表面 / 分隔 ——
+$bg:             #eef2f3;   // 页面底：青调宣纸白
+$surface:        #ffffff;   // 卡片 / 栏面
+$surface-2:      #e9eff0;   // 次级面：chip、导轨、输入底
+$surface-press:  #f2f6f6;   // 按下 / hover 底
+$border:         #e2e9ea;   // 描边 / 分隔线
+$avatar-empty:   #e7edee;   // 头像空位底
+
+// —— 语义色 ——
+$ok:             #16a34a;   // 成功
+$warn:           #d97706;   // 提醒
+$danger:         #dc2626;   // 危险 / 删除
+$like:           #ef4444;   // 点赞红 / 未读红点（全站统一这一支）
+
+// —— 圆角 ——
+$radius-lg:      28rpx;
+$radius:         24rpx;
+$radius-sm:      16rpx;
+$radius-pill:    999rpx;
+
+// —— 阴影（克制、成体系）——
+$shadow-sm:      0 4rpx 18rpx rgba(15, 40, 45, .05);   // 卡片
+$shadow-md:      0 10rpx 34rpx rgba(15, 40, 45, .10);  // 浮层 / 抽屉
+$shadow-key:     0 8rpx 24rpx rgba(18, 128, 140, .28); // 主按钮投影（带品牌色）

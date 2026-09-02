@@ -40,8 +40,8 @@ export default {
 
 <style>
 page {
-  background-color: #f4f6f9;
-  color: #18212f;
+  background-color: #eef2f3;
+  color: #16232b;
   font-family: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   font-size: 15px;
 }

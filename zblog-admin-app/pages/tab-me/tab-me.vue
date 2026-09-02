@@ -120,7 +120,7 @@ export default {
   },
   onShow() { startNotify(); this.load() },
   methods: {
-    ic(name) { return iconUri(name, '#2563eb') },
+    ic(name) { return iconUri(name, '#12808c') },
     fullUrl(u) {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
@@ -199,7 +199,7 @@ export default {
       if (this.appIconMode(a) === 'img') return raw
       const def = { blog: 'note', photos: 'image', link: 'link' }[a.module] || 'grid'
       const name = raw && hasIcon(raw) ? raw : def
-      return iconUri(name, '#2563eb')
+      return iconUri(name, '#12808c')
     },
     /** 站内绝对路径补上服务器地址；已经是整地址的原样返回 */
     absolute(url, base) {
@@ -234,37 +234,37 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #f4f6f9; }
+.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid #e4e8ee; padding: 0 32rpx; flex-shrink: 0; }
+.topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 32rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0 18rpx; }
-.topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #18212f; }
+.topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #16232b; }
 
 .body { flex: 1; height: 0; }
 .body__inner { padding: 24rpx; }
 
 .profile { display: flex; flex-direction: row; align-items: center; gap: 24rpx;
-  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx; padding: 32rpx 28rpx; }
-.profile--press { background: #f8fafc; }
-.profile__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: #eef1f6; flex-shrink: 0; }
+  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; padding: 32rpx 28rpx; }
+.profile--press { background: #f2f6f6; }
+.profile__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: #e7edee; flex-shrink: 0; }
 .profile__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+  background: linear-gradient(135deg, #12808c 0%, #0c626c 100%); }
 .profile__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 .profile__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
-.profile__name { font-size: 34rpx; font-weight: 700; color: #18212f; }
-.profile__id { font-size: 24rpx; color: #94a3b8; }
-.profile__blog { font-size: 23rpx; color: #2563eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.profile__arrow { font-size: 44rpx; color: #cbd3dd; }
+.profile__name { font-size: 34rpx; font-weight: 700; color: #16232b; }
+.profile__id { font-size: 24rpx; color: #869aa1; }
+.profile__blog { font-size: 23rpx; color: #12808c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile__arrow { font-size: 44rpx; color: #bcc8ca; }
 
-.group-label { display: block; font-size: 23rpx; color: #94a3b8; margin: 34rpx 8rpx 14rpx; }
-.group { background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx; overflow: hidden; }
+.group-label { display: block; font-size: 23rpx; color: #869aa1; margin: 34rpx 8rpx 14rpx; }
+.group { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; overflow: hidden; }
 /* 紧跟门户应用下方的独立入口卡片：不带分组标题，靠自身留出上间距 */
 .group--gap { margin-top: 24rpx; }
 
 /* 门户应用：一排图标启动器（每行 4 个，超出自动换行） */
 .apps {
   display: flex; flex-direction: row; flex-wrap: wrap;
-  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 24rpx;
+  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx;
   padding: 24rpx 12rpx 8rpx;
 }
 .app {
@@ -276,23 +276,23 @@ export default {
 .app__tile {
   position: relative; overflow: hidden;
   width: 92rpx; height: 92rpx; border-radius: 24rpx;
-  background: rgba(37, 99, 235, .1);
+  background: rgba(18, 128, 140, .1);
   display: flex; align-items: center; justify-content: center;
 }
 .app__icon { width: 46rpx; height: 46rpx; }
 .app__emoji { font-size: 44rpx; line-height: 1; }
 .app__name {
-  font-size: 22rpx; color: #475569; max-width: 100%;
+  font-size: 22rpx; color: #465a61; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.item { display: flex; flex-direction: row; align-items: center; padding: 26rpx 28rpx; border-bottom: 1rpx solid #f1f4f8; gap: 20rpx; }
+.item { display: flex; flex-direction: row; align-items: center; padding: 26rpx 28rpx; border-bottom: 1rpx solid #e9eff0; gap: 20rpx; }
 .item--last { border-bottom: none; }
-.item--press { background: #f8fafc; }
-.item__chip { width: 60rpx; height: 60rpx; border-radius: 16rpx; background: rgba(37, 99, 235, .1);
+.item--press { background: #f2f6f6; }
+.item__chip { width: 60rpx; height: 60rpx; border-radius: 16rpx; background: rgba(18, 128, 140, .1);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .item__chip-img { width: 34rpx; height: 34rpx; }
-.item__title { flex: 1; font-size: 28rpx; color: #18212f; }
-.item__arrow { font-size: 40rpx; color: #cbd3dd; }
+.item__title { flex: 1; font-size: 28rpx; color: #16232b; }
+.item__arrow { font-size: 40rpx; color: #bcc8ca; }
 
 .logout { height: 96rpx; border-radius: 20rpx; background: #fff; border: 1rpx solid rgba(220, 38, 38, .25);
   display: flex; align-items: center; justify-content: center; margin-top: 40rpx; }

@@ -38,18 +38,18 @@ export function renderMarkdown(text = '', serverBase = '') {
     .replace(/^#\s+(.*)$/gm,   '<h1 style="font-size:22px;font-weight:800;margin:20px 0 10px">$1</h1>')
     // 引用
     .replace(/^&gt;\s?(.*)$/gm,
-      '<blockquote style="border-left:3px solid #2563eb;background:#eff6ff;margin:10px 0;padding:8px 12px;color:#475569">$1</blockquote>')
+      '<blockquote style="border-left:3px solid #12808c;background:#e6f2f3;margin:10px 0;padding:8px 12px;color:#465a61">$1</blockquote>')
     // 分隔线
-    .replace(/^---+$/gm, '<hr style="border:none;border-top:1px solid #e4e8ee;margin:18px 0">')
+    .replace(/^---+$/gm, '<hr style="border:none;border-top:1px solid #e2e9ea;margin:18px 0">')
     // 图片、链接
     .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,
       (_, alt, url) => `<img src="${absolutize(url)}" alt="${alt}" style="max-width:100%;border-radius:8px;margin:8px 0">`)
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" style="color:#2563eb">$1</a>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" style="color:#12808c">$1</a>')
     // 行内强调
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
     .replace(/`([^`\n]+)`/g,
-      '<code style="background:#eff6ff;color:#2563eb;padding:1px 5px;border-radius:4px;font-size:13px">$1</code>')
+      '<code style="background:#e6f2f3;color:#12808c;padding:1px 5px;border-radius:4px;font-size:13px">$1</code>')
     // 列表：App 端 rich-text 不认 <ul> 的 list-style-type，硬拼一个圆点。
     // 有序列表沿用源码里的编号；rich-text 也不给 <ol> 自动加序号。
     .replace(/^\s*[-*+]\s+(.*)$/gm,

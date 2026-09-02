@@ -74,12 +74,12 @@ export default {
     return { convs: [], loading: false, refreshing: false, error: '', statusBarHeight: 20 }
   },
   computed: {
-    plusIcon() { return iconUri('plus', '#2563eb') },
+    plusIcon() { return iconUri('plus', '#12808c') },
   },
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() { startNotify(); this.load() },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#cbd5e1') },
+    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
     relative(iso) { return relativeDate(iso) },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
@@ -115,12 +115,12 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #f4f6f9; }
+.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid #e4e8ee; padding: 0 32rpx; flex-shrink: 0; }
+.topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 32rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0 18rpx; }
-.topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #18212f; }
-.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(37, 99, 235, .1);
+.topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #16232b; }
+.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(18, 128, 140, .1);
   display: flex; align-items: center; justify-content: center; }
 .icon-btn--press { opacity: .6; }
 .icon-btn__svg { width: 40rpx; height: 40rpx; }
@@ -130,34 +130,34 @@ export default {
 
 .row { display: flex; flex-direction: row; align-items: center; gap: 22rpx;
   padding: 22rpx 32rpx; background: #fff; }
-.row--press { background: #f8fafc; }
+.row--press { background: #f2f6f6; }
 
 .avatar-wrap { position: relative; width: 92rpx; height: 92rpx; flex-shrink: 0; }
-.avatar { width: 92rpx; height: 92rpx; border-radius: 20rpx; background: #eef1f6; }
+.avatar { width: 92rpx; height: 92rpx; border-radius: 20rpx; background: #e7edee; }
 .avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+  background: linear-gradient(135deg, #12808c 0%, #0c626c 100%); }
 .avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }
 .badge { position: absolute; top: -8rpx; right: -8rpx; min-width: 32rpx; height: 32rpx;
-  padding: 0 8rpx; border-radius: 16rpx; background: #f43f5e; border: 2rpx solid #fff;
+  padding: 0 8rpx; border-radius: 16rpx; background: #ef4444; border: 2rpx solid #fff;
   display: flex; align-items: center; justify-content: center; }
 .badge__text { font-size: 20rpx; color: #fff; font-weight: 600; line-height: 1; }
 
 .row__mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
 .row__top { display: flex; flex-direction: row; align-items: center; }
-.row__name { flex: 1; font-size: 30rpx; font-weight: 600; color: #18212f;
+.row__name { flex: 1; font-size: 30rpx; font-weight: 600; color: #16232b;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row__time { font-size: 22rpx; color: #94a3b8; flex-shrink: 0; }
-.row__preview { font-size: 25rpx; color: #94a3b8;
+.row__time { font-size: 22rpx; color: #869aa1; flex-shrink: 0; }
+.row__preview { font-size: 25rpx; color: #869aa1;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .state { padding: 140rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
-.state__text { font-size: 27rpx; color: #94a3b8; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e4e8ee; }
-.state__btn--press { background: #f1f4f8; }
-.state__btn-text { font-size: 26rpx; color: #2563eb; }
+.state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
+.state__btn--press { background: #e9eff0; }
+.state__btn-text { font-size: 26rpx; color: #12808c; }
 
-.sk { background: #eef1f6; border-radius: 8rpx; }
+.sk { background: #e7edee; border-radius: 8rpx; }
 .sk--avatar { width: 92rpx; height: 92rpx; border-radius: 20rpx; flex-shrink: 0; }
 .sk--name { width: 40%; height: 28rpx; margin-bottom: 14rpx; }
 .sk--line { width: 70%; height: 22rpx; }

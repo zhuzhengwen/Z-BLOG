@@ -54,8 +54,8 @@
 import api from '../../utils/request.js'
 import { onWall, appConfig, normalizeUrl } from '../../utils/links.js'
 
-const COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b',
-                '#ef4444', '#ec4899', '#6366f1', '#14b8a6', '#f97316']
+const COLORS = ['#23a3ad', '#2aa0aa', '#06b6d4', '#10b981', '#f59e0b',
+                '#ef4444', '#ec4899', '#12808c', '#14b8a6', '#f97316']
 
 export default {
   data() {
@@ -125,37 +125,37 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #f4f6f9; }
+.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: #fff; border-bottom: 1rpx solid #e4e8ee; padding: 0 16rpx; }
+  background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 16rpx; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #f1f4f8; }
-.nav-btn__icon { font-size: 52rpx; color: #18212f; line-height: 1; margin-top: -6rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #18212f; }
+.nav-btn--press { background: #e9eff0; }
+.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
 .body__inner { padding: 20rpx 24rpx; }
 
 .state { padding: 110rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 18rpx; }
-.state__text { font-size: 27rpx; color: #64748b; text-align: center; }
-.state__hint { font-size: 23rpx; color: #94a3b8; text-align: center; line-height: 1.6; }
-.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e4e8ee; }
-.state__btn--press { background: #f1f4f8; }
-.state__btn-text { font-size: 25rpx; color: #2563eb; }
+.state__text { font-size: 27rpx; color: #566a71; text-align: center; }
+.state__hint { font-size: 23rpx; color: #869aa1; text-align: center; line-height: 1.6; }
+.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
+.state__btn--press { background: #e9eff0; }
+.state__btn-text { font-size: 25rpx; color: #12808c; }
 
 .lk { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 22rpx; padding: 22rpx 22rpx; margin-bottom: 14rpx; }
-.lk--press { background: #f8fafc; }
+  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 22rpx; padding: 22rpx 22rpx; margin-bottom: 14rpx; }
+.lk--press { background: #f2f6f6; }
 .lk__ico { position: relative; width: 84rpx; height: 84rpx; border-radius: 20rpx; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .lk__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
 .lk__fav { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .lk__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.lk__name { font-size: 28rpx; font-weight: 600; color: #18212f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lk__host { font-size: 22rpx; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lk__arrow { font-size: 34rpx; color: #cbd3dd; flex-shrink: 0; }
+.lk__name { font-size: 28rpx; font-weight: 600; color: #16232b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk__host { font-size: 22rpx; color: #869aa1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk__arrow { font-size: 34rpx; color: #bcc8ca; flex-shrink: 0; }
 
-.footer { display: block; text-align: center; font-size: 22rpx; color: #94a3b8; padding: 20rpx 0; }
+.footer { display: block; text-align: center; font-size: 22rpx; color: #869aa1; padding: 20rpx 0; }
 </style>

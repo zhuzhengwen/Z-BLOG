@@ -78,19 +78,19 @@ export default {
   box-shadow: 0 10rpx 40rpx rgba(15, 23, 42, .16);
 }
 .as__title {
-  padding: 26rpx 28rpx 22rpx; border-bottom: 1rpx solid #f0f1f5;
+  padding: 26rpx 28rpx 22rpx; border-bottom: 1rpx solid #edf2f2;
   display: flex; align-items: center; justify-content: center;
 }
-.as__title-text { font-size: 23rpx; color: #94a3b8; text-align: center; line-height: 1.5; }
+.as__title-text { font-size: 23rpx; color: #869aa1; text-align: center; line-height: 1.5; }
 
 .as__item {
   height: 108rpx;
   display: flex; align-items: center; justify-content: center;
-  border-top: 1rpx solid #f0f1f5;
+  border-top: 1rpx solid #edf2f2;
 }
 .as__item--top { border-top: none; }
 .as__item--press { background: #f2f4f8; }
-.as__item-text { font-size: 30rpx; color: #18212f; }
+.as__item-text { font-size: 30rpx; color: #16232b; }
 .as__item-text--danger { color: #ef4444; }
 
 .as__cancel {
@@ -99,5 +99,5 @@ export default {
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 10rpx 40rpx rgba(15, 23, 42, .12);
 }
-.as__cancel-text { font-size: 30rpx; font-weight: 600; color: #18212f; }
+.as__cancel-text { font-size: 30rpx; font-weight: 600; color: #16232b; }
 </style>

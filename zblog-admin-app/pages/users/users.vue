@@ -99,7 +99,7 @@
           <text class="opt-row__title">建好即可用</text>
           <text class="opt-row__sub">开：状态直接 active；关：建成待审核</text>
         </view>
-        <switch :checked="form.active" color="#2563eb" @change="form.active = $event.detail.value" />
+        <switch :checked="form.active" color="#12808c" @change="form.active = $event.detail.value" />
       </view>
     </view>
 
@@ -236,24 +236,24 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #f4f6f9; }
+.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: #fff; border-bottom: 1rpx solid #e4e8ee; padding: 0 16rpx; }
+  background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 16rpx; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #f1f4f8; }
-.nav-btn__icon { font-size: 52rpx; color: #18212f; line-height: 1; margin-top: -6rpx; }
-.nav-btn__plus { font-size: 44rpx; color: #2563eb; line-height: 1; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #18212f; }
+.nav-btn--press { background: #e9eff0; }
+.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
+.nav-btn__plus { font-size: 44rpx; color: #12808c; line-height: 1; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .segment { display: flex; flex-direction: row; background: #eef2f7; border-radius: 14rpx; padding: 5rpx; margin: 4rpx 6rpx 12rpx; }
 .segment__item { flex: 1; height: 56rpx; border-radius: 10rpx; display: flex; align-items: center; justify-content: center; }
 .segment__item--on { background: #fff; box-shadow: 0 2rpx 8rpx rgba(15,23,42,.08); }
-.segment__text { font-size: 25rpx; color: #64748b; display: flex; flex-direction: row; align-items: center; }
-.segment__text--on { color: #18212f; font-weight: 600; }
-.segment__dot { margin-left: 8rpx; background: #f43f5e; color: #fff; font-size: 18rpx;
+.segment__text { font-size: 25rpx; color: #566a71; display: flex; flex-direction: row; align-items: center; }
+.segment__text--on { color: #16232b; font-weight: 600; }
+.segment__dot { margin-left: 8rpx; background: #ef4444; color: #fff; font-size: 18rpx;
   min-width: 28rpx; height: 28rpx; border-radius: 14rpx; padding: 0 6rpx;
   display: flex; align-items: center; justify-content: center; }
 
@@ -261,22 +261,22 @@ export default {
 .body__inner { padding: 20rpx 24rpx; }
 
 .state { padding: 100rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 22rpx; }
-.state__text { font-size: 26rpx; color: #94a3b8; text-align: center; }
-.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e4e8ee; }
-.state__btn--press { background: #f1f4f8; }
-.state__btn-text { font-size: 25rpx; color: #2563eb; }
+.state__text { font-size: 26rpx; color: #869aa1; text-align: center; }
+.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
+.state__btn--press { background: #e9eff0; }
+.state__btn-text { font-size: 25rpx; color: #12808c; }
 
 .card { display: flex; flex-direction: row; gap: 20rpx; align-items: flex-start;
-  background: #fff; border: 1rpx solid #e4e8ee; border-radius: 22rpx; padding: 26rpx 24rpx; margin-bottom: 16rpx; }
-.card__avatar { width: 84rpx; height: 84rpx; border-radius: 18rpx; background: #eef1f6; flex-shrink: 0; }
+  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 22rpx; padding: 26rpx 24rpx; margin-bottom: 16rpx; }
+.card__avatar { width: 84rpx; height: 84rpx; border-radius: 18rpx; background: #e7edee; flex-shrink: 0; }
 .card__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+  background: linear-gradient(135deg, #12808c 0%, #0c626c 100%); }
 .card__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
 .card__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .card__top { display: flex; flex-direction: row; align-items: center; gap: 14rpx; }
-.card__name { font-size: 29rpx; font-weight: 600; color: #18212f; }
-.card__login { font-size: 23rpx; color: #94a3b8; }
-.card__time { font-size: 21rpx; color: #b0b8c4; }
+.card__name { font-size: 29rpx; font-weight: 600; color: #16232b; }
+.card__login { font-size: 23rpx; color: #869aa1; }
+.card__time { font-size: 21rpx; color: #adbabc; }
 
 .badge { padding: 4rpx 14rpx; border-radius: 99rpx; }
 .badge__text { font-size: 19rpx; }
@@ -285,19 +285,19 @@ export default {
 .badge--active { background: rgba(22, 163, 74, .14); }
 .badge--active .badge__text { color: #16a34a; }
 .badge--rejected { background: rgba(148, 163, 184, .18); }
-.badge--rejected .badge__text { color: #64748b; }
+.badge--rejected .badge__text { color: #566a71; }
 
 .card__acts { display: flex; flex-direction: row; gap: 14rpx; margin-top: 14rpx; }
 .act { padding: 12rpx 34rpx; border-radius: 12rpx; }
 .act--press { opacity: .7; }
-.act--approve { background: rgba(37, 99, 235, .1); }
-.act--reject { background: #f1f4f8; }
+.act--approve { background: rgba(18, 128, 140, .1); }
+.act--reject { background: #e9eff0; }
 .act__text { font-size: 24rpx; font-weight: 600; }
-.act__text--approve { color: #2563eb; }
-.act__text--reject { color: #64748b; }
+.act__text--approve { color: #12808c; }
+.act__text--reject { color: #566a71; }
 
 .footer { padding: 20rpx 0; text-align: center; }
-.footer__text { font-size: 22rpx; color: #94a3b8; }
+.footer__text { font-size: 22rpx; color: #869aa1; }
 
 /* 新建账号面板 */
 .mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.4); z-index: 200; }
@@ -306,14 +306,14 @@ export default {
   animation: sheetIn .25s ease both; }
 @keyframes sheetIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
 .sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 0 20rpx; }
-.sheet__cancel { font-size: 27rpx; color: #94a3b8; }
-.sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: #18212f; }
-.sheet__save { font-size: 27rpx; color: #2563eb; font-weight: 600; }
-.label { display: block; font-size: 23rpx; color: #6b7280; margin: 18rpx 2rpx 10rpx; }
-.input { height: 88rpx; background: #f6f7fb; border-radius: 16rpx; padding: 0 24rpx; font-size: 27rpx; color: #18212f; }
-.ph { color: #a7b2c1; }
+.sheet__cancel { font-size: 27rpx; color: #869aa1; }
+.sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: #16232b; }
+.sheet__save { font-size: 27rpx; color: #12808c; font-weight: 600; }
+.label { display: block; font-size: 23rpx; color: #5c6f76; margin: 18rpx 2rpx 10rpx; }
+.input { height: 88rpx; background: #f0f4f4; border-radius: 16rpx; padding: 0 24rpx; font-size: 27rpx; color: #16232b; }
+.ph { color: #a3b1b4; }
 .opt-row { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; }
 .opt-row__main { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
-.opt-row__title { font-size: 26rpx; font-weight: 600; color: #18212f; }
-.opt-row__sub { font-size: 21rpx; color: #94a3b8; }
+.opt-row__title { font-size: 26rpx; font-weight: 600; color: #16232b; }
+.opt-row__sub { font-size: 21rpx; color: #869aa1; }
 </style>

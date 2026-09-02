@@ -182,9 +182,9 @@ export default {
   },
   computed: {
     // 「＋」面板的简约线性图标（素净灰）
-    icAlbum()  { return iconUri('image', '#5b6472') },
-    icCamera() { return iconUri('camera', '#5b6472') },
-    icShake()  { return iconUri('zap', '#5b6472') },
+    icAlbum()  { return iconUri('image', '#586a70') },
+    icCamera() { return iconUri('camera', '#586a70') },
+    icShake()  { return iconUri('zap', '#586a70') },
   },
   onLoad(query) {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
@@ -473,9 +473,9 @@ export default {
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: #e8e8e8; }
-.nav-btn__icon { font-size: 52rpx; color: #18212f; line-height: 1; margin-top: -6rpx; }
-.nav-btn__more { font-size: 40rpx; color: #18212f; line-height: 1; margin-top: -12rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #18212f;
+.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
+.nav-btn__more { font-size: 40rpx; color: #16232b; line-height: 1; margin-top: -12rpx; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── 消息区 ────────────────────────────────────────────── */
@@ -505,8 +505,8 @@ export default {
 
 .msg__avatar { width: 76rpx; height: 76rpx; border-radius: 12rpx; background: #ccc; flex-shrink: 0; }
 .msg__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
-.msg__avatar--me { background: linear-gradient(135deg, #07c160 0%, #06a855 100%); }
+  background: linear-gradient(135deg, #12808c 0%, #0c626c 100%); }
+.msg__avatar--me { background: linear-gradient(135deg, #2fa6b0 0%, #147d8a 100%); }
 .msg__avatar-letter { font-size: 34rpx; font-weight: 700; color: #fff; }
 
 .msg__body { max-width: 68%; display: flex; flex-direction: column; }
@@ -518,9 +518,9 @@ export default {
 /* ── 气泡 ──────────────────────────────────────────────── */
 .bubble { padding: 18rpx 24rpx; border-radius: 16rpx; }
 .bubble--peer { background: #ffffff; border: 1rpx solid #ececec; }
-.bubble--mine { background: #95ec69; }
-.bubble__text { font-size: 29rpx; color: #18212f; line-height: 1.5; word-break: break-word; }
-.bubble__text--mine { color: #0b2e13; }
+.bubble--mine { background: linear-gradient(135deg, #1a95a1 0%, #0f7a86 100%); }
+.bubble__text { font-size: 29rpx; color: #16232b; line-height: 1.5; word-break: break-word; }
+.bubble__text--mine { color: #ffffff; }
 
 .bubble--img { padding: 6rpx; border-radius: 16rpx; background: #fff; border: 1rpx solid #ececec; overflow: hidden; }
 .bubble--mine-img { background: transparent; border: none; }
@@ -538,11 +538,11 @@ export default {
 .tool-btn__icon { font-size: 44rpx; line-height: 1; }
 
 .composer__input { flex: 1; height: 72rpx; padding: 0 20rpx; border-radius: 12rpx;
-  background: #fff; font-size: 29rpx; color: #18212f; }
+  background: #fff; font-size: 29rpx; color: #16232b; }
 .ph { color: #b0b0b0; }
 .composer__send { padding: 0 28rpx; height: 72rpx; border-radius: 12rpx; background: #d6d6d6;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.composer__send--on { background: #07c160; }
+.composer__send--on { background: linear-gradient(135deg, #1a95a1 0%, #0f7a86 100%); }
 .composer__send--press { opacity: .85; }
 .composer__send-text { font-size: 28rpx; color: #fff; font-weight: 600; }
 
