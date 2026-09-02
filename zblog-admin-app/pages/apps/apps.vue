@@ -60,7 +60,7 @@
         <text class="sheet__save" @click="save">{{ saving ? '…' : '保存' }}</text>
       </view>
 
-      <scroll-view class="sheet__body" scroll-y :style="{ height: sheetBodyH + 'px' }">
+      <scroll-view class="sheet__body" scroll-y>
         <text class="label">名称</text>
         <input class="input" v-model="form.title" placeholder="图标下显示的文字" placeholder-class="ph" />
 
@@ -168,7 +168,7 @@ export default {
     return {
       apps: [], loading: false, refreshing: false, error: '',
       statusBarHeight: 20, topbarH: 120,
-      editing: false, saving: false, sheetBodyH: 500,
+      editing: false, saving: false,
       modules: MODULES.map((m) => ({ key: m.key, label: m.label })),
       iconNames: iconNames(),
       vises: [
@@ -257,36 +257,7 @@ export default {
     },
 
     // ── 编辑 ──────────────────────────────
-    /**
-     * 量出弹窗内 scroll-view 可用高度。
-     *
-     * App 端原生 scroll-view 不认 flex:1 撑高，必须给它一个确定的像素高度，
-     * 否则要么塌成 0、要么撑得比可视区还高（比可视区高时它以为内容装得下、
-     * 死活不滚，底部被 sheet 的 max-height 裁掉 —— 就是「拖不动」的现象）。
-     *
-     * 早先用 windowHeight*0.84 估算，在部分机型上高于真实可视高度，于是不滚。
-     * 这里改成弹窗渲染后实测：量 .sheet 真实高度减去 .sheet__head 高度，
-     * 得到 body 的精确可视高度，scroll-view 内容一超过它就能滚。
-     */
-    measureSheet() {
-      this.$nextTick(() => {
-        // 量 .mask（fixed inset:0，等于真实视口高度）当 vh 基准，再乘 sheet 的
-        // 84%（对齐 CSS max-height:84vh），减去实测的头部高度 = body 精确可视高。
-        // 不去量 .sheet：scroll-view 已有固定高度会把 sheet 撑成「刚好装下」，
-        // 量它只会把当前值原样量回来。
-        uni.createSelectorQuery().in(this)
-          .select('.mask').boundingClientRect()
-          .select('.sheet__head').boundingClientRect()
-          .exec((res) => {
-            const mask = res && res[0]
-            const head = res && res[1]
-            if (mask && mask.height && head && head.height) {
-              this.sheetBodyH = Math.floor(mask.height * 0.84 - head.height)
-            }
-          })
-      })
-    },
-    openNew() { this.form = this.emptyForm(); this.applyCfgDefaults(); this.editing = true; this.measureSheet() },
+    openNew() { this.form = this.emptyForm(); this.applyCfgDefaults(); this.editing = true },
     openEdit(a) {
       let cfg = {}
       try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { cfg = {} }
@@ -306,7 +277,6 @@ export default {
       }
       this.applyCfgDefaults()
       this.editing = true
-      this.measureSheet()
     },
     close() { this.editing = false },
     switchModule(k) {
@@ -450,7 +420,11 @@ export default {
 .sheet__cancel { font-size: 27rpx; color: #869aa1; }
 .sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: #16232b; }
 .sheet__save { font-size: 27rpx; color: #12808c; font-weight: 600; }
-.sheet__body { flex: 1; height: 0; overflow: hidden; padding: 8rpx 30rpx calc(30rpx + env(safe-area-inset-bottom)); }
+/* body 是 scroll-view：直接给它一个 max-height 作为可视高度（与 menus/labels
+   同一套、已验证能滚的写法）。内容超过就滚，短就自适应。
+   切忌写 flex:1（flex-basis:0% 会架空高度）或 overflow:hidden（等于叫
+   scroll-view 裁掉内容而非滚动）——那正是之前「拖不动、下半截够不到」的根因。 */
+.sheet__body { max-height: 76vh; padding: 8rpx 30rpx calc(30rpx + env(safe-area-inset-bottom)); }
 
 .label { display: block; font-size: 23rpx; color: #5c6f76; margin: 22rpx 2rpx 10rpx; }
 .req { color: #dc2626; }
