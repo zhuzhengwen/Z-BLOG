@@ -2409,84 +2409,65 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
 }
 
 
-/* ── 33.17 顶栏音乐播放器（高级玻璃胶囊 + 下拉歌单）──────── */
+/* ── 33.17 顶栏音乐播放器（简约胶囊 + 下拉歌单）──────────── */
+/* 和顶栏其它按钮（主题/配色）保持同一套观感：扁平、无渐变、无玻璃。 */
 #musicMount .mp-bar {
   position: relative;
-  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+  background: var(--surface-2);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-pill);
   padding: 4px 12px 4px 4px;
   gap: 9px;
   cursor: pointer;
   box-shadow: none;
-  transition: border-color .25s ease, background .25s ease, box-shadow .25s ease;
+  transition: border-color .2s ease, background .2s ease;
 }
 #musicMount .mp-bar:hover {
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--border-light));
-  background: var(--surface);
-  box-shadow: 0 4px 16px -4px color-mix(in srgb, var(--primary) 35%, transparent);
+  border-color: var(--border);
+  background: var(--mint-soft);
 }
 
-/* 碟片：主色光环 */
+/* 碟片：扁平单色，不要光环/深色渐变 */
 #musicMount .mp-disc {
-  width: 34px; height: 34px;
-  border: none;
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--primary) 55%, transparent),
-    0 2px 10px -2px color-mix(in srgb, var(--primary) 50%, transparent);
+  width: 30px; height: 30px;
+  border: none; box-shadow: none;
+  background: var(--mint-soft);
 }
-#musicMount #mpCover { width: 34px; height: 34px; }
-#musicMount .mp-note { font-size: 16px; }
-#musicMount .mp-info { max-width: 112px; }
-#musicMount .mp-title { font-size: 11.5px; font-weight: 650; color: var(--text); }
+#musicMount #mpCover { width: 30px; height: 30px; }
+#musicMount .mp-note { font-size: 15px; color: var(--mint); text-shadow: none; }
+#musicMount .mp-disc--spin { animation: none; }   /* 简约版不转 */
+#musicMount .mp-info { max-width: 108px; }
+#musicMount .mp-title { font-size: 11.5px; font-weight: 600; color: var(--text); }
 
-/* 胶囊内进度细线（原被隐藏，重新展示为底部渐变线） */
-#musicMount .mp-progress-wrap {
-  display: block;
-  position: absolute; left: 48px; right: 14px; bottom: 4px;
-}
-#musicMount .mp-progress {
-  position: static;
-  height: 2px; border-radius: 2px;
-  background: color-mix(in srgb, var(--text) 10%, transparent);
-}
-#musicMount .mp-progress-fill { background: var(--grad-primary); border-radius: 2px; }
+/* 进度线在简约版里不显示，胶囊更干净 */
+#musicMount .mp-progress-wrap { display: none; }
 
-/* 控件按钮 */
+/* 控件按钮：扁平，hover 才淡淡上色 */
 #musicMount .mp-btn { width: 24px; height: 24px; font-size: 11px; color: var(--text-muted); border-radius: 50%; }
-#musicMount .mp-btn:hover { background: var(--mint-soft); color: var(--primary); }
+#musicMount .mp-btn:hover { background: var(--surface); color: var(--text); transform: none; }
 #musicMount .mp-btn--main {
   width: 28px; height: 28px;
-  background: var(--grad-primary); color: #fff;
-  box-shadow: 0 3px 10px -2px color-mix(in srgb, var(--primary) 55%, transparent);
+  background: var(--mint); color: #fff;
+  box-shadow: none;
 }
-#musicMount .mp-btn--main:hover { transform: scale(1.12); }
+#musicMount .mp-btn--main:hover { background: var(--mint-deep); transform: none; }
 /* 恢复展示歌单按钮（基底层曾隐藏） */
 #musicMount .mp-controls .mp-btn:last-child { display: flex; }
-#musicMount .mp-btn--list.mp-btn--active { background: var(--mint-soft); color: var(--primary) !important; }
+#musicMount .mp-btn--list.mp-btn--active { background: var(--mint-soft); color: var(--mint) !important; }
 
-/* 下拉歌单面板 */
+/* 下拉歌单面板：干净的白卡片，不用毛玻璃/缩放动画 */
 #musicMount .mp-list {
-  position: absolute; top: calc(100% + 12px); right: 0;
-  width: 324px; max-height: 384px;
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
+  position: absolute; top: calc(100% + 8px); right: 0;
+  width: 300px; max-height: 360px;
+  background: var(--surface);
   border: 1px solid var(--border-light);
-  border-radius: 16px;
-  box-shadow:
-    var(--shadow-lg),
-    0 0 0 1px color-mix(in srgb, var(--primary) 10%, transparent);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.10);
   padding: 0 0 6px;
   margin-top: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  transform-origin: top right;
-  animation: mp-list-in .32s var(--ease-out);
   z-index: 400;
-}
-@keyframes mp-list-in {
-  from { opacity: 0; transform: translateY(-10px) scale(.96); }
 }
 #musicMount .mp-list::-webkit-scrollbar { width: 5px; }
 
@@ -2494,18 +2475,16 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
 #musicMount .mp-list-head {
   position: sticky; top: 0; z-index: 2;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 16px 10px;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  padding: 11px 16px 9px;
+  background: var(--surface);
   border-bottom: 1px solid var(--border-light);
   margin-bottom: 4px;
 }
 .mp-list-head__title {
   display: inline-flex; align-items: center; gap: 6px;
-  font-size: .78rem; font-weight: 800; color: var(--text); letter-spacing: .02em;
+  font-size: .78rem; font-weight: 700; color: var(--text);
 }
-.mp-list-head__title svg { color: var(--primary); }
+.mp-list-head__title svg { color: var(--text-muted); }
 .mp-list-head__count {
   font-size: .68rem; color: var(--text-subtle);
   background: var(--surface-2);
@@ -2516,31 +2495,29 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
 #musicMount .mp-list-item {
   display: flex; align-items: center; gap: 10px;
   margin: 2px 8px; padding: 8px 9px;
-  border-radius: 10px;
-  transition: background .18s ease, transform .2s var(--ease-out);
+  border-radius: 8px;
+  transition: background .15s ease;
 }
-#musicMount .mp-list-item:hover { background: var(--surface-2); transform: translateX(3px); }
-#musicMount .mp-list-item--active {
-  background: color-mix(in srgb, var(--primary) 10%, transparent) !important;
-}
+#musicMount .mp-list-item:hover { background: var(--surface-2); }
+#musicMount .mp-list-item--active { background: var(--mint-soft) !important; }
 #musicMount .mp-list-num { width: 16px; font-size: 10.5px; }
 .mp-list-cover {
   width: 32px; height: 32px; flex-shrink: 0;
-  border-radius: 8px; overflow: hidden;
+  border-radius: 6px; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
-  background: var(--grad-primary);
-  color: #fff; font-size: 13px;
-  box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--primary) 40%, transparent);
+  background: var(--mint-soft);
+  color: var(--mint); font-size: 13px;
 }
 .mp-list-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #musicMount .mp-list-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+#musicMount .mp-list-item--active .mp-list-title { color: var(--mint-deep); }
 #musicMount .mp-list-artist { font-size: 10.5px; color: var(--text-subtle); }
 .mp-list-play {
-  flex-shrink: 0; color: var(--primary);
-  opacity: 0; transform: translateX(-4px);
-  transition: opacity .2s ease, transform .25s var(--ease-out);
+  flex-shrink: 0; color: var(--mint);
+  opacity: 0;
+  transition: opacity .15s ease;
 }
-#musicMount .mp-list-item:hover .mp-list-play { opacity: 1; transform: none; }
+#musicMount .mp-list-item:hover .mp-list-play { opacity: 1; }
 #musicMount .mp-list-item--active .mp-list-play { display: none; }
 
 
