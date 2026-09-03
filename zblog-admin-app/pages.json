@@ -83,6 +83,13 @@
       }
     },
     {
+      "path": "pages/music/music",
+      "style": {
+        "navigationBarTitleText": "音乐管理",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/profile/profile",
       "style": {
         "navigationBarTitleText": "个人信息",

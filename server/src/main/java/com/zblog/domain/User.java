@@ -108,6 +108,13 @@ public class User {
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
+    /**
+     * 这个空间的音乐播放器「打开页面是否立刻自动播放」。
+     * 默认开，跟着空间主人走 —— 前台播放器读它决定要不要自动接管。
+     */
+    @Column(name = "music_autoplay", nullable = false)
+    private Boolean musicAutoplay = true;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 

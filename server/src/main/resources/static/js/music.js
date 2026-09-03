@@ -1,15 +1,14 @@
 /**
- * PC 端音乐播放器
+ * 前台音乐播放器（博客 + 门户共用）
  *
- * ── 方式一：写一篇文章（推荐）───────────────────────────────
- * 在后台新建文章，打上 "music" 标签，即自动加入歌单：
- *   标题：歌曲名  或  歌曲名 - 歌手名
- *   正文：第一行写 MP3 直链，可追加：
- *         artist: 歌手名
- *         cover:  https://封面图.jpg
+ * 歌单来自后台的音乐管理：站长在「后台 → 音乐」上传/排序，注册用户在自己空间
+ * 投稿（经站长审核）。这里读的是公开只读接口 /api/site/music?u=空间主人，
+ * 按空间隔离 —— 看谁的空间就放谁的歌，和相册、文章同一套 ?u= 规则。
  *
- * ── 方式二：本地静态歌单（兜底）──────────────────────────────
- * 在 STATIC_PLAYLIST 中填写即可
+ * 「打开页面是否立刻自动播放」也由后台那个开关决定（autoplay 字段），
+ * 站长/用户在后台可关；用户手动暂停过则跨会话记住，两者都为真才自动接管。
+ *
+ * 接口拿不到时用 STATIC_PLAYLIST 兜底（默认空 = 不出现播放器）。
  */
 
 // 静态歌单（接口加载失败时使用）
@@ -20,44 +19,24 @@ const STATIC_PLAYLIST = [
 // 运行时歌单
 const PLAYLIST = [...STATIC_PLAYLIST]
 
-// ── 文章正文解析 ─────────────────────────────────────────────
-function parseTrackFromPost(post) {
-  const rawTitle = (post.title || '').trim()
-  const body     = (post.body  || '').trim()
-  let title  = rawTitle
-  let artist = ''
-  if (rawTitle.includes(' - ')) {
-    const i = rawTitle.indexOf(' - ')
-    title  = rawTitle.slice(0, i).trim()
-    artist = rawTitle.slice(i + 3).trim()
-  }
-  let url = '', cover = ''
-  for (const raw of body.split('\n')) {
-    const line = raw.trim()
-    if (!line) continue
-    if      (line.toLowerCase().startsWith('artist:')) artist = line.slice(7).trim()
-    else if (line.toLowerCase().startsWith('cover:'))  cover  = line.slice(6).trim()
-    else if (line.toLowerCase().startsWith('url:'))    url    = line.slice(4).trim()
-    else if (!url && line.startsWith('http'))          url    = line
-  }
-  return { title, artist, url, cover }
-}
+// 后台「打开即自动播放」开关。接口没读到时默认 true，保持升级前的行为。
+let AUTOPLAY = true
 
-// ── 从「music」标签下的文章加载歌单 ───────────────────────────
+// ── 从后台音乐管理加载歌单 ───────────────────────────────────
 async function loadPlaylist() {
   try {
     const base = (CONFIG.apiBase || '/').replace(/\/+$/, '')
-    const params = new URLSearchParams({ label: 'music', state: 'open', perPage: '100' })
+    const params = new URLSearchParams()
     if (CONFIG.space) params.set('u', CONFIG.space)
+    const qs = params.toString()
 
-    const res = await fetch(`${base}/api/posts?${params.toString()}`)
+    const res = await fetch(`${base}/api/site/music${qs ? '?' + qs : ''}`)
     if (!res.ok) return
 
     const data = await res.json()
-    const posts = (data && data.items) || []
-    if (!posts.length) return
+    if (data && typeof data.autoplay === 'boolean') AUTOPLAY = data.autoplay
 
-    const tracks = posts.map(parseTrackFromPost).filter(t => t.url)
+    const tracks = ((data && data.tracks) || []).filter(t => t && t.url)
     if (!tracks.length) return
 
     PLAYLIST.splice(0, PLAYLIST.length, ...tracks)
@@ -636,7 +615,8 @@ function initPlayer() {
   function doInit() {
     injectPlayer()
     loadTrack(0)
-    if (!userPaused) play()   // 上次是用户手动暂停的，就别再自作主张
+    // 后台开了自动播放、且用户上次没手动暂停过，才自作主张接管
+    if (AUTOPLAY && !userPaused) play()
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', doInit)

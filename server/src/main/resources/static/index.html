@@ -68,6 +68,9 @@
 
       <button class="gh-icon-btn" id="themeBtn" type="button" aria-label="切换深浅色"></button>
 
+      <!-- 音乐播放器挂载点（有歌单时由 music.js 注入并显示） -->
+      <div id="musicMount"></div>
+
       <div class="gh-user" id="userWrap">
         <button class="gh-user__btn" id="userBtn" type="button"
                 aria-haspopup="menu" aria-expanded="false">
@@ -232,6 +235,10 @@
 <script src="js/beian.js?v=20260822a"></script>
 <script src="js/modules.js?v=20260831d"></script>
 <script src="js/portal.js?v=20260831d"></script>
+<!-- 音乐播放器：config.js 只为给 music.js 提供 CONFIG.apiBase / CONFIG.space（从 ?u= 取），
+     门户其余配置照旧走 portal.js 的 /api/site/config，两者不冲突 -->
+<script src="config.js?v=20260903a"></script>
+<script src="js/music.js?v=20260903a"></script>
 
 </body>
 </html>

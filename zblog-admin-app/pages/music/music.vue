@@ -1,0 +1,425 @@
+<template>
+  <view class="page">
+
+    <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="topbar__row">
+        <view class="nav-btn" hover-class="nav-btn--press" :hover-stay-time="60" @click="back">
+          <text class="nav-btn__icon">‹</text>
+        </view>
+        <text class="topbar__title">音乐管理</text>
+        <view class="nav-btn" hover-class="nav-btn--press" :hover-stay-time="60" @click="add">
+          <text class="nav-btn__plus">＋</text>
+        </view>
+      </view>
+    </view>
+
+    <scroll-view class="body" scroll-y refresher-enabled :refresher-triggered="refreshing" @refresherrefresh="onRefresh">
+      <view class="body__inner">
+
+        <!-- 自动播放开关 -->
+        <view class="switch-card">
+          <view class="switch-card__text">
+            <text class="switch-card__title">打开即自动播放</text>
+            <text class="switch-card__hint">博客 / 门户页面打开就开始放（访客手动暂停过则不再打扰）</text>
+          </view>
+          <switch :checked="autoplay" color="#12808c" @change="onAutoplay" />
+        </view>
+
+        <text class="group-label">歌单</text>
+
+        <view v-if="loading && !tracks.length" class="state"><text class="state__text">加载中…</text></view>
+
+        <view v-else-if="error" class="state">
+          <image class="state__icon-img" :src="ic('alert')" mode="widthFix" />
+          <text class="state__text">{{ error }}</text>
+          <view class="state__btn" hover-class="state__btn--press" @click="load">
+            <text class="state__btn-text">重试</text>
+          </view>
+        </view>
+
+        <view v-else-if="!tracks.length" class="state">
+          <image class="state__icon-img" :src="ic('music')" mode="widthFix" />
+          <text class="state__text">还没有歌曲，点右上角上传或加外链</text>
+        </view>
+
+        <view v-else class="list">
+          <view v-for="(t, i) in tracks" :key="t.id" class="row" @longpress="showActions(t)">
+            <view class="ord">
+              <view class="ord__btn" :class="{ 'ord__btn--off': i === 0 }" @click.stop="move(i, -1)"><text class="ord__ic">▲</text></view>
+              <text class="ord__num">{{ i + 1 }}</text>
+              <view class="ord__btn" :class="{ 'ord__btn--off': i === tracks.length - 1 }" @click.stop="move(i, 1)"><text class="ord__ic">▼</text></view>
+            </view>
+            <view class="cover"><image class="cover__img" :src="ic('music', '#fff')" mode="widthFix" /></view>
+            <view class="info">
+              <view class="info__titlerow">
+                <text class="info__title">{{ t.title || '未命名' }}</text>
+                <text v-if="t.status && t.status !== 'approved'" class="badge" :class="'badge--' + t.status">{{ statusText(t.status) }}</text>
+              </view>
+              <text class="info__artist">{{ t.artist || '未知歌手' }}</text>
+            </view>
+            <text class="row__more" @click.stop="showActions(t)">⋮</text>
+          </view>
+        </view>
+
+        <!-- ── 投稿审核 ─────────────────────────────────────── -->
+        <view class="review-head">
+          <text class="group-label">投稿审核</text>
+          <text v-if="pending.length" class="review-count">{{ pending.length }}</text>
+        </view>
+
+        <view v-if="!pending.length" class="state state--tight">
+          <text class="state__text">没有待审核的投稿</text>
+        </view>
+
+        <view v-else class="list">
+          <view v-for="t in pending" :key="t.id" class="row row--pending">
+            <view class="cover"><image class="cover__img" :src="ic('music', '#fff')" mode="widthFix" /></view>
+            <view class="info">
+              <text class="info__title">{{ t.title || '未命名' }}</text>
+              <text class="info__artist">{{ t.artist || '未知歌手' }} · 投稿人 @{{ t.owner || '未知' }}</text>
+            </view>
+            <view class="acts">
+              <view class="pill pill--ok" hover-class="pill--press" @click="approve(t)"><text class="pill__text pill__text--ok">通过</text></view>
+              <view class="pill" hover-class="pill--press" @click="reject(t)"><text class="pill__text pill__text--no">驳回</text></view>
+            </view>
+          </view>
+        </view>
+
+        <view style="height: 60rpx"></view>
+      </view>
+    </scroll-view>
+
+    <!-- ── 编辑面板 ────────────────────────────────────── -->
+    <view v-if="editing" class="mask" @click="close"></view>
+    <view v-if="editing" class="sheet">
+      <view class="sheet__head">
+        <text class="sheet__cancel" @click="close">取消</text>
+        <text class="sheet__title">{{ form.id ? '编辑歌曲' : '加外链音乐' }}</text>
+        <text class="sheet__save" @click="save">{{ saving ? '保存中' : '保存' }}</text>
+      </view>
+      <scroll-view class="sheet__body" scroll-y>
+        <text class="label">歌名</text>
+        <input class="input" v-model="form.title" placeholder="选填" placeholder-class="ph">
+        <text class="label">歌手</text>
+        <input class="input" v-model="form.artist" placeholder="选填" placeholder-class="ph">
+        <text class="label">封面图地址</text>
+        <input class="input" v-model="form.cover" placeholder="选填，/uploads/… 或 https://…" placeholder-class="ph">
+        <text class="label">音频地址</text>
+        <input class="input" v-model="form.url" placeholder="https://…/song.mp3" placeholder-class="ph">
+        <view style="height: 40rpx"></view>
+      </scroll-view>
+    </view>
+
+    <action-sheet ref="sheet" />
+  </view>
+</template>
+
+<script>
+import api from '../../utils/request.js'
+import { iconUri } from '../../utils/icons.js'
+
+export default {
+  data() {
+    return {
+      tracks: [],
+      pending: [],
+      autoplay: true,
+      loading: false,
+      refreshing: false,
+      saving: false,
+      error: '',
+      editing: false,
+      statusBarHeight: 20,
+      form: { id: null, title: '', artist: '', cover: '', url: '' },
+    }
+  },
+  onLoad() {
+    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    this.load()
+  },
+  methods: {
+    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    back() { uni.navigateBack() },
+    statusText(s) { return s === 'pending' ? '待审核' : s === 'rejected' ? '已驳回' : '' },
+
+    async load() {
+      this.loading = true
+      this.error = ''
+      try {
+        const data = await api.listMusic()
+        this.tracks = data.items || []
+        this.autoplay = data.autoplay !== false
+        // 审核队列失败不该拖垮整页，单独 try
+        try { this.pending = await api.pendingMusic() } catch (e) { this.pending = [] }
+      } catch (e) {
+        if (e.message !== '登录已失效') this.error = e.message
+      } finally {
+        this.loading = this.refreshing = false
+      }
+    },
+
+    onRefresh() {
+      this.refreshing = true
+      this.load()
+    },
+
+    onAutoplay(e) {
+      const on = e.detail.value
+      api.setMusicAutoplay(on)
+        .then(() => { this.autoplay = on })
+        .catch((err) => {
+          if (err.message !== '登录已失效') uni.showToast({ title: err.message, icon: 'none' })
+        })
+    },
+
+    // ── 新增 ─────────────────────────────────────────────
+    add() {
+      this.$refs.sheet.open(['上传音频文件', '加一个外链']).then((i) => {
+        if (i === 0) this.pickFile()
+        else if (i === 1) this.openLink()
+      })
+    },
+
+    pickFile() {
+      // uni.chooseFile 在 H5 / Android App 上可选任意文件；iOS 支持有限，
+      // 选不了时退回「加外链」这条稳的路。
+      if (typeof uni.chooseFile !== 'function') {
+        uni.showToast({ title: '此平台不支持选文件，请用外链', icon: 'none', duration: 2500 })
+        return
+      }
+      uni.chooseFile({
+        count: 1,
+        type: 'all',
+        extension: ['.mp3', '.m4a', '.aac', '.ogg', '.wav', '.flac', '.opus'],
+        success: ({ tempFilePaths, tempFiles }) => {
+          const path = (tempFilePaths && tempFilePaths[0]) || ''
+          if (!path) return
+          const name = (tempFiles && tempFiles[0] && tempFiles[0].name) || ''
+          this.upload(path, name.replace(/\.[^.]+$/, ''))
+        },
+        fail: () => { /* 用户取消，不提示 */ },
+      })
+    },
+
+    async upload(path, title) {
+      uni.showLoading({ title: '上传中…', mask: true })
+      try {
+        await api.uploadMusic(path, { title: title || '' })
+        uni.hideLoading()
+        uni.showToast({ title: '已上传', icon: 'none' })
+        this.load()
+      } catch (e) {
+        uni.hideLoading()
+        if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+      }
+    },
+
+    openLink() {
+      this.form = { id: null, title: '', artist: '', cover: '', url: '' }
+      this.editing = true
+    },
+
+    // ── 排序 ─────────────────────────────────────────────
+    move(i, dir) {
+      const to = i + dir
+      if (to < 0 || to >= this.tracks.length) return
+      const arr = this.tracks.slice()
+      const t = arr[i]; arr[i] = arr[to]; arr[to] = t
+      this.tracks = arr   // 本地先动，界面立刻响应
+      api.reorderMusic(arr.map((x) => x.id)).catch((err) => {
+        if (err.message !== '登录已失效') uni.showToast({ title: err.message, icon: 'none' })
+        this.load()   // 落库失败就拉回真实顺序
+      })
+    },
+
+    // ── 编辑 / 删除 ──────────────────────────────────────
+    showActions(t) {
+      this.$refs.sheet.open(['编辑信息', '删除']).then((i) => {
+        if (i === 0) this.openEdit(t)
+        else if (i === 1) this.confirmDelete(t)
+      })
+    },
+
+    openEdit(t) {
+      this.form = { id: t.id, title: t.title || '', artist: t.artist || '', cover: t.cover || '', url: t.url }
+      this.editing = true
+    },
+
+    close() {
+      if (this.saving) return
+      this.editing = false
+    },
+
+    async save() {
+      if (this.saving) return
+      const payload = {
+        title: (this.form.title || '').trim(),
+        artist: (this.form.artist || '').trim(),
+        cover: (this.form.cover || '').trim(),
+        url: (this.form.url || '').trim(),
+      }
+      if (!this.form.id && !payload.url) {
+        uni.showToast({ title: '音频地址不能为空', icon: 'none' })
+        return
+      }
+      this.saving = true
+      try {
+        if (this.form.id) await api.updateMusic(this.form.id, payload)
+        else await api.createMusic(payload)
+        this.editing = false
+        uni.showToast({ title: '已保存', icon: 'none' })
+        this.load()
+      } catch (e) {
+        if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+      } finally {
+        this.saving = false
+      }
+    },
+
+    confirmDelete(t) {
+      uni.showModal({
+        title: '删除歌曲',
+        content: '确定从歌单移除？文件本身还留在服务器上。',
+        confirmText: '删除',
+        confirmColor: '#dc2626',
+        success: async ({ confirm }) => {
+          if (!confirm) return
+          try {
+            await api.deleteMusic(t.id)
+            uni.showToast({ title: '已删除', icon: 'none' })
+            this.load()
+          } catch (e) {
+            if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none' })
+          }
+        },
+      })
+    },
+
+    // ── 审核 ─────────────────────────────────────────────
+    async approve(t) {
+      try {
+        await api.approveMusic(t.id)
+        uni.showToast({ title: '已通过', icon: 'none' })
+        this.load()
+      } catch (e) {
+        if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none' })
+      }
+    },
+
+    reject(t) {
+      uni.showModal({
+        title: '驳回投稿', content: '驳回这条投稿？', confirmText: '驳回', confirmColor: '#dc2626',
+        success: async ({ confirm }) => {
+          if (!confirm) return
+          try {
+            await api.rejectMusic(t.id)
+            uni.showToast({ title: '已驳回', icon: 'none' })
+            this.load()
+          } catch (e) {
+            if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none' })
+          }
+        },
+      })
+    },
+  },
+}
+</script>
+
+<style lang="scss" scoped>
+.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+
+.topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding-left: 20rpx; padding-right: 20rpx; flex-shrink: 0; }
+.topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
+.nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.nav-btn--press { background: #e9eff0; }
+.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
+.nav-btn__plus { font-size: 40rpx; color: #12808c; line-height: 1; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
+
+.body { flex: 1; height: 0; }
+.body__inner { padding: 24rpx 24rpx 0; }
+
+.switch-card {
+  display: flex; flex-direction: row; align-items: center;
+  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 20rpx;
+  padding: 22rpx 24rpx;
+}
+.switch-card__text { flex: 1; padding-right: 16rpx; }
+.switch-card__title { display: block; font-size: 29rpx; color: #16232b; font-weight: 600; }
+.switch-card__hint { display: block; font-size: 22rpx; color: #869aa1; margin-top: 6rpx; line-height: 1.4; }
+
+.group-label { display: block; font-size: 24rpx; color: #869aa1; margin: 30rpx 0 12rpx; padding-left: 6rpx; }
+
+.list { display: flex; flex-direction: column; gap: 14rpx; }
+.row {
+  display: flex; flex-direction: row; align-items: center;
+  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 18rpx;
+  padding: 18rpx 18rpx;
+}
+.row--pending { border-style: dashed; }
+
+.ord { display: flex; flex-direction: column; align-items: center; width: 56rpx; flex-shrink: 0; }
+.ord__btn { width: 48rpx; height: 34rpx; display: flex; align-items: center; justify-content: center; }
+.ord__btn--off { opacity: .28; }
+.ord__ic { font-size: 22rpx; color: #12808c; line-height: 1; }
+.ord__num { font-size: 22rpx; color: #869aa1; line-height: 1; margin: 2rpx 0; }
+
+.cover {
+  width: 76rpx; height: 76rpx; border-radius: 14rpx; flex-shrink: 0;
+  margin: 0 18rpx 0 6rpx;
+  background: linear-gradient(135deg, #12808c, #0e6a74);
+  display: flex; align-items: center; justify-content: center;
+}
+.cover__img { width: 38rpx; height: 38rpx; }
+
+.info { flex: 1; min-width: 0; }
+.info__titlerow { display: flex; flex-direction: row; align-items: center; }
+.info__title { font-size: 29rpx; color: #16232b; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info__artist { display: block; font-size: 23rpx; color: #869aa1; margin-top: 6rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.badge { font-size: 19rpx; padding: 3rpx 12rpx; border-radius: 99rpx; margin-left: 12rpx; flex-shrink: 0; }
+.badge--pending { background: rgba(217, 119, 6, .12); color: #b45309; }
+.badge--rejected { background: rgba(225, 29, 72, .1); color: #e11d48; }
+
+.row__more { padding: 0 6rpx 0 16rpx; font-size: 40rpx; color: #a7b4b9; line-height: 1; }
+
+.review-head { display: flex; flex-direction: row; align-items: center; }
+.review-count {
+  font-size: 20rpx; color: #b45309; background: rgba(217, 119, 6, .12);
+  border-radius: 99rpx; padding: 2rpx 14rpx; margin: 30rpx 0 12rpx 12rpx;
+}
+
+.acts { display: flex; flex-direction: row; align-items: center; gap: 12rpx; flex-shrink: 0; }
+.pill { padding: 12rpx 26rpx; border-radius: 99rpx; background: #eef2f3; border: 1rpx solid #e2e9ea; }
+.pill--ok { background: #12808c; border-color: #12808c; }
+.pill--press { opacity: .8; }
+.pill__text { font-size: 24rpx; }
+.pill__text--ok { color: #fff; }
+.pill__text--no { color: #566a71; }
+
+.state { padding: 90rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
+.state--tight { padding: 44rpx 40rpx; }
+.state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
+.state__text { font-size: 27rpx; color: #869aa1; text-align: center; }
+.state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
+.state__btn--press { background: #e9eff0; }
+.state__btn-text { font-size: 26rpx; color: #12808c; }
+
+/* ── 编辑面板 ─────────────────────────────────────────── */
+.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(15, 23, 42, .45); z-index: 60; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: #fff;
+  border-top-left-radius: 28rpx; border-top-right-radius: 28rpx;
+  max-height: 82vh; display: flex; flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 30rpx; border-bottom: 1rpx solid #e9eff0; }
+.sheet__title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 600; color: #16232b; }
+.sheet__cancel { font-size: 27rpx; color: #566a71; }
+.sheet__save { font-size: 27rpx; color: #12808c; font-weight: 600; }
+.sheet__body { padding: 24rpx 30rpx; max-height: 66vh; }
+
+.label { display: block; font-size: 24rpx; color: #566a71; margin: 22rpx 0 10rpx; }
+.input { background: #eef2f3; border: 1rpx solid #e2e9ea; border-radius: 16rpx; height: 82rpx; padding: 0 22rpx; font-size: 28rpx; color: #16232b; }
+.ph { color: #869aa1; }
+</style>

@@ -6,6 +6,9 @@ import com.zblog.admin.AdminService;
 import com.zblog.admin.PhotoDto;
 import com.zblog.admin.PhotoRequest;
 import com.zblog.admin.PhotoService;
+import com.zblog.admin.MusicDto;
+import com.zblog.admin.MusicRequest;
+import com.zblog.admin.MusicService;
 import com.zblog.admin.ProfileDto;
 import com.zblog.admin.UploadService;
 import com.zblog.api.PageResult;
@@ -35,13 +38,15 @@ public class MeController {
     private final AccountService accounts;
     private final AdminService posts;
     private final PhotoService photos;
+    private final MusicService music;
     private final UploadService uploads;
 
     public MeController(AccountService accounts, AdminService posts, PhotoService photos,
-                        UploadService uploads) {
+                        MusicService music, UploadService uploads) {
         this.accounts = accounts;
         this.posts = posts;
         this.photos = photos;
+        this.music = music;
         this.uploads = uploads;
     }
 
@@ -139,6 +144,66 @@ public class MeController {
     public Map<String, Object> deletePhoto(@PathVariable Long id) {
         photos.delete(id, accounts.requireUser());
         return ok();
+    }
+
+    // ── 我的音乐 ────────────────────────────────────────────
+    //
+    // 注册用户上传的歌一律 pending，等站长在后台审核队列通过后，才出现在
+    // 自己空间的前台播放器里。各人的歌互相隔离，也进不了站长的歌单。
+
+    @GetMapping("/music")
+    public Map<String, Object> listMusic() {
+        User me = accounts.requireUser();
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("items", music.listOwned(me));
+        body.put("autoplay", music.autoplayInSpace(me));
+        return body;
+    }
+
+    /** 上传一首歌到自己的歌单，落 pending 等站长审核 */
+    @PostMapping("/music/upload")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MusicDto uploadMusic(@RequestParam("file") MultipartFile file,
+                                @RequestParam(required = false) String title,
+                                @RequestParam(required = false) String artist,
+                                @RequestParam(required = false) String cover) {
+        MusicRequest req = new MusicRequest();
+        req.setUrl(uploads.storeAudio(file));
+        req.setTitle(title == null ? "" : title);
+        req.setArtist(artist == null ? "" : artist);
+        req.setCover(cover == null ? "" : cover);
+        return music.create(req, accounts.requireUser(), false);
+    }
+
+    /** 用外链加一首歌，同样落 pending */
+    @PostMapping("/music")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MusicDto createMusic(@RequestBody MusicRequest req) {
+        return music.create(req, accounts.requireUser(), false);
+    }
+
+    @PutMapping("/music/{id}")
+    public MusicDto updateMusic(@PathVariable Long id, @RequestBody MusicRequest req) {
+        return music.update(id, req, accounts.requireUser());
+    }
+
+    @DeleteMapping("/music/{id}")
+    public Map<String, Object> deleteMusic(@PathVariable Long id) {
+        music.delete(id, accounts.requireUser());
+        return ok();
+    }
+
+    @PostMapping("/music/reorder")
+    public Map<String, Object> reorderMusic(@RequestBody List<Long> ids) {
+        music.reorder(ids, accounts.requireUser());
+        return ok();
+    }
+
+    @PutMapping("/music/autoplay")
+    public Map<String, Object> musicAutoplay(@RequestBody Map<String, Object> body) {
+        boolean on = Boolean.TRUE.equals(body.get("autoplay"));
+        music.setAutoplay(accounts.requireUser(), on);
+        return Collections.<String, Object>singletonMap("autoplay", on);
     }
 
     // ── 上传 ────────────────────────────────────────────────

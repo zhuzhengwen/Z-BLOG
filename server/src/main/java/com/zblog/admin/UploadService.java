@@ -78,6 +78,15 @@ public class UploadService {
             "heic", "heif", "avif"
     );
 
+    /**
+     * 允许上传的音频扩展名。音频不做任何转码/压缩，原样落盘 —— 服务端没有
+     * 音频处理库，硬转反而毁音质；歌曲体积由 application.yml 的 multipart 上限兜住。
+     * 同样不含任何可被浏览器当脚本解析的类型。
+     */
+    private static final List<String> ALLOWED_AUDIO_EXT = Arrays.asList(
+            "mp3", "m4a", "aac", "ogg", "oga", "wav", "flac", "opus", "weba"
+    );
+
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("yyyy/MM");
 
     /** 原图最大边。超过就等比缩 —— 手机相机出来的 4000~8000px 在网页上纯属浪费 */
@@ -179,6 +188,41 @@ public class UploadService {
                 // gif / bmp —— 直接保存原文件，不做压缩（gif 是动图，压了会丢帧）
                 saveRaw(file, target);
             }
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "写入失败: " + e.getMessage());
+        }
+
+        return "/uploads/" + subDir + "/" + name;
+    }
+
+    /**
+     * 存一个音频文件，返回可直接喂给 &lt;audio&gt; 的 URL。
+     *
+     * 和 {@link #store} 分开：图片那条会读进内存缩放压缩，对着一首几 MB 的歌
+     * 跑 ImageIO 只会抛错。音频白名单单列、原样落盘，文件名照样重新生成成 UUID
+     * 杜绝路径穿越，扩展名保留（前端和浏览器靠它判断 MIME）。
+     */
+    public String storeAudio(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "没有收到文件");
+        }
+
+        String ext = extensionOf(file.getOriginalFilename());
+        if (!ALLOWED_AUDIO_EXT.contains(ext)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "只允许上传音频：" + String.join(" / ", ALLOWED_AUDIO_EXT));
+        }
+
+        String subDir = "music/" + LocalDate.now().format(MONTH);
+        String name = UUID.randomUUID().toString().replace("-", "") + "." + ext;
+
+        try {
+            Path dir = root.resolve(subDir).normalize();
+            if (!dir.startsWith(root)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "非法路径");
+            }
+            Files.createDirectories(dir);
+            saveRaw(file, dir.resolve(name));
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "写入失败: " + e.getMessage());
         }

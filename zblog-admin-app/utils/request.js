@@ -86,15 +86,25 @@ export function uploadPhoto(filePath, { title = '', album = '' } = {}) {
   return upload('/api/admin/photos/upload', filePath, { title, album })
 }
 
-function upload(path, filePath, formData) {
+/**
+ * 上传一首歌到站长自己的歌单（直接通过审核）。
+ *
+ * 和图片上传分开：音频后缀白名单不同，落盘也不做任何转码，成功判据同样是
+ * 响应体带 url（后端返回 MusicDto）。
+ */
+export function uploadMusic(filePath, { title = '', artist = '' } = {}) {
+  return upload('/api/admin/music/upload', filePath, { title, artist }, 'song.mp3')
+}
+
+function upload(path, filePath, formData, defaultName = 'image.jpg') {
   const base = getServer()
   const token = getToken()
 
   // uni.uploadFile 拿到的 tempFilePath 有时不带后缀名（尤其安卓相机拍完）——
   // 后端严格按文件名后缀做白名单，没后缀就当非法拒了。这里给一个 name 兜底。
   const guessName = () => {
-    const last = String(filePath || '').split(/[\/\\]/).pop() || 'image.jpg'
-    return /\.[a-z0-9]+$/i.test(last) ? last : 'image.jpg'
+    const last = String(filePath || '').split(/[\/\\]/).pop() || defaultName
+    return /\.[a-z0-9]+$/i.test(last) ? last : defaultName
   }
 
   return new Promise((resolve, reject) => {
@@ -229,6 +239,44 @@ export default {
 
   deletePhoto(id) {
     return request('/api/admin/photos/' + id, { method: 'DELETE' })
+  },
+
+  // ── 音乐（站长自己的歌单 + 投稿审核）──────────────────────
+  //
+  // App 只做管理，不放播放器：上传、排序、删除、审核用户投稿。前台的播放
+  // 在博客/门户页面里。站长上传直接通过审核，站长列表也不含别人的投稿。
+
+  /** { items, autoplay, pendingCount } */
+  listMusic() {
+    return request('/api/admin/music')
+  },
+  /** 用外链地址加一首（payload: {url,title,artist,cover}） */
+  createMusic(payload) {
+    return request('/api/admin/music', { method: 'POST', data: payload })
+  },
+  updateMusic(id, payload) {
+    return request('/api/admin/music/' + id, { method: 'PUT', data: payload })
+  },
+  deleteMusic(id) {
+    return request('/api/admin/music/' + id, { method: 'DELETE' })
+  },
+  /** 传按新顺序排好的 id 数组 */
+  reorderMusic(ids) {
+    return request('/api/admin/music/reorder', { method: 'POST', data: ids })
+  },
+  /** 打开页面是否立刻自动播放（站长空间） */
+  setMusicAutoplay(on) {
+    return request('/api/admin/music/autoplay', { method: 'PUT', data: { autoplay: on } })
+  },
+  /** 全站待审核的用户投稿 */
+  pendingMusic() {
+    return request('/api/admin/music/pending')
+  },
+  approveMusic(id) {
+    return request('/api/admin/music/' + id + '/approve', { method: 'POST' })
+  },
+  rejectMusic(id) {
+    return request('/api/admin/music/' + id + '/reject', { method: 'POST' })
   },
 
   // ── 个人信息 ─────────────────────────────────────────────
@@ -461,4 +509,5 @@ export default {
   uploadImage,
   uploadImageMe,
   uploadPhoto,
+  uploadMusic,
 }

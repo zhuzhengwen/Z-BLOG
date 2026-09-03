@@ -51,6 +51,7 @@ public class SiteController {
     private final com.zblog.admin.AppCategoryService appCategories;
     private final MenuService menus;
     private final PhotoService photos;
+    private final com.zblog.admin.MusicService music;
     private final ProfileService profile;
     private final PageService pages;
     private final AccountService accounts;
@@ -62,6 +63,7 @@ public class SiteController {
     private final LabelRepository labelRepo;
 
     public SiteController(AppService apps, com.zblog.admin.AppCategoryService appCategories, MenuService menus, PhotoService photos,
+                          com.zblog.admin.MusicService music,
                           ProfileService profile, PageService pages,
                           AccountService accounts, PortalSettings portal, UserRepository users,
                           ContributionService contributions,
@@ -70,6 +72,7 @@ public class SiteController {
         this.appCategories = appCategories;
         this.menus = menus;
         this.photos = photos;
+        this.music = music;
         this.profile = profile;
         this.pages = pages;
         this.accounts = accounts;
@@ -143,6 +146,22 @@ public class SiteController {
         Map<String, Object> body = new HashMap<String, Object>();
         body.put("items", photos.listInSpace(owner, album));
         body.put("albums", photos.albumsInSpace(owner));
+        return body;
+    }
+
+    /**
+     * 音乐播放器的歌单。u 指定看谁的空间，不传就是站长的 —— 语义同 photos。
+     *
+     * 只返回已通过审核的歌，外加这个空间「打开即自动播放」的开关。
+     * 待审核 / 被驳回的不在这里出现，前台播放器读不到。
+     */
+    @GetMapping("/music")
+    public Map<String, Object> music(@RequestParam(required = false, name = "u") String space) {
+        User owner = resolveSpace(space);
+
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("tracks", music.playlistInSpace(owner));
+        body.put("autoplay", music.autoplayInSpace(owner));
         return body;
     }
 

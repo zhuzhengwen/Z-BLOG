@@ -149,7 +149,7 @@ function bounceToPortal() {
  * 和门户共用同一份定义，这里不写死任何模块名。
  */
 const VIEWS = ['home', 'apps', 'appcats', 'blank', 'pages', 'list', 'edit',
-               'menus', 'labels', 'photos', 'users', 'appearance', 'portalauth', 'beian', 'profile',
+               'menus', 'labels', 'photos', 'music', 'users', 'appearance', 'portalauth', 'beian', 'profile',
                'account'];
 
 /** 每个视图进来要做什么。集中在一处，省得每个入口各写一遍加载调用 */
@@ -159,6 +159,7 @@ const VIEW_LOADERS = {
   menus: loadMenus,
   labels: loadLabels,
   photos: loadPhotos,
+  music: loadMusic,
   users: loadUsers,
   profile: loadProfile,
   apps: loadApps,
@@ -177,6 +178,8 @@ const VIEW_LOADERS = {
  */
 const SITE_ENTRIES = [
   { view: 'users',   icon: 'users',    title: '用户',     hint: '注册账号的审核与停用' },
+  // 音乐是站点级的：站长管自己的歌单，另有一个队列审核所有注册用户的投稿。
+  { view: 'music',   icon: 'music',    title: '音乐',     hint: '上传、排序歌单，审核用户投稿；控制是否打开即自动播放' },
   // 页面是站点级的内容库：home 那一页接管前台首页，「关于我」挂在博客导航上，
   // 其余页面各有 slug。门户上想放一个指向某页的图标，就建一条 url 填
   // /blog.html#/p/{slug} 的「网址」应用 —— 页面本身不归任何应用所有。
@@ -1864,6 +1867,257 @@ const dropzone = $('photo-dropzone');
   dropzone.classList.remove('is-over');
 }));
 dropzone.addEventListener('drop', (e) => uploadPhotos(Array.from(e.dataTransfer.files)));
+
+// ── 音乐 ──────────────────────────────────────────────────
+//
+// 站长管自己空间的歌单（列表里看不到别人的投稿），外加一个审核队列处理
+// 全站注册用户的投稿。用的是 contentApi，将来若把这个视图开放给注册用户，
+// 同一套界面就落到 /api/me/music、只管自己那一份。
+
+let musicList = [];
+const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|wav|flac|opus|weba)$/i;
+
+async function loadMusic() {
+  const list = $('music-list');
+  list.innerHTML = `<div class="empty">加载中…</div>`;
+
+  try {
+    const data = await contentApi('/music');
+    musicList = data.items || [];
+    $('music-autoplay').checked = data.autoplay !== false;
+    renderMusicList();
+  } catch (e) {
+    list.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`;
+  }
+
+  // 审核队列只有站长有；注册用户视角（将来）没有这一块
+  const head = $('music-review-head');
+  if (isOwner) {
+    if (head) head.hidden = false;
+    loadMusicPending();
+  } else {
+    if (head) head.hidden = true;
+    $('music-pending').innerHTML = '';
+  }
+}
+
+function renderMusicList() {
+  const list = $('music-list');
+  list.innerHTML = musicList.length
+    ? musicList.map((t, i) => musicRowHtml(t, i)).join('')
+    : `<div class="empty">还没有歌曲，点右上角上传或加外链</div>`;
+}
+
+function musicCoverHtml(t) {
+  return t.cover
+    ? `<img class="music-row__cover" src="${escapeHtml(t.cover)}" alt="" loading="lazy">`
+    : `<span class="music-row__cover music-row__cover--note">${window.ZIcons.render('music', 18)}</span>`;
+}
+
+function musicRowHtml(t, i) {
+  const last = i === musicList.length - 1;
+  const status = t.status && t.status !== 'approved'
+    ? `<span class="music-badge music-badge--${escapeHtml(t.status)}">${t.status === 'pending' ? '待审核' : '已驳回'}</span>`
+    : '';
+  return `
+  <div class="music-row" data-id="${t.id}">
+    <div class="music-row__ord">
+      <button class="music-ord-btn" data-act="up"   ${i === 0 ? 'disabled' : ''} title="上移" aria-label="上移">▲</button>
+      <span class="music-row__num">${i + 1}</span>
+      <button class="music-ord-btn" data-act="down" ${last ? 'disabled' : ''} title="下移" aria-label="下移">▼</button>
+    </div>
+    ${musicCoverHtml(t)}
+    <div class="music-row__info">
+      <div class="music-row__title truncate" title="${escapeHtml(t.title)}">${escapeHtml(t.title || '未命名')} ${status}</div>
+      <div class="music-row__artist truncate">${escapeHtml(t.artist || '未知歌手')}</div>
+    </div>
+    <audio class="music-row__audio" src="${escapeHtml(t.url)}" controls preload="none"></audio>
+    <div class="music-row__act">
+      <button class="btn--link" data-act="edit">编辑</button>
+      <button class="btn--link is-danger" data-act="delete">删除</button>
+    </div>
+  </div>`;
+}
+
+$('music-upload-btn').addEventListener('click', () => $('music-input').click());
+$('music-input').addEventListener('change', async (e) => {
+  await uploadMusic(Array.from(e.target.files));
+  e.target.value = '';
+});
+
+$('music-link-btn').addEventListener('click', () => openMusicLinkModal());
+
+function openMusicLinkModal() {
+  const fields = [
+    { key: 'url', label: '音频地址', placeholder: 'https://…/song.mp3', value: '' },
+    { key: 'title', label: '歌名', placeholder: '选填', value: '', half: true },
+    { key: 'artist', label: '歌手', placeholder: '选填', value: '', half: true },
+    { key: 'cover', label: '封面图地址', placeholder: '选填', value: '' },
+  ];
+  openModal('加一首外链音乐', fields, async () => {
+    const body = readModal(fields);
+    if (!body.url) throw new Error('音频地址不能为空');
+    await contentApi('/music', { method: 'POST', body: JSON.stringify(body) });
+    toast('已添加');
+    loadMusic();
+  });
+}
+
+/** 逐首串行上传，和相册同理：并发只会把连接打满 */
+async function uploadMusic(files) {
+  const audios = files.filter((f) => (f.type && f.type.startsWith('audio/')) || AUDIO_EXT.test(f.name));
+  if (!audios.length) { toast('只支持音频文件', true); return; }
+
+  const btn = $('music-upload-btn');
+  const original = btn.textContent;
+  btn.disabled = true;
+
+  let done = 0;
+  for (const file of audios) {
+    btn.textContent = `上传中 ${done + 1}/${audios.length}…`;
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      // 文件名去扩展名当默认歌名，好过一片"未命名"
+      form.append('title', file.name.replace(/\.[^.]+$/, ''));
+      await contentApi('/music/upload', { method: 'POST', body: form });
+      done++;
+    } catch (err) {
+      toast(`${file.name}：${err.message}`, true);
+    }
+  }
+
+  btn.disabled = false;
+  btn.textContent = original;
+  if (done) toast(`已上传 ${done} 首`);
+  loadMusic();
+}
+
+$('music-list').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+
+  const id = Number(e.target.closest('.music-row').dataset.id);
+  const index = musicList.findIndex((t) => t.id === id);
+  const track = musicList[index];
+  const act = btn.dataset.act;
+
+  if (act === 'edit') {
+    openMusicEditModal(track);
+
+  } else if (act === 'delete') {
+    if (!confirm(`确定删除「${track.title || '这首歌'}」？\n\n只从歌单移除，文件本身留在服务器上。`)) return;
+    try {
+      await contentApi('/music/' + id, { method: 'DELETE' });
+      toast('已删除');
+      loadMusic();
+    } catch (err) { toast(err.message, true); }
+
+  } else if (act === 'up' || act === 'down') {
+    const to = act === 'up' ? index - 1 : index + 1;
+    if (to < 0 || to >= musicList.length) return;
+
+    const order = musicList.map((t) => t.id);
+    const swap = order[index]; order[index] = order[to]; order[to] = swap;
+    // 本地先换位，界面立刻响应；服务端按 id 顺序落库
+    const moved = musicList[index]; musicList[index] = musicList[to]; musicList[to] = moved;
+    renderMusicList();
+
+    try {
+      await contentApi('/music/reorder', { method: 'POST', body: JSON.stringify(order) });
+    } catch (err) { toast(err.message, true); loadMusic(); }
+  }
+});
+
+function openMusicEditModal(track) {
+  const fields = [
+    { key: 'title', label: '歌名', value: track.title, placeholder: '选填', half: true },
+    { key: 'artist', label: '歌手', value: track.artist, placeholder: '选填', half: true },
+    { key: 'cover', label: '封面图地址', value: track.cover, placeholder: '选填' },
+    { key: 'url', label: '音频地址', value: track.url },
+  ];
+  openModal('编辑歌曲', fields, async () => {
+    await contentApi('/music/' + track.id, { method: 'PUT', body: JSON.stringify(readModal(fields)) });
+    toast('已保存');
+    loadMusic();
+  });
+}
+
+$('music-autoplay').addEventListener('change', async (e) => {
+  try {
+    await contentApi('/music/autoplay', { method: 'PUT', body: JSON.stringify({ autoplay: e.target.checked }) });
+    toast(e.target.checked ? '打开页面将自动播放' : '已关闭自动播放');
+  } catch (err) {
+    toast(err.message, true);
+    e.target.checked = !e.target.checked;  // 失败回滚
+  }
+});
+
+// 拖拽上传
+const musicDrop = $('music-dropzone');
+['dragenter', 'dragover'].forEach((ev) => musicDrop.addEventListener(ev, (e) => {
+  e.preventDefault();
+  musicDrop.classList.add('is-over');
+}));
+['dragleave', 'drop'].forEach((ev) => musicDrop.addEventListener(ev, (e) => {
+  e.preventDefault();
+  musicDrop.classList.remove('is-over');
+}));
+musicDrop.addEventListener('drop', (e) => uploadMusic(Array.from(e.dataTransfer.files)));
+
+// ── 音乐投稿审核（仅站长）────────────────────────────────
+
+async function loadMusicPending() {
+  const box = $('music-pending');
+  box.innerHTML = `<div class="empty">加载中…</div>`;
+  try {
+    const items = await api('/music/pending');
+    const badge = $('music-pending-count');
+    if (badge) { badge.hidden = !items.length; badge.textContent = items.length; }
+    box.innerHTML = items.length
+      ? items.map(musicPendingHtml).join('')
+      : `<div class="empty">没有待审核的投稿</div>`;
+  } catch (e) {
+    box.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`;
+  }
+}
+
+function musicPendingHtml(t) {
+  return `
+  <div class="music-row music-row--pending" data-id="${t.id}">
+    ${musicCoverHtml(t)}
+    <div class="music-row__info">
+      <div class="music-row__title truncate" title="${escapeHtml(t.title)}">${escapeHtml(t.title || '未命名')}</div>
+      <div class="music-row__artist truncate">
+        ${escapeHtml(t.artist || '未知歌手')} · 投稿人 <b>@${escapeHtml(t.owner || '未知')}</b>
+      </div>
+    </div>
+    <audio class="music-row__audio" src="${escapeHtml(t.url)}" controls preload="none"></audio>
+    <div class="music-row__act">
+      <button class="btn btn--primary btn--sm" data-act="approve">通过</button>
+      <button class="btn--link is-danger" data-act="reject">驳回</button>
+    </div>
+  </div>`;
+}
+
+$('music-pending').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const id = Number(e.target.closest('.music-row').dataset.id);
+  const act = btn.dataset.act;
+
+  try {
+    if (act === 'approve') {
+      await api('/music/' + id + '/approve', { method: 'POST' });
+      toast('已通过，已进入该用户的歌单');
+    } else if (act === 'reject') {
+      if (!confirm('驳回这条投稿？')) return;
+      await api('/music/' + id + '/reject', { method: 'POST' });
+      toast('已驳回');
+    }
+    loadMusicPending();
+  } catch (err) { toast(err.message, true); }
+});
 
 // ── 个人信息 ──────────────────────────────────────────────
 

@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%2318181b'/%3E%3Ctext%20x='16'%20y='23'%20font-size='19'%20font-weight='700'%20text-anchor='middle'%20fill='white'%20font-family='Georgia,serif'%3EZ%3C/text%3E%3C/svg%3E">
   <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
        写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
-  <link rel="stylesheet" href="/admin/admin.css?v=20260829e">
+  <link rel="stylesheet" href="/admin/admin.css?v=20260903a">
 </head>
 <body>
 
@@ -450,6 +450,36 @@
     <div class="photo-grid" id="photo-grid"></div>
   </main>
 
+  <!-- 音乐 -->
+  <main id="music-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">音乐</h2>
+        <p class="section-hint">上传歌曲、拖动排序；前台博客与门户的播放器读的就是这份歌单。</p>
+      </div>
+      <label class="tool-check" title="打开博客/门户页面就自动开始播放（用户手动暂停过则不再打扰）">
+        <input type="checkbox" id="music-autoplay"> 打开即自动播放
+      </label>
+      <button class="btn btn--ghost" id="music-link-btn">＋ 外链</button>
+      <button class="btn btn--primary" id="music-upload-btn">＋ 上传音乐</button>
+      <input type="file" id="music-input" accept="audio/*" multiple hidden>
+    </div>
+
+    <div class="dropzone" id="music-dropzone">拖音频文件到这里也能上传</div>
+    <div class="music-list" id="music-list"></div>
+
+    <!-- 用户投稿审核队列 -->
+    <div class="toolbar" id="music-review-head" style="margin-top:36px">
+      <div class="toolbar__text">
+        <h2 class="section-title">投稿审核
+          <span class="music-badge" id="music-pending-count" hidden>0</span>
+        </h2>
+        <p class="section-hint">注册用户上传的音乐落在这里；通过后才出现在他们各自空间的播放器里，不会进你的歌单。</p>
+      </div>
+    </div>
+    <div class="music-list" id="music-pending"></div>
+  </main>
+
   <!-- 个人信息 -->
   <!-- 门户外观：背景图 -->
   <main id="appearance-view" class="container" hidden>
@@ -788,6 +818,6 @@
 <script src="/js/icons.js?v=20260829e"></script>
 <!-- 模块注册表：门户和后台共用同一份，决定每个应用能配什么 -->
 <script src="/js/modules.js?v=20260831d"></script>
-<script src="/admin/admin.js?v=20260831c"></script>
+<script src="/admin/admin.js?v=20260903a"></script>
 </body>
 </html>
