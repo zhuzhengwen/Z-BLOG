@@ -14,7 +14,7 @@ const CONFIG = {
   apiBase: '/',
 
   // ========== 博客基本信息 ==========
-  siteTitle:  'Z-BLOG',
+  siteTitle:  '墨语',
   siteDesc:   '个人博客',
   siteAuthor: 'Author',
   siteAvatar: '',

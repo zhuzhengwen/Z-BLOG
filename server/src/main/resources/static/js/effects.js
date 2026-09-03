@@ -69,7 +69,7 @@
           </div>
           <div class="hero__inner" id="heroInner">
             <span class="hero__eyebrow">${sparkleSvg} 欢迎来到我的数字花园</span>
-            <h1 class="hero__title">${esc(cfg.siteTitle || 'Z-BLOG')}</h1>
+            <h1 class="hero__title">${esc(cfg.siteTitle || '墨语')}</h1>
             <p class="hero__sub"><span id="heroType"></span><span class="hero__caret"></span></p>
             <div class="hero__actions">
               <a class="hero__btn hero__btn--primary" id="heroReadBtn" href="#/">开始阅读 ${downSvg}</a>

@@ -48,11 +48,26 @@ export function resetNotify() {
 
 // ── 通知栏 ────────────────────────────────────────────────
 
-/** 往系统通知栏发一条；payload 里塞点击后要跳的页面路径 */
+/**
+ * 往系统通知栏发一条本地通知。
+ *
+ * UniPush 2.0 必须用 uni.createPushMessage，旧的 plus.push.createMessage 不再生效。
+ * payload 里塞点击后要跳的页面路径。
+ */
 function notify(title, content, route) {
   // #ifdef APP-PLUS
   try {
-    plus.push.createMessage(content || '', route || '', { title: title || '墨语' })
+    uni.createPushMessage({
+      title: title || '墨语',
+      content: content || '',
+      payload: route || '',
+      // Android 8+ (API 26+) 需要 channelId，否则通知会被系统静默丢弃
+      channelId: 'moyu_msg',
+      category: 'msg',
+      sound: 'system',
+      // 覆盖上一条同 channelId 的通知？不：每条消息都要显示，别覆盖
+      // cover: false 即默认行为，每条独立
+    })
     return
   } catch (e) { /* 落到下面兜底 */ }
   // #endif
@@ -63,20 +78,23 @@ function notify(title, content, route) {
   // #endif
 }
 
-/** 点击通知栏的通知：解析 payload 里的路径跳过去。只注册一次 */
+/**
+ * 点击通知栏的通知：解析 payload 里的路径跳过去。只注册一次。
+ *
+ * UniPush 2.0 用 uni.onPushMessage 监听点击事件（type === 'click'）。
+ */
 function initPushRouting() {
-  // #ifdef APP-PLUS
   if (pushInited) return
   pushInited = true
   try {
-    plus.push.addEventListener('click', (msg) => {
-      const route = msg && msg.payload
+    uni.onPushMessage((res) => {
+      if (res.type !== 'click') return
+      const route = res.data && res.data.payload
       if (route && typeof route === 'string' && route.charAt(0) === '/') {
         uni.navigateTo({ url: route, fail: () => uni.reLaunch({ url: route }) })
       }
-    }, false)
-  } catch (e) { /* 老平台没有就算了 */ }
-  // #endif
+    })
+  } catch (e) { /* 不支持的平台跳过 */ }
 }
 
 /** [img]/[shake] 翻成人话，进通知栏文本 */

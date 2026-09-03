@@ -26,6 +26,20 @@ export default {
       try {
         const main = plus.android.runtimeMainActivity()
         const Build = plus.android.importClass('android.os.Build')
+
+        // Android 8.0 (API 26+)：创建通知渠道，否则通知会被静默丢弃
+        if (Build && Build.VERSION && Build.VERSION.SDK_INT >= 26) {
+          const NotificationChannel = plus.android.importClass('android.app.NotificationChannel')
+          const NotificationManager = plus.android.importClass('android.app.NotificationManager')
+          const IMPORTANCE_HIGH = 4 // NotificationManager.IMPORTANCE_HIGH
+          const channel = new NotificationChannel('moyu_msg', '消息通知', IMPORTANCE_HIGH)
+          channel.setDescription('好友私信、好友请求、互动提醒')
+          channel.enableVibration(true)
+          const nm = main.getSystemService('notification')
+          nm.createNotificationChannel(channel)
+        }
+
+        // Android 13+ (API 33+)：运行时请求通知权限
         if (Build && Build.VERSION && Build.VERSION.SDK_INT >= 33) {
           plus.android.requestPermissions(
             ['android.permission.POST_NOTIFICATIONS'],
