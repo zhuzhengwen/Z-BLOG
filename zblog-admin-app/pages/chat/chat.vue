@@ -386,7 +386,8 @@ export default {
       this.sending = true            // 占用发送锁：上传期间别让文字/抖动插进来
       uni.showLoading({ title: '发送中…', mask: true })
       try {
-        const result = await api.uploadImageMe(filePath)
+        // 聊天图片只是私信内容，不该进相册（否则会冒到博客/门户的相册墙上）
+        const result = await api.uploadImageMe(filePath, { addToAlbum: false })
         const url = result.url || result.path || ''
         if (!url) throw new Error('上传失败')
         const m = await api.social.send(this.peerLogin, '[img]' + url)
