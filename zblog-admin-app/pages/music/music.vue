@@ -116,6 +116,7 @@
 
 <script>
 import api from '../../utils/request.js'
+import { getServer } from '../../utils/auth.js'
 import { iconUri } from '../../utils/icons.js'
 
 export default {
@@ -173,18 +174,45 @@ export default {
     },
 
     // ── 新增 ─────────────────────────────────────────────
+    //
+    // 手机上传音频是老大难：uni.chooseFile 在原生 App（app-plus）里不支持，
+    // 手机系统也不给混合应用一个通用的「音乐文件」选择器。真正稳的两条路：
+    //   1) 用手机浏览器打开网页后台上传——那里的 <input type=file accept=audio>
+    //      会调起系统文件/音乐选择器，安卓 iOS 都行；
+    //   2) 粘贴歌曲直链。
+    // 只有 H5（手机浏览器里跑的这套）才提供「选文件」。
     add() {
-      this.$refs.sheet.open(['上传音频文件', '加一个外链']).then((i) => {
+      // #ifdef APP-PLUS
+      this.$refs.sheet.open(['粘贴链接添加', '在手机浏览器里上传']).then((i) => {
+        if (i === 0) this.openLink()
+        else if (i === 1) this.openWebUpload()
+      })
+      return
+      // #endif
+      // H5：浏览器里能直接选文件
+      this.$refs.sheet.open(['选择音频文件', '粘贴链接添加']).then((i) => {
         if (i === 0) this.pickFile()
         else if (i === 1) this.openLink()
       })
     },
 
+    /** 原生 App 里点这个，跳系统浏览器打开网页后台去上传 */
+    openWebUpload() {
+      const url = getServer().replace(/\/$/, '') + '/admin#music'
+      // #ifdef APP-PLUS
+      if (typeof plus !== 'undefined' && plus.runtime) {
+        plus.runtime.openURL(url)
+        return
+      }
+      // #endif
+      uni.setClipboardData({ data: url })
+      uni.showToast({ title: '后台地址已复制，去浏览器打开', icon: 'none', duration: 2500 })
+    },
+
     pickFile() {
-      // uni.chooseFile 在 H5 / Android App 上可选任意文件；iOS 支持有限，
-      // 选不了时退回「加外链」这条稳的路。
+      // 只在 H5（手机/电脑浏览器）里可用
       if (typeof uni.chooseFile !== 'function') {
-        uni.showToast({ title: '此平台不支持选文件，请用外链', icon: 'none', duration: 2500 })
+        uni.showToast({ title: '此环境不支持选文件，请用链接或浏览器上传', icon: 'none', duration: 2800 })
         return
       }
       uni.chooseFile({
