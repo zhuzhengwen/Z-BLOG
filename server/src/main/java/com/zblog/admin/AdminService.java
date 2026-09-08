@@ -392,6 +392,13 @@ public class AdminService {
                         m -> m.getSortOrder() == null ? 0 : m.getSortOrder()))
                 .collect(Collectors.toList());
 
+        // 作者可能被注销 —— author 为空时列表仍要出得来，标个「已注销」占位
+        com.zblog.domain.User author = post.getAuthor();
+        String authorLogin = author == null ? "" : author.getLogin();
+        String authorName = author == null
+                ? "已注销"
+                : (author.getName() != null && !author.getName().isEmpty() ? author.getName() : author.getLogin());
+
         return new AdminPostDto(
                 post.getNumber(),
                 post.getTitle(),
@@ -404,6 +411,8 @@ public class AdminService {
                 labelNames,
                 sortedMenus.stream().map(Menu::getId).collect(Collectors.toList()),
                 sortedMenus.stream().map(Menu::getTitle).collect(Collectors.toList()),
+                authorName,
+                authorLogin,
                 post.getCreatedAt().toString(),
                 post.getUpdatedAt().toString());
     }

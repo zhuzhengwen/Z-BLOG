@@ -806,6 +806,7 @@ function skeletonRows(n = 6) {
       <td><span class="sk" style="width:${w}%"></span></td>
       <td><span class="sk" style="width:80px"></span></td>
       <td><span class="sk" style="width:60px"></span></td>
+      <td><span class="sk" style="width:50px"></span></td>
       <td><span class="sk" style="width:48px"></span></td>
       <td><span class="sk" style="width:24px"></span></td>
       <td><span class="sk" style="width:70px"></span></td>
@@ -827,7 +828,7 @@ async function loadPosts() {
     state.total = data.total;
 
     if (!data.items.length) {
-      tbody.innerHTML = `<tr><td colspan="8" class="empty">${
+      tbody.innerHTML = `<tr><td colspan="9" class="empty">${
         state.query ? '没有匹配的文章' : '还没有文章，点右上角新建一篇'
       }</td></tr>`;
     } else {
@@ -839,7 +840,7 @@ async function loadPosts() {
     $('prev-page').disabled = state.page <= 1;
     $('next-page').disabled = state.page >= totalPages;
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="8" class="empty">${escapeHtml(e.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">${escapeHtml(e.message)}</td></tr>`;
   }
 }
 
@@ -859,6 +860,7 @@ function rowHtml(p) {
     </td>
     <td>${labels || '<span class="tag">无</span>'}</td>
     <td>${menus || '<span class="muted">—</span>'}</td>
+    <td class="col-author cell-author" title="${escapeHtml(p.authorLogin || '')}">${escapeHtml(p.authorName || '—')}</td>
     <td>
       <span class="badge badge--${p.state === 'open' ? 'open' : 'draft'}">
         ${p.state === 'open' ? '已发布' : '草稿'}

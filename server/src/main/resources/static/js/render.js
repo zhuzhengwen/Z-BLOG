@@ -352,10 +352,6 @@ function renderPostCard(issue, categories) {
     ${excerpt ? `<div class="moment-card__excerpt">${escapeHtml(excerpt)}</div>` : ''}
     ${gridHtml}
     <div class="moment-card__footer">
-      <span class="moment-card__author">
-        ${renderAvatar(issue.author, 'moment-card__avatar')}
-        <span class="moment-card__author-name">${escapeHtml((issue.author || {}).name || (issue.author || {}).login || '匿名')}</span>
-      </span>
       <time class="moment-card__date">${formatDate(issue.createdAt)}</time>
       ${renderPostStats(issue)}
     </div>

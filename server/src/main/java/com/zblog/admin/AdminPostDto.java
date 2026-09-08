@@ -27,6 +27,10 @@ public class AdminPostDto {
     private final List<Long> menus;
     /** 同一批菜单的名字，列表页直接显示，省得前端再查一次 */
     private final List<String> menuTitles;
+    /** 作者昵称（没设昵称回落到 login）。站长视角列表要能看出这篇是谁写的 */
+    private final String authorName;
+    /** 作者登录名，保留一份稳定 id，前端要跳作者主页时用 */
+    private final String authorLogin;
     private final String createdAt;
     private final String updatedAt;
 }

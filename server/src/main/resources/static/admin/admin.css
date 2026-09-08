@@ -364,6 +364,11 @@ body {
 .col-date { width: 120px; }
 .col-act { width: 116px; text-align: right; }
 .col-labels { width: 190px; }
+.col-author { width: 110px; }
+.cell-author {
+  color: var(--text-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px;
+}
 
 td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular-nums; }
 
@@ -2060,6 +2065,7 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   /* 文章列表表格：隐藏次要列 */
   .col-num,
   .col-labels,
+  .col-author,
   .col-meta,
   .col-date { display: none; }
 
