@@ -443,8 +443,8 @@ export default {
 .field-group { margin-bottom: 26rpx; }
 .field-label {
   display: block;
-  font-size: 22rpx; font-weight: 500; color: #7a8891;
-  padding: 0 8rpx 8rpx;
+  font-size: 29rpx; font-weight: 500; color: #7a8891;
+  padding: 0 8rpx 10rpx;
   letter-spacing: 0.5rpx;
 }
 /* 聚焦或已填时，把 label 抬亮到主蓝色，指示当前正在编辑哪个字段 */
