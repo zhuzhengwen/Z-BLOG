@@ -47,7 +47,7 @@
       </view>
 
       <!-- 用户名 -->
-      <view class="field-group">
+      <view class="field-group" :class="{ 'field-group--on': focusField === 'username' }">
         <text class="field-label">用户名</text>
         <view class="field" :class="{ 'field--on': focusField === 'username' }">
           <view class="field__lead">
@@ -66,7 +66,7 @@
       </view>
 
       <!-- 昵称（仅注册） -->
-      <view v-if="!isLogin" class="field-group">
+      <view v-if="!isLogin" class="field-group" :class="{ 'field-group--on': focusField === 'nickname' }">
         <text class="field-label">昵称</text>
         <view class="field" :class="{ 'field--on': focusField === 'nickname' }">
           <view class="field__lead">
@@ -85,7 +85,7 @@
       </view>
 
       <!-- 密码 -->
-      <view class="field-group">
+      <view class="field-group" :class="{ 'field-group--on': focusField === 'password' }">
         <text class="field-label">密码</text>
         <view class="field" :class="{ 'field--on': focusField === 'password' }">
           <view class="field__lead">
@@ -109,7 +109,7 @@
       </view>
 
       <!-- 确认密码（仅注册） -->
-      <view v-if="!isLogin" class="field-group">
+      <view v-if="!isLogin" class="field-group" :class="{ 'field-group--on': focusField === 'confirm' }">
         <text class="field-label">再输一次</text>
         <view class="field" :class="{ 'field--on': focusField === 'confirm' }">
           <view class="field__lead">
@@ -439,14 +439,16 @@ export default {
 }
 .chip__dot { width: 16rpx; height: 16rpx; border-radius: 50%; background: #ffffff; }
 
-/* ── 表单字段：label + input 一组 ────────────────────── */
-.field-group { margin-bottom: 20rpx; }
+/* ── 表单字段：label 挂在 input 左上角，作小标签用，跟输入框合成一整块 ── */
+.field-group { margin-bottom: 26rpx; }
 .field-label {
   display: block;
-  font-size: 24rpx; font-weight: 600; color: #16232b;
-  padding: 0 6rpx 10rpx;
-  letter-spacing: 1rpx;
+  font-size: 22rpx; font-weight: 500; color: #7a8891;
+  padding: 0 8rpx 8rpx;
+  letter-spacing: 0.5rpx;
 }
+/* 聚焦或已填时，把 label 抬亮到主蓝色，指示当前正在编辑哪个字段 */
+.field-group--on .field-label { color: #2563eb; }
 
 /* ── 输入框：浅灰底，聚焦时描边成主蓝。白底页面上不再用大投影 ─── */
 .field {

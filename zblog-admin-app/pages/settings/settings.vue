@@ -52,10 +52,28 @@
           </view>
         </view>
 
-        <!-- 主题色：预设色板，点一下即时生效。作用范围以 tab 栏为主，
-             重启后所有响应主题色的页面继续沿用这次选择。 -->
+        <!-- 主题色：色相条 + 常用预设。拖条自定义，或点预设一键切 -->
         <text class="group-label">主题色</text>
         <view class="group group--pad">
+          <!-- 当前色预览 + hex -->
+          <view class="theme-preview">
+            <view class="theme-preview__swatch" :style="{ background: currentPrimary }"></view>
+            <view class="theme-preview__meta">
+              <text class="theme-preview__label">当前主题色</text>
+              <text class="theme-preview__hex">{{ currentPrimary.toUpperCase() }}</text>
+            </view>
+          </view>
+
+          <!-- 色相条：一根彩虹渐变的横条，按住拖动挑颜色 -->
+          <view class="hue">
+            <view class="hue__bar" @touchstart="onHueTouch" @touchmove.stop.prevent="onHueTouch">
+              <view class="hue__thumb"
+                :style="{ left: (huePos * 100) + '%', background: currentPrimary }"></view>
+            </view>
+            <text class="hue__hint">按住小圆点左右拖动，即时预览</text>
+          </view>
+
+          <!-- 常用预设：直接点也能切 -->
           <view class="swatches">
             <view v-for="t in themes" :key="t.name"
               class="swatch" :class="{ 'swatch--on': t.name === themeName }"
@@ -111,7 +129,7 @@
 <script>
 import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
-import { THEMES, getTheme, setTheme } from '../../utils/theme.js'
+import { THEMES, getTheme, setTheme, setCustomTheme, hslToHex } from '../../utils/theme.js'
 
 export default {
   data() {
@@ -125,6 +143,10 @@ export default {
       statusBarHeight: 20,
       themes: THEMES,
       themeName: getTheme().name,
+      currentPrimary: getTheme().primary,   // 预览色，色相条拖动时实时刷新
+      huePos: 0,      // 0~1，色相条上小圆点的位置（用比例存，屏宽不同也不用重算）
+      hueBarLeft: 0,  // 色相条左端相对屏幕的 x（拖动时算相对位置）
+      hueBarW: 0,     // 色相条宽度
     }
   },
   computed: {
@@ -146,6 +168,8 @@ export default {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
     this.server = getServer()
     this.login  = getLogin()
+    // 打开设置时把色相条圆点摆到当前主色对应的位置
+    this.huePos = this._hexToHuePos(this.currentPrimary)
     // 拉一次身份，站长才显示「站点设置」入口；顺带取一次待审核数
     api.whoami().then((w) => {
       this.owner = !!(w && w.user && w.user.owner)
@@ -161,12 +185,65 @@ export default {
 
     go(url) { uni.navigateTo({ url }) },
 
-    /** 挑一个主题色：即时应用（tab 栏会广播刷新），下次开 App 沿用 */
+    /** 挑一个预设主题色：即时应用（tab 栏会广播刷新），下次开 App 沿用 */
     pickTheme(t) {
-      if (t.name === this.themeName) return
+      if (t.name === this.themeName && !this._isCustom()) return
       setTheme(t.name)
       this.themeName = t.name
+      this.currentPrimary = t.primary
+      // 反算色相条位置，让小圆点跟着跳过去
+      this.huePos = this._hexToHuePos(t.primary)
       uni.showToast({ title: '已切到' + t.label, icon: 'none' })
+    },
+
+    _isCustom() { return this.themeName === 'custom' },
+
+    /** 色相条被按下 / 拖动：算出相对位置 → 色相 → 主色 */
+    onHueTouch(e) {
+      const t = e && e.touches && e.touches[0]
+      if (!t) return
+      // 首次触摸时量一次色相条尺寸，之后拖动直接用缓存值
+      if (!this.hueBarW) {
+        this._measureBar(() => this._applyHueAt(t.clientX))
+        return
+      }
+      this._applyHueAt(t.clientX)
+    },
+
+    _measureBar(cb) {
+      uni.createSelectorQuery().in(this).select('.hue__bar').boundingClientRect((r) => {
+        if (r && r.width) { this.hueBarLeft = r.left; this.hueBarW = r.width }
+        if (cb) cb()
+      }).exec()
+    },
+
+    _applyHueAt(clientX) {
+      const x = clientX - this.hueBarLeft
+      const p = Math.max(0, Math.min(1, x / this.hueBarW))
+      this.huePos = p
+      const hex = hslToHex(p * 360)
+      this.currentPrimary = hex
+      const t = setCustomTheme(hex)
+      if (t) this.themeName = 'custom'
+    },
+
+    /** 已知一支 hex，倒推它大概落在色相条的哪个比例位置，用于点预设时把圆点也挪过去 */
+    _hexToHuePos(hex) {
+      const h = String(hex || '').replace('#', '')
+      if (!/^[0-9a-f]{6}$/i.test(h)) return this.huePos
+      const r = parseInt(h.slice(0, 2), 16) / 255
+      const g = parseInt(h.slice(2, 4), 16) / 255
+      const b = parseInt(h.slice(4, 6), 16) / 255
+      const max = Math.max(r, g, b), min = Math.min(r, g, b)
+      const d = max - min
+      let H = 0
+      if (d === 0) return 0
+      switch (max) {
+        case r: H = ((g - b) / d + (g < b ? 6 : 0)); break
+        case g: H = ((b - r) / d + 2); break
+        case b: H = ((r - g) / d + 4); break
+      }
+      return (H * 60) / 360
     },
 
     async checkConnection() {
@@ -240,7 +317,7 @@ export default {
 }
 .account__avatar {
   width: 96rpx; height: 96rpx; border-radius: 26rpx;
-  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%);
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
@@ -273,6 +350,55 @@ export default {
 .group--pad { padding: 24rpx 28rpx; }
 
 /* 主题色板：一行胶囊，色块 + 名字。选中的加勾 + 边框 */
+/* ── 当前色预览：大色块 + hex 文本 ────────────────────── */
+.theme-preview {
+  display: flex; flex-direction: row; align-items: center; gap: 20rpx;
+  margin-bottom: 22rpx;
+}
+.theme-preview__swatch {
+  width: 92rpx; height: 92rpx; border-radius: 24rpx;
+  border: 4rpx solid #fff;
+  box-shadow: 0 8rpx 20rpx rgba(15, 23, 42, .12);
+  flex-shrink: 0;
+}
+.theme-preview__meta { flex: 1; display: flex; flex-direction: column; gap: 6rpx; min-width: 0; }
+.theme-preview__label { font-size: 22rpx; color: #869aa1; }
+.theme-preview__hex   {
+  font-size: 30rpx; font-weight: 700; color: #16232b;
+  font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+  letter-spacing: 1rpx;
+}
+
+/* ── 色相条：彩虹渐变的横条 + 可拖动的圆点 ──────────── */
+.hue {
+  display: flex; flex-direction: column; gap: 12rpx;
+  margin-bottom: 26rpx;
+}
+.hue__bar {
+  position: relative;
+  height: 40rpx; border-radius: 22rpx;
+  background: linear-gradient(
+    90deg,
+    hsl(0, 72%, 50%)   0%,
+    hsl(60, 72%, 50%)  16.7%,
+    hsl(120, 72%, 50%) 33.3%,
+    hsl(180, 72%, 50%) 50%,
+    hsl(240, 72%, 50%) 66.7%,
+    hsl(300, 72%, 50%) 83.3%,
+    hsl(360, 72%, 50%) 100%
+  );
+  box-shadow: inset 0 2rpx 6rpx rgba(15, 23, 42, .08);
+}
+.hue__thumb {
+  position: absolute; top: 50%;
+  width: 52rpx; height: 52rpx; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 4rpx solid #fff;
+  box-shadow: 0 4rpx 12rpx rgba(15, 23, 42, .18);
+  pointer-events: none;
+}
+.hue__hint { font-size: 21rpx; color: #869aa1; }
+
 .swatches { display: flex; flex-direction: row; flex-wrap: wrap; gap: 22rpx 26rpx; }
 .swatch { display: flex; flex-direction: column; align-items: center; gap: 10rpx; width: 108rpx; }
 .swatch--press { opacity: .85; }
