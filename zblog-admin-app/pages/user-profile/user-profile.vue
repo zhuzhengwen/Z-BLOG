@@ -40,6 +40,21 @@
               <text class="item__label">文章</text>
               <text class="item__value">{{ user.postCount }} 篇</text>
             </view>
+
+            <!-- TA 的博客 / 相册：门户对应 /blog.html?u=login 和 /photos.html?u=login，
+                 内嵌 webview 打开，标题带上昵称 -->
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="openUserBlog">
+              <text class="item__label">TA 的博客</text>
+              <text class="item__value item__value--link">查看文章</text>
+              <text class="item__arrow">›</text>
+            </view>
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="openUserPhotos"
+              :class="{ 'item--last': !user.blog }">
+              <text class="item__label">TA 的相册</text>
+              <text class="item__value item__value--link">查看照片</text>
+              <text class="item__arrow">›</text>
+            </view>
+
             <view v-if="user.blog" class="item item--last" hover-class="item--press" @click="openBlog">
               <text class="item__label">网站</text>
               <text class="item__value item__value--link">{{ user.blog }}</text>
@@ -212,6 +227,26 @@ export default {
       uni.setClipboardData({ data: url, success: () => uni.showToast({ title: '网址已复制', icon: 'none' }) })
       // #endif
     },
+
+    /** 进入 TA 的博客/相册：门户端约定 ?u=login 就是对方空间 */
+    openUserBlog() { this._openSpace('/blog.html', '的博客') },
+    openUserPhotos() { this._openSpace('/photos.html', '的相册') },
+    _openSpace(path, suffix) {
+      const base = getServer().replace(/\/$/, '')
+      const login = this.user && this.user.login
+      if (!login) return
+      const url = base + path + '?u=' + encodeURIComponent(login)
+      const title = (this.user.name || login) + suffix
+      // #ifdef H5
+      window.open(url, '_blank')
+      // #endif
+      // #ifndef H5
+      uni.navigateTo({
+        url: '/pages/webview/webview?url=' + encodeURIComponent(url)
+          + '&title=' + encodeURIComponent(title),
+      })
+      // #endif
+    },
   },
 }
 </script>
@@ -250,6 +285,7 @@ export default {
 .item__value { flex: 1; text-align: right; font-size: 25rpx; color: #566a71;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item__value--link { color: #12808c; }
+.item__arrow { flex-shrink: 0; font-size: 32rpx; color: #b9c6c8; line-height: 1; margin-left: 6rpx; }
 
 .cta { height: 92rpx; border-radius: 20rpx; margin-top: 24rpx;
   display: flex; align-items: center; justify-content: center; }
