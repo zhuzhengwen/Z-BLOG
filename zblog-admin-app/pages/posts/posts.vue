@@ -102,6 +102,8 @@
             <text v-if="excerptOf(post)" class="card__excerpt">{{ excerptOf(post) }}</text>
 
             <view class="card__meta">
+              <text v-if="post.authorName" class="card__meta-text card__meta-author">✍ {{ post.authorName }}</text>
+              <text v-if="post.authorName" class="card__meta-text">·</text>
               <text class="card__meta-text">{{ relative(post.createdAt) }}</text>
               <text class="card__meta-text">·</text>
               <text class="card__meta-text">{{ post.views }} 阅读</text>
@@ -428,6 +430,7 @@ export default {
   margin-top: 16rpx;
 }
 .card__meta-text { font-size: 22rpx; color: #869aa1; }
+.card__meta-author { color: #12808c; font-weight: 500; }
 
 /* 骨架 */
 .sk {

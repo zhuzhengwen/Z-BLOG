@@ -55,6 +55,7 @@
             <image class="cell__img" :src="fullUrl(p.thumbUrl || p.url)" mode="aspectFill" lazy-load />
             <view class="cell__bar">
               <text class="cell__title">{{ p.title || '未命名' }}</text>
+              <text v-if="p.ownerName" class="cell__owner">✍ {{ p.ownerName }}</text>
             </view>
           </view>
         </view>
@@ -322,7 +323,13 @@ export default {
   padding: 8rpx 12rpx;
 }
 .cell__title {
+  display: block;
   font-size: 20rpx; color: #fff;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cell__owner {
+  display: block;
+  font-size: 18rpx; color: rgba(255, 255, 255, .8);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 

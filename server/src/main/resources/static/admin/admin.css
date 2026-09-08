@@ -969,6 +969,11 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   font-size: 11.5px;
   color: var(--text-faint);
 }
+.photo-card__owner {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
 .photo-card__act {
   display: flex;
   gap: 2px;

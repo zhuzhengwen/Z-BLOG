@@ -1818,6 +1818,9 @@ function photoCardHtml(p) {
         <span>·</span>
         <span>${escapeHtml(when)}</span>
       </div>
+      <div class="photo-card__owner truncate" title="${escapeHtml(p.ownerLogin || '')}">
+        ✍ ${escapeHtml(p.ownerName || '—')}
+      </div>
       <div class="photo-card__act">
         <button class="btn--link" data-act="edit">编辑</button>
         <button class="btn--link" data-act="copy">复制地址</button>
