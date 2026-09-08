@@ -9,7 +9,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%2318181b'/%3E%3Ctext%20x='16'%20y='23'%20font-size='19'%20font-weight='700'%20text-anchor='middle'%20fill='white'%20font-family='Georgia,serif'%3EZ%3C/text%3E%3C/svg%3E">
   <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
        写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
-  <link rel="stylesheet" href="/admin/admin.css?v=20260903a">
+  <link rel="stylesheet" href="/admin/admin.css?v=20260908a">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 </head>
 <body>
 
@@ -808,6 +809,8 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+<!-- 代码高亮（样式在 head 里已引入） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <!-- 编辑器预览也要消毒：预览框渲染的是自己刚敲进去的内容，但站长会用它
      打开【别人】的文章（/api/admin/posts/{n} 能取到所有人的），那一刻
      预览框和前台是同一个风险 -->
@@ -818,6 +821,6 @@
 <script src="/js/icons.js?v=20260829e"></script>
 <!-- 模块注册表：门户和后台共用同一份，决定每个应用能配什么 -->
 <script src="/js/modules.js?v=20260831d"></script>
-<script src="/admin/admin.js?v=20260903a"></script>
+<script src="/admin/admin.js?v=20260908a"></script>
 </body>
 </html>

@@ -111,6 +111,7 @@ import { iconUri } from '../../utils/icons.js'
 export default {
   data() {
     return {
+      owner: false,      // 站长走 /api/admin，注册用户走 /api/me
       photos: [],
       albums: [],
       album: '',
@@ -123,8 +124,14 @@ export default {
       form: { id: null, title: '', album: '', description: '', takenAt: '', url: '' },
     }
   },
-  onLoad() {
+  async onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    try {
+      const who = await api.whoami()
+      this.owner = !!(who && who.user && who.user.owner)
+    } catch (e) {
+      this.owner = false
+    }
     this.load()
   },
   methods: {
@@ -142,7 +149,7 @@ export default {
       this.loading = true
       this.error = ''
       try {
-        const data = await api.listPhotos(this.album)
+        const data = this.owner ? await api.listPhotos(this.album) : await api.listMyPhotos(this.album)
         this.photos = data.items || []
         this.albums = data.albums || []
       } catch (e) {
@@ -189,7 +196,8 @@ export default {
         uni.showLoading({ title: `上传中 ${done + 1}/${paths.length}`, mask: true })
         try {
           // 当前正筛着某个相册时，新图直接进那个相册，符合直觉
-          await api.uploadPhoto(path, { album: this.album })
+          const upFn = this.owner ? api.uploadPhoto : api.uploadMyPhoto
+          await upFn(path, { album: this.album })
           done++
         } catch (e) {
           if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
@@ -230,7 +238,8 @@ export default {
       this.saving = true
 
       try {
-        await api.updatePhoto(this.form.id, {
+        const updateFn = this.owner ? api.updatePhoto : api.updateMyPhoto
+        await updateFn(this.form.id, {
           url: this.form.url,
           title: (this.form.title || '').trim(),
           album: (this.form.album || '').trim(),
@@ -256,7 +265,7 @@ export default {
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
-            await api.deletePhoto(p.id)
+            await (this.owner ? api.deletePhoto(p.id) : api.deleteMyPhoto(p.id))
             uni.showToast({ title: '已删除', icon: 'none' })
             this.load()
           } catch (e) {

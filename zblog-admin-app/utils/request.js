@@ -86,6 +86,11 @@ export function uploadPhoto(filePath, { title = '', album = '' } = {}) {
   return upload('/api/admin/photos/upload', filePath, { title, album })
 }
 
+/** 普通用户上传照片到自己的相册 */
+export function uploadMyPhoto(filePath, { title = '', album = '' } = {}) {
+  return upload('/api/me/photos/upload', filePath, { title, album })
+}
+
 /**
  * 上传一首歌到站长自己的歌单（直接通过审核）。
  *
@@ -229,16 +234,30 @@ export default {
 
   // ── 相册 ─────────────────────────────────────────────────
 
+  /** 站长视角：全站所有照片 */
   listPhotos(album = '') {
     return request('/api/admin/photos' + (album ? '?album=' + encodeURIComponent(album) : ''))
+  },
+
+  /** 普通用户视角：只看自己空间的照片 */
+  listMyPhotos(album = '') {
+    return request('/api/me/photos' + (album ? '?album=' + encodeURIComponent(album) : ''))
   },
 
   updatePhoto(id, payload) {
     return request('/api/admin/photos/' + id, { method: 'PUT', data: payload })
   },
 
+  updateMyPhoto(id, payload) {
+    return request('/api/me/photos/' + id, { method: 'PUT', data: payload })
+  },
+
   deletePhoto(id) {
     return request('/api/admin/photos/' + id, { method: 'DELETE' })
+  },
+
+  deleteMyPhoto(id) {
+    return request('/api/me/photos/' + id, { method: 'DELETE' })
   },
 
   // ── 音乐（站长自己的歌单 + 投稿审核）──────────────────────
@@ -509,5 +528,6 @@ export default {
   uploadImage,
   uploadImageMe,
   uploadPhoto,
+  uploadMyPhoto,
   uploadMusic,
 }

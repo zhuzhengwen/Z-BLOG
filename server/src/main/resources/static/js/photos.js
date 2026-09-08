@@ -44,28 +44,39 @@ function thumbUrl(photo) {
 // ── 启动 ───────────────────────────────────────────────────
 async function init() {
   setSiteRuntime();
-  loadBeian();
+  await loadSiteConfig();
   await loadAllPhotos();
   bindFilter();
   bindKeyboard();
 }
 
 /**
- * 页脚的备案号。
+ * 加载站点配置：备案号 + 空间同步。
  *
- * 不 await：照片墙的主要内容是图，备案号晚半秒出现没人察觉，
- * 但让它挡在图片加载前面就白等一个来回。接口不可达时
- * 退回 config.js 里的静态配置。
+ * URL 没有 ?u= 时 CONFIG.space 是空字符串，此时用服务端判定的空间
+ * （站长 → 站长 login，注册用户 → 他的 login），这样照片只展示
+ * 当前空间主人的，不会把所有人的混在一起。
  */
-function loadBeian() {
+async function loadSiteConfig() {
   const fallback = () => window.ZBeian.render('footerBeian', CONFIG.beian);
 
   if (!CONFIG.apiBase) return fallback();
 
-  fetch(CONFIG.apiBase.replace(/\/$/, '') + '/api/site/config')
-    .then(res => (res.ok ? res.json() : null))
-    .then(data => window.ZBeian.render('footerBeian', (data && data.beian) || CONFIG.beian))
-    .catch(fallback);
+  try {
+    const res = await fetch(CONFIG.apiBase.replace(/\/$/, '') + '/api/site/config');
+    if (!res.ok) return fallback();
+    const data = await res.json();
+
+    // 空间同步
+    if (!CONFIG.space && data && data.space) {
+      CONFIG.space = data.space;
+      api.space = data.space;
+    }
+
+    window.ZBeian.render('footerBeian', (data && data.beian) || CONFIG.beian);
+  } catch (e) {
+    fallback();
+  }
 }
 
 // ── 加载所有图片 ────────────────────────────────────────────

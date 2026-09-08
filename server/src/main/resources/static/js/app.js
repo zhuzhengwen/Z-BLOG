@@ -103,6 +103,15 @@ class App {
         this._renderBeian();
       }
 
+      // ── 空间同步 ──────────────────────────────────────────
+      // URL 没有 ?u= 时 CONFIG.space 是空字符串，此时用服务端判定的空间
+      // （站长自己登录 → 站长 login，注册用户登录 → 他的 login）。
+      // 这样文章和照片只展示当前空间主人的内容，不会把所有人的混在一起。
+      if (!CONFIG.space && data.space) {
+        CONFIG.space = data.space;
+        this.api.space = data.space;
+      }
+
       // 已发布的搭建页面；首页是否被接管、菜单能不能指向页面，都看这份索引
       this.pages = Array.isArray(data.pages) ? data.pages : [];
     } catch (e) {

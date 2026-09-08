@@ -1173,6 +1173,20 @@ function sanitizeHtml(html) {
   return escapeHtml(html);
 }
 
+// 配置 marked：GFM + 换行 + 代码高亮
+if (typeof marked !== 'undefined') {
+  marked.setOptions({
+    gfm: true,
+    breaks: true,
+    highlight: function (code, lang) {
+      if (typeof hljs !== 'undefined' && lang && hljs.getLanguage(lang)) {
+        return hljs.highlight(code, { language: lang }).value;
+      }
+      return typeof hljs !== 'undefined' ? hljs.highlightAuto(code).value : code;
+    },
+  });
+}
+
 function renderPreview() {
   const md = $('post-body').value;
   const box = $('preview');
