@@ -47,76 +47,88 @@
       </view>
 
       <!-- 用户名 -->
-      <view class="field" :class="{ 'field--on': focusField === 'username' }">
-        <view class="field__lead">
-          <image class="field__icon" :src="fieldIcon('username', 'user')" mode="widthFix" />
+      <view class="field-group">
+        <text class="field-label">用户名</text>
+        <view class="field" :class="{ 'field--on': focusField === 'username' }">
+          <view class="field__lead">
+            <image class="field__icon" :src="fieldIcon('username', 'user')" mode="widthFix" />
+          </view>
+          <input
+            class="field__input"
+            v-model="username"
+            :placeholder="isLogin ? '请输入用户名' : '小写字母/数字，3~32 位'"
+            placeholder-class="ph"
+            :disabled="loading"
+            confirm-type="next"
+            @focus="focusField = 'username'"
+            @blur="focusField = ''" />
         </view>
-        <input
-          class="field__input"
-          v-model="username"
-          :placeholder="isLogin ? '请输入用户名' : '用户名（小写字母/数字，3~32 位）'"
-          placeholder-class="ph"
-          :disabled="loading"
-          confirm-type="next"
-          @focus="focusField = 'username'"
-          @blur="focusField = ''" />
       </view>
 
       <!-- 昵称（仅注册） -->
-      <view v-if="!isLogin" class="field" :class="{ 'field--on': focusField === 'nickname' }">
-        <view class="field__lead">
-          <image class="field__icon" :src="fieldIcon('nickname', 'user-plus')" mode="widthFix" />
+      <view v-if="!isLogin" class="field-group">
+        <text class="field-label">昵称</text>
+        <view class="field" :class="{ 'field--on': focusField === 'nickname' }">
+          <view class="field__lead">
+            <image class="field__icon" :src="fieldIcon('nickname', 'user-plus')" mode="widthFix" />
+          </view>
+          <input
+            class="field__input"
+            v-model="nickname"
+            placeholder="选填，会显示在博客上"
+            placeholder-class="ph"
+            :disabled="loading"
+            confirm-type="next"
+            @focus="focusField = 'nickname'"
+            @blur="focusField = ''" />
         </view>
-        <input
-          class="field__input"
-          v-model="nickname"
-          placeholder="昵称（选填，显示在博客上）"
-          placeholder-class="ph"
-          :disabled="loading"
-          confirm-type="next"
-          @focus="focusField = 'nickname'"
-          @blur="focusField = ''" />
       </view>
 
       <!-- 密码 -->
-      <view class="field" :class="{ 'field--on': focusField === 'password' }">
-        <view class="field__lead">
-          <image class="field__icon" :src="fieldIcon('password', 'lock')" mode="widthFix" />
-        </view>
-        <input
-          class="field__input"
-          v-model="password"
-          :placeholder="isLogin ? '请输入密码' : '密码（至少 6 位）'"
-          placeholder-class="ph"
-          :password="!showPwd"
-          :disabled="loading"
-          :confirm-type="isLogin ? 'go' : 'next'"
-          @focus="focusField = 'password'"
-          @blur="focusField = ''"
-          @confirm="isLogin && submit()" />
-        <view class="field__eye" @click="showPwd = !showPwd">
-          <image class="field__eye-icon" :src="eyeIcon(showPwd)" mode="widthFix" />
+      <view class="field-group">
+        <text class="field-label">密码</text>
+        <view class="field" :class="{ 'field--on': focusField === 'password' }">
+          <view class="field__lead">
+            <image class="field__icon" :src="fieldIcon('password', 'lock')" mode="widthFix" />
+          </view>
+          <input
+            class="field__input"
+            v-model="password"
+            :placeholder="isLogin ? '请输入密码' : '至少 6 位'"
+            placeholder-class="ph"
+            :password="!showPwd"
+            :disabled="loading"
+            :confirm-type="isLogin ? 'go' : 'next'"
+            @focus="focusField = 'password'"
+            @blur="focusField = ''"
+            @confirm="isLogin && submit()" />
+          <view class="field__eye" @click="showPwd = !showPwd">
+            <image class="field__eye-icon" :src="eyeIcon(showPwd)" mode="widthFix" />
+          </view>
         </view>
       </view>
 
       <!-- 确认密码（仅注册） -->
-      <view v-if="!isLogin" class="field" :class="{ 'field--on': focusField === 'confirm' }">
-        <view class="field__lead">
-          <image class="field__icon" :src="fieldIcon('confirm', 'lock')" mode="widthFix" />
-        </view>
-        <input
-          class="field__input"
-          v-model="confirmPassword"
-          placeholder="再输一次密码"
-          placeholder-class="ph"
-          :password="!showConfirm"
-          :disabled="loading"
-          confirm-type="go"
-          @focus="focusField = 'confirm'"
-          @blur="focusField = ''"
-          @confirm="submit" />
-        <view class="field__eye" @click="showConfirm = !showConfirm">
-          <image class="field__eye-icon" :src="eyeIcon(showConfirm)" mode="widthFix" />
+      <view v-if="!isLogin" class="field-group">
+        <text class="field-label">再输一次</text>
+        <view class="field" :class="{ 'field--on': focusField === 'confirm' }">
+          <view class="field__lead">
+            <image class="field__icon" :src="fieldIcon('confirm', 'lock')" mode="widthFix" />
+          </view>
+          <input
+            class="field__input"
+            v-model="confirmPassword"
+            placeholder="再输一次密码"
+            placeholder-class="ph"
+            :password="!showConfirm"
+            :disabled="loading"
+            confirm-type="go"
+            @focus="focusField = 'confirm'"
+            @blur="focusField = ''"
+            @confirm="submit" />
+          <view class="field__eye" @click="showConfirm = !showConfirm">
+            <image class="field__eye-icon" :src="eyeIcon(showConfirm)" mode="widthFix" />
+          </view>
         </view>
       </view>
 
@@ -148,7 +160,12 @@
       </view>
 
       <view class="tip">
-        <text class="tip__ver">墨语 v{{ version }}</text>
+        <view class="tip__row">
+          <text class="tip__ver">墨语 v{{ version }}</text>
+          <text class="tip__sep">·</text>
+          <text class="tip__action" hover-class="tip__action--press" :hover-stay-time="60"
+            @click="clearCache">清除缓存</text>
+        </view>
       </view>
     </view>
   </view>
@@ -195,6 +212,25 @@ export default {
     },
     eyeIcon(on) {
       return iconUri(on ? 'eye' : 'eye-off', '#a9b7bf')
+    },
+
+    /** 清除本地存储 —— 登录不上、卡在旧账号时的兜底出口 */
+    clearCache() {
+      uni.showModal({
+        title: '清除缓存',
+        content: '会清掉本地保存的登录态、草稿和主题设置。清完需要重新登录。',
+        confirmText: '清除', confirmColor: '#dc2626',
+        success: ({ confirm }) => {
+          if (!confirm) return
+          try { uni.clearStorageSync() } catch (_) { /* 清不了就当没这按钮 */ }
+          this.username = ''
+          this.password = ''
+          this.confirmPassword = ''
+          this.nickname = ''
+          this.error = ''
+          uni.showToast({ title: '已清除', icon: 'none' })
+        },
+      })
     },
 
     switchMode(m) {
@@ -403,6 +439,15 @@ export default {
 }
 .chip__dot { width: 16rpx; height: 16rpx; border-radius: 50%; background: #ffffff; }
 
+/* ── 表单字段：label + input 一组 ────────────────────── */
+.field-group { margin-bottom: 20rpx; }
+.field-label {
+  display: block;
+  font-size: 24rpx; font-weight: 600; color: #16232b;
+  padding: 0 6rpx 10rpx;
+  letter-spacing: 1rpx;
+}
+
 /* ── 输入框：浅灰底，聚焦时描边成主蓝。白底页面上不再用大投影 ─── */
 .field {
   display: flex; flex-direction: row; align-items: center;
@@ -411,7 +456,6 @@ export default {
   border: 2rpx solid transparent;
   border-radius: 26rpx;
   padding: 0 12rpx 0 0;
-  margin-bottom: 24rpx;
   transition: border-color .2s, background .2s, transform .2s;
 }
 .field--on {
@@ -481,9 +525,13 @@ export default {
   margin-top: 30rpx;
   display: flex; flex-direction: column; align-items: center;
 }
-.tip__ver {
-  font-size: 22rpx; color: #b9c6c8; letter-spacing: 1rpx;
+.tip__row {
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 12rpx;
 }
+.tip__ver    { font-size: 22rpx; color: #b9c6c8; letter-spacing: 1rpx; }
+.tip__sep    { font-size: 22rpx; color: #d0d8de; }
+.tip__action { font-size: 22rpx; color: #7a8891; padding: 4rpx 4rpx; }
+.tip__action--press { color: #2563eb; }
 
 /* ── 关键帧 ───────────────────────────────────────────── */
 @keyframes penFloat {

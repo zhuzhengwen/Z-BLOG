@@ -24,9 +24,14 @@
 
         <!-- 门户应用：按应用类型分组展示，和门户首页一致。分组标题即类型名，
              未归类的一组垫在最后，标题回退成「门户应用」。 -->
-        <block v-for="(g, gi) in appGroups" :key="'g' + gi">
-          <text class="group-label">{{ g.title || '门户应用' }}</text>
-          <view class="apps">
+        <view v-for="(g, gi) in appGroups" :key="'g' + gi" class="fold">
+          <view class="fold__head" hover-class="fold__head--press" :hover-stay-time="60"
+            @click="toggle('apps' + gi)">
+            <text class="fold__title">{{ g.title || '门户应用' }}</text>
+            <text class="fold__count">{{ g.apps.length }}</text>
+            <text class="fold__chev" :class="{ 'fold__chev--on': !isCollapsed('apps' + gi) }">›</text>
+          </view>
+          <view v-if="!isCollapsed('apps' + gi)" class="apps">
             <view v-for="a in g.apps" :key="a.appKey"
               class="app" hover-class="app--press" :hover-stay-time="60" @click="openApp(a)">
               <view class="app__tile">
@@ -36,22 +41,29 @@
               <text class="app__name">{{ a.title }}</text>
             </view>
           </view>
-        </block>
+        </view>
 
         <!-- 收藏链接：有收藏的网址就摆一张入口卡片，点开进 App 原生列表页。
              不需要为它建应用 —— 和门户首页那块墙一样，有内容就自己出现 -->
-        <view v-if="hasLinks" class="group group--gap" hover-class="item--press" :hover-stay-time="60"
+        <view v-if="hasLinks" class="fold fold--single"
+          hover-class="fold__head--press" :hover-stay-time="60"
           @click="go('/pages/links/links')">
-          <view class="item item--last">
-            <view class="item__chip"><image class="item__chip-img" :src="ic('link')" mode="widthFix" /></view>
-            <text class="item__title">收藏链接</text><text class="item__arrow">›</text>
+          <view class="fold__head fold__head--flat">
+            <view class="fold__ic"><image class="fold__ic-img" :src="ic('link')" mode="widthFix" /></view>
+            <text class="fold__title fold__title--wchip">收藏链接</text>
+            <text class="fold__chev fold__chev--go">›</text>
           </view>
         </view>
 
         <!-- 内容管理（仅站长） -->
-        <block v-if="owner">
-          <text class="group-label">内容管理</text>
-          <view class="group">
+        <view v-if="owner" class="fold">
+          <view class="fold__head" hover-class="fold__head--press" :hover-stay-time="60"
+            @click="toggle('content')">
+            <text class="fold__title">内容管理</text>
+            <text class="fold__count">6</text>
+            <text class="fold__chev" :class="{ 'fold__chev--on': !isCollapsed('content') }">›</text>
+          </view>
+          <view v-if="!isCollapsed('content')" class="group group--nested">
             <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/posts/posts')">
               <view class="item__chip"><image class="item__chip-img" :src="ic('file-text')" mode="widthFix" /></view>
               <text class="item__title">文章管理</text><text class="item__arrow">›</text>
@@ -77,18 +89,25 @@
               <text class="item__title">应用管理</text><text class="item__arrow">›</text>
             </view>
           </view>
-        </block>
+        </view>
 
         <!-- 设置 -->
-        <text class="group-label">设置</text>
-        <view class="group">
-          <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/profile/profile')">
-            <view class="item__chip"><image class="item__chip-img" :src="ic('user')" mode="widthFix" /></view>
-            <text class="item__title">个人资料 · 网站</text><text class="item__arrow">›</text>
+        <view class="fold">
+          <view class="fold__head" hover-class="fold__head--press" :hover-stay-time="60"
+            @click="toggle('settings')">
+            <text class="fold__title">设置</text>
+            <text class="fold__count">2</text>
+            <text class="fold__chev" :class="{ 'fold__chev--on': !isCollapsed('settings') }">›</text>
           </view>
-          <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/settings/settings')">
-            <view class="item__chip"><image class="item__chip-img" :src="ic('settings')" mode="widthFix" /></view>
-            <text class="item__title">站点与连接设置</text><text class="item__arrow">›</text>
+          <view v-if="!isCollapsed('settings')" class="group group--nested">
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/profile/profile')">
+              <view class="item__chip"><image class="item__chip-img" :src="ic('user')" mode="widthFix" /></view>
+              <text class="item__title">个人资料 · 网站</text><text class="item__arrow">›</text>
+            </view>
+            <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/settings/settings')">
+              <view class="item__chip"><image class="item__chip-img" :src="ic('settings')" mode="widthFix" /></view>
+              <text class="item__title">站点与连接设置</text><text class="item__arrow">›</text>
+            </view>
           </view>
         </view>
 
@@ -113,7 +132,12 @@ import { onWall, onGrid, normalizeUrl } from '../../utils/links.js'
 
 export default {
   data() {
-    return { login: '', owner: false, profile: {}, appGroups: [], hasLinks: false, statusBarHeight: 20 }
+    return {
+      login: '', owner: false, profile: {}, appGroups: [], hasLinks: false, statusBarHeight: 20,
+      // 分组默认收起：这是「简约」的核心，页面第一屏只有个人资料 + 几个组名，不再是长长一坨
+      // 用一个 map 记录「已经打开的」；不在 map 里的都是收起态
+      opened: {},
+    }
   },
   computed: {
     initial() { return (this.profile.name || this.login || '?').charAt(0).toUpperCase() },
@@ -124,7 +148,13 @@ export default {
   },
   onShow() { startNotify(); this.load() },
   methods: {
-    ic(name) { return iconUri(name, '#4d5edb') },
+    ic(name) { return iconUri(name, '#2563eb') },
+
+    /** 分组是否收起：默认全收起，只有点开过的才是展开 */
+    isCollapsed(key) { return !this.opened[key] },
+    /** 点头部切换收起态；用 $set 让 Vue 追踪新 key */
+    toggle(key) { this.$set(this.opened, key, !this.opened[key]) },
+
     fullUrl(u) {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
@@ -203,7 +233,7 @@ export default {
       if (this.appIconMode(a) === 'img') return raw
       const def = { blog: 'note', photos: 'image', link: 'link' }[a.module] || 'grid'
       const name = raw && hasIcon(raw) ? raw : def
-      return iconUri(name, '#4d5edb')
+      return iconUri(name, '#2563eb')
     },
     /** 站内绝对路径补上服务器地址；已经是整地址的原样返回 */
     absolute(url, base) {
@@ -248,39 +278,75 @@ export default {
 .body__inner { padding: 24rpx; }
 
 .profile { display: flex; flex-direction: row; align-items: center; gap: 24rpx;
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; padding: 32rpx 28rpx; }
+  background: #fff; border: 1rpx solid #e7eaf3; border-radius: 22rpx; padding: 30rpx 26rpx; }
 .profile--press { background: #f2f6f6; }
 .profile__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: #e7edee; flex-shrink: 0; }
 .profile__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
 .profile__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 .profile__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
 .profile__name { font-size: 34rpx; font-weight: 700; color: #16232b; }
 .profile__id { font-size: 24rpx; color: #869aa1; }
-.profile__blog { font-size: 23rpx; color: #4d5edb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile__blog { font-size: 23rpx; color: #2563eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile__arrow { font-size: 44rpx; color: #bcc8ca; }
 
-.group-label { display: block; font-size: 23rpx; color: #869aa1; margin: 34rpx 8rpx 14rpx; }
-.group { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; overflow: hidden; }
-/* 紧跟门户应用下方的独立入口卡片：不带分组标题，靠自身留出上间距 */
-.group--gap { margin-top: 24rpx; }
+/* ── 折叠分组：一张白卡，头部当点击区。收起时只有头部一行 ───── */
+.fold {
+  background: #fff;
+  border: 1rpx solid #e7eaf3;
+  border-radius: 22rpx;
+  overflow: hidden;
+  margin-top: 18rpx;
+}
+.fold--single { padding: 0; }
 
-/* 门户应用：一排图标启动器（每行 4 个，超出自动换行） */
+.fold__head {
+  display: flex; flex-direction: row; align-items: center;
+  padding: 26rpx 26rpx;
+  gap: 14rpx;
+}
+.fold__head--press { background: #f5f7fc; }
+.fold__head--flat  { padding: 26rpx 26rpx; }
+
+.fold__title { flex: 1; font-size: 28rpx; font-weight: 600; color: #16232b; }
+.fold__title--wchip { margin-left: 4rpx; }
+
+.fold__count {
+  min-width: 40rpx; height: 36rpx; padding: 0 12rpx; border-radius: 18rpx;
+  background: #f0f2f8; color: #7a8891;
+  font-size: 20rpx; font-weight: 600; line-height: 36rpx; text-align: center;
+}
+
+.fold__chev {
+  font-size: 40rpx; color: #b9c6c8; line-height: 1;
+  transition: transform .2s ease;
+}
+.fold__chev--on { transform: rotate(90deg); color: #2563eb; }
+.fold__chev--go { color: #b9c6c8; }
+
+.fold__ic {
+  width: 56rpx; height: 56rpx; border-radius: 16rpx;
+  background: rgba(37, 99, 235, .1);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.fold__ic-img { width: 32rpx; height: 32rpx; }
+
+/* 门户应用：一排图标启动器（每行 4 个）。作为 fold 的展开内容出现 */
 .apps {
   display: flex; flex-direction: row; flex-wrap: wrap;
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx;
-  padding: 24rpx 12rpx 8rpx;
+  padding: 8rpx 12rpx 12rpx;
+  border-top: 1rpx solid #eef0f4;
 }
 .app {
   width: 25%; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; gap: 12rpx;
-  padding: 8rpx 0 24rpx;
+  padding: 16rpx 0 20rpx;
 }
 .app--press { opacity: .6; }
 .app__tile {
   position: relative; overflow: hidden;
   width: 92rpx; height: 92rpx; border-radius: 24rpx;
-  background: rgba(77, 94, 219, .1);
+  background: rgba(37, 99, 235, .1);
   display: flex; align-items: center; justify-content: center;
 }
 .app__icon { width: 46rpx; height: 46rpx; }
@@ -289,14 +355,26 @@ export default {
   font-size: 22rpx; color: #465a61; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.item { display: flex; flex-direction: row; align-items: center; padding: 26rpx 28rpx; border-bottom: 1rpx solid #e9eff0; gap: 20rpx; }
+
+/* 内嵌在 fold 里的列表：去掉外框，靠 fold 卡承担边框 */
+.group { background: #fff; }
+.group--nested { border-top: 1rpx solid #eef0f4; }
+
+.item {
+  display: flex; flex-direction: row; align-items: center;
+  padding: 22rpx 26rpx; gap: 20rpx;
+  border-bottom: 1rpx solid #f0f2f5;
+}
 .item--last { border-bottom: none; }
-.item--press { background: #f2f6f6; }
-.item__chip { width: 60rpx; height: 60rpx; border-radius: 16rpx; background: rgba(77, 94, 219, .1);
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.item--press { background: #f5f7fc; }
+.item__chip {
+  width: 60rpx; height: 60rpx; border-radius: 16rpx;
+  background: rgba(37, 99, 235, .1);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
 .item__chip-img { width: 34rpx; height: 34rpx; }
-.item__title { flex: 1; font-size: 28rpx; color: #16232b; }
-.item__arrow { font-size: 40rpx; color: #bcc8ca; }
+.item__title { flex: 1; font-size: 27rpx; color: #16232b; }
+.item__arrow { font-size: 38rpx; color: #bcc8ca; }
 
 .logout { height: 96rpx; border-radius: 20rpx; background: #fff; border: 1rpx solid rgba(220, 38, 38, .25);
   display: flex; align-items: center; justify-content: center; margin-top: 40rpx; }
