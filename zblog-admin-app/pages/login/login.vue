@@ -190,8 +190,8 @@ export default {
   },
   methods: {
     fieldIcon(key, name) {
-      // 输入框图标在白底上显示，聚焦时用登录页的紫罗兰主色
-      return iconUri(name, this.focusField === key ? '#4d5edb' : '#a9b7bf')
+      // 输入框图标：聚焦时高亮成登录按钮同一支蓝，非聚焦淡灰
+      return iconUri(name, this.focusField === key ? '#2563eb' : '#a9b7bf')
     },
     eyeIcon(on) {
       return iconUri(on ? 'eye' : 'eye-off', '#a9b7bf')
@@ -269,23 +269,23 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-/* ── 页面：靛蓝 → 深紫渐变，去掉之前的青绿感 ───────────── */
+/* ── 页面：白底黑字，视觉上跟系统 App 一致 ───────────── */
 .page {
   position: relative;
   min-height: 100vh;
-  background: linear-gradient(180deg, #6b7ce8 0%, #4548c9 55%, #2f2c94 100%);
+  background: #ffffff;
   padding: 0 56rpx 60rpx;
   overflow: hidden;
 }
 
-/* ── 背景星芒 ─────────────────────────────────────────── */
+/* ── 背景星芒：淡蓝调点缀，只在白底上做轻装饰 ───────── */
 .bg {
   position: fixed; left: 0; top: 0; right: 0; bottom: 0;
   z-index: 0; overflow: hidden; pointer-events: none;
 }
 .bg__star {
   position: absolute;
-  color: rgba(255, 255, 255, .14);
+  color: rgba(37, 99, 235, .10);
   font-size: 40rpx;
 }
 .bg__star--1 { top: 9%;  left: 10%; font-size: 46rpx; }
@@ -297,29 +297,29 @@ export default {
 
 .content { position: relative; z-index: 1; }
 
-/* ── 顶部标题：整体下移一段，避免标题贴着状态栏 ─────── */
+/* ── 顶部标题：黑字 ─────────────────────────────────── */
 .title {
   display: block;
   text-align: center;
-  color: #ffffff;
-  font-size: 42rpx;
-  font-weight: 700;
+  color: #16232b;
+  font-size: 44rpx;
+  font-weight: 800;
   letter-spacing: 2rpx;
-  padding: 88rpx 0 10rpx;
+  padding: 88rpx 0 12rpx;
 }
 .subtitle {
   display: block;
   text-align: center;
-  color: rgba(255, 255, 255, .82);
-  font-size: 25rpx;
+  color: #7a8891;
+  font-size: 26rpx;
 }
 
-/* ── 插画：写字气泡 + 钢笔 + 对话小气泡。收紧一点，同时让下面的表单不贴顶 ── */
+/* ── 插画：留出跟输入框之间的呼吸空间，别让账号框贴着钢笔尖 ─ */
 .illust {
   position: relative;
   width: 100%;
   height: 300rpx;
-  margin: 32rpx 0 56rpx;
+  margin: 40rpx 0 100rpx;
 }
 
 /* 装饰星芒 */
@@ -328,26 +328,27 @@ export default {
 .illust__spark--b { top: 76rpx;  right: 78rpx; font-size: 34rpx; color: #f4a5c0; }
 .illust__spark--c { bottom: 40rpx; left: 96rpx; font-size: 30rpx; color: #ffd67a; }
 
-/* 主气泡：里面几行「已写下的文字」 */
+/* 主气泡：里面几行「已写下的文字」。白底页面上加淡描边和柔投影，别糊成一片白 */
 .note {
   position: absolute;
   left: 50%; top: 50rpx;
   width: 340rpx; height: 236rpx;
   margin-left: -190rpx;
   background: #ffffff;
+  border: 2rpx solid #eef1f7;
   border-radius: 40rpx;
-  box-shadow: 0 22rpx 44rpx rgba(0, 0, 0, .18);
+  box-shadow: 0 18rpx 40rpx rgba(37, 99, 235, .12);
   padding: 46rpx 46rpx 0;
   transform: rotate(-4deg);
 }
 .note__line {
   height: 20rpx; border-radius: 10rpx;
-  background: #dcdff5;
+  background: #dbeafe;
   margin-bottom: 26rpx;
 }
 .note__line--1 { width: 78%; }
 .note__line--2 { width: 100%; }
-.note__line--3 { width: 54%; background: #ffd67a; }   /* 高亮一行，像写到一半 */
+.note__line--3 { width: 54%; background: #fbbf24; }   /* 高亮一行，像写到一半 */
 .note__tail {
   position: absolute;
   left: 54rpx; bottom: -18rpx;
@@ -370,8 +371,8 @@ export default {
   position: absolute; left: 40rpx; top: 14rpx;
   width: 170rpx; height: 34rpx;
   border-radius: 18rpx;
-  background: linear-gradient(90deg, #4d5edb, #2f2c94);
-  box-shadow: 0 8rpx 16rpx rgba(0, 0, 0, .2);
+  background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+  box-shadow: 0 8rpx 16rpx rgba(29, 78, 216, .28);
 }
 .pen__grip {
   position: absolute; left: 44rpx; top: 14rpx;
@@ -392,33 +393,30 @@ export default {
   position: absolute;
   left: 60rpx; top: 30rpx;
   width: 132rpx; height: 84rpx;
-  background: #2f2c94;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
   border-radius: 26rpx;
   border-bottom-left-radius: 6rpx;
   display: flex; align-items: center; justify-content: center;
   gap: 14rpx;
-  box-shadow: 0 14rpx 26rpx rgba(0, 0, 0, .2);
+  box-shadow: 0 14rpx 26rpx rgba(29, 78, 216, .3);
   animation: chipFloat 3.2s ease-in-out infinite;
 }
 .chip__dot { width: 16rpx; height: 16rpx; border-radius: 50%; background: #ffffff; }
 
-/* ── 输入框：白色胶囊，带图标分隔与显隐眼睛。第一个额外加点上间距，
-       避免紧接着插画顶上去 ─────────────────────────────── */
+/* ── 输入框：浅灰底，聚焦时描边成主蓝。白底页面上不再用大投影 ─── */
 .field {
   display: flex; flex-direction: row; align-items: center;
   height: 100rpx;
-  background: #ffffff;
+  background: #f4f6fa;
   border: 2rpx solid transparent;
   border-radius: 26rpx;
   padding: 0 12rpx 0 0;
   margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 20rpx rgba(24, 26, 90, .10);
-  transition: border-color .2s, box-shadow .2s, transform .2s;
+  transition: border-color .2s, background .2s, transform .2s;
 }
-.field:first-of-type { margin-top: 12rpx; }
 .field--on {
-  border-color: rgba(77, 94, 219, .55);
-  box-shadow: 0 12rpx 28rpx rgba(47, 44, 148, .22);
+  background: #ffffff;
+  border-color: #2563eb;
   transform: translateY(-2rpx);
 }
 .field__lead {
@@ -431,13 +429,13 @@ export default {
   content: '';
   position: absolute; right: 0; top: 28rpx; bottom: 28rpx;
   width: 2rpx;
-  background: #eef2f4;
+  background: #dfe5ee;
 }
 .field__icon { width: 38rpx; height: 38rpx; }
 .field__input {
   flex: 1; height: 100rpx;
   padding-left: 24rpx;
-  font-size: 29rpx; color: #1e3a44;
+  font-size: 29rpx; color: #16232b;
 }
 .ph { color: #a9b7bf; }
 .field__eye {
@@ -453,14 +451,14 @@ export default {
   padding: 6rpx 20rpx 0;
   display: flex; align-items: center;
 }
-.tipline__err  { font-size: 24rpx; color: #ffe1e1; }
-.tipline__hint { font-size: 24rpx; color: rgba(255, 255, 255, .8); }
+.tipline__err  { font-size: 24rpx; color: #dc2626; }
+.tipline__hint { font-size: 24rpx; color: #7a8891; }
 
-/* ── 主按钮：深靛实心胶囊，跟页面渐变呼应 ─────────────── */
+/* ── 主按钮：正蓝实心胶囊，白底页面上最抓眼的一块 ────── */
 .btn {
   height: 100rpx; border-radius: 28rpx;
-  background: linear-gradient(120deg, #4d5edb 0%, #2f2c94 100%);
-  box-shadow: 0 16rpx 30rpx rgba(47, 44, 148, .38);
+  background: linear-gradient(120deg, #3b82f6 0%, #2563eb 100%);
+  box-shadow: 0 12rpx 24rpx rgba(37, 99, 235, .32);
   display: flex; align-items: center; justify-content: center;
   margin-top: 14rpx;
 }
@@ -475,8 +473,8 @@ export default {
   display: flex; flex-direction: row; align-items: center; justify-content: center;
   margin-top: 40rpx;
 }
-.switch-line__text { font-size: 26rpx; color: rgba(255, 255, 255, .82); }
-.switch-line__link { font-size: 26rpx; color: #ffffff; font-weight: 700; padding: 8rpx; }
+.switch-line__text { font-size: 26rpx; color: #7a8891; }
+.switch-line__link { font-size: 26rpx; color: #2563eb; font-weight: 700; padding: 8rpx; }
 
 /* ── 版本号 ───────────────────────────────────────────── */
 .tip {
@@ -484,7 +482,7 @@ export default {
   display: flex; flex-direction: column; align-items: center;
 }
 .tip__ver {
-  font-size: 22rpx; color: rgba(255, 255, 255, .55); letter-spacing: 1rpx;
+  font-size: 22rpx; color: #b9c6c8; letter-spacing: 1rpx;
 }
 
 /* ── 关键帧 ───────────────────────────────────────────── */
