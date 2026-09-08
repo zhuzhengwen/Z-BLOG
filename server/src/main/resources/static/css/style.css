@@ -676,6 +676,94 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 .post-detail__footer { padding: 24px 38px; border-top: 1.5px solid var(--border-light); text-align: center; }
 .post-detail__meta-minimal { display: none; }
 
+/* ── 文章底：点赞人 ────────────────────────────────────────
+   微信朋友圈式：一行头像 + 昵称，展示上限 24 个，多的 +N */
+.post-likers {
+  padding: 20px 38px;
+  border-top: 1.5px solid var(--border-light);
+  background: var(--surface-2, transparent);
+}
+.post-likers__head {
+  display: flex; align-items: center; gap: 8px;
+  font-size: .88rem; color: var(--text-muted); margin-bottom: 12px;
+}
+.post-likers__ic { color: #ef4444; font-size: 1rem; }
+.post-likers__title { font-weight: 600; color: var(--text); }
+.post-likers__count { color: var(--text-subtle); font-size: .82rem; margin-left: auto; }
+.post-likers__list {
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+}
+.post-likers__item {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px 4px 4px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border-light);
+  color: var(--text); font-size: .8rem; text-decoration: none;
+  transition: background .12s, border-color .12s;
+}
+.post-likers__item:hover {
+  background: var(--mint-soft); border-color: var(--mint);
+}
+.post-likers__avatar {
+  width: 22px; height: 22px; border-radius: 50%; object-fit: cover;
+  background: var(--surface-2); flex-shrink: 0;
+}
+.post-likers__avatar--letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .7rem; font-weight: 600; color: var(--text-muted);
+}
+.post-likers__name { max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-likers__more {
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--surface); border: 1px dashed var(--border);
+  color: var(--text-muted); font-size: .8rem;
+}
+
+/* ── 文章底：评论区 ─────────────────────────────────────── */
+.post-comments {
+  padding: 20px 38px 32px;
+  border-top: 1.5px solid var(--border-light);
+}
+.post-comments__head {
+  display: flex; align-items: baseline; gap: 8px; margin-bottom: 16px;
+}
+.post-comments__title { font-size: 1rem; font-weight: 700; color: var(--text); }
+.post-comments__count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 24px; padding: 0 8px; height: 20px; border-radius: 999px;
+  background: var(--surface-2); font-size: .74rem; color: var(--text-muted);
+}
+.post-comments__loading, .post-comments__empty {
+  padding: 24px 0; text-align: center; color: var(--text-subtle); font-size: .86rem;
+}
+.post-comments__list { display: flex; flex-direction: column; gap: 18px; }
+
+.post-comment { display: flex; gap: 10px; }
+.post-comment__avatar {
+  width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+  background: var(--surface-2); flex-shrink: 0;
+}
+.post-comment__avatar--letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .82rem; font-weight: 600; color: var(--text-muted);
+}
+.post-comment__main { flex: 1; min-width: 0; }
+.post-comment__head {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;
+}
+.post-comment__name { font-size: .86rem; font-weight: 600; color: var(--text); }
+.post-comment__reply-to { font-size: .76rem; color: var(--mint-deep); }
+.post-comment__time { font-size: .74rem; color: var(--text-subtle); margin-left: auto; }
+.post-comment__body {
+  font-size: .9rem; line-height: 1.65; color: var(--text);
+  word-break: break-word; white-space: normal;
+}
+.post-comment__replies {
+  margin-top: 12px; padding: 10px 12px;
+  background: var(--surface-2); border-radius: var(--radius-sm);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.post-comment--reply .post-comment__avatar { width: 28px; height: 28px; }
+
 /* ── 17b. About Page ──────────────────────────────────────── */
 .about-page {
   background: var(--surface); border: 1.5px solid var(--border-light);
@@ -2413,6 +2501,8 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
 
   .post-detail__header { padding: 28px 24px 10px; }
   .post-detail__content { padding: 12px 24px 32px; }
+  .post-likers { padding: 16px 24px; }
+  .post-comments { padding: 16px 24px 28px; }
   .post-detail__footer { padding: 20px 24px; }
   .post-detail__title { font-size: 1.45rem; }
   .about-page__content { padding: 26px 24px; }

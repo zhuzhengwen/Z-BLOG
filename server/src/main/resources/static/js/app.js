@@ -1246,6 +1246,15 @@ class App {
       }
       // 更新页面标题
       document.title = `${issue.title} - ${this._siteTitle()}`;
+
+      // 点赞人 + 评论：两条独立请求并行拉，谁失败谁自己降级，不影响正文
+      this.api.getLikers(number).then(list => renderLikers(list))
+        .catch(() => renderLikers([]));
+      this.api.getComments(number).then(list => renderComments(list))
+        .catch(() => {
+          const box = document.getElementById('postCommentsList');
+          if (box) box.innerHTML = '<div class="post-comments__empty">评论加载失败</div>';
+        });
     } catch (e) {
       document.getElementById('postContent').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
     }

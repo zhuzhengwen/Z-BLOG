@@ -1,5 +1,6 @@
 package com.zblog.api;
 
+import com.zblog.api.dto.AuthorDto;
 import com.zblog.api.dto.CommentDto;
 import com.zblog.api.dto.LabelDto;
 import com.zblog.api.dto.PostDto;
@@ -84,6 +85,13 @@ public class PostController {
     @GetMapping("/posts/{number:\\d+}/comments")
     public List<CommentDto> listComments(@PathVariable int number) {
         return service.listComments(number)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
+    }
+
+    /** 某篇文章的点赞人列表：给文章详情页底部「N 人点过赞」用 */
+    @GetMapping("/posts/{number:\\d+}/likers")
+    public List<AuthorDto> listLikers(@PathVariable int number) {
+        return service.listLikers(number)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "文章不存在"));
     }
 

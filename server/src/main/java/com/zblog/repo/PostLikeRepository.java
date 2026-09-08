@@ -45,4 +45,12 @@ public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
     @Query("select pl.post.id, count(pl) from PostLike pl "
             + "where pl.post.id in :postIds group by pl.post.id")
     List<Object[]> countByPostIds(@Param("postIds") Collection<Long> postIds);
+
+    /**
+     * 某篇文章的点赞人列表，按点赞时间倒序（最近的靠前）。
+     * 用 fetch join 一次把 user 拿全，出事务就不用再懒加载。
+     */
+    @Query("select pl from PostLike pl join fetch pl.user "
+            + "where pl.post.id = :postId order by pl.createdAt desc")
+    List<PostLike> findByPostId(@Param("postId") Long postId);
 }

@@ -118,6 +118,11 @@ class ZApi {
     return this._get('/api/posts/' + encodeURIComponent(number) + '/comments');
   }
 
+  /** 某篇文章的点赞人列表（近赞在前） */
+  async getLikers(number) {
+    return this._get('/api/posts/' + encodeURIComponent(number) + '/likers');
+  }
+
   /** 搜索。就是带关键词的列表查询，没有单独的搜索接口 */
   async searchPosts(query, page = 1, perPage = 10) {
     const data = await this._get('/api/posts', {

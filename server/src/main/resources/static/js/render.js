@@ -499,7 +499,121 @@ function renderPostDetail(issue, categories) {
     <div class="post-detail__content markdown-body">
       ${content}
     </div>
+
+    <!-- 点赞人 + 评论：占位骨架，_showPost 拉到数据后替换 -->
+    <section class="post-likers" id="postLikers" hidden>
+      <div class="post-likers__head">
+        <span class="post-likers__ic" aria-hidden="true">❤</span>
+        <span class="post-likers__title">点赞</span>
+        <span class="post-likers__count" id="postLikersCount"></span>
+      </div>
+      <div class="post-likers__list" id="postLikersList"></div>
+    </section>
+
+    <section class="post-comments" id="postComments">
+      <div class="post-comments__head">
+        <span class="post-comments__title">评论</span>
+        <span class="post-comments__count" id="postCommentsCount">${issue.comments || 0}</span>
+      </div>
+      <div class="post-comments__list" id="postCommentsList">
+        <div class="post-comments__loading">加载中…</div>
+      </div>
+    </section>
   </article>`;
+}
+
+/**
+ * 点赞人小格：头像 + 悬停显示昵称。
+ * 展示上限 24 个，多的挂 "+N" 表示还有多少人。
+ */
+function renderLikers(list) {
+  list = Array.isArray(list) ? list : [];
+  const box = document.getElementById('postLikers');
+  const listEl = document.getElementById('postLikersList');
+  const countEl = document.getElementById('postLikersCount');
+  if (!box || !listEl) return;
+
+  if (!list.length) { box.hidden = true; return; }
+  box.hidden = false;
+  countEl.textContent = list.length + ' 人';
+
+  const MAX = 24;
+  const shown = list.slice(0, MAX);
+  const more = Math.max(0, list.length - MAX);
+
+  listEl.innerHTML =
+    shown.map(u => `
+      <a class="post-likers__item" href="#/u/${encodeURIComponent(u.login || '')}"
+         title="${escapeHtml(u.name || u.login || '')}">
+        ${renderAvatar(u, 'post-likers__avatar')}
+        <span class="post-likers__name">${escapeHtml(u.name || u.login || '匿名')}</span>
+      </a>`).join('')
+    + (more ? `<span class="post-likers__more">+${more}</span>` : '');
+}
+
+/**
+ * 评论区：一层顶层评论，被回复的挂在下面（复用后端 parentId / replyTo）。
+ * 未登录也能看，看谁点了赞、看谁说了什么，是「文章底」最该有的两块。
+ */
+function renderComments(list) {
+  list = Array.isArray(list) ? list : [];
+  const listEl = document.getElementById('postCommentsList');
+  const countEl = document.getElementById('postCommentsCount');
+  if (!listEl) return;
+
+  if (countEl) countEl.textContent = String(list.length);
+
+  if (!list.length) {
+    listEl.innerHTML = '<div class="post-comments__empty">还没有评论，快来抢沙发</div>';
+    return;
+  }
+
+  // 分层：顶层评论按时间正序；下面挂它的直接回复
+  const byParent = new Map();
+  const roots = [];
+  list.forEach(c => {
+    if (c.parentId) {
+      if (!byParent.has(c.parentId)) byParent.set(c.parentId, []);
+      byParent.get(c.parentId).push(c);
+    } else {
+      roots.push(c);
+    }
+  });
+
+  listEl.innerHTML = roots.map(c => renderCommentItem(c, byParent)).join('');
+}
+
+function renderCommentItem(c, byParent) {
+  const kids = byParent.get(c.id) || [];
+  const a = c.author || {};
+  return `
+  <div class="post-comment">
+    ${renderAvatar(a, 'post-comment__avatar')}
+    <div class="post-comment__main">
+      <div class="post-comment__head">
+        <span class="post-comment__name">${escapeHtml(a.name || a.login || '匿名')}</span>
+        <time class="post-comment__time" title="${formatFullDate(c.createdAt)}">${formatDate(c.createdAt)}</time>
+      </div>
+      <div class="post-comment__body">${escapeHtml(c.body || '').replace(/\n/g, '<br>')}</div>
+      ${kids.length ? `<div class="post-comment__replies">${
+        kids.map(k => {
+          const ka = k.author || {};
+          return `
+          <div class="post-comment post-comment--reply">
+            ${renderAvatar(ka, 'post-comment__avatar')}
+            <div class="post-comment__main">
+              <div class="post-comment__head">
+                <span class="post-comment__name">${escapeHtml(ka.name || ka.login || '匿名')}</span>
+                ${k.replyTo ? `<span class="post-comment__reply-to">回复 @${escapeHtml(k.replyTo)}</span>` : ''}
+                <time class="post-comment__time" title="${formatFullDate(k.createdAt)}">${formatDate(k.createdAt)}</time>
+              </div>
+              <div class="post-comment__body">${escapeHtml(k.body || '').replace(/\n/g, '<br>')}</div>
+            </div>
+          </div>`;
+        }).join('')
+      }</div>` : ''}
+    </div>
+  </div>`;
 }
 
 /**

@@ -130,6 +130,20 @@ public class BlogService {
     }
 
     /**
+     * 某篇文章的点赞人列表：最近点赞的排前面，只暴露昵称/头像/登录名。
+     * 文章不可见时返回空 Optional，让上层照常返回 404，别泄露草稿的存在。
+     */
+    public Optional<List<com.zblog.api.dto.AuthorDto>> listLikers(int number) {
+        return posts.findByNumber(number)
+                .filter(this::visible)
+                .map(post -> likes.findByPostId(post.getId()).stream()
+                        .map(pl -> pl.getUser())
+                        .filter(java.util.Objects::nonNull)
+                        .map(mapper::toAuthor)
+                        .collect(Collectors.toList()));
+    }
+
+    /**
      * 这篇文章此刻的访问者能不能看：已发布对所有人可见；草稿只对作者本人
      * 和站长可见。判断当前登录者用 AccountService，未登录时只看得到已发布的。
      */
