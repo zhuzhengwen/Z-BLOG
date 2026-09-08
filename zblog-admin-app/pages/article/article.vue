@@ -116,27 +116,44 @@ export default {
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
-.body__inner { padding: 32rpx 36rpx; }
+/* 左右改用 24rpx，比原来 36rpx 宽一截；rich-text 里的行本来就有内衬感，不用外壳再挤 */
+.body__inner { padding: 28rpx 24rpx 40rpx; }
 
-.title { display: block; font-size: 44rpx; font-weight: 800; color: #16232b; line-height: 1.35; }
+.title {
+  display: block; font-size: 46rpx; font-weight: 800; color: #16232b;
+  line-height: 1.32; letter-spacing: -0.5rpx;
+  padding: 0 4rpx;
+}
 
-.meta { display: flex; flex-direction: row; align-items: center; gap: 12rpx; margin-top: 24rpx; flex-wrap: wrap; }
+.meta {
+  display: flex; flex-direction: row; align-items: center;
+  gap: 14rpx; margin-top: 26rpx; flex-wrap: wrap;
+  padding: 0 4rpx;
+}
 .meta__avatar { width: 56rpx; height: 56rpx; border-radius: 14rpx; background: #e7edee; }
 .meta__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
 .meta__letter { font-size: 26rpx; font-weight: 700; color: #fff; }
-.meta__author { font-size: 25rpx; color: #4d5edb; font-weight: 600; }
+.meta__author { font-size: 25rpx; color: #2563eb; font-weight: 600; }
 .meta__dot { font-size: 22rpx; color: #b9c6c8; }
 .meta__time, .meta__views { font-size: 23rpx; color: #869aa1; }
 
-.tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 22rpx; }
-.tag { font-size: 22rpx; padding: 6rpx 18rpx; border-radius: 99rpx; }
-.tag--menu { background: rgba(77, 94, 219, .1); color: #4d5edb; }
-.tag--label { background: #e9eff0; color: #566a71; }
+.tags {
+  display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx;
+  margin-top: 22rpx; padding: 0 4rpx;
+}
+.tag { font-size: 22rpx; padding: 6rpx 16rpx; border-radius: 99rpx; line-height: 1.4; }
+.tag--menu  { background: rgba(37, 99, 235, .1); color: #2563eb; }
+.tag--label { background: #eef1f6; color: #566a71; }
 
-.divider { height: 1rpx; background: #e7edee; margin: 30rpx 0 8rpx; }
+.divider { height: 1rpx; background: #eef0f4; margin: 32rpx 4rpx 20rpx; }
 
-.content { font-size: 30rpx; color: #22333b; line-height: 1.8; }
+/* 正文：rich-text 会以最外层 <div> 承接 nodes，字号/行高在这里定；
+   markdown.js 内部为块级元素补了 margin，这里控制画布宽度就够 */
+.content {
+  font-size: 32rpx; color: #16232b; line-height: 1.8;
+  word-break: break-word;
+}
 
 .tip { padding: 80rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: #869aa1; }
