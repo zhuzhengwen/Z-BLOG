@@ -124,7 +124,7 @@ export default {
   },
   onShow() { startNotify(); this.load() },
   methods: {
-    ic(name) { return iconUri(name, '#12808c') },
+    ic(name) { return iconUri(name, '#4d5edb') },
     fullUrl(u) {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
@@ -203,7 +203,7 @@ export default {
       if (this.appIconMode(a) === 'img') return raw
       const def = { blog: 'note', photos: 'image', link: 'link' }[a.module] || 'grid'
       const name = raw && hasIcon(raw) ? raw : def
-      return iconUri(name, '#12808c')
+      return iconUri(name, '#4d5edb')
     },
     /** 站内绝对路径补上服务器地址；已经是整地址的原样返回 */
     absolute(url, base) {
@@ -252,12 +252,12 @@ export default {
 .profile--press { background: #f2f6f6; }
 .profile__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: #e7edee; flex-shrink: 0; }
 .profile__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #12808c 0%, #0c626c 100%); }
+  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
 .profile__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 .profile__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
 .profile__name { font-size: 34rpx; font-weight: 700; color: #16232b; }
 .profile__id { font-size: 24rpx; color: #869aa1; }
-.profile__blog { font-size: 23rpx; color: #12808c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile__blog { font-size: 23rpx; color: #4d5edb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile__arrow { font-size: 44rpx; color: #bcc8ca; }
 
 .group-label { display: block; font-size: 23rpx; color: #869aa1; margin: 34rpx 8rpx 14rpx; }
@@ -280,7 +280,7 @@ export default {
 .app__tile {
   position: relative; overflow: hidden;
   width: 92rpx; height: 92rpx; border-radius: 24rpx;
-  background: rgba(18, 128, 140, .1);
+  background: rgba(77, 94, 219, .1);
   display: flex; align-items: center; justify-content: center;
 }
 .app__icon { width: 46rpx; height: 46rpx; }
@@ -292,7 +292,7 @@ export default {
 .item { display: flex; flex-direction: row; align-items: center; padding: 26rpx 28rpx; border-bottom: 1rpx solid #e9eff0; gap: 20rpx; }
 .item--last { border-bottom: none; }
 .item--press { background: #f2f6f6; }
-.item__chip { width: 60rpx; height: 60rpx; border-radius: 16rpx; background: rgba(18, 128, 140, .1);
+.item__chip { width: 60rpx; height: 60rpx; border-radius: 16rpx; background: rgba(77, 94, 219, .1);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .item__chip-img { width: 34rpx; height: 34rpx; }
 .item__title { flex: 1; font-size: 28rpx; color: #16232b; }

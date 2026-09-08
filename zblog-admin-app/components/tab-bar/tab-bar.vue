@@ -14,7 +14,8 @@
         <!-- 通讯录：有待处理好友请求时一个小红点 -->
         <view v-else-if="t.key === 'contacts' && requests > 0" class="tabbar__dot"></view>
       </view>
-      <text class="tabbar__label" :class="{ 'tabbar__label--on': active === t.key }">{{ t.label }}</text>
+      <text class="tabbar__label" :class="{ 'tabbar__label--on': active === t.key }"
+        :style="active === t.key ? { color: primary } : null">{{ t.label }}</text>
     </view>
   </view>
 </template>
@@ -22,6 +23,7 @@
 <script>
 import { store } from '../../utils/store.js'
 import { iconUri } from '../../utils/icons.js'
+import { getPrimary } from '../../utils/theme.js'
 
 const ROUTES = {
   messages: '/pages/tab-messages/tab-messages',
@@ -45,15 +47,25 @@ export default {
         { key: 'moments',  label: '朋友圈' },
         { key: 'me',       label: '我的' },
       ],
+      // 选中态图标 / 文字色跟着用户在设置里挑的主题色走
+      primary: getPrimary(),
     }
   },
   computed: {
     unread()   { return store.unread },
     requests() { return store.requests },
   },
+  mounted() {
+    // 设置页改了主题就立刻广播过来，不用等页面重进
+    this._onThemeChange = (t) => { this.primary = t.primary }
+    uni.$on('theme:change', this._onThemeChange)
+  },
+  beforeDestroy() {
+    uni.$off('theme:change', this._onThemeChange)
+  },
   methods: {
     iconOf(key) {
-      return iconUri(ICON[key], this.active === key ? '#12808c' : '#8f9fa4')
+      return iconUri(ICON[key], this.active === key ? this.primary : '#8f9fa4')
     },
     go(t) {
       if (t.key === this.active) return
@@ -94,7 +106,8 @@ export default {
 .tabbar__icon { width: 46rpx; height: 46rpx; }
 
 .tabbar__label { font-size: 21rpx; color: #8f9fa4; transition: color .2s; }
-.tabbar__label--on { color: #12808c; font-weight: 600; }
+/* --on 只加粗；颜色由父组件按主题色内联注入，避免这里写死一支颜色 */
+.tabbar__label--on { font-weight: 600; }
 
 /* 未读数角标 */
 .tabbar__badge {

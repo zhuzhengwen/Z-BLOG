@@ -366,11 +366,11 @@ export default {
   border: 1rpx solid transparent;
 }
 .tab--active {
-  background: rgba(18, 128, 140, .1);
-  border-color: rgba(18, 128, 140, .3);
+  background: rgba(77, 94, 219, .1);
+  border-color: rgba(77, 94, 219, .3);
 }
 .tab__text { font-size: 25rpx; color: #566a71; }
-.tab__text--active { color: #12808c; font-weight: 600; }
+.tab__text--active { color: #4d5edb; font-weight: 600; }
 
 /* ── 列表 ─────────────────────────────────────────────── */
 .list { flex: 1; height: 0; }
@@ -430,7 +430,7 @@ export default {
   margin-top: 16rpx;
 }
 .card__meta-text { font-size: 22rpx; color: #869aa1; }
-.card__meta-author { color: #12808c; font-weight: 500; }
+.card__meta-author { color: #4d5edb; font-weight: 500; }
 
 /* 骨架 */
 .sk {
@@ -460,7 +460,7 @@ export default {
   background: #fff; border: 1rpx solid #e2e9ea;
 }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #12808c; }
+.state__btn-text { font-size: 26rpx; color: #4d5edb; }
 
 .footer { padding: 24rpx 0 8rpx; text-align: center; }
 .footer__text { font-size: 23rpx; color: #869aa1; }
@@ -472,8 +472,8 @@ export default {
   bottom: calc(48rpx + env(safe-area-inset-bottom));
   height: 100rpx; border-radius: 50rpx;
   padding: 0 40rpx;
-  background: linear-gradient(180deg, #12808c 0%, #0c626c 100%);
-  box-shadow: 0 10rpx 30rpx rgba(18, 128, 140, .38);
+  background: linear-gradient(180deg, #4d5edb 0%, #3a48b8 100%);
+  box-shadow: 0 10rpx 30rpx rgba(77, 94, 219, .38);
   display: flex; flex-direction: row; align-items: center; gap: 12rpx;
   z-index: 50;
 }

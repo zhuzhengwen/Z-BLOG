@@ -88,14 +88,14 @@ export function renderMarkdown(text = '', serverBase = '') {
     .replace(/^#\s+(.*)$/gm,      '<h1 style="font-size:22px;font-weight:800;margin:20px 0 10px">$1</h1>')
     // 引用（支持多行合并）
     .replace(/^&gt;\s?(.*)$/gm,
-      '<blockquote style="border-left:3px solid #12808c;background:#e6f2f3;margin:10px 0;padding:8px 12px;color:#465a61">$1</blockquote>')
+      '<blockquote style="border-left:3px solid #4d5edb;background:#e6f2f3;margin:10px 0;padding:8px 12px;color:#465a61">$1</blockquote>')
     // 分隔线
     .replace(/^---+$/gm, '<hr style="border:none;height:1px;background:linear-gradient(90deg,transparent,#d1dde0,transparent);margin:18px 0">')
     .replace(/^\*\*\*+$/gm, '<hr style="border:none;height:1px;background:linear-gradient(90deg,transparent,#d1dde0,transparent);margin:18px 0">')
     // 任务列表（要在普通列表之前匹配）
     .replace(/^\s*[-*+]\s+\[x\]\s+(.*)$/gm,
       '<div style="margin:6px 0 6px 12px;line-height:1.7;display:flex;align-items:center">' +
-      '<span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:#12808c;color:#fff;font-size:11px;text-align:center;line-height:16px;margin-right:8px;flex-shrink:0">✓</span>' +
+      '<span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:#4d5edb;color:#fff;font-size:11px;text-align:center;line-height:16px;margin-right:8px;flex-shrink:0">✓</span>' +
       '<span style="color:#8f9fa4;text-decoration:line-through">$1</span></div>')
     .replace(/^\s*[-*+]\s+\[\s\]\s+(.*)$/gm,
       '<div style="margin:6px 0 6px 12px;line-height:1.7;display:flex;align-items:center">' +
@@ -104,7 +104,7 @@ export function renderMarkdown(text = '', serverBase = '') {
     // 图片、链接
     .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,
       (_, alt, url) => `<img src="${absolutize(url)}" alt="${alt}" style="max-width:100%;border-radius:8px;margin:8px 0">`)
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" style="color:#12808c;font-weight:600">$1</a>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" style="color:#4d5edb;font-weight:600">$1</a>')
     // 行内强调
     .replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>')
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
@@ -115,7 +115,7 @@ export function renderMarkdown(text = '', serverBase = '') {
     .replace(/==([^=\n]+)==/g, '<span style="background:rgba(250,204,21,.32);padding:1px 4px;border-radius:3px">$1</span>')
     // 行内代码
     .replace(/`([^`\n]+)`/g,
-      '<code style="background:#e6f2f3;color:#12808c;padding:2px 6px;border-radius:4px;font-size:13px">$1</code>')
+      '<code style="background:#e6f2f3;color:#4d5edb;padding:2px 6px;border-radius:4px;font-size:13px">$1</code>')
     // 上标 / 下标
     .replace(/\^([^\s^]+)\^/g, '<sup style="font-size:0.78em">$1</sup>')
     .replace(/~([^\s~]+)~/g, '<sub style="font-size:0.78em">$1</sub>')

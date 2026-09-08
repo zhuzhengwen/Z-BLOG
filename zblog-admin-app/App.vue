@@ -1,11 +1,17 @@
 <script>
 import { isLoggedIn } from './utils/auth.js'
 import { startNotify } from './utils/notify.js'
+import { getTheme } from './utils/theme.js'
 
 export default {
   onLaunch() {
     // Android 13+ 发通知要先要权限，best-effort 申请一次
     this.ensureNotifyPermission()
+    // 首次加载读一次存储里的主题色，广播给所有已挂载的组件（tab 栏等）
+    try {
+      const t = getTheme()
+      uni.$emit('theme:change', t)
+    } catch (_) { /* 环境不支持事件总线也不影响启动 */ }
     // 首页固定是登录页；已经登录过就直接换成消息 tab（微信式首页）
     if (isLoggedIn()) {
       uni.reLaunch({ url: '/pages/tab-messages/tab-messages' })

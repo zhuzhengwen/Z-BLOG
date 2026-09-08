@@ -123,15 +123,15 @@ export default {
 .meta { display: flex; flex-direction: row; align-items: center; gap: 12rpx; margin-top: 24rpx; flex-wrap: wrap; }
 .meta__avatar { width: 56rpx; height: 56rpx; border-radius: 14rpx; background: #e7edee; }
 .meta__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #12808c 0%, #0c626c 100%); }
+  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
 .meta__letter { font-size: 26rpx; font-weight: 700; color: #fff; }
-.meta__author { font-size: 25rpx; color: #12808c; font-weight: 600; }
+.meta__author { font-size: 25rpx; color: #4d5edb; font-weight: 600; }
 .meta__dot { font-size: 22rpx; color: #b9c6c8; }
 .meta__time, .meta__views { font-size: 23rpx; color: #869aa1; }
 
 .tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 22rpx; }
 .tag { font-size: 22rpx; padding: 6rpx 18rpx; border-radius: 99rpx; }
-.tag--menu { background: rgba(18, 128, 140, .1); color: #12808c; }
+.tag--menu { background: rgba(77, 94, 219, .1); color: #4d5edb; }
 .tag--label { background: #e9eff0; color: #566a71; }
 
 .divider { height: 1rpx; background: #e7edee; margin: 30rpx 0 8rpx; }
@@ -145,5 +145,5 @@ export default {
 .state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
 .state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #12808c; }
+.state__btn-text { font-size: 26rpx; color: #4d5edb; }
 </style>

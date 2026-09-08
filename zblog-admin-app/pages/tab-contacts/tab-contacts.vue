@@ -175,7 +175,7 @@ export default {
   },
   computed: {
     requests() { return store.requests },
-    plusIcon() { return iconUri('plus', '#12808c') },
+    plusIcon() { return iconUri('plus', '#4d5edb') },
     /** 搜索词（小写），过滤和高亮都用它 */
     query() { return this.keyword.trim().toLowerCase() },
     pendingText() {
@@ -322,7 +322,7 @@ export default {
 .topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 28rpx 18rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 4rpx 14rpx; }
 .topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #16232b; }
-.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(18, 128, 140, .1);
+.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(77, 94, 219, .1);
   display: flex; align-items: center; justify-content: center; }
 .icon-btn--press { opacity: .6; }
 .icon-btn__svg { width: 40rpx; height: 40rpx; }
@@ -377,7 +377,7 @@ export default {
 .row__mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .row__name { font-size: 29rpx; font-weight: 600; color: #16232b;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row__hit { color: #12808c; }
+.row__hit { color: #4d5edb; }
 .row__bio { font-size: 23rpx; color: #869aa1;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row__count { flex-shrink: 0; font-size: 21rpx; color: #869aa1; background: #e9eff0;
@@ -391,7 +391,7 @@ export default {
 .index--on { background: rgba(15, 23, 42, .06); }
 .index__item { width: 40rpx; display: flex; align-items: center; justify-content: center; }
 .index__text { font-size: 20rpx; font-weight: 600; color: #869aa1; line-height: 1; }
-.index__text--on { color: #12808c; }
+.index__text--on { color: #4d5edb; }
 
 .bubble { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
   z-index: 21; width: 132rpx; height: 132rpx; border-radius: 28rpx; background: rgba(15, 23, 42, .78);
@@ -404,7 +404,7 @@ export default {
 .state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
 .state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #12808c; }
+.state__btn-text { font-size: 26rpx; color: #4d5edb; }
 
 .tip { padding: 90rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: #869aa1; }

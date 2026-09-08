@@ -162,7 +162,7 @@
               <text class="pin-row__title">置顶文章</text>
               <text class="pin-row__sub">置顶的文章排在博客最前面</text>
             </view>
-            <switch :checked="pinned" color="#12808c" style="transform: scale(.9)"
+            <switch :checked="pinned" color="#4d5edb" style="transform: scale(.9)"
               @change="onPinChange" />
           </view>
 
@@ -172,7 +172,7 @@
               <text class="pin-row__title">图片同步到相册</text>
               <text class="pin-row__sub">关闭后，这篇文章的图片不再出现在相册里</text>
             </view>
-            <switch :checked="syncPhotos" color="#12808c" style="transform: scale(.9)"
+            <switch :checked="syncPhotos" color="#4d5edb" style="transform: scale(.9)"
               @change="onSyncPhotosChange($event.detail.value)" />
           </view>
 
@@ -625,7 +625,7 @@ export default {
 /* ── 顶栏：深靛蓝渐变，专业写作工具的质感 ─────────────── */
 .topbar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: linear-gradient(135deg, #1e1b4b 0%, #0a4a52 58%, #0c626c 100%);
+  background: linear-gradient(135deg, #1e1b4b 0%, #0a4a52 58%, #3a48b8 100%);
   padding-left: 20rpx; padding-right: 20rpx;
   box-shadow: 0 10rpx 34rpx rgba(30, 27, 75, .28);
 }
@@ -655,7 +655,7 @@ export default {
 }
 .save-btn--press { transform: scale(.96); }
 .save-btn--busy  { opacity: .55; }
-.save-btn__text { font-size: 26rpx; font-weight: 700; color: #0c626c; letter-spacing: 1rpx; }
+.save-btn__text { font-size: 26rpx; font-weight: 700; color: #3a48b8; letter-spacing: 1rpx; }
 
 /* 编辑/预览切换 */
 .segment {
@@ -678,7 +678,7 @@ export default {
 .state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 24rpx; }
 .state__spinner {
   width: 56rpx; height: 56rpx; border-radius: 50%;
-  border: 5rpx solid #e4e7f4; border-top-color: #12808c;
+  border: 5rpx solid #e4e7f4; border-top-color: #4d5edb;
   animation: spin .8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -693,7 +693,7 @@ export default {
 }
 .paper__accent {
   height: 8rpx;
-  background: linear-gradient(90deg, #12808c 0%, #2aa0aa 50%, #ec4899 100%);
+  background: linear-gradient(90deg, #4d5edb 0%, #2aa0aa 50%, #ec4899 100%);
 }
 .paper__inner { padding: 30rpx 30rpx 24rpx; }
 
@@ -724,7 +724,7 @@ export default {
 }
 .tool--press { background: #e4e7fb; transform: scale(.94); }
 .tool__text { font-size: 26rpx; font-weight: 700; color: #4b5563; }
-.tool--img { margin-left: auto; background: linear-gradient(135deg, #12808c 0%, #0c626c 100%);
+.tool--img { margin-left: auto; background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%);
   box-shadow: 0 6rpx 16rpx rgba(79, 70, 229, .3); }
 .tool__text--img { color: #fff; }
 
@@ -792,11 +792,11 @@ export default {
   padding: 10rpx 12rpx 10rpx 20rpx; border-radius: 14rpx;
   background: rgba(99, 102, 241, .1); border: 1rpx solid rgba(99, 102, 241, .3);
 }
-.tag-token__text { font-size: 24rpx; color: #0c626c; font-weight: 600; }
+.tag-token__text { font-size: 24rpx; color: #3a48b8; font-weight: 600; }
 .tag-token__x {
   width: 32rpx; height: 32rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 30rpx; color: #23a3ad; line-height: 1; margin-top: -2rpx;
+  font-size: 30rpx; color: #6b7cf0; line-height: 1; margin-top: -2rpx;
 }
 
 .chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 14rpx; }
@@ -808,9 +808,9 @@ export default {
 .chip--press { opacity: .7; }
 .chip--on { background: rgba(99, 102, 241, .1); border-color: rgba(99, 102, 241, .4); }
 .chip__dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #bcc8ca; }
-.chip__dot--on { background: #12808c; }
+.chip__dot--on { background: #4d5edb; }
 .chip__text { font-size: 24rpx; color: #586a70; }
-.chip__text--on { color: #0c626c; font-weight: 600; }
+.chip__text--on { color: #3a48b8; font-weight: 600; }
 
 .pin-row {
   display: flex; flex-direction: row; align-items: center;
@@ -829,7 +829,7 @@ export default {
   display: flex; align-items: center; justify-content: center;
 }
 .btn-draft--press { background: #f0f4f4; }
-.btn-draft__text { font-size: 28rpx; font-weight: 600; color: #0c626c; }
+.btn-draft__text { font-size: 28rpx; font-weight: 600; color: #3a48b8; }
 
 .btn-del {
   height: 84rpx; border-radius: 22rpx;
@@ -845,7 +845,7 @@ export default {
 }
 .preview__accent {
   height: 8rpx;
-  background: linear-gradient(90deg, #12808c 0%, #2aa0aa 50%, #ec4899 100%);
+  background: linear-gradient(90deg, #4d5edb 0%, #2aa0aa 50%, #ec4899 100%);
 }
 .preview__inner { padding: 36rpx 32rpx; }
 .preview__title {
@@ -857,7 +857,7 @@ export default {
 .preview__meta-text { font-size: 22rpx; color: #8f9fa4; }
 .preview__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
 .preview__tag {
-  font-size: 21rpx; color: #0c626c; background: rgba(99, 102, 241, .1);
+  font-size: 21rpx; color: #3a48b8; background: rgba(99, 102, 241, .1);
   padding: 6rpx 18rpx; border-radius: 99rpx;
 }
 .preview__divider { height: 1rpx; background: #e9eff0; margin: 26rpx 0; }

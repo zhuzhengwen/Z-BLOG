@@ -190,8 +190,8 @@ export default {
   },
   methods: {
     fieldIcon(key, name) {
-      // 输入框图标在白底上显示，用主题青蓝色 / 灰色
-      return iconUri(name, this.focusField === key ? '#2f7d92' : '#a9b7bf')
+      // 输入框图标在白底上显示，聚焦时用登录页的紫罗兰主色
+      return iconUri(name, this.focusField === key ? '#4d5edb' : '#a9b7bf')
     },
     eyeIcon(on) {
       return iconUri(on ? 'eye' : 'eye-off', '#a9b7bf')
@@ -269,11 +269,11 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-/* ── 页面：青蓝实色底 ─────────────────────────────────── */
+/* ── 页面：靛蓝 → 深紫渐变，去掉之前的青绿感 ───────────── */
 .page {
   position: relative;
   min-height: 100vh;
-  background: linear-gradient(180deg, #4fa6b8 0%, #3f8ea0 100%);
+  background: linear-gradient(180deg, #6b7ce8 0%, #4548c9 55%, #2f2c94 100%);
   padding: 0 56rpx 60rpx;
   overflow: hidden;
 }
@@ -297,7 +297,7 @@ export default {
 
 .content { position: relative; z-index: 1; }
 
-/* ── 顶部标题 ─────────────────────────────────────────── */
+/* ── 顶部标题：整体下移一段，避免标题贴着状态栏 ─────── */
 .title {
   display: block;
   text-align: center;
@@ -305,21 +305,21 @@ export default {
   font-size: 42rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
-  padding: 44rpx 0 8rpx;
+  padding: 88rpx 0 10rpx;
 }
 .subtitle {
   display: block;
   text-align: center;
-  color: rgba(255, 255, 255, .78);
+  color: rgba(255, 255, 255, .82);
   font-size: 25rpx;
 }
 
-/* ── 插画：写字气泡 + 钢笔 + 对话小气泡 ───────────────── */
+/* ── 插画：写字气泡 + 钢笔 + 对话小气泡。收紧一点，同时让下面的表单不贴顶 ── */
 .illust {
   position: relative;
   width: 100%;
-  height: 360rpx;
-  margin: 24rpx 0 36rpx;
+  height: 300rpx;
+  margin: 32rpx 0 56rpx;
 }
 
 /* 装饰星芒 */
@@ -342,7 +342,7 @@ export default {
 }
 .note__line {
   height: 20rpx; border-radius: 10rpx;
-  background: #cfe6ec;
+  background: #dcdff5;
   margin-bottom: 26rpx;
 }
 .note__line--1 { width: 78%; }
@@ -370,7 +370,7 @@ export default {
   position: absolute; left: 40rpx; top: 14rpx;
   width: 170rpx; height: 34rpx;
   border-radius: 18rpx;
-  background: linear-gradient(90deg, #2f7d92, #1e3a44);
+  background: linear-gradient(90deg, #4d5edb, #2f2c94);
   box-shadow: 0 8rpx 16rpx rgba(0, 0, 0, .2);
 }
 .pen__grip {
@@ -392,7 +392,7 @@ export default {
   position: absolute;
   left: 60rpx; top: 30rpx;
   width: 132rpx; height: 84rpx;
-  background: #1e3a44;
+  background: #2f2c94;
   border-radius: 26rpx;
   border-bottom-left-radius: 6rpx;
   display: flex; align-items: center; justify-content: center;
@@ -402,7 +402,8 @@ export default {
 }
 .chip__dot { width: 16rpx; height: 16rpx; border-radius: 50%; background: #ffffff; }
 
-/* ── 输入框：白色胶囊，带图标分隔与显隐眼睛 ───────────── */
+/* ── 输入框：白色胶囊，带图标分隔与显隐眼睛。第一个额外加点上间距，
+       避免紧接着插画顶上去 ─────────────────────────────── */
 .field {
   display: flex; flex-direction: row; align-items: center;
   height: 100rpx;
@@ -411,12 +412,13 @@ export default {
   border-radius: 26rpx;
   padding: 0 12rpx 0 0;
   margin-bottom: 24rpx;
-  box-shadow: 0 8rpx 20rpx rgba(30, 58, 68, .10);
+  box-shadow: 0 8rpx 20rpx rgba(24, 26, 90, .10);
   transition: border-color .2s, box-shadow .2s, transform .2s;
 }
+.field:first-of-type { margin-top: 12rpx; }
 .field--on {
-  border-color: rgba(47, 125, 146, .5);
-  box-shadow: 0 12rpx 28rpx rgba(30, 58, 68, .18);
+  border-color: rgba(77, 94, 219, .55);
+  box-shadow: 0 12rpx 28rpx rgba(47, 44, 148, .22);
   transform: translateY(-2rpx);
 }
 .field__lead {
@@ -454,11 +456,11 @@ export default {
 .tipline__err  { font-size: 24rpx; color: #ffe1e1; }
 .tipline__hint { font-size: 24rpx; color: rgba(255, 255, 255, .8); }
 
-/* ── 主按钮：深色实心胶囊 ─────────────────────────────── */
+/* ── 主按钮：深靛实心胶囊，跟页面渐变呼应 ─────────────── */
 .btn {
   height: 100rpx; border-radius: 28rpx;
-  background: linear-gradient(120deg, #234852 0%, #1e3a44 100%);
-  box-shadow: 0 16rpx 30rpx rgba(30, 58, 68, .32);
+  background: linear-gradient(120deg, #4d5edb 0%, #2f2c94 100%);
+  box-shadow: 0 16rpx 30rpx rgba(47, 44, 148, .38);
   display: flex; align-items: center; justify-content: center;
   margin-top: 14rpx;
 }

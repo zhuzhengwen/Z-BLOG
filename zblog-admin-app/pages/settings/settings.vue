@@ -52,6 +52,24 @@
           </view>
         </view>
 
+        <!-- 主题色：预设色板，点一下即时生效。作用范围以 tab 栏为主，
+             重启后所有响应主题色的页面继续沿用这次选择。 -->
+        <text class="group-label">主题色</text>
+        <view class="group group--pad">
+          <view class="swatches">
+            <view v-for="t in themes" :key="t.name"
+              class="swatch" :class="{ 'swatch--on': t.name === themeName }"
+              hover-class="swatch--press" :hover-stay-time="60"
+              @click="pickTheme(t)">
+              <view class="swatch__dot" :style="{ background: t.primary }">
+                <text v-if="t.name === themeName" class="swatch__check">✓</text>
+              </view>
+              <text class="swatch__label">{{ t.label }}</text>
+            </view>
+          </view>
+        </view>
+        <text class="group-hint">改主题色会影响底部 tab 栏；部分页面的颜色写死在样式里，下个版本再统一。</text>
+
         <!-- 连接 -->
         <text class="group-label">连接</text>
         <view class="group">
@@ -93,6 +111,7 @@
 <script>
 import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
+import { THEMES, getTheme, setTheme } from '../../utils/theme.js'
 
 export default {
   data() {
@@ -104,6 +123,8 @@ export default {
       checking: false,
       online: null,          // null = 还没测，true/false = 测过
       statusBarHeight: 20,
+      themes: THEMES,
+      themeName: getTheme().name,
     }
   },
   computed: {
@@ -139,6 +160,14 @@ export default {
     back() { uni.navigateBack() },
 
     go(url) { uni.navigateTo({ url }) },
+
+    /** 挑一个主题色：即时应用（tab 栏会广播刷新），下次开 App 沿用 */
+    pickTheme(t) {
+      if (t.name === this.themeName) return
+      setTheme(t.name)
+      this.themeName = t.name
+      uni.showToast({ title: '已切到' + t.label, icon: 'none' })
+    },
 
     async checkConnection() {
       if (this.checking) return
@@ -211,7 +240,7 @@ export default {
 }
 .account__avatar {
   width: 96rpx; height: 96rpx; border-radius: 26rpx;
-  background: linear-gradient(135deg, #12808c 0%, #0c626c 100%);
+  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
@@ -241,6 +270,24 @@ export default {
   background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx;
   overflow: hidden;
 }
+.group--pad { padding: 24rpx 28rpx; }
+
+/* 主题色板：一行胶囊，色块 + 名字。选中的加勾 + 边框 */
+.swatches { display: flex; flex-direction: row; flex-wrap: wrap; gap: 22rpx 26rpx; }
+.swatch { display: flex; flex-direction: column; align-items: center; gap: 10rpx; width: 108rpx; }
+.swatch--press { opacity: .85; }
+.swatch__dot {
+  width: 76rpx; height: 76rpx; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6rpx 16rpx rgba(15, 23, 42, .15);
+  border: 4rpx solid #fff;
+  outline: 2rpx solid transparent;
+  transition: outline-color .15s;
+}
+.swatch--on .swatch__dot { outline-color: rgba(15, 23, 42, .18); }
+.swatch__check { color: #fff; font-size: 34rpx; font-weight: 700; line-height: 1; }
+.swatch__label { font-size: 22rpx; color: #566a71; }
+.swatch--on .swatch__label { color: #16232b; font-weight: 600; }
 .item {
   display: flex; flex-direction: row; align-items: center;
   padding: 28rpx; border-bottom: 1rpx solid #e9eff0;
@@ -250,7 +297,7 @@ export default {
 .item--press { background: #f2f6f6; }
 .item__title { font-size: 28rpx; color: #16232b; flex-shrink: 0; }
 .item__value {
-  flex: 1; text-align: right; font-size: 25rpx; color: #12808c;
+  flex: 1; text-align: right; font-size: 25rpx; color: #4d5edb;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .item__value--dim { color: #869aa1; }

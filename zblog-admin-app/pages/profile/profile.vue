@@ -300,7 +300,7 @@ export default {
 }
 .nav-btn--press { background: #e9eff0; }
 .nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.nav-btn__save { font-size: 27rpx; color: #12808c; font-weight: 600; }
+.nav-btn__save { font-size: 27rpx; color: #4d5edb; font-weight: 600; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
@@ -314,7 +314,7 @@ export default {
 .avatar { width: 120rpx; height: 120rpx; border-radius: 60rpx; background: #e7edee; flex-shrink: 0; }
 .avatar--empty {
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #12808c 0%, #0c626c 100%);
+  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%);
 }
 .avatar__letter { font-size: 52rpx; font-weight: 700; color: #fff; }
 .avatar-row__info { flex: 1; display: flex; flex-direction: column; gap: 16rpx; }
@@ -325,7 +325,7 @@ export default {
   background: #e9eff0; border: 1rpx solid #e2e9ea;
 }
 .avatar-row__btn--press { background: #e8edf4; }
-.avatar-row__btn-text { font-size: 24rpx; color: #12808c; }
+.avatar-row__btn-text { font-size: 24rpx; color: #4d5edb; }
 
 .group-label { display: block; font-size: 23rpx; color: #869aa1; margin: 36rpx 8rpx 14rpx; }
 .group { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; overflow: hidden; }
@@ -365,7 +365,7 @@ export default {
 
 .save-btn {
   height: 96rpx; border-radius: 20rpx; margin-top: 44rpx;
-  background: linear-gradient(180deg, #12808c 0%, #0c626c 100%);
+  background: linear-gradient(180deg, #4d5edb 0%, #3a48b8 100%);
   display: flex; align-items: center; justify-content: center;
 }
 .save-btn--press { opacity: .88; }

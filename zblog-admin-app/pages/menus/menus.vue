@@ -109,7 +109,7 @@
 
         <view class="switch-row">
           <text class="label label--inline">在导航中显示</text>
-          <switch :checked="form.visible" color="#12808c" @change="form.visible = $event.detail.value" />
+          <switch :checked="form.visible" color="#4d5edb" @change="form.visible = $event.detail.value" />
         </view>
 
         <view style="height: 40rpx"></view>
@@ -289,7 +289,7 @@ export default {
 }
 .nav-btn--press { background: #e9eff0; }
 .nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.nav-btn__plus { font-size: 40rpx; color: #12808c; line-height: 1; }
+.nav-btn__plus { font-size: 40rpx; color: #4d5edb; line-height: 1; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
@@ -310,11 +310,11 @@ export default {
 .card__desc { display: block; font-size: 23rpx; color: #869aa1; margin-top: 8rpx; }
 
 .badge { padding: 4rpx 14rpx; border-radius: 99rpx; flex-shrink: 0; }
-.badge--label { background: rgba(18, 128, 140, .1); }
+.badge--label { background: rgba(77, 94, 219, .1); }
 .badge--link  { background: rgba(148, 163, 184, .18); }
 .badge--off   { background: rgba(148, 163, 184, .18); }
 .badge__text        { font-size: 21rpx; color: #566a71; }
-.badge__text--label { color: #12808c; }
+.badge__text--label { color: #4d5edb; }
 .badge__text--link  { color: #566a71; }
 .badge__text--off   { color: #566a71; }
 
@@ -323,7 +323,7 @@ export default {
 .state__text { font-size: 27rpx; color: #869aa1; text-align: center; }
 .state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #12808c; }
+.state__btn-text { font-size: 26rpx; color: #4d5edb; }
 
 /* ── 编辑面板 ─────────────────────────────────────────── */
 .mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(15, 23, 42, .45); z-index: 60; }
@@ -340,7 +340,7 @@ export default {
 }
 .sheet__title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 600; color: #16232b; }
 .sheet__cancel { font-size: 27rpx; color: #566a71; }
-.sheet__save { font-size: 27rpx; color: #12808c; font-weight: 600; }
+.sheet__save { font-size: 27rpx; color: #4d5edb; font-weight: 600; }
 .sheet__body { padding: 24rpx 30rpx; max-height: 66vh; }
 
 .label { display: block; font-size: 24rpx; color: #566a71; margin: 22rpx 0 10rpx; }
@@ -360,9 +360,9 @@ export default {
   background: #eef2f3; border: 1rpx solid #e2e9ea;
   display: flex; align-items: center; justify-content: center;
 }
-.seg__item--on { background: rgba(18, 128, 140, .1); border-color: rgba(18, 128, 140, .35); }
+.seg__item--on { background: rgba(77, 94, 219, .1); border-color: rgba(77, 94, 219, .35); }
 .seg__text { font-size: 27rpx; color: #566a71; }
-.seg__text--on { color: #12808c; font-weight: 600; }
+.seg__text--on { color: #4d5edb; font-weight: 600; }
 
 .switch-row {
   display: flex; flex-direction: row; align-items: center; justify-content: space-between;

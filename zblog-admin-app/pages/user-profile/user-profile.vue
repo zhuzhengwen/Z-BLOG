@@ -268,7 +268,7 @@ export default {
   background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; padding: 32rpx 28rpx; }
 .card__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: #e7edee; flex-shrink: 0; }
 .card__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #12808c 0%, #0c626c 100%); }
+  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
 .card__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 .card__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10rpx; }
 .card__name { font-size: 36rpx; font-weight: 700; color: #16232b; }
@@ -284,14 +284,14 @@ export default {
 .item__label { font-size: 27rpx; color: #16232b; flex-shrink: 0; }
 .item__value { flex: 1; text-align: right; font-size: 25rpx; color: #566a71;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item__value--link { color: #12808c; }
+.item__value--link { color: #4d5edb; }
 .item__arrow { flex-shrink: 0; font-size: 32rpx; color: #b9c6c8; line-height: 1; margin-left: 6rpx; }
 
 .cta { height: 92rpx; border-radius: 20rpx; margin-top: 24rpx;
   display: flex; align-items: center; justify-content: center; }
 .cta--press { opacity: .85; }
-.cta--primary { background: linear-gradient(135deg, #1a95a1 0%, #0f7a86 100%);
-  box-shadow: 0 10rpx 24rpx rgba(15, 122, 134, .30); }
+.cta--primary { background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%);
+  box-shadow: 0 10rpx 24rpx rgba(58, 72, 184, .30); }
 .cta--danger { background: #fff; border: 1rpx solid rgba(220, 38, 38, .25); }
 .cta--dim { background: #e9eff0; border: 1rpx solid #e2e9ea; }
 .cta__text { font-size: 29rpx; font-weight: 600; }
@@ -313,7 +313,7 @@ export default {
 .moment-card__excerpt { font-size: 24rpx; color: #566a71; line-height: 1.5; margin-top: 10rpx;
   overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .moment-card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 14rpx; }
-.moment-card__tag { font-size: 20rpx; color: #12808c; background: rgba(18, 128, 140, .08);
+.moment-card__tag { font-size: 20rpx; color: #4d5edb; background: rgba(77, 94, 219, .08);
   padding: 4rpx 14rpx; border-radius: 6rpx; }
 
 .tip { padding: 60rpx 0; text-align: center; }
@@ -323,5 +323,5 @@ export default {
 .state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
 .state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #12808c; }
+.state__btn-text { font-size: 26rpx; color: #4d5edb; }
 </style>

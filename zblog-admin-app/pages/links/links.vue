@@ -54,8 +54,8 @@
 import api from '../../utils/request.js'
 import { onWall, appConfig, normalizeUrl } from '../../utils/links.js'
 
-const COLORS = ['#23a3ad', '#2aa0aa', '#06b6d4', '#10b981', '#f59e0b',
-                '#ef4444', '#ec4899', '#12808c', '#14b8a6', '#f97316']
+const COLORS = ['#6b7cf0', '#2aa0aa', '#06b6d4', '#10b981', '#f59e0b',
+                '#ef4444', '#ec4899', '#4d5edb', '#14b8a6', '#f97316']
 
 export default {
   data() {
@@ -143,7 +143,7 @@ export default {
 .state__hint { font-size: 23rpx; color: #869aa1; text-align: center; line-height: 1.6; }
 .state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 25rpx; color: #12808c; }
+.state__btn-text { font-size: 25rpx; color: #4d5edb; }
 
 .lk { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
   background: #fff; border: 1rpx solid #e2e9ea; border-radius: 22rpx; padding: 22rpx 22rpx; margin-bottom: 14rpx; }

@@ -124,7 +124,7 @@ const PATHS = {
 }
 
 /**
- * name → data URI，color 例如 '#12808c'。
+ * name → data URI，color 例如 '#4d5edb'。
  * opts.filled=true 让图标实心（fill 同 stroke），用于「已点赞」的实心红心。
  */
 export function hasIcon(name) {
@@ -160,7 +160,7 @@ export function brandLogo({ tile = true } = {}) {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
       '<defs>' +
         '<linearGradient id="my-bg" x1="0" y1="0" x2="1" y2="1">' +
-          '<stop offset="0" stop-color="#4fa6b8"/><stop offset="1" stop-color="#2f7d92"/>' +
+          '<stop offset="0" stop-color="#4fa6b8"/><stop offset="1" stop-color="#4d5edb"/>' +
         '</linearGradient>' +
         '<linearGradient id="my-nib" x1="0" y1="0" x2="1" y2="1">' +
           '<stop offset="0" stop-color="#3f8ea0"/><stop offset="1" stop-color="#1e3a44"/>' +

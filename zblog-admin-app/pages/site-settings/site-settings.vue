@@ -27,7 +27,7 @@
                 <text class="item__title">开放注册</text>
                 <text class="item__sub">关掉后，登录页的注册入口不再可用</text>
               </view>
-              <switch :checked="auth.allowRegister" color="#12808c" @change="auth.allowRegister = $event.detail.value" />
+              <switch :checked="auth.allowRegister" color="#4d5edb" @change="auth.allowRegister = $event.detail.value" />
             </view>
             <view class="item item--col item--last">
               <text class="item__title">注册页提示语</text>
@@ -50,7 +50,7 @@
             <view class="slider-row">
               <text class="slider-row__label">压暗强度</text>
               <slider class="slider" :value="appearance.bgDim" :min="0" :max="100" :step="5"
-                activeColor="#12808c" block-size="20" @change="appearance.bgDim = $event.detail.value" />
+                activeColor="#4d5edb" block-size="20" @change="appearance.bgDim = $event.detail.value" />
               <text class="slider-row__val">{{ appearance.bgDim }}%</text>
             </view>
             <text class="hint">背景越亮越需要压暗，文字才看得清。没有背景图时这项不生效。</text>
@@ -179,7 +179,7 @@ export default {
 .nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 .save-btn { min-width: 96rpx; height: 62rpx; border-radius: 31rpx; padding: 0 24rpx;
-  background: linear-gradient(180deg, #23a3ad 0%, #0c626c 100%);
+  background: linear-gradient(180deg, #6b7cf0 0%, #3a48b8 100%);
   display: flex; align-items: center; justify-content: center; }
 .save-btn--press { opacity: .85; }
 .save-btn__text { font-size: 26rpx; font-weight: 600; color: #fff; }
