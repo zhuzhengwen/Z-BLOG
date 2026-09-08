@@ -1,17 +1,23 @@
 <template>
   <view class="page">
 
+    <!-- ── 顶栏：大标题 + 好友数副标题；右侧加圆钮 ─────── -->
     <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="topbar__row">
-        <text class="topbar__title">通讯录</text>
+        <view class="topbar__title-wrap">
+          <text class="topbar__title">通讯录</text>
+          <text v-if="!loading" class="topbar__sub">共 {{ friends.length }} 位好友</text>
+        </view>
         <view class="icon-btn" hover-class="icon-btn--press" :hover-stay-time="60" @click="goAddFriend">
           <image class="icon-btn__svg" :src="plusIcon" mode="widthFix" />
         </view>
       </view>
-      <view class="search">
-        <image class="search__icon-img" :src="ic('search', '#869aa1')" mode="widthFix" />
-        <input class="search__input" v-model="keyword" placeholder="搜索好友" placeholder-class="ph"
-          confirm-type="search" />
+
+      <!-- 搜索：胶囊输入框，聚焦时描边跟主题色 -->
+      <view class="search" :class="{ 'search--on': keyword }">
+        <image class="search__icon-img" :src="ic('search', keyword ? '#4d5edb' : '#869aa1')" mode="widthFix" />
+        <input class="search__input" v-model="keyword" placeholder="搜索昵称、账号或简介"
+          placeholder-class="ph" confirm-type="search" />
         <text v-if="keyword" class="search__clear" @click="clearKeyword">✕</text>
       </view>
     </view>
@@ -20,33 +26,47 @@
       refresher-enabled :refresher-triggered="refreshing" @refresherrefresh="onRefresh">
       <view class="list__inner">
 
-        <!-- 新的朋友：有申请时顺便把对方头像摊出来，不用点进去才知道是谁 -->
-        <view v-if="!query" class="entry" hover-class="entry--press" :hover-stay-time="60" @click="goAddFriend">
-          <view class="entry__icon entry__icon--new">
-            <image class="entry__icon-img" :src="ic('user-plus', '#ef4444')" mode="widthFix" />
-          </view>
-          <view class="entry__mid">
-            <text class="entry__title">新的朋友</text>
-            <text class="entry__sub">{{ pendingText }}</text>
-          </view>
-          <view v-if="pending.length" class="entry__faces">
-            <block v-for="(p, i) in pending.slice(0, 3)" :key="p.login">
-              <image v-if="p.avatarUrl" class="entry__face" :class="{ 'entry__face--lead': i === 0 }"
-                :src="fullUrl(p.avatarUrl)" mode="aspectFill" />
-              <view v-else class="entry__face entry__face--txt" :class="{ 'entry__face--lead': i === 0 }"
-                :style="{ background: colorOf(p.login) }">
-                <text class="entry__face-l">{{ initial(p.name) }}</text>
+        <!-- ── 快捷入口卡：新的朋友 + 添加好友 —— 两行合一张卡 ─── -->
+        <view v-if="!query" class="quick">
+          <view class="quick__row" hover-class="quick__row--press" :hover-stay-time="60" @click="goAddFriend">
+            <view class="quick__ic quick__ic--new">
+              <image class="quick__ic-img" :src="ic('user-plus', '#fff')" mode="widthFix" />
+              <view v-if="requests > 0" class="quick__badge">
+                <text class="quick__badge-text">{{ requests > 99 ? '99+' : requests }}</text>
               </view>
-            </block>
+            </view>
+            <view class="quick__mid">
+              <text class="quick__title">新的朋友</text>
+              <text class="quick__sub">{{ pendingText }}</text>
+            </view>
+            <view v-if="pending.length" class="quick__faces">
+              <block v-for="(p, i) in pending.slice(0, 3)" :key="p.login">
+                <image v-if="p.avatarUrl" class="quick__face" :class="{ 'quick__face--lead': i === 0 }"
+                  :src="fullUrl(p.avatarUrl)" mode="aspectFill" />
+                <view v-else class="quick__face quick__face--txt" :class="{ 'quick__face--lead': i === 0 }"
+                  :style="{ background: colorOf(p.login) }">
+                  <text class="quick__face-l">{{ initial(p.name) }}</text>
+                </view>
+              </block>
+            </view>
+            <text class="quick__arrow">›</text>
           </view>
-          <view v-if="requests > 0" class="entry__badge">
-            <text class="entry__badge-text">{{ requests > 99 ? '99+' : requests }}</text>
+
+          <view class="quick__row quick__row--last" hover-class="quick__row--press" :hover-stay-time="60"
+            @click="goAddFriend">
+            <view class="quick__ic quick__ic--add">
+              <image class="quick__ic-img" :src="ic('search', '#fff')" mode="widthFix" />
+            </view>
+            <view class="quick__mid">
+              <text class="quick__title">添加好友</text>
+              <text class="quick__sub">按账号找人，或看看待你审核的申请</text>
+            </view>
+            <text class="quick__arrow">›</text>
           </view>
-          <text class="entry__arrow">›</text>
         </view>
 
         <!-- 骨架屏 -->
-        <view v-if="!query && loading && !friends.length" class="card">
+        <view v-if="!query && loading && !friends.length" class="card card--sk">
           <view v-for="i in 5" :key="'sk' + i" class="row">
             <view class="sk sk--avatar"></view>
             <view class="row__mid">
@@ -66,7 +86,7 @@
 
         <view v-else-if="!query && !friends.length" class="state">
           <image class="state__icon-img" :src="ic('contacts')" mode="widthFix" />
-          <text class="state__text">还没有好友，点右上角 ＋ 添加</text>
+          <text class="state__text">还没有好友{{ '\n' }}点右上角 ＋ 认识新朋友</text>
         </view>
 
         <view v-else-if="!groups.length" class="tip">
@@ -74,12 +94,22 @@
         </view>
 
         <template v-else>
-          <text v-if="!query" class="sec__label">好友 · {{ friends.length }}</text>
+          <!-- 好友总数标签（浏览态才显示） -->
+          <view v-if="!query" class="sec__label-wrap">
+            <text class="sec__label">全部好友</text>
+            <text class="sec__label-num">{{ friends.length }}</text>
+          </view>
 
           <view v-for="g in groups" :key="g.letter" class="sec">
+            <!-- 分组头：圆形字母章 + 该组人数 -->
             <view class="sec__head" :id="query ? null : anchorId(g.letter)">
-              <text class="sec__letter">{{ query ? '搜索结果' : g.letter }}</text>
+              <view class="sec__chip">
+                <text class="sec__chip-txt">{{ query ? '搜' : g.letter }}</text>
+              </view>
+              <text class="sec__head-name">{{ query ? '搜索结果' : (g.letter === '#' ? '其他' : g.letter) }}</text>
+              <text class="sec__head-count">{{ g.items.length }}</text>
             </view>
+
             <view class="card">
               <view v-for="f in g.items" :key="f.login" class="row" hover-class="row--press"
                 :hover-stay-time="60" @click="openProfile(f)">
@@ -95,8 +125,10 @@
                   </text>
                   <text class="row__bio">{{ subOf(f) }}</text>
                 </view>
-                <text v-if="f.postCount > 0" class="row__count">{{ f.postCount }} 篇</text>
-                <text class="row__arrow">›</text>
+                <view v-if="f.postCount > 0" class="row__count">
+                  <text class="row__count-num">{{ f.postCount }}</text>
+                  <text class="row__count-unit">篇</text>
+                </view>
               </view>
             </view>
           </view>
@@ -175,7 +207,7 @@ export default {
   },
   computed: {
     requests() { return store.requests },
-    plusIcon() { return iconUri('plus', '#4d5edb') },
+    plusIcon() { return iconUri('plus', '#ffffff') },
     /** 搜索词（小写），过滤和高亮都用它 */
     query() { return this.keyword.trim().toLowerCase() },
     pendingText() {
@@ -317,107 +349,224 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+$brand:      #4d5edb;
+$brand-deep: #3a48b8;
+$brand-tint: rgba(77, 94, 219, .10);
 
-.topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 28rpx 18rpx; flex-shrink: 0; }
-.topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 4rpx 14rpx; }
-.topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #16232b; }
-.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(77, 94, 219, .1);
-  display: flex; align-items: center; justify-content: center; }
-.icon-btn--press { opacity: .6; }
-.icon-btn__svg { width: 40rpx; height: 40rpx; }
+.page {
+  height: 100vh; display: flex; flex-direction: column;
+  /* 顶部一抹淡靛底，再过渡回页面浅灰，让顶栏和列表之间有渐进而非硬切 */
+  background:
+    linear-gradient(180deg, #eef0fb 0, #eef2f3 240rpx),
+    #eef2f3;
+}
 
-.search { display: flex; flex-direction: row; align-items: center; gap: 14rpx;
-  background: #e9eff0; border-radius: 18rpx; padding: 0 22rpx; height: 72rpx; margin: 0 4rpx; }
-.search__icon-img { width: 34rpx; height: 34rpx; flex-shrink: 0; }
-.search__input { flex: 1; font-size: 28rpx; color: #16232b; height: 72rpx; }
-.search__clear { font-size: 26rpx; color: #869aa1; padding: 0 6rpx; }
-.ph { color: #869aa1; }
+/* ── 顶栏：大标题 + 副标题 + 加号钮 ────────────────────── */
+.topbar {
+  background: transparent;
+  padding: 0 28rpx 20rpx;
+  flex-shrink: 0;
+}
+.topbar__row {
+  display: flex; flex-direction: row; align-items: flex-end;
+  padding: 24rpx 4rpx 18rpx;
+}
+.topbar__title-wrap { flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
+.topbar__title    { font-size: 46rpx; font-weight: 800; color: #16232b; letter-spacing: 1rpx; line-height: 1.1; }
+.topbar__sub      { font-size: 23rpx; color: #7a8891; }
 
-.list { flex: 1; height: 0; }
-.list__inner { padding: 20rpx 24rpx 0; }
+.icon-btn {
+  width: 76rpx; height: 76rpx; border-radius: 26rpx;
+  background: $brand; box-shadow: 0 8rpx 18rpx rgba(77, 94, 219, .35);
+  display: flex; align-items: center; justify-content: center;
+}
+.icon-btn--press { opacity: .82; transform: scale(.96); }
+.icon-btn__svg   { width: 40rpx; height: 40rpx; }
 
-/* ── 新的朋友 ──────────────────────────────── */
-.entry { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; padding: 22rpx 32rpx 22rpx 24rpx; }
-.entry--press { background: #f2f6f6; }
-.entry__icon { width: 76rpx; height: 76rpx; border-radius: 20rpx; display: flex; align-items: center;
-  justify-content: center; flex-shrink: 0; }
-.entry__icon--new { background: rgba(245, 63, 94, .12); }
-.entry__icon-img { width: 38rpx; height: 38rpx; }
-.entry__mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.entry__title { font-size: 29rpx; font-weight: 600; color: #16232b; }
-.entry__sub { font-size: 22rpx; color: #869aa1;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.entry__faces { display: flex; flex-direction: row; align-items: center; flex-shrink: 0; padding-right: 6rpx; }
-.entry__face { width: 46rpx; height: 46rpx; border-radius: 50%; background: #e7edee;
-  border: 2rpx solid #fff; margin-left: -14rpx; }
-.entry__face--lead { margin-left: 0; }
-.entry__face--txt { display: flex; align-items: center; justify-content: center; }
-.entry__face-l { font-size: 21rpx; font-weight: 600; color: #fff; }
-.entry__badge { min-width: 34rpx; height: 34rpx; padding: 0 10rpx; border-radius: 17rpx; background: #ef4444;
-  display: flex; align-items: center; justify-content: center; }
-.entry__badge-text { font-size: 21rpx; color: #fff; font-weight: 600; }
-.entry__arrow { font-size: 40rpx; color: #bcc8ca; margin-left: 4rpx; }
+/* 搜索：一颗浅底胶囊，聚焦时描边跟主题色 */
+.search {
+  display: flex; flex-direction: row; align-items: center; gap: 14rpx;
+  background: #fff; border: 2rpx solid transparent;
+  border-radius: 22rpx; padding: 0 22rpx; height: 76rpx; margin: 0 4rpx;
+  box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, .05);
+  transition: border-color .15s;
+}
+.search--on { border-color: rgba(77, 94, 219, .4); }
+.search__icon-img { width: 32rpx; height: 32rpx; flex-shrink: 0; }
+.search__input    { flex: 1; font-size: 27rpx; color: #16232b; height: 76rpx; }
+.search__clear    { font-size: 26rpx; color: #869aa1; padding: 0 6rpx; }
+.ph { color: #a9b3ba; }
 
-/* ── 分组 ──────────────────────────────────── */
-.sec__label { display: block; font-size: 23rpx; color: #869aa1; margin: 30rpx 8rpx 14rpx; }
-.sec__head { position: sticky; top: 0; z-index: 2; background: #eef2f3; padding: 16rpx 8rpx 12rpx; }
-.sec__letter { font-size: 24rpx; font-weight: 700; color: #566a71; }
-.card { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; overflow: hidden; }
+.list        { flex: 1; height: 0; }
+.list__inner { padding: 8rpx 24rpx 0; }
 
-/* 右侧内边距多留一点，给悬浮的 A-Z 索引条让位 */
-.row { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  padding: 20rpx 32rpx 20rpx 24rpx; border-bottom: 1rpx solid #e9eff0; }
+/* ── 快捷入口卡：两行合一张 ────────────────────────────── */
+.quick {
+  background: #fff; border-radius: 26rpx; overflow: hidden;
+  box-shadow: 0 6rpx 22rpx rgba(15, 23, 42, .06);
+  margin-bottom: 24rpx;
+}
+.quick__row {
+  display: flex; flex-direction: row; align-items: center; gap: 20rpx;
+  padding: 22rpx 26rpx 22rpx 22rpx;
+  border-bottom: 1rpx solid #eef0f4;
+}
+.quick__row--last  { border-bottom: none; }
+.quick__row--press { background: #f5f7fc; }
+
+.quick__ic {
+  position: relative; flex-shrink: 0;
+  width: 82rpx; height: 82rpx; border-radius: 22rpx;
+  display: flex; align-items: center; justify-content: center;
+}
+.quick__ic--new { background: linear-gradient(135deg, #ff6b8a 0%, #e11d48 100%);
+                  box-shadow: 0 8rpx 18rpx rgba(225, 29, 72, .32); }
+.quick__ic--add { background: linear-gradient(135deg, #6b7cf0 0%, #4d5edb 100%);
+                  box-shadow: 0 8rpx 18rpx rgba(77, 94, 219, .32); }
+.quick__ic-img { width: 40rpx; height: 40rpx; }
+.quick__badge {
+  position: absolute; top: -8rpx; right: -8rpx;
+  min-width: 36rpx; height: 36rpx; padding: 0 10rpx; border-radius: 18rpx;
+  background: #ef4444; border: 3rpx solid #fff;
+  display: flex; align-items: center; justify-content: center;
+}
+.quick__badge-text { font-size: 20rpx; color: #fff; font-weight: 700; line-height: 1; }
+
+.quick__mid  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.quick__title{ font-size: 30rpx; font-weight: 600; color: #16232b; }
+.quick__sub  { font-size: 23rpx; color: #869aa1;
+               overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.quick__faces { display: flex; flex-direction: row; align-items: center; flex-shrink: 0; padding-right: 6rpx; }
+.quick__face  { width: 48rpx; height: 48rpx; border-radius: 50%; background: #e7edee;
+                border: 3rpx solid #fff; margin-left: -16rpx; }
+.quick__face--lead { margin-left: 0; }
+.quick__face--txt  { display: flex; align-items: center; justify-content: center; }
+.quick__face-l     { font-size: 22rpx; font-weight: 600; color: #fff; }
+
+.quick__arrow { font-size: 40rpx; color: #c8d0d3; margin-left: 4rpx; line-height: 1; }
+
+/* ── 好友总数标签 ─────────────────────────────────────── */
+.sec__label-wrap {
+  display: flex; flex-direction: row; align-items: baseline; gap: 12rpx;
+  padding: 6rpx 8rpx 18rpx;
+}
+.sec__label     { font-size: 27rpx; font-weight: 700; color: #16232b; }
+.sec__label-num { font-size: 23rpx; color: #869aa1; font-weight: 500; }
+
+/* ── 分组 ─────────────────────────────────────────────── */
+.sec__head {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; flex-direction: row; align-items: center; gap: 14rpx;
+  /* backdrop 让分组头浮在列表上不那么突兀 */
+  background: rgba(238, 242, 243, .92);
+  /* #ifdef H5 */
+  backdrop-filter: saturate(180%) blur(14rpx);
+  /* #endif */
+  padding: 14rpx 8rpx 14rpx;
+  margin-bottom: 4rpx;
+}
+.sec__chip {
+  width: 44rpx; height: 44rpx; border-radius: 50%;
+  background: $brand-tint;
+  display: flex; align-items: center; justify-content: center;
+}
+.sec__chip-txt {
+  font-size: 22rpx; font-weight: 700; color: $brand-deep; line-height: 1;
+}
+.sec__head-name  { flex: 1; font-size: 25rpx; font-weight: 600; color: #16232b; }
+.sec__head-count { font-size: 21rpx; color: #869aa1; }
+
+.card {
+  background: #fff; border-radius: 24rpx; overflow: hidden;
+  box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .04);
+  margin-bottom: 20rpx;
+}
+.card--sk { padding: 6rpx 0; }
+
+.row {
+  display: flex; flex-direction: row; align-items: center; gap: 22rpx;
+  padding: 22rpx 30rpx 22rpx 24rpx;
+  border-bottom: 1rpx solid #f0f2f5;
+}
 .row:last-child { border-bottom: none; }
-.row--press { background: #f2f6f6; }
-.avatar { width: 84rpx; height: 84rpx; border-radius: 20rpx; background: #e7edee; flex-shrink: 0; }
-.avatar--empty { display: flex; align-items: center; justify-content: center; }
-.avatar__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
-.row__mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.row__name { font-size: 29rpx; font-weight: 600; color: #16232b;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row__hit { color: #4d5edb; }
-.row__bio { font-size: 23rpx; color: #869aa1;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row__count { flex-shrink: 0; font-size: 21rpx; color: #869aa1; background: #e9eff0;
-  padding: 6rpx 14rpx; border-radius: 99rpx; margin-right: 22rpx; }
-.row__arrow { font-size: 40rpx; color: #bcc8ca; }
+.row--press     { background: #f5f7fc; }
 
-/* ── 右侧索引条 ────────────────────────────── */
-.index { position: fixed; right: 6rpx; top: 50%; transform: translateY(-50%);
+.avatar {
+  width: 88rpx; height: 88rpx; border-radius: 24rpx;
+  background: #e7edee; flex-shrink: 0;
+  box-shadow: 0 4rpx 12rpx rgba(15, 23, 42, .08);
+}
+.avatar--empty { display: flex; align-items: center; justify-content: center; }
+.avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }
+
+.row__mid  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.row__name {
+  font-size: 30rpx; font-weight: 600; color: #16232b;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.row__hit  { color: $brand; background: $brand-tint; }
+.row__bio  {
+  font-size: 23rpx; color: #869aa1;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 右侧文章数：主色数字 + 灰色单位，比原来的灰药丸更活 */
+.row__count {
+  display: flex; flex-direction: row; align-items: baseline; gap: 4rpx;
+  flex-shrink: 0; padding: 6rpx 14rpx; border-radius: 999rpx;
+  background: $brand-tint;
+}
+.row__count-num  { font-size: 24rpx; font-weight: 700; color: $brand-deep; line-height: 1; }
+.row__count-unit { font-size: 20rpx; color: #7a8891; line-height: 1; }
+
+/* ── 右侧 A-Z 索引条 ──────────────────────────────────── */
+.index {
+  position: fixed; right: 8rpx; top: 50%; transform: translateY(-50%);
   z-index: 20; display: flex; flex-direction: column; align-items: center;
-  padding: 12rpx 0; border-radius: 20rpx; }
-.index--on { background: rgba(15, 23, 42, .06); }
+  padding: 14rpx 6rpx; border-radius: 26rpx;
+  background: rgba(255, 255, 255, .78);
+  box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, .06);
+  transition: background .15s;
+}
+.index--on { background: #fff; }
 .index__item { width: 40rpx; display: flex; align-items: center; justify-content: center; }
 .index__text { font-size: 20rpx; font-weight: 600; color: #869aa1; line-height: 1; }
-.index__text--on { color: #4d5edb; }
+.index__text--on {
+  color: #fff; background: $brand; width: 28rpx; height: 28rpx; border-radius: 14rpx;
+  display: flex; align-items: center; justify-content: center; font-size: 18rpx;
+}
 
-.bubble { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  z-index: 21; width: 132rpx; height: 132rpx; border-radius: 28rpx; background: rgba(15, 23, 42, .78);
-  display: flex; align-items: center; justify-content: center; }
-.bubble__text { font-size: 54rpx; font-weight: 700; color: #fff; }
+.bubble {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 21; width: 140rpx; height: 140rpx; border-radius: 34rpx;
+  background: $brand;
+  box-shadow: 0 12rpx 32rpx rgba(77, 94, 219, .4);
+  display: flex; align-items: center; justify-content: center;
+}
+.bubble__text { font-size: 56rpx; font-weight: 700; color: #fff; }
 
-/* ── 状态 / 骨架 ───────────────────────────── */
+/* ── 状态 / 空态 / 骨架 ───────────────────────────────── */
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
-.state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
+.state__text     { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; white-space: pre-line; }
+.state__btn      { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #4d5edb; }
+.state__btn-text { font-size: 26rpx; color: $brand; }
 
 .tip { padding: 90rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: #869aa1; }
 
-.sk { position: relative; overflow: hidden; background: #e7edee; border-radius: 8rpx; }
-.sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-  transform: translateX(-100%);
+.sk { position: relative; overflow: hidden; background: #eef1f4; border-radius: 8rpx; }
+.sk::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
   background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
-  animation: skShimmer 1.4s ease-in-out infinite; }
+  animation: skShimmer 1.4s ease-in-out infinite;
+}
 @keyframes skShimmer { to { transform: translateX(100%); } }
-.sk--avatar { width: 84rpx; height: 84rpx; border-radius: 20rpx; flex-shrink: 0; }
-.sk--name { width: 40%; height: 28rpx; margin-bottom: 12rpx; }
-.sk--line { width: 68%; height: 22rpx; }
+.sk--avatar { width: 88rpx; height: 88rpx; border-radius: 24rpx; flex-shrink: 0; }
+.sk--name   { width: 40%; height: 28rpx; margin-bottom: 12rpx; }
+.sk--line   { width: 68%; height: 22rpx; }
 
 .tabbar-space { height: calc(120rpx + env(safe-area-inset-bottom)); }
 </style>
