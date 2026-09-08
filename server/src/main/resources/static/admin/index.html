@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%2318181b'/%3E%3Ctext%20x='16'%20y='23'%20font-size='19'%20font-weight='700'%20text-anchor='middle'%20fill='white'%20font-family='Georgia,serif'%3EZ%3C/text%3E%3C/svg%3E">
   <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
        写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
-  <link rel="stylesheet" href="/admin/admin.css?v=20260908a">
+  <link rel="stylesheet" href="/admin/admin.css?v=20260908b">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 </head>
 <body>
@@ -195,18 +195,27 @@
     </div>
 
     <div class="editor-toolbar">
-      <button class="tool" data-wrap="**" title="加粗">B</button>
-      <button class="tool" data-wrap="*" title="斜体"><em>I</em></button>
+      <button class="tool" data-wrap="**" title="加粗（Ctrl+B）">B</button>
+      <button class="tool" data-wrap="*" title="斜体（Ctrl+I）"><em>I</em></button>
+      <button class="tool" data-wrap="~~" title="删除线"><s>S</s></button>
       <button class="tool" data-wrap="`" title="行内代码">&lt;/&gt;</button>
-      <button class="tool" data-prefix="## " title="标题">H2</button>
-      <button class="tool" data-prefix="> " title="引用">❝</button>
-      <button class="tool" data-prefix="- " title="列表">≡</button>
       <span class="tool-sep"></span>
+      <button class="tool" data-prefix="# " title="一级标题">H1</button>
+      <button class="tool" data-prefix="## " title="二级标题">H2</button>
+      <button class="tool" data-prefix="### " title="三级标题">H3</button>
+      <span class="tool-sep"></span>
+      <button class="tool" data-prefix="> " title="引用">❝</button>
+      <button class="tool" data-prefix="- " title="无序列表">•—</button>
+      <button class="tool" data-prefix="1. " title="有序列表">1.</button>
+      <button class="tool" data-prefix="- [ ] " title="任务清单">☐</button>
+      <span class="tool-sep"></span>
+      <button class="tool" id="link-btn" title="插入链接（Ctrl+K）">🔗 链接</button>
       <button class="tool" id="upload-btn" title="上传图片">🖼 图片</button>
       <input type="file" id="upload-input" accept="image/*" hidden>
-      <label class="tool-check" title="上传的图片同时出现在相册里">
-        <input type="checkbox" id="upload-to-album" checked> 同步到相册
-      </label>
+      <span class="tool-sep"></span>
+      <button class="tool" data-tpl="table" title="插入表格">▦ 表</button>
+      <button class="tool" data-tpl="code" title="插入代码块">{ }</button>
+      <button class="tool" data-tpl="hr" title="插入分隔线">— —</button>
       <span class="tool-status" id="upload-status"></span>
       <span class="tool-count" id="word-count"></span>
     </div>

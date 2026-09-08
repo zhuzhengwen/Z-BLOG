@@ -547,6 +547,22 @@ html:not([data-minimal="1"]) .moment-card.is-visible { opacity: 1; transform: tr
   margin-top: 14px;
 }
 .moment-card__date { font-size: .76rem; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
+/* 卡片左下角作者：头像 + 昵称。跟日期同排，视觉不抢戏 */
+.moment-card__author {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: .76rem; color: var(--text-muted); margin-right: auto;
+}
+.moment-card__avatar {
+  width: 18px; height: 18px; border-radius: 50%; object-fit: cover;
+  background: var(--surface-2); flex-shrink: 0;
+}
+.moment-card__avatar--letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .68rem; font-weight: 600; color: var(--text-muted);
+  background: var(--surface-2);
+}
+.moment-card__author-name { max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moment-card__footer > .moment-card__author + .moment-card__date { margin-left: 4px; }
 .moment-card__comments {
   font-size: .76rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px;
   background: var(--surface-2); padding: 4px 11px; border-radius: var(--radius-pill);
@@ -795,6 +811,26 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 .markdown-body img { border-radius: var(--radius-sm); margin: 1.3em auto; }
 .markdown-body a { color: var(--mint-deep); font-weight: 600; }
 .markdown-body a:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* 增强后的外链：favicon + 底色药丸，鼠标悬停颜色变强，让「这是可以点的」在文中一眼看到 */
+.markdown-body a.md-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 8px 1px 4px; border-radius: 999px;
+  background: var(--surface-2, rgba(0, 0, 0, .04));
+  text-decoration: none;
+  transition: background .12s, color .12s;
+  vertical-align: baseline;
+}
+.markdown-body a.md-link:hover {
+  background: var(--mint-soft, rgba(20, 184, 166, .12));
+  text-decoration: none;
+}
+.markdown-body a.md-link .md-link__ico {
+  width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0;
+  background: #fff;
+}
+.markdown-body a.md-link--img::after {
+  content: '🔍'; font-size: .78em; margin-left: 2px; opacity: .7;
+}
 .markdown-body hr { border: none; border-top: 1.5px solid var(--border-light); margin: 2.2em 0; }
 
 

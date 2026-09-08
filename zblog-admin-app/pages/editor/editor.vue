@@ -253,10 +253,19 @@ export default {
       tools: [
         { label: 'B',   wrap: '**' },
         { label: 'I',   wrap: '*'  },
-        { label: 'H',   prefix: '## ' },
+        { label: 'S',   wrap: '~~' },
+        { label: 'H1',  prefix: '# '  },
+        { label: 'H2',  prefix: '## ' },
+        { label: 'H3',  prefix: '### ' },
         { label: '“',   prefix: '> '  },
         { label: '•',   prefix: '- '  },
+        { label: '1.',  prefix: '1. ' },
+        { label: '☐',   prefix: '- [ ] ' },
         { label: '</>', wrap: '`'  },
+        { label: '{ }', tpl: '\n```\n代码\n```\n' },
+        { label: '▦',   tpl: '\n| 表头 1 | 表头 2 |\n| --- | --- |\n| 单元格 | 单元格 |\n' },
+        { label: '—',   tpl: '\n---\n' },
+        { label: '🔗',  link: true },
       ],
     }
   },
@@ -382,7 +391,34 @@ export default {
       const before = this.content.slice(0, pos)
       const after  = this.content.slice(pos)
 
-      if (tool.wrap) {
+      if (tool.link) {
+        // 用系统对话框问一次 URL —— App 端没有 window.prompt
+        uni.showModal({
+          title: '插入链接', editable: true, placeholderText: 'https://…',
+          success: (r1) => {
+            if (!r1.confirm) return
+            const url = (r1.content || '').trim()
+            if (!url) return
+            uni.showModal({
+              title: '显示文字', editable: true, placeholderText: url,
+              success: (r2) => {
+                if (!r2.confirm) return
+                const text = (r2.content || '').trim() || url
+                const md = `[${text}](${url})`
+                this.content = before + md + after
+                this.cursor = pos + md.length
+                this.dirty = true
+              }
+            })
+          }
+        })
+        return
+      }
+
+      if (tool.tpl) {
+        this.content = before + tool.tpl + after
+        this.cursor = pos + tool.tpl.length
+      } else if (tool.wrap) {
         this.content = before + tool.wrap + tool.wrap + after
         this.cursor = pos + tool.wrap.length
       } else {

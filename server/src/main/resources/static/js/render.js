@@ -95,7 +95,52 @@ function renderMarkdown(text) {
   if (!text) return '';
   // marked 没加载时退化成纯文本 —— 这里同样要转义，否则退化路径本身就是个洞
   if (typeof marked === 'undefined') return `<p>${escapeHtml(text).replace(/\n/g, '<br>')}</p>`;
-  return sanitizeHtml(marked.parse(text));
+  return enhanceLinks(sanitizeHtml(marked.parse(text)));
+}
+
+/**
+ * 对渲染后的 HTML 做一次链接增强：
+ *   - 外链一律 target="_blank" + rel="noopener noreferrer"，不把访客甩出站
+ *   - http(s) 链接前贴一个 favicon（Google 的公共接口，失败自动隐藏）
+ *   - 指向图片文件的链接标 data-lb-src，交给页面统一的灯箱点击拦截
+ * DOMPurify 已消过毒，这里只重排 <a>，不会引入 XSS 面。
+ */
+function enhanceLinks(html) {
+  if (!html || typeof document === 'undefined') return html;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = html;
+
+  wrap.querySelectorAll('a[href]').forEach((a) => {
+    const href = a.getAttribute('href') || '';
+    // 站内锚点 / hash 路由 / mailto 之类不动
+    if (!/^https?:\/\//i.test(href)) return;
+
+    a.setAttribute('target', '_blank');
+    a.setAttribute('rel', 'noopener noreferrer');
+    a.classList.add('md-link');
+
+    // 图片类链接：正常还是新窗口跳，但顺带打个标，页面可以选择拦成灯箱
+    if (/\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(href)) {
+      a.classList.add('md-link--img');
+      a.setAttribute('data-lb-src', href);
+    }
+
+    // 前置 favicon —— 加载失败就自己隐藏，避免留一个碎图
+    if (!a.querySelector('.md-link__ico')) {
+      try {
+        const host = new URL(href).hostname;
+        const ico = document.createElement('img');
+        ico.className = 'md-link__ico';
+        ico.src = `https://www.google.com/s2/favicons?sz=32&domain=${encodeURIComponent(host)}`;
+        ico.alt = '';
+        ico.loading = 'lazy';
+        ico.onerror = function () { this.style.display = 'none'; };
+        a.insertBefore(ico, a.firstChild);
+      } catch (_) { /* URL 解析失败就算了 */ }
+    }
+  });
+
+  return wrap.innerHTML;
 }
 
 // ── 从 Markdown 提取摘要 ─────────────────────────────────────
@@ -307,6 +352,10 @@ function renderPostCard(issue, categories) {
     ${excerpt ? `<div class="moment-card__excerpt">${escapeHtml(excerpt)}</div>` : ''}
     ${gridHtml}
     <div class="moment-card__footer">
+      <span class="moment-card__author">
+        ${renderAvatar(issue.author, 'moment-card__avatar')}
+        <span class="moment-card__author-name">${escapeHtml((issue.author || {}).name || (issue.author || {}).login || '匿名')}</span>
+      </span>
       <time class="moment-card__date">${formatDate(issue.createdAt)}</time>
       ${renderPostStats(issue)}
     </div>
@@ -622,5 +671,7 @@ document.addEventListener('click', e => {
   const cell = e.target.closest && e.target.closest('[data-lb-src]');
   if (!cell) return;
   e.stopPropagation();   // 别让整卡跳转的监听同时触发
+  // 正文里的图片链接：拦下默认跳转，改成弹灯箱看大图
+  if (cell.tagName === 'A') e.preventDefault();
   openLightbox(cell.dataset.lbSrc);
 });

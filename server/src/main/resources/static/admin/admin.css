@@ -137,7 +137,7 @@ body {
   /* 高度和侧边栏 Logo 区共用一个令牌，见 --topbar-h 处的说明 */
   height: var(--topbar-h);
   flex-shrink: 0;
-  padding: 0 22px;
+  padding: 0 32px;
   background: var(--topbar-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -2011,7 +2011,7 @@ td.col-meta, td.col-date { color: var(--text-dim); font-variant-numeric: tabular
   /* — 顶栏 — */
 
   .topbar {
-    padding: 0 12px;
+    padding: 0 18px;
     height: 48px;
   }
   :root { --topbar-h: 48px; }

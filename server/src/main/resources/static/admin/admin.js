@@ -1207,9 +1207,54 @@ $('post-sync-photos').addEventListener('change', queueDraftSave);
 
 // ── 编辑器工具条 ──────────────────────────────────────────
 
+// 需要独立行的块级模板：确保插入前后各留一个空行，Markdown 才认它是块
+const BLOCK_TPL = {
+  table: '\n| 表头 1 | 表头 2 | 表头 3 |\n| --- | --- | --- |\n| 单元格 | 单元格 | 单元格 |\n| 单元格 | 单元格 | 单元格 |\n',
+  code:  '\n```\n代码\n```\n',
+  hr:    '\n---\n',
+};
+
+/** 在光标处插入文本，插入后把光标放到末尾（selectEnd 为 true 时选中新文本） */
+function insertAtCursor(text, selectInserted) {
+  const ta = $('post-body');
+  const { selectionStart: s, selectionEnd: en, value } = ta;
+  ta.value = value.slice(0, s) + text + value.slice(en);
+  const start = selectInserted ? s : s + text.length;
+  const end   = s + text.length;
+  ta.focus();
+  ta.setSelectionRange(start, end);
+  renderPreview();
+  queueDraftSave();
+}
+
+/** 弹一个最小的链接对话框：默认把选中文本当锚文本，问一次 URL 即可 */
+function insertLink() {
+  const ta = $('post-body');
+  const { selectionStart: s, selectionEnd: en, value } = ta;
+  const selected = value.slice(s, en);
+  const url = prompt('链接地址（https://…）', 'https://');
+  if (!url || url === 'https://') return;
+  const text = selected || prompt('显示文字', url) || url;
+  const md = `[${text}](${url})`;
+  ta.value = value.slice(0, s) + md + value.slice(en);
+  const cursor = s + md.length;
+  ta.focus();
+  ta.setSelectionRange(cursor, cursor);
+  renderPreview();
+  queueDraftSave();
+}
+
 document.querySelector('.editor-toolbar').addEventListener('click', (e) => {
   const tool = e.target.closest('.tool');
   if (!tool || tool.id === 'upload-btn') return;
+
+  if (tool.id === 'link-btn') { insertLink(); return; }
+
+  if (tool.dataset.tpl) {
+    const tpl = BLOCK_TPL[tool.dataset.tpl];
+    if (tpl) insertAtCursor(tpl, false);
+    return;
+  }
 
   const ta = $('post-body');
   const { selectionStart: s, selectionEnd: en, value } = ta;
@@ -1311,9 +1356,9 @@ async function uploadImage(file) {
 
     const form = new FormData();
     form.append('file', file);
-    // 是否同步到相册：读编辑器工具栏上的勾选框
-    const albumCb = $('upload-to-album');
-    form.append('addToAlbum', albumCb ? albumCb.checked : true);
+    // 是否同步到相册：跟随文章头部「图片同步到相册」开关，一处控制
+    const albumSw = $('post-sync-photos');
+    form.append('addToAlbum', albumSw ? albumSw.checked : true);
 
     const data = await contentApi('/upload', { method: 'POST', body: form });
 
@@ -1333,11 +1378,15 @@ async function uploadImage(file) {
   }
 }
 
-// Ctrl/Cmd + S 保存
+// Ctrl/Cmd + S 保存 · Ctrl/Cmd + K 插入链接（都只在编辑器可见时生效）
 document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('edit-view').hidden) {
+  if ($('edit-view').hidden) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
     e.preventDefault();
     save(true);
+  } else if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+    e.preventDefault();
+    insertLink();
   }
 });
 
