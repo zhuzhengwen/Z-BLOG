@@ -130,6 +130,15 @@ import { resetNotify, startNotify } from '../../utils/notify.js'
 import { iconUri, hasIcon } from '../../utils/icons.js'
 import { onWall, onGrid, normalizeUrl } from '../../utils/links.js'
 
+/**
+ * 模块级缓存：从「我的」离开再回来时不用再全部拉一遍网络，秒开。
+ * 只有第一次进来 / 手动下拉刷新 / 缓存过期时才走真正的网络。
+ * TTL 5 分钟：够长到覆盖典型的「切走看聊天再回来」场景，
+ * 又不至于站长在别的地方新加了应用还看不到。
+ */
+const CACHE_TTL = 5 * 60 * 1000
+let cache = { at: 0, data: null }
+
 export default {
   data() {
     return {
@@ -145,8 +154,16 @@ export default {
   onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
     this.login = getLogin()
+    // 首次挂载：能吃缓存立刻上屏，凉了才走网络
+    this.applyCache()
+    if (!this.hasFreshCache()) this.load()
   },
-  onShow() { startNotify(); this.load() },
+  onShow() {
+    startNotify()
+    // 切回本页：缓存新鲜就啥也不做（避免每次卡顿一下）；过期了才悄悄刷
+    this.applyCache()
+    if (!this.hasFreshCache()) this.load()
+  },
   methods: {
     ic(name) { return iconUri(name, '#2563eb') },
 
@@ -160,27 +177,50 @@ export default {
       if (/^https?:\/\//i.test(u)) return u
       return getServer().replace(/\/$/, '') + u
     },
+    /** 缓存是否还新鲜（未过期且有内容） */
+    hasFreshCache() {
+      return !!(cache.data && (Date.now() - cache.at) < CACHE_TTL)
+    },
+    /** 把缓存塞进 data —— 上屏是同步的，没有等待网络的那截空窗 */
+    applyCache() {
+      if (!cache.data) return
+      const d = cache.data
+      this.profile   = d.profile
+      this.login     = d.profile.login || this.login
+      this.owner     = d.owner
+      this.appGroups = d.appGroups
+      this.hasLinks  = d.hasLinks
+    },
     async load() {
-      try {
-        this.profile = await api.getMyProfile() || {}
-        this.login = this.profile.login || this.login
-      } catch (e) { /* 拿不到资料不致命 */ }
-      try {
-        const who = await api.whoami()
-        this.owner = !!(who && who.user && who.user.owner)
-      } catch (e) { /* 默认不显示管理入口 */ }
-      try {
-        // 一次拿齐 apps 与 categories（应用类型），按类型分组，和门户首页一致
-        const cfg = await api.siteConfig() || {}
+      // 三条请求并行发出，谁快谁先到；比原来串行少等两个 RTT
+      const [profile, who, cfg] = await Promise.all([
+        api.getMyProfile().catch(() => null),
+        api.whoami().catch(() => null),
+        api.siteConfig().catch(() => null),
+      ])
+
+      if (profile) {
+        this.profile = profile
+        this.login = profile.login || this.login
+      }
+      this.owner = !!(who && who.user && who.user.owner)
+
+      if (cfg) {
         const list = cfg.apps || []
-        // 只留启用的，外链缺地址的也过滤掉，免得点了个死链
         const usable = list.filter((a) => a.enabled !== false && this.appEntry(a))
-        // 勾了「只在博客链接展示」的网址是墙条目，不在图标网格里露面
         const apps = usable.filter(onGrid)
-        // 收藏链接卡片：有收藏的网址才显示
         this.hasLinks = list.some(onWall)
         this.appGroups = this.groupApps(apps, cfg.categories || [])
-      } catch (e) { this.appGroups = []; this.hasLinks = false /* 拉不到就不显示 */ }
+      } else {
+        this.appGroups = []
+        this.hasLinks = false
+      }
+
+      // 存进模块级缓存，下次 onShow 直接同步上屏
+      cache = { at: Date.now(), data: {
+        profile: this.profile, owner: this.owner,
+        appGroups: this.appGroups, hasLinks: this.hasLinks,
+      } }
     },
 
     /**
@@ -257,6 +297,8 @@ export default {
         confirmText: '退出', confirmColor: '#dc2626',
         success: async ({ confirm }) => {
           if (!confirm) return
+          // 缓存跟着账号走：换人前先抹掉，别把上一位的资料带过来
+          cache = { at: 0, data: null }
           resetNotify()
           await logout()
           uni.reLaunch({ url: '/pages/login/login' })

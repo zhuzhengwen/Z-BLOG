@@ -22,7 +22,7 @@
       </view>
     </view>
 
-    <scroll-view class="list" scroll-y :scroll-into-view="anchor" scroll-with-animation
+    <scroll-view class="list" scroll-y
       refresher-enabled :refresher-triggered="refreshing" @refresherrefresh="onRefresh">
       <view class="list__inner">
 
@@ -94,41 +94,27 @@
         </view>
 
         <template v-else>
-          <!-- 好友总数标签（浏览态才显示） -->
-          <view v-if="!query" class="sec__label-wrap">
-            <text class="sec__label">全部好友</text>
-            <text class="sec__label-num">{{ friends.length }}</text>
+          <!-- 好友总数标签 -->
+          <view class="sec__label-wrap">
+            <text class="sec__label">{{ query ? '搜索结果' : '全部好友' }}</text>
+            <text class="sec__label-num">{{ flatList.length }}</text>
           </view>
 
-          <view v-for="g in groups" :key="g.letter" class="sec">
-            <!-- 分组头：圆形字母章 + 该组人数 -->
-            <view class="sec__head" :id="query ? null : anchorId(g.letter)">
-              <view class="sec__chip">
-                <text class="sec__chip-txt">{{ query ? '搜' : g.letter }}</text>
+          <!-- 一张卡装全部好友：不再按字母分组、不再显示字母章 -->
+          <view class="card">
+            <view v-for="f in flatList" :key="f.login" class="row" hover-class="row--press"
+              :hover-stay-time="60" @click="openProfile(f)">
+              <image v-if="f.avatarUrl" class="avatar" :src="fullUrl(f.avatarUrl)" mode="aspectFill" />
+              <view v-else class="avatar avatar--empty" :style="{ background: colorOf(f.login) }">
+                <text class="avatar__letter">{{ initial(f.name) }}</text>
               </view>
-              <text class="sec__head-name">{{ query ? '搜索结果' : (g.letter === '#' ? '其他' : g.letter) }}</text>
-              <text class="sec__head-count">{{ g.items.length }}</text>
-            </view>
-
-            <view class="card">
-              <view v-for="f in g.items" :key="f.login" class="row" hover-class="row--press"
-                :hover-stay-time="60" @click="openProfile(f)">
-                <image v-if="f.avatarUrl" class="avatar" :src="fullUrl(f.avatarUrl)" mode="aspectFill" />
-                <view v-else class="avatar avatar--empty" :style="{ background: colorOf(f.login) }">
-                  <text class="avatar__letter">{{ initial(f.name) }}</text>
-                </view>
-                <view class="row__mid">
-                  <text class="row__name">
-                    <block v-for="(s, i) in segs(f.name)" :key="i">
-                      <text :class="s.hit ? 'row__hit' : ''">{{ s.text }}</text>
-                    </block>
-                  </text>
-                  <text class="row__bio">{{ subOf(f) }}</text>
-                </view>
-                <view v-if="f.postCount > 0" class="row__count">
-                  <text class="row__count-num">{{ f.postCount }}</text>
-                  <text class="row__count-unit">篇</text>
-                </view>
+              <view class="row__mid">
+                <text class="row__name">
+                  <block v-for="(s, i) in segs(f.name)" :key="i">
+                    <text :class="s.hit ? 'row__hit' : ''">{{ s.text }}</text>
+                  </block>
+                </text>
+                <text class="row__bio">{{ subOf(f) }}</text>
               </view>
             </view>
           </view>
@@ -137,19 +123,6 @@
         <view class="tabbar-space"></view>
       </view>
     </scroll-view>
-
-    <!-- 右侧 A-Z 索引：按住拖动可快速跳转 -->
-    <view v-if="showIndex" class="index" :class="{ 'index--on': activeLetter }"
-      @touchstart.stop="onIndexTouch" @touchmove.stop.prevent="onIndexTouch"
-      @touchend="onIndexEnd" @touchcancel="onIndexEnd">
-      <view v-for="L in letters" :key="L" class="index__item" :style="{ height: indexItemH + 'rpx' }">
-        <text class="index__text" :class="{ 'index__text--on': activeLetter === L }">{{ L }}</text>
-      </view>
-    </view>
-
-    <view v-if="activeLetter" class="bubble">
-      <text class="bubble__text">{{ activeLetter }}</text>
-    </view>
 
     <tab-bar active="contacts" />
   </view>
@@ -161,7 +134,6 @@ import { getServer } from '../../utils/auth.js'
 import { store, setRequests } from '../../utils/store.js'
 import { startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
-import { nameLetter } from '../../utils/pinyin.js'
 
 /**
  * 没头像时按 login 取一套固定配色：整屏同一个色看着太单调。
@@ -198,11 +170,6 @@ export default {
       refreshing: false,
       error: '',
       statusBarHeight: 20,
-      anchor: '',
-      activeLetter: '',
-      barTop: 0,
-      barH: 0,
-      indexMaxH: 620,
     }
   },
   computed: {
@@ -215,42 +182,18 @@ export default {
       if (!n) return '还没有新的好友请求'
       return n + ' 位新朋友等你处理'
     },
-    /** 按首字母分好组的列表；搜索时只给一组「搜索结果」 */
-    groups() {
+    /** 一整张扁平的好友列表；搜索时按关键词过滤 */
+    flatList() {
       const q = this.query
-      let list = this.friends
-      if (q) {
-        list = list.filter((f) => this.match(f, q))
-        return list.length ? [{ letter: '', items: list.slice().sort((a, b) => cmpName(a.name, b.name)) }] : []
-      }
-      const map = {}
-      list.forEach((f) => {
-        const L = f.groupLetter || '#'
-        if (!map[L]) map[L] = []
-        map[L].push(f)
-      })
-      // '#' 永远垫底
-      return Object.keys(map)
-        .sort((a, b) => (a === '#' ? 1 : (b === '#' ? -1 : a.localeCompare(b))))
-        .map((L) => ({ letter: L, items: map[L].sort((a, b) => cmpName(a.name, b.name)) }))
+      const list = q ? this.friends.filter((f) => this.match(f, q)) : this.friends.slice()
+      return list.sort((a, b) => cmpName(a.name, b.name))
     },
-    letters() { return this.groups.map((g) => g.letter) },
-    showIndex() { return !this.query && this.letters.length > 1 },
-    /** 索引条整条不能超过屏幕的 62%，字母多了就把行高压扁，免得压到 tabbar */
-    indexItemH() {
-      const n = this.letters.length || 1
-      return Math.max(18, Math.min(30, Math.floor((this.indexMaxH - 24) / n)))
-    },
+    /** 骨架/空态判断复用：没结果时用它一次判断即可 */
+    groups() { return this.flatList },
   },
   onLoad() {
-    const info = uni.getSystemInfoSync()
-    this.statusBarHeight = info.statusBarHeight || 20
-    // 可用高度换算成 rpx（750rpx = 屏宽），索引条最多占其中 62%
-    const w = info.windowWidth || 375
-    const h = info.windowHeight || 600
-    this.indexMaxH = Math.floor(h * 0.62 * 750 / w)
+    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
   },
-  onReady() { this.$nextTick(() => this.measureIndexBar()) },
   onShow() { startNotify(); this.load() },
   methods: {
     ic(name, color) { return iconUri(name, color || '#b9c6c8') },
@@ -285,16 +228,12 @@ export default {
       ]
     },
     subOf(f) { return f.bio ? f.bio : '@' + f.login },
-    anchorId(letter) { return 'sec-' + (letter === '#' ? 'hash' : letter) },
 
     async load() {
       this.loading = true
       this.error = ''
       try {
-        const list = await api.social.contacts() || []
-        // 分组字母只依赖名字，趁这一次遍历算完存下来，别让 computed 反复算
-        list.forEach((f) => { f.groupLetter = nameLetter(f.name) })
-        this.friends = list
+        this.friends = await api.social.contacts() || []
         // 进页面就顺手刷新待处理请求，不必等轮询
         try {
           const r = await api.social.requests() || []
@@ -306,39 +245,10 @@ export default {
       } finally {
         this.loading = false
         this.refreshing = false
-        this.$nextTick(() => this.measureIndexBar())
       }
     },
     onRefresh() { this.refreshing = true; this.load() },
     clearKeyword() { this.keyword = '' },
-
-    measureIndexBar() {
-      if (!this.showIndex) return
-      uni.createSelectorQuery().in(this).select('.index').boundingClientRect((r) => {
-        if (r && r.height) { this.barTop = r.top; this.barH = r.height }
-      }).exec()
-    },
-    onIndexTouch(e) {
-      const t = e && e.touches && e.touches[0]
-      const n = this.letters.length
-      if (!t || !n) return
-      if (!this.barH) this.measureIndexBar()
-      if (!this.barH) return // 首帧还没量到，等下一次 touchmove
-      const y = (t.clientY != null ? t.clientY : t.pageY) - this.barTop
-      let i = Math.floor((y / this.barH) * n)
-      if (i < 0) i = 0
-      if (i > n - 1) i = n - 1
-      const L = this.letters[i]
-      if (!L || L === this.activeLetter) return
-      this.activeLetter = L
-      // 同一个 id 连续赋值不会重新滚动，先清空再设
-      this.anchor = ''
-      this.$nextTick(() => { this.anchor = this.anchorId(L) })
-    },
-    onIndexEnd() {
-      clearTimeout(this._t)
-      this._t = setTimeout(() => { this.activeLetter = '' }, 700)
-    },
 
     openProfile(f) {
       uni.navigateTo({ url: '/pages/user-profile/user-profile?login=' + encodeURIComponent(f.login) })
