@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="pen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="chip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1e40af"/>
+    </linearGradient>
+    <filter id="softshadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#0b2a6b" flood-opacity="0.30"/>
+    </filter>
+    <filter id="chipshadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#0b2a6b" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- 圆角方形底色（品牌蓝渐变，与登录页配色一致） -->
+  <rect x="0" y="0" width="1024" height="1024" rx="232" fill="url(#bg)"/>
+  <!-- 顶部柔化高光 -->
+  <rect x="0" y="0" width="1024" height="520" rx="232" fill="#ffffff" opacity="0.10"/>
+
+  <!-- 装饰星芒（登录页那三颗） -->
+  <g font-family="Segoe UI Symbol, Apple Color Emoji, serif" font-weight="700">
+    <text x="180" y="240" font-size="96" fill="#ffd67a">✦</text>
+    <text x="820" y="360" font-size="72" fill="#f4a5c0">✧</text>
+    <text x="240" y="900" font-size="68" fill="#ffd67a">✦</text>
+  </g>
+
+  <!-- 主气泡便签：白底 + 三行文本行（一行高亮成"写到一半"） -->
+  <g transform="translate(512 560) rotate(-6)" filter="url(#softshadow)">
+    <g transform="translate(-340 -240)">
+      <rect x="0" y="0" width="680" height="480" rx="86" fill="#ffffff"/>
+      <rect x="90" y="120" width="410" height="42" rx="21" fill="#dbeafe"/>
+      <rect x="90" y="210" width="500" height="42" rx="21" fill="#dbeafe"/>
+      <rect x="90" y="300" width="280" height="42" rx="21" fill="#fbbf24"/>
+      <!-- 气泡的小尾巴 -->
+      <rect x="120" y="440" width="80" height="80" rx="18" fill="#ffffff" transform="rotate(45 160 480)"/>
+    </g>
+  </g>
+
+  <!-- 左上聊天气泡片（呼应"聊聊"） -->
+  <g transform="translate(232 300) rotate(-8)" filter="url(#chipshadow)">
+    <path d="M0 0 h256 a58 58 0 0 1 58 58 v104 a58 58 0 0 1 -58 58 h-186 l-56 44 v-44 a58 58 0 0 1 -58 -58 v-104 a58 58 0 0 1 58 -58 z" fill="url(#chip)"/>
+    <circle cx="86"  cy="112" r="16" fill="#ffffff"/>
+    <circle cx="146" cy="112" r="16" fill="#ffffff"/>
+    <circle cx="206" cy="112" r="16" fill="#ffffff"/>
+  </g>
+
+  <!-- 右下钢笔：斜搭在气泡边上，笔尖朝文字 -->
+  <g transform="translate(720 640) rotate(38)" filter="url(#chipshadow)">
+    <!-- 笔身 -->
+    <rect x="70" y="0" width="360" height="76" rx="38" fill="url(#pen)"/>
+    <!-- 握位（黄色） -->
+    <rect x="70" y="0" width="66" height="76" rx="20" fill="#ffd67a"/>
+    <!-- 笔尖（浅灰三角） -->
+    <polygon points="0,38 70,0 70,76" fill="#e6eef0"/>
+  </g>
+</svg>
