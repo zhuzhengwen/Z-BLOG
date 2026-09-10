@@ -389,12 +389,14 @@ html[data-minimal="1"] .header__minimal-btn { display: none; }
 
 
 /* ── 9. Sidebar ───────────────────────────────────────────── */
-/* 侧栏比屏幕高时，sticky 顶部固定不住——得先滑到它底部才吸住，看起来就是「整页跟着动」。
-   给它限高到一屏并让内部自己滚，超出部分内部滚动，侧栏立刻吸住、不再拽动文章列表。 */
+/* 目标：巨幕滑过后，左侧「个人卡片 + 目录」整栏钉死，鼠标滚动只动右侧列表。
+   做法：sticky 钉在顶栏下方；简介已裁短（见 .sidebar-card__bio），配合收紧的间距，
+   卡片 + 目录基本能一屏装下、完全固定不动；万一内容仍超一屏（简介超长/分类极多），
+   限高到一屏让多出的部分在栏内静默滚动，绝不把整页拽着走。 */
 .sidebar {
-  display: flex; flex-direction: column; gap: 18px;
+  display: flex; flex-direction: column; gap: 14px;
   position: sticky; top: 96px;
-  max-height: calc(100vh - 120px);
+  max-height: calc(100vh - 116px);
   overflow-y: auto;
   /* 内部滚动条收细、透明化，不破坏卡片留白感 */
   scrollbar-width: thin;
@@ -1299,13 +1301,13 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 
 /* 侧边栏 */
 .sidebar-card { background: transparent; border: none; box-shadow: none; padding: 0; }
-.sidebar-card + .sidebar-card { border-top: 1px solid var(--border-light); padding-top: 16px; margin-top: 16px; }
+.sidebar-card + .sidebar-card { border-top: 1px solid var(--border-light); padding-top: 12px; margin-top: 2px; }
 .sidebar-card__title { color: var(--text-muted); font-size: .75rem; }
 
 /* 个人卡片 */
 /* #sidebarRepo 只是 JS 挂载点，不参与布局，让其子元素直接成为 .sidebar-profile 的排版项 */
 #sidebarRepo { display: contents; }
-.sidebar-profile { text-align: center; padding: 4px 0 20px; display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+.sidebar-profile { text-align: center; padding: 2px 0 14px; display: flex; flex-direction: column; align-items: stretch; gap: 0; }
 .sidebar-card__avatar-link {
   display: flex; align-items: center; justify-content: center;
   width: 92px; height: 92px; margin: 0 auto 12px; border-radius: 50%;
@@ -1324,6 +1326,10 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 .sidebar-card__bio {
   color: var(--text-muted); font-size: .8rem; text-align: center;
   margin-top: 10px; line-height: 1.6; padding: 0 6px;
+  /* 简介裁到 4 行：全文在「关于我」页，侧栏不因长简介被撑得比一屏还高，
+     这样卡片 + 目录能一屏装下、滚动列表时整栏钉住不动 */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
+  overflow: hidden;
 }
 .sidebar-card__metas { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 10px; gap: 4px 12px; }
 .sidebar-card__meta { display: inline-flex; font-size: .75rem; color: var(--text-subtle); }
@@ -1354,7 +1360,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
   width: 100%; transition: background var(--transition), transform .18s var(--bounce);
 }
 .sidebar-card__home-btn:hover { background: var(--mint); transform: translateY(-1px); box-shadow: none; }
-.cat-list__item { padding: 8px 12px; border-radius: 4px; transition: background .15s ease, color .15s ease; }
+.cat-list__item { padding: 6px 12px; border-radius: 4px; transition: background .15s ease, color .15s ease; }
 .cat-list__item:hover { background: var(--surface-2); color: var(--text); }
 .cat-list__item.active { background: var(--mint-soft); color: var(--mint-deep); font-weight: 700; }
 
