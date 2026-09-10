@@ -67,12 +67,19 @@
         <template v-else>
           <view v-for="m in moments" :key="m.authorLogin + '-' + m.number" class="card">
             <view class="card__body" hover-class="card--press" :hover-stay-time="60" @click="openPost(m)">
-              <view class="card__head" @click.stop="openAuthor(m)">
-                <image v-if="m.authorAvatar" class="card__avatar" :src="fullUrl(m.authorAvatar)" mode="aspectFill" />
-                <view v-else class="card__avatar card__avatar--empty"><text class="card__letter">{{ initial(m.authorName) }}</text></view>
-                <view class="card__who">
-                  <text class="card__author">{{ m.authorName }}</text>
-                  <text class="card__time">{{ relative(m.createdAt) }}</text>
+              <view class="card__head">
+                <view class="card__head-main" @click.stop="openAuthor(m)">
+                  <image v-if="m.authorAvatar" class="card__avatar" :src="fullUrl(m.authorAvatar)" mode="aspectFill" />
+                  <view v-else class="card__avatar card__avatar--empty"><text class="card__letter">{{ initial(m.authorName) }}</text></view>
+                  <view class="card__who">
+                    <text class="card__author">{{ m.authorName }}</text>
+                    <text class="card__time">{{ relative(m.createdAt) }}</text>
+                  </view>
+                </view>
+                <!-- 自己的文章：右上角三个点，编辑 / 删除 -->
+                <view v-if="isMine(m)" class="card__more" hover-class="card__more--press" :hover-stay-time="60"
+                  @click.stop="showPostMenu(m)">
+                  <text class="card__more-dots">⋯</text>
                 </view>
               </view>
               <text class="card__title">{{ m.title }}</text>
@@ -218,6 +225,8 @@ export default {
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() {
     startNotify()
+    // 先同步拿到登录名，isMine 立刻可判（三个点不用等资料接口回来）
+    if (!this.me.login) this.me.login = getLogin()
     this.fetchMe()
     this.load()
   },
@@ -242,6 +251,42 @@ export default {
       const urls = (m.images || []).map((u) => this.fullUrl(u))
       if (!urls.length) return
       uni.previewImage({ urls, current: urls[i] || urls[0] })
+    },
+
+    /** 这条动态是不是自己发的（自己才显示三个点） */
+    isMine(m) { return !!m && m.authorLogin === this.me.login },
+
+    /** 三个点：弹出「编辑 / 删除」 */
+    showPostMenu(m) {
+      uni.showActionSheet({
+        itemList: ['编辑文章', '删除文章'],
+        itemColor: '#16232b',
+        success: ({ tapIndex }) => {
+          if (tapIndex === 0) {
+            uni.navigateTo({ url: '/pages/editor/editor?number=' + m.number })
+          } else if (tapIndex === 1) {
+            this.confirmDeletePost(m)
+          }
+        },
+      })
+    },
+    confirmDeletePost(m) {
+      uni.showModal({
+        title: '删除文章',
+        content: '删除后不可恢复，确定删除《' + (m.title || '这篇文章') + '》吗？',
+        confirmText: '删除', confirmColor: '#dc2626',
+        success: async ({ confirm }) => {
+          if (!confirm) return
+          try {
+            await api.deleteMyPost(m.number)
+            // 从列表里就地抹掉，不必整页刷新
+            this.moments = this.moments.filter((x) => !(x.authorLogin === m.authorLogin && x.number === m.number))
+            uni.showToast({ title: '已删除', icon: 'none' })
+          } catch (e) {
+            if (e.message !== '登录已失效') uni.showToast({ title: e.message || '删除失败', icon: 'none' })
+          }
+        },
+      })
     },
 
     // ── 自己的资料（背景墙 + 头像）──────────────────────
@@ -489,20 +534,28 @@ export default {
 .cover__me-letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 
 /* ── 卡片 ──────────────────────────────────────────────── */
+/* 卡片铺满整宽，两边不留空；卡与卡之间靠 8rpx 浅灰缝隙区隔（微信/QQ 信息流风） */
 .card {
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx;
-  margin: 18rpx 24rpx; overflow: hidden;
-  box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .05);
+  background: #fff; border: none; border-radius: 0;
+  margin: 0 0 8rpx; overflow: hidden;
+  box-shadow: none;
   animation: cardIn .4s ease both;
 }
-.card__body { padding: 26rpx 28rpx; }
+.card__body { padding: 26rpx 32rpx; }
 .card--press { background: #f2f6f6; }
 @keyframes cardIn {
   from { opacity: 0; transform: translateY(24rpx); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.card__head { display: flex; flex-direction: row; align-items: center; gap: 16rpx; }
+.card__head { display: flex; flex-direction: row; align-items: center; }
+.card__head-main { flex: 1; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 16rpx; }
+.card__more {
+  width: 60rpx; height: 60rpx; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; margin-left: 8rpx;
+}
+.card__more--press { background: #eef1f4; }
+.card__more-dots { font-size: 44rpx; color: #9aa7ae; line-height: 1; }
 .card__avatar { width: 72rpx; height: 72rpx; border-radius: 16rpx; background: #e7edee; flex-shrink: 0; }
 .card__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
