@@ -173,13 +173,7 @@ button { cursor: pointer; font-family: inherit; }
 .layout > .main    { grid-column: 2; }
 .layout > .sidebar { grid-column: 3; }
 
-/* 打开一篇文章时 —— 主内容拉到两侧，只保留必要留白，正文不再被三栏挤成小豆腐 */
-html[data-view="post"] .layout {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 920px;
-}
-html[data-view="post"] .layout > .main    { grid-column: 1; }
-html[data-view="post"] .layout > .sidebar { display: none; }
+/* 打开文章时保留侧栏（个人卡片 + 目录），只是主区适当留白就好 */
 
 
 /* ── 5. Header — Floating Pill Bar ────────────────────────── */
@@ -395,7 +389,27 @@ html[data-minimal="1"] .header__minimal-btn { display: none; }
 
 
 /* ── 9. Sidebar ───────────────────────────────────────────── */
-.sidebar { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 96px; }
+/* 侧栏比屏幕高时，sticky 顶部固定不住——得先滑到它底部才吸住，看起来就是「整页跟着动」。
+   给它限高到一屏并让内部自己滚，超出部分内部滚动，侧栏立刻吸住、不再拽动文章列表。 */
+.sidebar {
+  display: flex; flex-direction: column; gap: 18px;
+  position: sticky; top: 96px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  /* 内部滚动条收细、透明化，不破坏卡片留白感 */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-subtle) 40%, transparent) transparent;
+  padding-right: 2px;   /* 给滚动条一点位，卡片阴影不被裁 */
+}
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-subtle) 35%, transparent);
+  border-radius: 999px;
+}
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-subtle) 60%, transparent);
+}
+.sidebar::-webkit-scrollbar-track { background: transparent; }
 
 .sidebar-card {
   background: var(--surface);
@@ -1166,7 +1180,11 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
   .layout { grid-template-columns: 1fr; gap: 18px; max-width: 720px; }
   .layout > .main,
   .layout > .sidebar { grid-column: auto; }
-  .sidebar { position: static; order: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  /* 窄屏下侧栏落到主内容下方、变成两列平铺，就不需要限高/内滚了，撤掉桌面那套 */
+  .sidebar {
+    position: static; order: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    max-height: none; overflow-y: visible; padding-right: 0;
+  }
   .sidebar > .section-header { display: none; }
 }
 

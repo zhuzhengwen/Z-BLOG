@@ -382,6 +382,16 @@ export default {
     return request('/api/posts/' + number)
   },
 
+  /** 某篇文章的点赞人列表（公开），文章详情页底部「N 人点赞」用 */
+  getLikers(number) {
+    return request('/api/posts/' + number + '/likers')
+  },
+
+  /** 某篇文章的评论列表（公开），文章详情页底部评论区用 */
+  getPublicComments(number) {
+    return request('/api/posts/' + number + '/comments')
+  },
+
   /** 公开文章列表（收藏链接页用）。query 例如 'label=link&perPage=100' */
   publicPosts(query) {
     return request('/api/posts' + (query ? '?' + query : ''))

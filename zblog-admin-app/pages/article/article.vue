@@ -25,15 +25,18 @@
         <block v-else-if="post">
           <text class="title">{{ post.title }}</text>
 
-          <!-- 作者 + 时间 -->
+          <!-- 作者一行：头像 + 名字 + 副信息 -->
           <view class="meta">
             <image v-if="authorAvatar" class="meta__avatar" :src="fullUrl(authorAvatar)" mode="aspectFill" />
             <view v-else class="meta__avatar meta__avatar--empty"><text class="meta__letter">{{ initial(authorName) }}</text></view>
-            <text class="meta__author">{{ authorName }}</text>
-            <text class="meta__dot">·</text>
-            <text class="meta__time">{{ absolute(post.createdAt) }}</text>
-            <text class="meta__dot">·</text>
-            <text class="meta__views">{{ post.views }} 阅读</text>
+            <view class="meta__col">
+              <text class="meta__author">{{ authorName }}</text>
+              <view class="meta__sub">
+                <text class="meta__time">{{ absolute(post.createdAt) }}</text>
+                <text class="meta__gap"></text>
+                <text class="meta__views">{{ post.views }} 阅读</text>
+              </view>
+            </view>
           </view>
 
           <!-- 菜单 + 标签 -->
@@ -46,6 +49,63 @@
 
           <!-- 正文 -->
           <rich-text class="content" :nodes="bodyHtml"></rich-text>
+
+          <!-- 点赞的人 -->
+          <view v-if="likers.length" class="likers">
+            <view class="likers__head">
+              <text class="likers__ic">❤</text>
+              <text class="likers__title">点赞</text>
+              <text class="likers__count">{{ likers.length }}</text>
+            </view>
+            <view class="likers__list">
+              <view v-for="u in likers" :key="'lk-' + u.login" class="liker"
+                hover-class="liker--press" :hover-stay-time="60" @click="openUser(u.login)">
+                <image v-if="u.avatarUrl" class="liker__avatar" :src="fullUrl(u.avatarUrl)" mode="aspectFill" />
+                <view v-else class="liker__avatar liker__avatar--empty"><text class="liker__letter">{{ initial(u.name) }}</text></view>
+                <text class="liker__name">{{ u.name || u.login }}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 评论 -->
+          <view class="comments">
+            <view class="comments__head">
+              <text class="comments__title">评论</text>
+              <text class="comments__count">{{ commentTotal }}</text>
+            </view>
+
+            <view v-if="commentsLoading" class="comments__tip"><text class="comments__tip-text">加载中…</text></view>
+            <view v-else-if="!commentTree.length" class="comments__tip"><text class="comments__tip-text">还没有评论，快来抢沙发</text></view>
+
+            <view v-else class="cmts">
+              <view v-for="c in commentTree" :key="c.id" class="cmt">
+                <image v-if="c.author && c.author.avatarUrl" class="cmt__avatar"
+                  :src="fullUrl(c.author.avatarUrl)" mode="aspectFill" @click="openUser(c.author.login)" />
+                <view v-else class="cmt__avatar cmt__avatar--empty" @click="openUser(c.author && c.author.login)">
+                  <text class="cmt__letter">{{ initial(c.author && c.author.name) }}</text>
+                </view>
+                <view class="cmt__main">
+                  <view class="cmt__top">
+                    <text class="cmt__name">{{ c.author ? c.author.name : '匿名' }}</text>
+                    <text class="cmt__time">{{ relative(c.createdAt) }}</text>
+                  </view>
+                  <text class="cmt__body" selectable>{{ c.body }}</text>
+
+                  <!-- 回复平铺一层 -->
+                  <view v-if="c.replies.length" class="replies">
+                    <view v-for="r in c.replies" :key="r.id" class="reply">
+                      <view class="reply__row">
+                        <text class="reply__name">{{ r.author ? r.author.name : '匿名' }}</text>
+                        <text v-if="r.replyTo" class="reply__to">回复 @{{ r.replyTo }}</text>
+                      </view>
+                      <text class="reply__body" selectable>{{ r.body }}</text>
+                      <text class="reply__time">{{ relative(r.createdAt) }}</text>
+                    </view>
+                  </view>
+                </view>
+              </view>
+            </view>
+          </view>
         </block>
 
         <view style="height: 80rpx"></view>
@@ -57,13 +117,16 @@
 <script>
 import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
-import { absoluteDate } from '../../utils/format.js'
+import { absoluteDate, relativeDate } from '../../utils/format.js'
 import { renderMarkdown } from '../../utils/markdown.js'
 import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
-    return { number: 0, menus: [], post: null, loading: false, error: '', statusBarHeight: 20 }
+    return {
+      number: 0, menus: [], post: null, loading: false, error: '', statusBarHeight: 20,
+      likers: [], comments: [], commentsLoading: false,
+    }
   },
   computed: {
     authorName() { return (this.post && this.post.author && this.post.author.name) || '' },
@@ -71,6 +134,22 @@ export default {
     bodyHtml() {
       if (!this.post) return ''
       return renderMarkdown(this.post.body || '', getServer().replace(/\/$/, ''))
+    },
+    commentTotal() { return this.comments.length },
+    /** 平铺评论 → 两层树（顶层 + 平铺回复），和朋友圈卡片一致 */
+    commentTree() {
+      const byId = {}
+      this.comments.forEach(c => { byId[c.id] = Object.assign({}, c, { replies: [] }) })
+      const tops = []
+      this.comments.forEach(c => {
+        const node = byId[c.id]
+        const parent = c.parentId && byId[c.parentId] ? byId[c.parentId] : null
+        if (!parent) { tops.push(node); return }
+        let root = parent
+        while (root.parentId && byId[root.parentId]) root = byId[root.parentId]
+        root.replies.push(node)
+      })
+      return tops
     },
   },
   onLoad(query) {
@@ -85,11 +164,16 @@ export default {
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     absolute(iso) { return absoluteDate(iso) },
+    relative(iso) { return relativeDate(iso) },
     labelName(l) { return typeof l === 'string' ? l : (l && l.name) || '' },
     fullUrl(u) {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
       return getServer().replace(/\/$/, '') + u
+    },
+    openUser(login) {
+      if (!login || login === 'ghost') return
+      uni.navigateTo({ url: '/pages/user-profile/user-profile?login=' + encodeURIComponent(login) })
     },
     async load() {
       this.loading = true; this.error = ''
@@ -99,6 +183,21 @@ export default {
         if (e.message !== '登录已失效') this.error = e.message
       } finally {
         this.loading = false
+      }
+      // 正文出来后再补点赞人和评论，两个接口失败都不影响正文阅读
+      this.loadSocial()
+    },
+    async loadSocial() {
+      this.commentsLoading = true
+      try {
+        const [likers, comments] = await Promise.all([
+          api.getLikers(this.number).catch(() => []),
+          api.getPublicComments(this.number).catch(() => []),
+        ])
+        this.likers = likers || []
+        this.comments = comments || []
+      } finally {
+        this.commentsLoading = false
       }
     },
   },
@@ -116,44 +215,93 @@ export default {
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
-/* 左右改用 24rpx，比原来 36rpx 宽一截；rich-text 里的行本来就有内衬感，不用外壳再挤 */
-.body__inner { padding: 28rpx 24rpx 40rpx; }
+/* 顶部多留 20rpx 给 topbar 呼吸；左右 32rpx 比正文更松一点，观感不再贴边 */
+.body__inner { padding: 48rpx 32rpx 60rpx; }
 
 .title {
-  display: block; font-size: 46rpx; font-weight: 800; color: #16232b;
-  line-height: 1.32; letter-spacing: -0.5rpx;
-  padding: 0 4rpx;
+  display: block; font-size: 48rpx; font-weight: 800; color: #16232b;
+  line-height: 1.34; letter-spacing: -0.5rpx;
 }
 
+/* 头像放大 + 作者/副信息竖排；一行装完，视觉上不再是「四段挤在一起」 */
 .meta {
   display: flex; flex-direction: row; align-items: center;
-  gap: 14rpx; margin-top: 26rpx; flex-wrap: wrap;
-  padding: 0 4rpx;
+  gap: 18rpx; margin-top: 40rpx;
 }
-.meta__avatar { width: 56rpx; height: 56rpx; border-radius: 14rpx; background: #e7edee; }
+.meta__avatar { width: 68rpx; height: 68rpx; border-radius: 16rpx; background: #e7edee; }
 .meta__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
-.meta__letter { font-size: 26rpx; font-weight: 700; color: #fff; }
-.meta__author { font-size: 25rpx; color: #2563eb; font-weight: 600; }
-.meta__dot { font-size: 22rpx; color: #b9c6c8; }
-.meta__time, .meta__views { font-size: 23rpx; color: #869aa1; }
+.meta__letter { font-size: 28rpx; font-weight: 700; color: #fff; }
+.meta__col { display: flex; flex-direction: column; gap: 4rpx; flex: 1; min-width: 0; }
+.meta__author { font-size: 27rpx; color: #2563eb; font-weight: 600; }
+.meta__sub { display: flex; flex-direction: row; align-items: center; }
+.meta__gap { width: 2rpx; height: 20rpx; background: #d7dfe1; margin: 0 16rpx; }
+.meta__time, .meta__views { font-size: 22rpx; color: #869aa1; }
 
 .tags {
-  display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx;
-  margin-top: 22rpx; padding: 0 4rpx;
+  display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx;
+  margin-top: 32rpx;
 }
-.tag { font-size: 22rpx; padding: 6rpx 16rpx; border-radius: 99rpx; line-height: 1.4; }
+.tag { font-size: 22rpx; padding: 8rpx 20rpx; border-radius: 99rpx; line-height: 1.4; }
 .tag--menu  { background: rgba(37, 99, 235, .1); color: #2563eb; }
 .tag--label { background: #eef1f6; color: #566a71; }
 
-.divider { height: 1rpx; background: #eef0f4; margin: 32rpx 4rpx 20rpx; }
+.divider { height: 1rpx; background: #eef0f4; margin: 44rpx 0 32rpx; }
 
-/* 正文：rich-text 会以最外层 <div> 承接 nodes，字号/行高在这里定；
-   markdown.js 内部为块级元素补了 margin，这里控制画布宽度就够 */
+/* 正文：字号 33rpx，行高 1.85，比之前更透气；rich-text 顶层就是一个 div，宽度顶满 */
 .content {
-  font-size: 32rpx; color: #16232b; line-height: 1.8;
+  font-size: 33rpx; color: #16232b; line-height: 1.85;
   word-break: break-word;
 }
+
+/* ── 点赞的人 ─────────────────────────────────────────── */
+.likers { margin-top: 56rpx; padding-top: 36rpx; border-top: 1rpx solid #eef0f4; }
+.likers__head { display: flex; flex-direction: row; align-items: center; gap: 10rpx; margin-bottom: 22rpx; }
+.likers__ic { font-size: 26rpx; color: #ef4444; }
+.likers__title { font-size: 27rpx; font-weight: 700; color: #16232b; }
+.likers__count { font-size: 24rpx; color: #869aa1; }
+.likers__list { display: flex; flex-direction: row; flex-wrap: wrap; gap: 20rpx 28rpx; }
+.liker { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
+.liker--press { opacity: .6; }
+.liker__avatar { width: 48rpx; height: 48rpx; border-radius: 50%; background: #e7edee; }
+.liker__avatar--empty { display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+.liker__letter { font-size: 22rpx; font-weight: 700; color: #fff; }
+.liker__name { font-size: 25rpx; color: #566a71; }
+
+/* ── 评论 ─────────────────────────────────────────────── */
+.comments { margin-top: 48rpx; padding-top: 36rpx; border-top: 1rpx solid #eef0f4; }
+.comments__head { display: flex; flex-direction: row; align-items: baseline; gap: 12rpx; margin-bottom: 24rpx; }
+.comments__title { font-size: 27rpx; font-weight: 700; color: #16232b; }
+.comments__count { font-size: 24rpx; color: #869aa1; }
+.comments__tip { padding: 30rpx 0; }
+.comments__tip-text { font-size: 25rpx; color: #a4b2b8; }
+
+.cmts { display: flex; flex-direction: column; gap: 32rpx; }
+.cmt { display: flex; flex-direction: row; gap: 18rpx; }
+.cmt__avatar { width: 60rpx; height: 60rpx; border-radius: 50%; background: #e7edee; flex-shrink: 0; }
+.cmt__avatar--empty { display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+.cmt__letter { font-size: 24rpx; font-weight: 700; color: #fff; }
+.cmt__main { flex: 1; min-width: 0; }
+.cmt__top { display: flex; flex-direction: row; align-items: center; gap: 14rpx; margin-bottom: 6rpx; }
+.cmt__name { font-size: 25rpx; font-weight: 600; color: #2563eb; }
+.cmt__time { font-size: 21rpx; color: #a4b2b8; }
+.cmt__body { display: block; font-size: 27rpx; color: #2b3a42; line-height: 1.7; word-break: break-word; }
+
+/* 回复：整体缩进一块浅底 */
+.replies {
+  margin-top: 16rpx; padding: 8rpx 18rpx;
+  background: #f6f8f9; border-radius: 14rpx;
+  display: flex; flex-direction: column;
+}
+.reply { padding: 12rpx 0; }
+.reply + .reply { border-top: 1rpx solid #eceff1; }
+.reply__row { display: flex; flex-direction: row; align-items: center; gap: 10rpx; margin-bottom: 4rpx; }
+.reply__name { font-size: 24rpx; font-weight: 600; color: #2563eb; }
+.reply__to { font-size: 21rpx; color: #869aa1; }
+.reply__body { display: block; font-size: 26rpx; color: #2b3a42; line-height: 1.65; word-break: break-word; }
+.reply__time { display: block; font-size: 20rpx; color: #a4b2b8; margin-top: 6rpx; }
 
 .tip { padding: 80rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: #869aa1; }

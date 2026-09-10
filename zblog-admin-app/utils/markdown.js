@@ -31,7 +31,7 @@ export function renderMarkdown(text = '', serverBase = '') {
         : ''
       const preRadius = lang ? '0 0 10px 10px' : '10px'
       blocks.push(
-        '<div style="margin:16px 0">' +
+        '<div style="margin:22px 0">' +
         label +
         `<pre style="background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:${preRadius};font-size:13px;line-height:1.7;overflow-x:auto;margin:0">` +
         `<code>${escapeHtml(code)}</code></pre>` +
@@ -90,7 +90,7 @@ export function renderMarkdown(text = '', serverBase = '') {
     .replace(/^#\s+(.*)$/gm,      '<h1 style="font-size:25px;font-weight:800;margin:30px 0 14px;color:#16232b;line-height:1.3">$1</h1>')
     // 引用（支持多行合并）
     .replace(/^&gt;\s?(.*)$/gm,
-      '<blockquote style="border-left:4px solid #2563eb;background:#eff6ff;margin:14px 0;padding:10px 14px;border-radius:0 8px 8px 0;color:#465a61;line-height:1.75">$1</blockquote>')
+      '<blockquote style="border-left:4px solid #2563eb;background:#eff6ff;margin:20px 0;padding:14px 18px;border-radius:0 10px 10px 0;color:#465a61;line-height:1.8">$1</blockquote>')
     // 分隔线
     .replace(/^---+$/gm, '<hr style="border:none;height:1px;background:linear-gradient(90deg,transparent,#d1dde0,transparent);margin:18px 0">')
     .replace(/^\*\*\*+$/gm, '<hr style="border:none;height:1px;background:linear-gradient(90deg,transparent,#d1dde0,transparent);margin:18px 0">')
@@ -105,7 +105,7 @@ export function renderMarkdown(text = '', serverBase = '') {
       '<span style="flex:1">$1</span></div>')
     // 图片、链接：图片留白稍大；链接改主蓝
     .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,
-      (_, alt, url) => `<img src="${absolutize(url)}" alt="${alt}" style="max-width:100%;height:auto;border-radius:10px;margin:14px 0;display:block">`)
+      (_, alt, url) => `<img src="${absolutize(url)}" alt="${alt}" style="max-width:100%;height:auto;border-radius:12px;margin:22px 0;display:block">`)
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" style="color:#2563eb;font-weight:600;word-break:break-all">$1</a>')
     // 行内强调
     .replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>')
@@ -140,7 +140,7 @@ export function renderMarkdown(text = '', serverBase = '') {
       if (!t) return ''
       // 已经是块级标签的就别再包 p 了
       if (/^<(h[1-6]|ul|ol|div|blockquote|pre|hr|table| BLOCK)/.test(t)) return t
-      return `<p style="margin:0 0 16px;line-height:1.8;word-break:break-word">${t.replace(/\n/g, '<br>')}</p>`
+      return `<p style="margin:0 0 22px;line-height:1.85;word-break:break-word">${t.replace(/\n/g, '<br>')}</p>`
     })
     .join('')
 

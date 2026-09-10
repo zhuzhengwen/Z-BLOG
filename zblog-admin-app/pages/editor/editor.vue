@@ -124,6 +124,8 @@
               placeholder-class="ph"
               confirm-type="done"
               :adjust-position="true"
+              :cursor-spacing="24"
+              cursor-color="#2563eb"
               @confirm="commitDraft"
               @blur="commitDraft"
               @input="onDraftInput" />
@@ -744,16 +746,19 @@ export default {
 .meta__dot { width: 6rpx; height: 6rpx; border-radius: 50%; background: #d7dbe4; }
 
 /* ── 发布设置卡 ─────────────────────────────────────────── */
+/* 不能给 .settings 加 overflow:hidden —— app-plus 里 <input> 是原生控件浮在 WebView 上，
+   祖先剪切会让原生输入框的焦点/光标被裁掉，点了没反应。改成给 head/body 自己包圆角。*/
 .settings {
   margin-top: 22rpx;
-  background: #fff; border-radius: 26rpx; overflow: hidden;
+  background: #fff; border-radius: 26rpx;
   box-shadow: 0 12rpx 44rpx rgba(30, 27, 75, .07);
 }
 .settings__head {
   display: flex; flex-direction: row; align-items: center;
   padding: 28rpx 30rpx; gap: 14rpx;
+  border-radius: 26rpx;
 }
-.settings__head--press { background: #f8f9fd; }
+.settings__head--press { background: #f8f9fd; border-radius: 26rpx 26rpx 0 0; }
 .settings__title { font-size: 28rpx; font-weight: 700; color: #13212a; flex-shrink: 0; }
 .settings__summary {
   flex: 1; text-align: right; font-size: 22rpx; color: #8f9fa4;
@@ -778,10 +783,12 @@ export default {
 }
 
 .field {
-  background: #f0f4f4; border-radius: 16rpx; padding: 4rpx 22rpx;
+  background: #f0f4f4; border-radius: 16rpx; padding: 0 22rpx;
 }
+/* 原生 input 需要显式高度+行高，不然 Android 下光标位置抖动甚至看不见 */
 .field-input {
-  width: 100%; padding: 20rpx 0; font-size: 27rpx; color: #22333b;
+  width: 100%; height: 76rpx; line-height: 76rpx;
+  font-size: 27rpx; color: #22333b;
   box-sizing: border-box;
 }
 
