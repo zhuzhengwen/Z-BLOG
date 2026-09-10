@@ -128,18 +128,15 @@ function initPlayer() {
   // ── 注入 HTML ─────────────────────────────────────────────────
   let isCollapsed = false
 
-  // 手机端有汉堡抽屉时嵌进抽屉（展开显示，CD 在抽屉里本就隐藏）；
-  // 其余一律右下角浮标：默认收成一张旋转古典 CD，点开才展开播放器。
+  // 手机端挂进汉堡抽屉（顶栏的 #musicMount 在 ≤768px 被 CSS 隐藏）
   function mountPlayer(el) {
-    const mobileMount = document.getElementById('mobileMusicMount')
-    if (MOBILE_MQ.matches && mobileMount) {
-      mobileMount.appendChild(el)
-      mobileMount.style.display = 'block'
-      window.musicExpand()
-      return
-    }
-    document.body.appendChild(el)
-    window.musicCollapse()
+    const desktopMount = document.getElementById('musicMount') || document.getElementById('musicCard')
+    const mobileMount  = document.getElementById('mobileMusicMount')
+    const mount = (MOBILE_MQ.matches && mobileMount) ? mobileMount : desktopMount
+    if (!mount) { document.body.appendChild(el); window.musicCollapse(); return }
+    mount.appendChild(el)
+    mount.style.display = (mount === mobileMount) ? 'block' : 'flex'
+    window.musicExpand()
   }
 
   function showHint() { setHint(true) }
@@ -241,31 +238,21 @@ function initPlayer() {
       audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration
     })
 
-    // 胶囊：点击非按钮/非进度条/非唱片区域 → 展开/收起歌单
+    // 顶栏胶囊：点击非按钮/非进度条区域 → 展开/收起歌单
     const bar = el.querySelector('.mp-bar')
     if (bar) {
       bar.title = '点击展开歌单'
       bar.addEventListener('click', e => {
-        if (e.target.closest('.mp-btn') || e.target.closest('.mp-progress-wrap') || e.target.closest('#mpDisc')) return
+        if (e.target.closest('.mp-btn') || e.target.closest('.mp-progress-wrap')) return
         window.musicToggleList()
       })
     }
 
-    // 浮标模式：点展开态里的唱片 → 收回成 CD（自然的"最小化"手势）
-    const disc = document.getElementById('mpDisc')
-    if (disc) {
-      disc.title = '收起'
-      disc.addEventListener('click', e => {
-        if (el.parentElement === document.body) { e.stopPropagation(); window.musicCollapse() }
-      })
-    }
-
-    // 点击播放器以外区域：先收起歌单，浮标模式下再收回成 CD
+    // 点击播放器以外区域自动收起歌单
     document.addEventListener('click', e => {
+      if (!isExpanded) return
       if (e.target.closest('#music-player')) return
-      if (isExpanded) window.musicToggleList()
-      // 只有右下角浮标（挂在 body 上）才收回 CD；嵌在抽屉里的不收
-      if (!isCollapsed && el.parentElement === document.body) window.musicCollapse()
+      window.musicToggleList()
     })
   }
 
