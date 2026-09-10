@@ -20,10 +20,10 @@
     </filter>
   </defs>
 
-  <!-- 圆角方形底色（品牌蓝渐变，与登录页配色一致） -->
-  <rect x="0" y="0" width="1024" height="1024" rx="232" fill="url(#bg)"/>
-  <!-- 顶部柔化高光 -->
-  <rect x="0" y="0" width="1024" height="520" rx="232" fill="#ffffff" opacity="0.10"/>
+  <!-- 底色铺满整块画布：iOS 商店要求无透明，Android/桌面系统会自己套圆角蒙版 -->
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#bg)"/>
+  <!-- 顶部柔化高光（半透明白，落在实底之上，输出仍是不透明 PNG） -->
+  <rect x="0" y="0" width="1024" height="520" fill="#ffffff" opacity="0.10"/>
 
   <!-- 装饰星芒（登录页那三颗） -->
   <g font-family="Segoe UI Symbol, Apple Color Emoji, serif" font-weight="700">
