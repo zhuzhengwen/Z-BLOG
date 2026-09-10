@@ -304,12 +304,13 @@ export default {
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
-.body__inner { padding: 24rpx; }
+/* QQ 风：整宽分组，两边不留空 */
+.body__inner { padding: 0 0 24rpx; }
 
 .avatar-row {
   display: flex; flex-direction: row; align-items: center; gap: 24rpx;
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx;
-  padding: 30rpx 28rpx;
+  background: #fff; border: none; border-radius: 0;
+  padding: 30rpx 32rpx;
 }
 .avatar { width: 120rpx; height: 120rpx; border-radius: 60rpx; background: #e7edee; flex-shrink: 0; }
 .avatar--empty {
@@ -327,11 +328,11 @@ export default {
 .avatar-row__btn--press { background: #e8edf4; }
 .avatar-row__btn-text { font-size: 24rpx; color: #4d5edb; }
 
-.group-label { display: block; font-size: 23rpx; color: #869aa1; margin: 36rpx 8rpx 14rpx; }
-.group { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; overflow: hidden; }
+.group-label { display: block; font-size: 23rpx; color: #869aa1; margin: 28rpx 32rpx 12rpx; }
+.group { background: #fff; border: none; border-radius: 0; overflow: hidden; }
 .item {
   display: flex; flex-direction: row; align-items: center;
-  padding: 24rpx 28rpx; border-bottom: 1rpx solid #e9eff0; gap: 20rpx;
+  padding: 24rpx 32rpx; border-bottom: 1rpx solid #f0f2f5; gap: 20rpx;
 }
 .item--last { border-bottom: none; }
 .item__label { font-size: 27rpx; color: #16232b; width: 150rpx; flex-shrink: 0; }

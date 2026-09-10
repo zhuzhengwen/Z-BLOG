@@ -374,15 +374,16 @@ export default {
 
 /* ── 列表 ─────────────────────────────────────────────── */
 .list { flex: 1; height: 0; }
-.list__inner { padding: 20rpx 24rpx 0; }
+/* QQ 风：整宽白条，两边不留空，条间浅底缝隙区隔 */
+.list__inner { padding: 0; }
 
 .card {
   background: #fff;
-  border: 1rpx solid #e2e9ea;
-  border-radius: 24rpx;
-  padding: 26rpx 28rpx;
-  margin-bottom: 18rpx;
-  box-shadow: 0 2rpx 10rpx rgba(15, 23, 42, .04);
+  border: none;
+  border-radius: 0;
+  padding: 26rpx 32rpx;
+  margin-bottom: 8rpx;
+  box-shadow: none;
 }
 .card--press { background: #f2f6f6; }
 

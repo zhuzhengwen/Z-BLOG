@@ -307,16 +307,17 @@ export default {
 .tab__text--active { color: #4d5edb; font-weight: 600; }
 
 .body { flex: 1; height: 0; }
-.body__inner { padding: 20rpx 24rpx 0; }
+/* QQ 风：整宽相册九宫格，两边不留空，方格随屏宽自适应 */
+.body__inner { padding: 0; }
 
-.grid { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14rpx; }
+.grid { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6rpx; }
 .cell {
-  width: 222rpx; height: 222rpx;
-  border-radius: 18rpx; overflow: hidden;
+  width: calc((100% - 12rpx) / 3); aspect-ratio: 1;
+  border-radius: 0; overflow: hidden;
   background: #e7edee;
   position: relative;
 }
-.cell__img { width: 222rpx; height: 222rpx; }
+.cell__img { width: 100%; height: 100%; }
 .cell__bar {
   position: absolute; left: 0; right: 0; bottom: 0;
   background: rgba(15, 23, 42, .55);

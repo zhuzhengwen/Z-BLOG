@@ -307,7 +307,8 @@ export default {
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
-.body__inner { padding: 24rpx; }
+/* QQ 风：分组整宽，两边不留空 */
+.body__inner { padding: 0 0 24rpx; }
 
 /* 账号卡 */
 .account {
@@ -341,13 +342,13 @@ export default {
 .group-label {
   display: block;
   font-size: 23rpx; color: #869aa1;
-  margin: 36rpx 8rpx 14rpx;
+  margin: 30rpx 32rpx 12rpx;
 }
 .group {
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx;
+  background: #fff; border: none; border-radius: 0;
   overflow: hidden;
 }
-.group--pad { padding: 24rpx 28rpx; }
+.group--pad { padding: 24rpx 32rpx; }
 
 /* 主题色板：一行胶囊，色块 + 名字。选中的加勾 + 边框 */
 /* ── 当前色预览：大色块 + hex 文本 ────────────────────── */
@@ -416,7 +417,7 @@ export default {
 .swatch--on .swatch__label { color: #16232b; font-weight: 600; }
 .item {
   display: flex; flex-direction: row; align-items: center;
-  padding: 28rpx; border-bottom: 1rpx solid #e9eff0;
+  padding: 28rpx 32rpx; border-bottom: 1rpx solid #f0f2f5;
   gap: 20rpx;
 }
 .item--last { border-bottom: none; }

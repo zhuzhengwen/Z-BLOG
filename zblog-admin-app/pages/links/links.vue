@@ -136,7 +136,8 @@ export default {
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
-.body__inner { padding: 20rpx 24rpx; }
+/* QQ 风：整宽白条，两边不留空 */
+.body__inner { padding: 0; }
 
 .state { padding: 110rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 18rpx; }
 .state__text { font-size: 27rpx; color: #566a71; text-align: center; }
@@ -146,7 +147,7 @@ export default {
 .state__btn-text { font-size: 25rpx; color: #4d5edb; }
 
 .lk { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 22rpx; padding: 22rpx 22rpx; margin-bottom: 14rpx; }
+  background: #fff; border: none; border-radius: 0; padding: 22rpx 32rpx; margin-bottom: 8rpx; }
 .lk--press { background: #f2f6f6; }
 .lk__ico { position: relative; width: 84rpx; height: 84rpx; border-radius: 20rpx; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; overflow: hidden; }

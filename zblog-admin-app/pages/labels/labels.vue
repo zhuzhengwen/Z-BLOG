@@ -224,13 +224,14 @@ export default {
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
-.body__inner { padding: 24rpx; }
-.hint { display: block; font-size: 22rpx; color: #869aa1; line-height: 1.6; margin: 0 8rpx 20rpx; }
+/* QQ 风：整宽白条，两边不留空 */
+.body__inner { padding: 0; }
+.hint { display: block; font-size: 22rpx; color: #869aa1; line-height: 1.6; margin: 20rpx 32rpx 16rpx; }
 
 .card {
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx;
-  padding: 26rpx 28rpx; margin-bottom: 18rpx;
-  box-shadow: 0 2rpx 10rpx rgba(15, 23, 42, .04);
+  background: #fff; border: none; border-radius: 0;
+  padding: 26rpx 32rpx; margin-bottom: 8rpx;
+  box-shadow: none;
 }
 .card--press { background: #f2f6f6; }
 .card__row { display: flex; flex-direction: row; align-items: center; gap: 14rpx; }

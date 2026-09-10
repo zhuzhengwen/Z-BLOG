@@ -365,7 +365,8 @@ export default {
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
-.body__inner { padding: 24rpx 24rpx 0; }
+/* QQ 风：整宽，两边不留空 */
+.body__inner { padding: 0; }
 
 .switch-card {
   display: flex; flex-direction: row; align-items: center;
@@ -379,12 +380,14 @@ export default {
 .group-label { display: block; font-size: 24rpx; color: #869aa1; margin: 30rpx 0 12rpx; padding-left: 6rpx; }
 
 .list { display: flex; flex-direction: column; gap: 14rpx; }
+/* QQ 风：整宽白条，两边不留空；上下留 1rpx 线，pending 仍能用虚线表达 */
 .row {
   display: flex; flex-direction: row; align-items: center;
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 18rpx;
-  padding: 18rpx 18rpx;
+  background: #fff; border: 1rpx solid #f0f2f5; border-left: none; border-right: none;
+  border-radius: 0; margin-bottom: 8rpx;
+  padding: 18rpx 32rpx;
 }
-.row--pending { border-style: dashed; }
+.row--pending { border-color: #c9d3d6; border-style: dashed; }
 
 .ord { display: flex; flex-direction: column; align-items: center; width: 56rpx; flex-shrink: 0; }
 .ord__btn { width: 48rpx; height: 34rpx; display: flex; align-items: center; justify-content: center; }
