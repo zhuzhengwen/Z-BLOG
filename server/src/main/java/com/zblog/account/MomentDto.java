@@ -5,8 +5,11 @@ import com.zblog.domain.Menu;
 import com.zblog.domain.Post;
 import lombok.Getter;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -28,6 +31,8 @@ public class MomentDto {
     private final String excerpt;
     private final List<String> labels;
     private final List<String> menuTitles;
+    /** 正文里的图片地址（最多几张），朋友圈卡片直接铺一排缩略图，不必点进文章 */
+    private final List<String> images;
     private final String createdAt;
     private final long likeCount;
     private final boolean liked;
@@ -52,6 +57,7 @@ public class MomentDto {
                 .sorted(Comparator.comparing(m -> m.getSortOrder() == null ? 0 : m.getSortOrder()))
                 .map(Menu::getTitle)
                 .collect(Collectors.toList());
+        this.images = extractImages(p.getBody(), 9);
         this.createdAt = p.getCreatedAt().toString();
         this.likeCount = likeCount;
         this.liked = liked;
@@ -61,5 +67,24 @@ public class MomentDto {
     /** 兼容旧调用（未提供互动数时全按 0 算） */
     public MomentDto(Post p, String excerpt) {
         this(p, excerpt, 0L, false, 0L);
+    }
+
+    // Markdown ![](url) 与 HTML <img src="…"> 两种写法都抓，按出现顺序去重，最多 max 张
+    private static final Pattern MD_IMG = Pattern.compile("!\\[[^\\]]*\\]\\(\\s*([^)\\s]+)");
+    private static final Pattern HTML_IMG = Pattern.compile("(?i)<img[^>]+src=[\"']([^\"']+)[\"']");
+
+    private static List<String> extractImages(String body, int max) {
+        List<String> out = new ArrayList<>();
+        if (body == null || body.isEmpty()) return out;
+        collect(MD_IMG.matcher(body), out, max);
+        collect(HTML_IMG.matcher(body), out, max);
+        return out;
+    }
+
+    private static void collect(Matcher m, List<String> out, int max) {
+        while (out.size() < max && m.find()) {
+            String u = m.group(1) == null ? "" : m.group(1).trim();
+            if (!u.isEmpty() && !out.contains(u)) out.add(u);
+        }
     }
 }
