@@ -313,32 +313,32 @@ $brand-tint: rgba(77, 94, 219, .10);
 .ph { color: #a9b3ba; }
 
 .list        { flex: 1; height: 0; }
-.list__inner { padding: 8rpx 24rpx 0; }
+/* QQ 风：列表铺满整宽，白条之间靠浅底缝隙区隔 */
+.list__inner { padding: 0; }
 
-/* ── 快捷入口卡：两行合一张 ────────────────────────────── */
+/* ── 快捷入口：铺满整宽的白条（新的朋友 / 添加好友） ─────── */
 .quick {
-  background: #fff; border-radius: 26rpx; overflow: hidden;
-  box-shadow: 0 6rpx 22rpx rgba(15, 23, 42, .06);
-  margin-bottom: 24rpx;
+  background: #fff; overflow: hidden;
+  margin-bottom: 8rpx;
 }
 .quick__row {
   display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  padding: 22rpx 26rpx 22rpx 22rpx;
-  border-bottom: 1rpx solid #eef0f4;
+  padding: 22rpx 28rpx 22rpx 32rpx;
+  border-bottom: 1rpx solid #f0f2f5;
 }
 .quick__row--last  { border-bottom: none; }
 .quick__row--press { background: #f5f7fc; }
 
 .quick__ic {
   position: relative; flex-shrink: 0;
-  width: 82rpx; height: 82rpx; border-radius: 22rpx;
+  width: 72rpx; height: 72rpx; border-radius: 20rpx;
   display: flex; align-items: center; justify-content: center;
 }
 .quick__ic--new { background: linear-gradient(135deg, #ff6b8a 0%, #e11d48 100%);
                   box-shadow: 0 8rpx 18rpx rgba(225, 29, 72, .32); }
 .quick__ic--add { background: linear-gradient(135deg, #6b7cf0 0%, #4d5edb 100%);
                   box-shadow: 0 8rpx 18rpx rgba(77, 94, 219, .32); }
-.quick__ic-img { width: 40rpx; height: 40rpx; }
+.quick__ic-img { width: 34rpx; height: 34rpx; }
 .quick__badge {
   position: absolute; top: -8rpx; right: -8rpx;
   min-width: 36rpx; height: 36rpx; padding: 0 10rpx; border-radius: 18rpx;
@@ -364,7 +364,7 @@ $brand-tint: rgba(77, 94, 219, .10);
 /* ── 好友总数标签 ─────────────────────────────────────── */
 .sec__label-wrap {
   display: flex; flex-direction: row; align-items: baseline; gap: 12rpx;
-  padding: 6rpx 8rpx 18rpx;
+  padding: 18rpx 32rpx 12rpx;
 }
 .sec__label     { font-size: 27rpx; font-weight: 700; color: #16232b; }
 .sec__label-num { font-size: 23rpx; color: #869aa1; font-weight: 500; }
@@ -393,24 +393,28 @@ $brand-tint: rgba(77, 94, 219, .10);
 .sec__head-count { font-size: 21rpx; color: #869aa1; }
 
 .card {
-  background: #fff; border-radius: 24rpx; overflow: hidden;
-  box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, .04);
-  margin-bottom: 20rpx;
+  background: #fff; overflow: hidden;
+  margin-bottom: 0;
 }
 .card--sk { padding: 6rpx 0; }
 
+/* QQ 风好友行：整宽白条，分隔线内缩到昵称起点（头像下不画线） */
 .row {
+  position: relative;
   display: flex; flex-direction: row; align-items: center; gap: 22rpx;
-  padding: 22rpx 30rpx 22rpx 24rpx;
-  border-bottom: 1rpx solid #f0f2f5;
+  padding: 20rpx 28rpx 20rpx 32rpx;
 }
-.row:last-child { border-bottom: none; }
+.row::after {
+  content: ''; position: absolute; left: 142rpx; right: 0; bottom: 0;
+  height: 1rpx; background: #f0f2f5;
+}
+.row:last-child::after { display: none; }
 .row--press     { background: #f5f7fc; }
 
+/* QQ 风圆头像 */
 .avatar {
-  width: 88rpx; height: 88rpx; border-radius: 24rpx;
+  width: 88rpx; height: 88rpx; border-radius: 50%;
   background: #e7edee; flex-shrink: 0;
-  box-shadow: 0 4rpx 12rpx rgba(15, 23, 42, .08);
 }
 .avatar--empty { display: flex; align-items: center; justify-content: center; }
 .avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }

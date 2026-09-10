@@ -243,13 +243,13 @@ export default {
 }
 .tile--press { opacity: .6; }
 .tile__ic {
-  width: 96rpx; height: 96rpx; border-radius: 26rpx;
+  width: 78rpx; height: 78rpx; border-radius: 22rpx;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 8rpx 20rpx rgba(30, 41, 59, .12);
+  box-shadow: 0 6rpx 16rpx rgba(30, 41, 59, .12);
 }
 .tile__ic--app { background: #fff; border: 1rpx solid #e7eaf3; box-shadow: none; }
-.tile__ic-img { width: 48rpx; height: 48rpx; }
-.tile__emoji { font-size: 46rpx; line-height: 1; }
+.tile__ic-img { width: 38rpx; height: 38rpx; }
+.tile__emoji { font-size: 38rpx; line-height: 1; }
 .tile__label {
   font-size: 22rpx; color: #465a61; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
