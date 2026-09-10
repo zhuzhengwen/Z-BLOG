@@ -1,19 +1,17 @@
 <template>
   <view class="page">
 
-    <!-- ── 顶栏：大标题 + 好友数副标题；右侧加圆钮 ─────── -->
-    <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="topbar__row">
-        <view class="topbar__title-wrap">
-          <text class="topbar__title">通讯录</text>
-          <text v-if="!loading" class="topbar__sub">共 {{ friends.length }} 位好友</text>
-        </view>
+    <!-- ── 顶栏：QQ 风头像栏，点头像开「我的」抽屉；右侧沿用加好友按钮 ── -->
+    <app-header @avatar="drawerOpen = true">
+      <template #actions>
         <view class="icon-btn" hover-class="icon-btn--press" :hover-stay-time="60" @click="goAddFriend">
           <image class="icon-btn__svg" :src="plusIcon" mode="widthFix" />
         </view>
-      </view>
+      </template>
+    </app-header>
 
-      <!-- 搜索：胶囊输入框，聚焦时描边跟主题色 -->
+    <!-- 搜索：胶囊输入框，聚焦时描边跟主题色 -->
+    <view class="subbar">
       <view class="search" :class="{ 'search--on': keyword }">
         <image class="search__icon-img" :src="ic('search', keyword ? '#4d5edb' : '#869aa1')" mode="widthFix" />
         <input class="search__input" v-model="keyword" placeholder="搜索昵称、账号或简介"
@@ -125,6 +123,9 @@
     </scroll-view>
 
     <tab-bar active="contacts" />
+
+    <!-- 「我的」左侧抽屉 -->
+    <me-drawer :open="drawerOpen" @close="drawerOpen = false" />
   </view>
 </template>
 
@@ -170,6 +171,7 @@ export default {
       refreshing: false,
       error: '',
       statusBarHeight: 20,
+      drawerOpen: false,
     }
   },
   computed: {
@@ -292,6 +294,9 @@ $brand-tint: rgba(77, 94, 219, .10);
 }
 .icon-btn--press { opacity: .82; transform: scale(.96); }
 .icon-btn__svg   { width: 40rpx; height: 40rpx; }
+
+/* 头像栏下的搜索条：白底头像栏 + 这条搜索，之间用页面浅底过渡 */
+.subbar { padding: 12rpx 28rpx 18rpx; flex-shrink: 0; }
 
 /* 搜索：一颗浅底胶囊，聚焦时描边跟主题色 */
 .search {

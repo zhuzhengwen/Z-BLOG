@@ -29,10 +29,9 @@ const ROUTES = {
   messages: '/pages/tab-messages/tab-messages',
   contacts: '/pages/tab-contacts/tab-contacts',
   moments:  '/pages/tab-moments/tab-moments',
-  me:       '/pages/tab-me/tab-me',
 }
 
-const ICON = { messages: 'message', contacts: 'contacts', moments: 'moments', me: 'user' }
+const ICON = { messages: 'message', contacts: 'contacts', moments: 'moments' }
 
 export default {
   name: 'TabBar',
@@ -45,7 +44,6 @@ export default {
         { key: 'messages', label: '消息' },
         { key: 'contacts', label: '通讯录' },
         { key: 'moments',  label: '朋友圈' },
-        { key: 'me',       label: '我的' },
       ],
       // 选中态图标 / 文字色跟着用户在设置里挑的主题色走
       primary: getPrimary(),

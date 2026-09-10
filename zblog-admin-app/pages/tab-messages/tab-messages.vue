@@ -1,15 +1,14 @@
 <template>
   <view class="page">
 
-    <!-- 顶栏 -->
-    <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="topbar__row">
-        <text class="topbar__title">消息</text>
+    <!-- 顶栏：QQ 风头像栏，点头像开「我的」抽屉；右侧沿用加好友按钮 -->
+    <app-header @avatar="drawerOpen = true">
+      <template #actions>
         <view class="icon-btn" hover-class="icon-btn--press" :hover-stay-time="60" @click="goAddFriend">
           <image class="icon-btn__svg" :src="plusIcon" mode="widthFix" />
         </view>
-      </view>
-    </view>
+      </template>
+    </app-header>
 
     <scroll-view class="list" scroll-y
       refresher-enabled :refresher-triggered="refreshing" @refresherrefresh="onRefresh">
@@ -58,6 +57,9 @@
     </scroll-view>
 
     <tab-bar active="messages" />
+
+    <!-- 「我的」左侧抽屉 -->
+    <me-drawer :open="drawerOpen" @close="drawerOpen = false" />
   </view>
 </template>
 
@@ -71,7 +73,7 @@ import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
-    return { convs: [], loading: false, refreshing: false, error: '', statusBarHeight: 20 }
+    return { convs: [], loading: false, refreshing: false, error: '', statusBarHeight: 20, drawerOpen: false }
   },
   computed: {
     plusIcon() { return iconUri('plus', '#4d5edb') },

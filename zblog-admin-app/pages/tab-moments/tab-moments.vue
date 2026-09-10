@@ -11,6 +11,16 @@
           <image v-if="me.coverUrl" class="cover__img" :src="fullUrl(me.coverUrl)" mode="aspectFill" />
           <view v-else class="cover__img cover__img--gradient"></view>
 
+          <!-- QQ 风头像栏：浮在封面顶部，透明底白字；点头像开「我的」抽屉，右侧写文章 -->
+          <app-header floating @avatar="drawerOpen = true">
+            <template #actions>
+              <view class="write-btn" hover-class="write-btn--press" :hover-stay-time="60" @click="createPost">
+                <text class="write-btn__icon">＋</text>
+                <text class="write-btn__text">写文章</text>
+              </view>
+            </template>
+          </app-header>
+
           <!-- 点背景墙任意位置即可更换：透明点击层，铺满整个封面 -->
           <view class="cover__mask" hover-class="cover__mask--press" :hover-stay-time="60"
             @click="changeCover"></view>
@@ -28,12 +38,6 @@
             </view>
           </view>
 
-          <!-- 右上角：写文章按钮（放在最后，保证盖在点击层之上） -->
-          <view class="cover__write" :style="{ top: (statusBarHeight + 20) + 'px' }"
-            hover-class="cover__write--press" :hover-stay-time="60" @click="createPost">
-            <text class="cover__write-icon">＋</text>
-            <text class="cover__write-text">写文章</text>
-          </view>
         </view>
 
         <!-- 个性签名：移到头像下面（微信式）。已在背景墙之下的纸底上，用深灰字 -->
@@ -73,6 +77,13 @@
               </view>
               <text class="card__title">{{ m.title }}</text>
               <text v-if="m.excerpt" class="card__excerpt">{{ m.excerpt }}</text>
+
+              <!-- 正文里的配图：直接铺一排缩略图，点图预览，不必点进文章 -->
+              <view v-if="m.images && m.images.length" class="card__imgs"
+                :class="{ 'card__imgs--one': m.images.length === 1 }">
+                <image v-for="(img, i) in m.images" :key="i" class="card__img"
+                  :src="fullUrl(img)" mode="aspectFill" @click.stop="previewImages(m, i)" />
+              </view>
 
               <view v-if="(m.menuTitles && m.menuTitles.length) || (m.labels && m.labels.length)" class="card__tags">
                 <text v-for="mt in m.menuTitles" :key="'mn'+mt" class="tag tag--menu">{{ mt }}</text>
@@ -174,6 +185,9 @@
     </scroll-view>
 
     <tab-bar active="moments" />
+
+    <!-- 「我的」左侧抽屉 -->
+    <me-drawer :open="drawerOpen" @close="drawerOpen = false" />
   </view>
 </template>
 
@@ -190,6 +204,7 @@ export default {
   data() {
     return {
       me: { login: '', name: '', avatarUrl: '', coverUrl: '', bio: '' },
+      drawerOpen: false,
       moments: [], page: 1, hasMore: true,
       loading: false, loadingMore: false, refreshing: false, error: '', statusBarHeight: 20,
       uploadingCover: false,
@@ -220,6 +235,13 @@ export default {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
       return getServer().replace(/\/$/, '') + u
+    },
+
+    /** 点缩略图：全屏预览这条动态的所有配图，从点的那张开始 */
+    previewImages(m, i) {
+      const urls = (m.images || []).map((u) => this.fullUrl(u))
+      if (!urls.length) return
+      uni.previewImage({ urls, current: urls[i] || urls[0] })
     },
 
     // ── 自己的资料（背景墙 + 头像）──────────────────────
@@ -414,18 +436,19 @@ export default {
 }
 .cover__mask--press { background: rgba(0,0,0,.15); }
 
-/* 右上角：写文章按钮 */
-.cover__write {
-  position: absolute; right: 24rpx;
+/* 写文章按钮：放进头像栏右侧动作区，半透明胶囊贴在封面上 */
+.write-btn {
   display: flex; flex-direction: row; align-items: center; gap: 8rpx;
-  padding: 12rpx 24rpx; border-radius: 999rpx;
-  background: rgba(0,0,0,.35);
+  padding: 10rpx 22rpx; border-radius: 999rpx;
+  background: rgba(0,0,0,.32);
+  /* #ifdef H5 */
   backdrop-filter: blur(20rpx);
-  border: 1rpx solid rgba(255,255,255,.2);
+  /* #endif */
+  border: 1rpx solid rgba(255,255,255,.25);
 }
-.cover__write--press { opacity: .75; }
-.cover__write-icon { font-size: 30rpx; color: #fff; line-height: 1; font-weight: 300; }
-.cover__write-text { font-size: 24rpx; color: #fff; font-weight: 500; }
+.write-btn--press { opacity: .75; }
+.write-btn__icon { font-size: 28rpx; color: #fff; line-height: 1; font-weight: 300; }
+.write-btn__text { font-size: 24rpx; color: #fff; font-weight: 500; }
 
 /* 名字 + 头像（叠在背景墙底部） */
 .cover__me {
@@ -491,6 +514,15 @@ export default {
 .card__title { display: block; font-size: 38rpx; font-weight: 700; color: #16232b; line-height: 1.45; margin-top: 18rpx; }
 .card__excerpt { display: block; font-size: 28rpx; color: #566a71; line-height: 1.6; margin-top: 12rpx;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* 配图缩略图：默认每行 3 张方图（微信九宫格风），单图放大一点 */
+.card__imgs { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 16rpx; }
+.card__img {
+  width: 32%; height: 210rpx; margin: 0 2% 2% 0;
+  border-radius: 12rpx; background: #eef1f4;
+}
+.card__img:nth-child(3n) { margin-right: 0; }
+.card__imgs--one .card__img { width: 62%; height: 340rpx; margin-right: 0; }
+
 .card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 16rpx; }
 .tag { font-size: 21rpx; padding: 5rpx 16rpx; border-radius: 99rpx; }
 .tag--menu { background: rgba(77, 94, 219, .1); color: #4d5edb; font-weight: 500; }
