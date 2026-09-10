@@ -1,20 +1,17 @@
 <template>
   <view class="page">
 
-    <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="topbar__row">
-        <view class="nav-btn" hover-class="nav-btn--press" :hover-stay-time="60" @click="back">
-          <text class="nav-btn__icon">‹</text>
-        </view>
-        <text class="topbar__title">资料</text>
-        <view class="nav-btn"></view>
+    <!-- 透明返回栏，浮在封面上 -->
+    <view class="navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="nav-btn" hover-class="nav-btn--press" :hover-stay-time="60" @click="back">
+        <text class="nav-btn__icon">‹</text>
       </view>
     </view>
 
-    <scroll-view class="body" scroll-y :lower-threshold="120" @scrolltolower="loadMoreMoments">
+    <scroll-view class="body" scroll-y>
       <view class="body__inner">
 
-        <view v-if="loading" class="tip"><text class="tip__text">加载中…</text></view>
+        <view v-if="loading" class="tip" :style="{ paddingTop: (statusBarHeight + 160) + 'px' }"><text class="tip__text">加载中…</text></view>
 
         <view v-else-if="error" class="state">
           <image class="state__icon-img" :src="ic('alert')" mode="widthFix" />
@@ -23,109 +20,112 @@
         </view>
 
         <block v-else-if="user">
-          <!-- 资料卡 -->
-          <view class="card">
-            <image v-if="user.avatarUrl" class="card__avatar" :src="fullUrl(user.avatarUrl)" mode="aspectFill" />
-            <view v-else class="card__avatar card__avatar--empty"><text class="card__letter">{{ initial(user.name) }}</text></view>
-            <view class="card__info">
-              <text class="card__name">{{ user.name }}</text>
-              <text class="card__login">@{{ user.login }}</text>
-            </view>
+          <!-- 封面墙 -->
+          <view class="cover">
+            <image v-if="user.coverUrl" class="cover__img" :src="fullUrl(user.coverUrl)" mode="aspectFill" />
+            <view v-else class="cover__img cover__img--grad"></view>
           </view>
 
-          <view v-if="user.bio" class="block"><text class="block__text">{{ user.bio }}</text></view>
+          <!-- 资料白卡 -->
+          <view class="pcard">
+            <view class="pcard__row">
+              <image v-if="user.avatarUrl" class="pcard__ava" :src="fullUrl(user.avatarUrl)" mode="aspectFill" />
+              <view v-else class="pcard__ava pcard__ava--empty"><text class="pcard__letter">{{ initial(user.name) }}</text></view>
+              <view class="pcard__id">
+                <text class="pcard__name">{{ user.name }}</text>
+                <text class="pcard__sub">昵称：{{ user.name }}</text>
+                <text class="pcard__sub">账号：{{ user.login }}</text>
+              </view>
+              <view class="pcard__stat">
+                <text class="pcard__stat-num">{{ user.postCount }}</text>
+                <text class="pcard__stat-label">篇文章</text>
+              </view>
+            </view>
 
+            <!-- 资料标签行：所在地/单位/职位/学校/简介，拿到啥拼啥 -->
+            <text v-if="infoLine" class="pcard__tags">{{ infoLine }}</text>
+          </view>
+
+          <!-- 入口组 -->
           <view class="group">
-            <view class="item">
-              <text class="item__label">文章</text>
-              <text class="item__value">{{ user.postCount }} 篇</text>
+            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="openSpace">
+              <image class="item__ic" :src="ic('moments', '#f59e0b')" mode="widthFix" />
+              <text class="item__label">TA 的空间</text>
+              <text class="item__hint">动态 · 背景墙</text>
+              <text class="item__arrow">›</text>
             </view>
-
-            <!-- TA 的博客 / 相册：门户对应 /blog.html?u=login 和 /photos.html?u=login，
-                 内嵌 webview 打开，标题带上昵称 -->
             <view class="item" hover-class="item--press" :hover-stay-time="60" @click="openUserBlog">
+              <image class="item__ic" :src="ic('note', '#4d5edb')" mode="widthFix" />
               <text class="item__label">TA 的博客</text>
-              <text class="item__value item__value--link">查看文章</text>
+              <text class="item__hint">{{ user.postCount }} 篇文章</text>
               <text class="item__arrow">›</text>
             </view>
-            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="openUserPhotos"
-              :class="{ 'item--last': !user.blog }">
+            <view class="item" :class="{ 'item--last': !user.blog }" hover-class="item--press" :hover-stay-time="60" @click="openUserPhotos">
+              <image class="item__ic" :src="ic('image', '#10b981')" mode="widthFix" />
               <text class="item__label">TA 的相册</text>
-              <text class="item__value item__value--link">查看照片</text>
+              <text class="item__hint">查看照片</text>
               <text class="item__arrow">›</text>
             </view>
-
-            <view v-if="user.blog" class="item item--last" hover-class="item--press" @click="openBlog">
+            <view v-if="user.blog" class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="openBlog">
+              <image class="item__ic" :src="ic('link', '#06b6d4')" mode="widthFix" />
               <text class="item__label">网站</text>
-              <text class="item__value item__value--link">{{ user.blog }}</text>
+              <text class="item__hint item__hint--link">{{ user.blog }}</text>
             </view>
           </view>
 
-          <!-- 操作 -->
-          <block v-if="user.relation === 'friend'">
-            <view class="cta cta--primary" hover-class="cta--press" :hover-stay-time="60" @click="chat">
-              <text class="cta__text cta__text--primary">发消息</text>
-            </view>
-            <view class="cta cta--danger" hover-class="cta--press" :hover-stay-time="60" @click="confirmRemove">
-              <text class="cta__text cta__text--danger">删除好友</text>
-            </view>
-          </block>
-          <view v-else-if="user.relation === 'none'" class="cta cta--primary" hover-class="cta--press" :hover-stay-time="60" @click="add">
-            <text class="cta__text cta__text--primary">加为好友</text>
-          </view>
-          <view v-else-if="user.relation === 'pending_in'" class="cta cta--primary" hover-class="cta--press" :hover-stay-time="60" @click="acceptReq">
-            <text class="cta__text cta__text--primary">接受好友请求</text>
-          </view>
-          <view v-else-if="user.relation === 'pending_out'" class="cta cta--dim">
-            <text class="cta__text cta__text--dim">已发送申请，等待通过</text>
-          </view>
-
-          <!-- ── 朋友圈 ─────────────────────────────────── -->
-          <view class="section-header">
-            <text class="section-header__title">朋友圈</text>
-          </view>
-
-          <view v-if="momentsLoading && !moments.length" class="tip">
-            <text class="tip__text">加载中…</text>
-          </view>
-          <view v-else-if="!moments.length" class="tip">
-            <text class="tip__text">暂无动态</text>
-          </view>
-          <template v-else>
-            <view v-for="m in moments" :key="m.authorLogin + '-' + m.number" class="moment-card"
-              hover-class="moment-card--press" :hover-stay-time="60" @click="openPost(m)">
-              <view class="moment-card__top">
-                <text class="moment-card__title">{{ m.title }}</text>
-                <text class="moment-card__time">{{ relative(m.createdAt) }}</text>
-              </view>
-              <text v-if="m.excerpt" class="moment-card__excerpt">{{ m.excerpt }}</text>
-              <view v-if="m.labels && m.labels.length" class="moment-card__tags">
-                <text v-for="l in m.labels" :key="l" class="moment-card__tag">{{ l }}</text>
-              </view>
-            </view>
-            <view v-if="momentsLoading" class="tip"><text class="tip__text">加载中…</text></view>
-            <view v-else-if="noMore" class="tip"><text class="tip__text">没有更多了</text></view>
-          </template>
+          <view style="height: 200rpx"></view>
         </block>
-
-        <view style="height: 60rpx"></view>
       </view>
     </scroll-view>
+
+    <!-- 底部操作条：跟着关系变（QQ 风） -->
+    <view v-if="user" class="footer" :style="{ paddingBottom: 'calc(20rpx + env(safe-area-inset-bottom))' }">
+      <block v-if="user.relation === 'friend'">
+        <view class="fbtn fbtn--ghost" hover-class="fbtn--press" :hover-stay-time="60" @click="confirmRemove">
+          <text class="fbtn__text fbtn__text--ghost">删除好友</text>
+        </view>
+        <view class="fbtn fbtn--primary" hover-class="fbtn--press" :hover-stay-time="60" @click="chat">
+          <text class="fbtn__text fbtn__text--primary">发消息</text>
+        </view>
+      </block>
+      <view v-else-if="user.relation === 'none'" class="fbtn fbtn--primary fbtn--wide" hover-class="fbtn--press" :hover-stay-time="60" @click="add">
+        <text class="fbtn__text fbtn__text--primary">加为好友</text>
+      </view>
+      <view v-else-if="user.relation === 'pending_in'" class="fbtn fbtn--primary fbtn--wide" hover-class="fbtn--press" :hover-stay-time="60" @click="acceptReq">
+        <text class="fbtn__text fbtn__text--primary">接受好友请求</text>
+      </view>
+      <view v-else-if="user.relation === 'pending_out'" class="fbtn fbtn--dim fbtn--wide">
+        <text class="fbtn__text fbtn__text--dim">已发送申请，等待通过</text>
+      </view>
+      <view v-else-if="user.relation === 'self'" class="fbtn fbtn--primary fbtn--wide" hover-class="fbtn--press" :hover-stay-time="60" @click="openSpace">
+        <text class="fbtn__text fbtn__text--primary">进入我的空间</text>
+      </view>
+    </view>
   </view>
 </template>
 
 <script>
 import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
-import { relativeDate } from '../../utils/format.js'
 import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
-    return {
-      login: '', user: null, loading: false, error: '', statusBarHeight: 20,
-      moments: [], momentsPage: 1, momentsLoading: false, noMore: false,
-    }
+    return { login: '', user: null, loading: false, error: '', statusBarHeight: 20 }
+  },
+  computed: {
+    /** 资料标签：所在地/单位/职位/学校/简介，拼成一行 */
+    infoLine() {
+      if (!this.user) return ''
+      const u = this.user
+      const parts = []
+      if (u.location) parts.push('现居 ' + u.location)
+      if (u.company) parts.push(u.company)
+      if (u.jobTitle) parts.push(u.jobTitle)
+      if (u.school) parts.push(u.school)
+      if (!parts.length && u.bio) return u.bio
+      return parts.join('  ·  ')
+    },
   },
   onLoad(query) {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
@@ -136,7 +136,6 @@ export default {
     ic(name, color) { return iconUri(name, color || '#b9c6c8') },
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
-    relative(iso) { return relativeDate(iso) },
     fullUrl(u) {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
@@ -146,7 +145,6 @@ export default {
       this.loading = true; this.error = ''
       try {
         this.user = await api.social.userProfile(this.login)
-        this.loadMoments()
       } catch (e) {
         if (e.message !== '登录已失效') this.error = e.message
       } finally {
@@ -154,30 +152,10 @@ export default {
       }
     },
 
-    // ── 朋友圈 ────────────────────────────────────────────
-    async loadMoments() {
-      if (this.momentsLoading) return
-      this.momentsLoading = true
-      try {
-        const list = await api.social.userMoments(this.login, this.momentsPage)
-        if (!list || !list.length) {
-          this.noMore = true
-        } else {
-          this.moments = this.moments.concat(list)
-          this.momentsPage++
-          if (list.length < 20) this.noMore = true
-        }
-      } catch (e) { /* 朋友圈加载失败不影响资料页 */ }
-      finally { this.momentsLoading = false }
+    openSpace() {
+      uni.navigateTo({ url: '/pages/user-space/user-space?login=' + encodeURIComponent(this.user.login)
+        + '&name=' + encodeURIComponent(this.user.name || '') })
     },
-    loadMoreMoments() {
-      if (!this.noMore && !this.momentsLoading && this.user) this.loadMoments()
-    },
-    openPost(m) {
-      uni.navigateTo({ url: '/pages/article/article?login=' + encodeURIComponent(m.authorLogin) + '&number=' + m.number })
-    },
-
-    // ── 原有操作 ──────────────────────────────────────────
     chat() {
       uni.navigateTo({ url: '/pages/chat/chat?login=' + encodeURIComponent(this.user.login) + '&name=' + encodeURIComponent(this.user.name) })
     },
@@ -252,73 +230,85 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; position: relative; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 20rpx; flex-shrink: 0; }
-.topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
-.nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #e9eff0; }
-.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
+/* 透明返回栏浮在封面上 */
+.navbar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding: 0 20rpx; }
+.nav-btn { width: 64rpx; height: 64rpx; border-radius: 50%; margin-top: 8rpx;
+  display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.18); }
+.nav-btn--press { background: rgba(0,0,0,.32); }
+.nav-btn__icon { font-size: 48rpx; color: #fff; line-height: 1; margin-top: -6rpx; }
 
 .body { flex: 1; height: 0; }
-.body__inner { padding: 24rpx; }
+.body__inner { padding: 0; }
 
-.card { display: flex; flex-direction: row; align-items: center; gap: 24rpx;
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; padding: 32rpx 28rpx; }
-.card__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: #e7edee; flex-shrink: 0; }
-.card__avatar--empty { display: flex; align-items: center; justify-content: center;
+/* ── 封面墙 ────────────────────────────────────────────── */
+.cover { width: 100%; height: 440rpx; background: #dfe6e8; }
+.cover__img { width: 100%; height: 440rpx; }
+.cover__img--grad { background: linear-gradient(135deg, #4d5edb 0%, #6b52c9 55%, #8b5cf6 100%); }
+
+/* ── 资料白卡：盖住封面底部一点 ─────────────────────────── */
+.pcard {
+  position: relative; margin-top: -40rpx;
+  background: #fff; border-radius: 28rpx 28rpx 0 0;
+  padding: 34rpx 32rpx 26rpx;
+}
+.pcard__row { display: flex; flex-direction: row; align-items: center; gap: 24rpx; }
+.pcard__ava {
+  width: 132rpx; height: 132rpx; border-radius: 50%; flex-shrink: 0;
+  background: #e7edee; border: 5rpx solid #fff; box-shadow: 0 6rpx 18rpx rgba(15,23,42,.12);
+  margin-top: -70rpx;   /* 头像上探到封面 */
+}
+.pcard__ava--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
-.card__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
-.card__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10rpx; }
-.card__name { font-size: 36rpx; font-weight: 700; color: #16232b; }
-.card__login { font-size: 24rpx; color: #869aa1; }
+.pcard__letter { font-size: 58rpx; font-weight: 700; color: #fff; }
+.pcard__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.pcard__name { font-size: 38rpx; font-weight: 800; color: #16232b; }
+.pcard__sub { font-size: 23rpx; color: #869aa1; }
+.pcard__stat { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+.pcard__stat-num { font-size: 34rpx; font-weight: 800; color: #4d5edb; line-height: 1.1; }
+.pcard__stat-label { font-size: 20rpx; color: #869aa1; margin-top: 2rpx; }
 
-.block { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; padding: 26rpx 28rpx; margin-top: 20rpx; }
-.block__text { font-size: 26rpx; color: #566a71; line-height: 1.6; }
+.pcard__tags { display: block; margin-top: 22rpx; font-size: 24rpx; color: #566a71; line-height: 1.6; }
 
-.group { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; overflow: hidden; margin-top: 20rpx; }
-.item { display: flex; flex-direction: row; align-items: center; padding: 26rpx 28rpx; border-bottom: 1rpx solid #e9eff0; gap: 20rpx; }
-.item--last { border-bottom: none; }
-.item--press { background: #f2f6f6; }
-.item__label { font-size: 27rpx; color: #16232b; flex-shrink: 0; }
-.item__value { flex: 1; text-align: right; font-size: 25rpx; color: #566a71;
+/* ── 入口组 ────────────────────────────────────────────── */
+.group { background: #fff; margin-top: 8rpx; overflow: hidden; }
+.item { position: relative; display: flex; flex-direction: row; align-items: center;
+  padding: 28rpx 32rpx; gap: 20rpx; }
+.item::after { content: ''; position: absolute; left: 92rpx; right: 0; bottom: 0; height: 1rpx; background: #f0f2f5; }
+.item--last::after, .item:last-child::after { display: none; }
+.item--press { background: #f5f7fc; }
+.item__ic { width: 40rpx; height: 40rpx; flex-shrink: 0; }
+.item__label { font-size: 28rpx; color: #16232b; flex-shrink: 0; }
+.item__hint { flex: 1; text-align: right; font-size: 23rpx; color: #869aa1;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item__value--link { color: #4d5edb; }
-.item__arrow { flex-shrink: 0; font-size: 32rpx; color: #b9c6c8; line-height: 1; margin-left: 6rpx; }
+.item__hint--link { color: #4d5edb; }
+.item__arrow { flex-shrink: 0; font-size: 32rpx; color: #c8d0d3; line-height: 1; margin-left: 4rpx; }
 
-.cta { height: 92rpx; border-radius: 20rpx; margin-top: 24rpx;
+/* ── 底部操作条 ────────────────────────────────────────── */
+.footer {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: flex; flex-direction: row; gap: 20rpx;
+  padding: 16rpx 32rpx 20rpx;
+  background: rgba(255,255,255,.94);
+  border-top: 1rpx solid #eef0f4;
+}
+.fbtn { flex: 1; height: 88rpx; border-radius: 44rpx;
   display: flex; align-items: center; justify-content: center; }
-.cta--press { opacity: .85; }
-.cta--primary { background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%);
-  box-shadow: 0 10rpx 24rpx rgba(58, 72, 184, .30); }
-.cta--danger { background: #fff; border: 1rpx solid rgba(220, 38, 38, .25); }
-.cta--dim { background: #e9eff0; border: 1rpx solid #e2e9ea; }
-.cta__text { font-size: 29rpx; font-weight: 600; }
-.cta__text--primary { color: #fff; }
-.cta__text--danger { color: #dc2626; }
-.cta__text--dim { color: #869aa1; }
-
-/* ── 朋友圈 section ─────────────────────────────────────── */
-.section-header { margin-top: 36rpx; padding: 0 4rpx 16rpx; }
-.section-header__title { font-size: 30rpx; font-weight: 700; color: #16232b; }
-
-.moment-card { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 20rpx;
-  padding: 24rpx 28rpx; margin-top: 16rpx; }
-.moment-card--press { background: #f2f6f6; }
-.moment-card__top { display: flex; flex-direction: row; align-items: flex-start; gap: 16rpx; }
-.moment-card__title { flex: 1; font-size: 28rpx; font-weight: 600; color: #16232b; line-height: 1.4;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.moment-card__time { font-size: 22rpx; color: #869aa1; flex-shrink: 0; margin-top: 4rpx; }
-.moment-card__excerpt { font-size: 24rpx; color: #566a71; line-height: 1.5; margin-top: 10rpx;
-  overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.moment-card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 14rpx; }
-.moment-card__tag { font-size: 20rpx; color: #4d5edb; background: rgba(77, 94, 219, .08);
-  padding: 4rpx 14rpx; border-radius: 6rpx; }
+.fbtn--wide { flex: 1; }
+.fbtn--press { opacity: .85; }
+.fbtn--primary { background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%);
+  box-shadow: 0 8rpx 20rpx rgba(58, 72, 184, .28); }
+.fbtn--ghost { background: #eef1f4; }
+.fbtn--dim { background: #eef1f4; }
+.fbtn__text { font-size: 29rpx; font-weight: 600; }
+.fbtn__text--primary { color: #fff; }
+.fbtn__text--ghost { color: #566a71; }
+.fbtn__text--dim { color: #869aa1; }
 
 .tip { padding: 60rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: #869aa1; }
-.state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
+.state { padding: 200rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
 .state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }

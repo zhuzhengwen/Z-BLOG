@@ -36,6 +36,10 @@
       "style": { "navigationBarTitleText": "资料", "navigationStyle": "custom" }
     },
     {
+      "path": "pages/user-space/user-space",
+      "style": { "navigationBarTitleText": "空间", "navigationStyle": "custom" }
+    },
+    {
       "path": "pages/article/article",
       "style": { "navigationBarTitleText": "文章", "navigationStyle": "custom" }
     },
