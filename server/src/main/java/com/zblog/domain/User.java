@@ -109,6 +109,13 @@ public class User {
     private Instant reviewedAt;
 
     /**
+     * 最后一次活跃时间：AccountStatusFilter 每请求节流上报。
+     * 通讯录据此显示好友「在线 / 几分钟前活跃」。NULL = 从没上报过，按离线处理。
+     */
+    @Column(name = "last_seen_at")
+    private Instant lastSeenAt;
+
+    /**
      * 这个空间的音乐播放器「打开页面是否立刻自动播放」。
      * 默认开，跟着空间主人走 —— 前台播放器读它决定要不要自动接管。
      */

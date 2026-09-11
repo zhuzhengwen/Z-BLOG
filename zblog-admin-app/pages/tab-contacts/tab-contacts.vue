@@ -102,9 +102,13 @@
           <view class="card">
             <view v-for="f in flatList" :key="f.login" class="row" hover-class="row--press"
               :hover-stay-time="60" @click="openProfile(f)">
-              <image v-if="f.avatarUrl" class="avatar" :src="fullUrl(f.avatarUrl)" mode="aspectFill" />
-              <view v-else class="avatar avatar--empty" :style="{ background: colorOf(f.login) }">
-                <text class="avatar__letter">{{ initial(f.name) }}</text>
+              <view class="row__ava">
+                <image v-if="f.avatarUrl" class="avatar" :src="fullUrl(f.avatarUrl)" mode="aspectFill" />
+                <view v-else class="avatar avatar--empty" :style="{ background: colorOf(f.login) }">
+                  <text class="avatar__letter">{{ initial(f.name) }}</text>
+                </view>
+                <!-- 在线：头像右下角一颗绿点 -->
+                <view v-if="f.online" class="dot"></view>
               </view>
               <view class="row__mid">
                 <text class="row__name">
@@ -112,7 +116,10 @@
                     <text :class="s.hit ? 'row__hit' : ''">{{ s.text }}</text>
                   </block>
                 </text>
-                <text class="row__bio">{{ subOf(f) }}</text>
+              </view>
+              <!-- 右侧网络状态：在线绿字，离线灰字「几分钟前」，都没有就不占位 -->
+              <view v-if="statusText(f)" class="row__status" :class="{ 'row__status--on': f.online }">
+                <text class="row__status-text">{{ statusText(f) }}</text>
               </view>
             </view>
           </view>
@@ -132,6 +139,7 @@
 <script>
 import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
+import { relativeDate } from '../../utils/format.js'
 import { store, setRequests } from '../../utils/store.js'
 import { startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
@@ -229,7 +237,19 @@ export default {
         { text: s.slice(i + q.length) },
       ]
     },
-    subOf(f) { return f.bio ? f.bio : '@' + f.login },
+    /**
+     * 右侧网络状态文案：
+     *   在线 → 「在线」（绿）
+     *   离线且 7 天内活跃过 → 「3 分钟前」（灰）
+     *   从没上报 / 太久没来 → 空串（不显示，避免给僵尸账号扣「很久以前」帽子）
+     */
+    statusText(f) {
+      if (f.online) return '在线'
+      if (!f.lastSeenAt) return ''
+      const diff = (Date.now() - new Date(f.lastSeenAt).getTime()) / 1000
+      if (isNaN(diff) || diff > 604800) return ''
+      return relativeDate(f.lastSeenAt)
+    },
 
     async load() {
       this.loading = true
@@ -411,13 +431,26 @@ $brand-tint: rgba(77, 94, 219, .10);
 .row:last-child::after { display: none; }
 .row--press     { background: #f5f7fc; }
 
-/* QQ 风圆头像 */
+/* 头像：圆角方形（不再是正圆） */
+.row__ava { position: relative; flex-shrink: 0; width: 88rpx; height: 88rpx; }
 .avatar {
-  width: 88rpx; height: 88rpx; border-radius: 50%;
-  background: #e7edee; flex-shrink: 0;
+  width: 88rpx; height: 88rpx; border-radius: 22rpx;
+  background: #e7edee;
 }
 .avatar--empty { display: flex; align-items: center; justify-content: center; }
 .avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }
+
+/* 在线绿点：头像右下角，白描边跟 QQ 一致 */
+.dot {
+  position: absolute; right: -2rpx; bottom: -2rpx;
+  width: 24rpx; height: 24rpx; border-radius: 50%;
+  background: #34c759; border: 4rpx solid #fff;
+}
+
+/* 右侧网络状态 */
+.row__status { flex-shrink: 0; padding-left: 12rpx; }
+.row__status-text { font-size: 22rpx; color: #adbabc; }
+.row__status--on .row__status-text { color: #34c759; font-weight: 600; }
 
 .row__mid  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .row__name {
@@ -425,10 +458,6 @@ $brand-tint: rgba(77, 94, 219, .10);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .row__hit  { color: $brand; background: $brand-tint; }
-.row__bio  {
-  font-size: 23rpx; color: #869aa1;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
 
 /* 右侧文章数：主色数字 + 灰色单位，比原来的灰药丸更活 */
 .row__count {

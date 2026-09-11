@@ -138,7 +138,8 @@ export default {
           this.uploading = true
           uni.showLoading({ title: '上传中…', mask: true })
           try {
-            const data = await api.uploadImage(p)
+            // addToAlbum:false —— 站点背景图不是相册照片，别顺手往相册里塞一条
+            const data = await api.uploadImage(p, { addToAlbum: false })
             this.appearance.bgImage = data.url
           } catch (e) {
             if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })

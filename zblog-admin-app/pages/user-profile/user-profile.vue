@@ -42,27 +42,51 @@
               </view>
             </view>
 
-            <!-- 资料标签行：所在地/单位/职位/学校/简介，拿到啥拼啥 -->
+            <!-- 个性签名：有 bio 才出现 -->
+            <text v-if="user.bio" class="pcard__sign">{{ user.bio }}</text>
+
+            <!-- 资料标签行：所在地/单位/职位/学校/爱好，拿到啥拼啥 -->
             <text v-if="infoLine" class="pcard__tags">{{ infoLine }}</text>
+          </view>
+
+          <!-- 精选照片：QQ 风，横向铺缩略图 -->
+          <view v-if="user.photos && user.photos.length" class="group">
+            <view class="phead">
+              <image class="phead__ic" :src="ic('image', '#10b981')" mode="widthFix" />
+              <text class="phead__label">精选照片</text>
+              <text class="phead__count">{{ user.photos.length }} 张</text>
+            </view>
+            <scroll-view class="phstrip" scroll-x>
+              <view class="phstrip__track">
+                <image v-for="(p, i) in user.photos" :key="i" class="phshot"
+                  :src="fullUrl(p)" mode="aspectFill" @click="previewPhoto(i)" />
+              </view>
+            </scroll-view>
           </view>
 
           <!-- 入口组 -->
           <view class="group">
+            <view v-if="user.relation === 'self'" class="item" hover-class="item--press" :hover-stay-time="60" @click="editProfile">
+              <image class="item__ic" :src="ic('user', '#6366f1')" mode="widthFix" />
+              <text class="item__label">编辑资料</text>
+              <text class="item__hint">头像 · 签名 · 照片</text>
+              <text class="item__arrow">›</text>
+            </view>
             <view class="item" hover-class="item--press" :hover-stay-time="60" @click="openSpace">
               <image class="item__ic" :src="ic('moments', '#f59e0b')" mode="widthFix" />
-              <text class="item__label">TA 的空间</text>
+              <text class="item__label">{{ whose }} 的空间</text>
               <text class="item__hint">动态 · 背景墙</text>
               <text class="item__arrow">›</text>
             </view>
             <view class="item" hover-class="item--press" :hover-stay-time="60" @click="openUserBlog">
               <image class="item__ic" :src="ic('note', '#4d5edb')" mode="widthFix" />
-              <text class="item__label">TA 的博客</text>
+              <text class="item__label">{{ whose }} 的博客</text>
               <text class="item__hint">{{ user.postCount }} 篇文章</text>
               <text class="item__arrow">›</text>
             </view>
             <view class="item" :class="{ 'item--last': !user.blog }" hover-class="item--press" :hover-stay-time="60" @click="openUserPhotos">
               <image class="item__ic" :src="ic('image', '#10b981')" mode="widthFix" />
-              <text class="item__label">TA 的相册</text>
+              <text class="item__label">{{ whose }} 的相册</text>
               <text class="item__hint">查看照片</text>
               <text class="item__arrow">›</text>
             </view>
@@ -114,7 +138,9 @@ export default {
     return { login: '', user: null, loading: false, error: '', statusBarHeight: 20 }
   },
   computed: {
-    /** 资料标签：所在地/单位/职位/学校/简介，拼成一行 */
+    /** 看自己写「我」，看别人写「TA」 */
+    whose() { return this.user && this.user.relation === 'self' ? '我' : 'TA' },
+    /** 资料标签：所在地/单位/职位/学校/爱好，拼成一行 */
     infoLine() {
       if (!this.user) return ''
       const u = this.user
@@ -123,7 +149,9 @@ export default {
       if (u.company) parts.push(u.company)
       if (u.jobTitle) parts.push(u.jobTitle)
       if (u.school) parts.push(u.school)
-      if (!parts.length && u.bio) return u.bio
+      if (u.hobbies) {
+        u.hobbies.split(/[,，、]/).map((s) => s.trim()).filter(Boolean).forEach((h) => parts.push(h))
+      }
       return parts.join('  ·  ')
     },
   },
@@ -152,6 +180,12 @@ export default {
       }
     },
 
+    editProfile() { uni.navigateTo({ url: '/pages/profile/profile' }) },
+    previewPhoto(i) {
+      const urls = (this.user.photos || []).map((u) => this.fullUrl(u))
+      if (!urls.length) return
+      uni.previewImage({ current: urls[i], urls })
+    },
     openSpace() {
       uni.navigateTo({ url: '/pages/user-space/user-space?login=' + encodeURIComponent(this.user.login)
         + '&name=' + encodeURIComponent(this.user.name || '') })
@@ -269,7 +303,18 @@ export default {
 .pcard__stat-num { font-size: 34rpx; font-weight: 800; color: #4d5edb; line-height: 1.1; }
 .pcard__stat-label { font-size: 20rpx; color: #869aa1; margin-top: 2rpx; }
 
-.pcard__tags { display: block; margin-top: 22rpx; font-size: 24rpx; color: #566a71; line-height: 1.6; }
+/* 个性签名：签名一句话，稍强调 */
+.pcard__sign { display: block; margin-top: 20rpx; font-size: 26rpx; color: #2c3a42; line-height: 1.55; }
+.pcard__tags { display: block; margin-top: 16rpx; font-size: 24rpx; color: #869aa1; line-height: 1.6; }
+
+/* ── 精选照片 ──────────────────────────────────────────── */
+.phead { display: flex; flex-direction: row; align-items: center; padding: 26rpx 32rpx 4rpx; gap: 16rpx; }
+.phead__ic { width: 36rpx; height: 36rpx; flex-shrink: 0; }
+.phead__label { flex: 1; font-size: 28rpx; font-weight: 600; color: #16232b; }
+.phead__count { font-size: 22rpx; color: #869aa1; }
+.phstrip { width: 100%; white-space: nowrap; padding: 20rpx 0 26rpx; }
+.phstrip__track { display: inline-flex; flex-direction: row; padding: 0 32rpx; gap: 16rpx; }
+.phshot { width: 200rpx; height: 200rpx; border-radius: 16rpx; background: #e7edee; flex-shrink: 0; }
 
 /* ── 入口组 ────────────────────────────────────────────── */
 .group { background: #fff; margin-top: 8rpx; overflow: hidden; }

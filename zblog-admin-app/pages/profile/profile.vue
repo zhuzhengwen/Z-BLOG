@@ -180,9 +180,15 @@ export default {
       }
     },
 
-    /** 站长走 /api/admin/upload，注册用户走 /api/me/upload —— 否则非站长会 403 */
+    /**
+     * 站长走 /api/admin/upload，注册用户走 /api/me/upload —— 否则非站长会 403。
+     * addToAlbum:false —— 头像和个人照片不是相册照片（个人照片单独存在 user.photos），
+     * 不传 false 的话这两处上传会顺手往相册里塞一条，表现为相册里凭空多出重复图。
+     */
     uploadOne(path) {
-      return this.owner ? api.uploadImage(path) : api.uploadImageMe(path)
+      return this.owner
+        ? api.uploadImage(path, { addToAlbum: false })
+        : api.uploadImageMe(path, { addToAlbum: false })
     },
 
     pickAvatar() {

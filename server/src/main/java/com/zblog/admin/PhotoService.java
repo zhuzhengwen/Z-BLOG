@@ -4,6 +4,7 @@ import com.zblog.domain.Photo;
 import com.zblog.domain.User;
 import com.zblog.repo.PhotoRepository;
 import com.zblog.repo.PostRepository;
+import com.zblog.repo.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +14,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -28,11 +32,13 @@ public class PhotoService {
     private final PhotoRepository photos;
     private final UploadService uploads;
     private final PostRepository posts;
+    private final UserRepository users;
 
-    public PhotoService(PhotoRepository photos, UploadService uploads, PostRepository posts) {
+    public PhotoService(PhotoRepository photos, UploadService uploads, PostRepository posts, UserRepository users) {
         this.photos = photos;
         this.uploads = uploads;
         this.posts = posts;
+        this.users = users;
     }
 
     /** album 传空表示不限；传具体相册名只看那一个 */
@@ -41,6 +47,9 @@ public class PhotoService {
                 ? photos.findByAlbumOrderBySortOrderAscIdDesc(album.trim())
                 : photos.findAllByOrderByAlbumAscSortOrderAscIdDesc();
 
+        // 站点相册是全站视图，把所有人的「资料照片」（头像/背景墙/个人照片）滤掉——
+        // 那些只在各自的资料卡里展示，不该混进相册。
+        found = dropProfilePhotos(found, users.findAll());
         return found.stream().map(this::toDto).collect(Collectors.toList());
     }
 
@@ -58,7 +67,35 @@ public class PhotoService {
                 ? photos.findInSpaceByAlbum(space.getId(), includeUnowned, album.trim())
                 : photos.findInSpace(space.getId(), includeUnowned);
 
+        // 空间相册里滤掉空间主人的资料照片（头像/背景墙/个人照片）——只在资料卡展示。
+        found = dropProfilePhotos(found, Collections.singletonList(space));
         return found.stream().map(this::toDto).collect(Collectors.toList());
+    }
+
+    /**
+     * 从一批照片里剔除「资料照片」：头像 avatarUrl、背景墙 coverUrl、以及个人照片
+     * photos（换行分隔）里的每个 URL。这些图属于各自的资料卡，历史上曾被顺手写进
+     * photos 表（addToAlbum 默认 true 的老口子），这里在展示层统一滤掉，不动库、不删文件。
+     */
+    private List<Photo> dropProfilePhotos(List<Photo> found, Collection<User> owners) {
+        Set<String> profileUrls = new HashSet<>();
+        for (User u : owners) collectProfileUrls(u, profileUrls);
+        if (profileUrls.isEmpty()) return found;
+        return found.stream()
+                .filter(p -> p.getUrl() == null || !profileUrls.contains(p.getUrl().trim()))
+                .collect(Collectors.toList());
+    }
+
+    private static void collectProfileUrls(User u, Set<String> out) {
+        if (u == null) return;
+        if (StringUtils.hasText(u.getAvatarUrl())) out.add(u.getAvatarUrl().trim());
+        if (StringUtils.hasText(u.getCoverUrl())) out.add(u.getCoverUrl().trim());
+        if (StringUtils.hasText(u.getPhotos())) {
+            for (String line : u.getPhotos().split("\n")) {
+                String s = line.trim();
+                if (!s.isEmpty()) out.add(s);
+            }
+        }
     }
 
     /** 现有的相册名，供后台下拉选择 */

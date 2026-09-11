@@ -14,6 +14,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -35,6 +36,9 @@ import java.util.Optional;
  * 自然按未登录处理，前端拿到 401 会被打回门户。
  */
 public class AccountStatusFilter extends OncePerRequestFilter {
+
+    /** 活跃上报节流：距上次上报不足这么久就不写库。App 每 9 秒轮询一次，写库约每分钟 1 次/在线用户。 */
+    private static final long PRESENCE_THROTTLE_SECONDS = 45;
 
     private final UserRepository users;
 
@@ -86,9 +90,21 @@ public class AccountStatusFilter extends OncePerRequestFilter {
         if (!found.isPresent()) return false;
 
         User user = found.get();
-        if (Boolean.TRUE.equals(user.getOwner())) return true;
+        boolean allowed = Boolean.TRUE.equals(user.getOwner())
+                || (StringUtils.hasText(user.getPasswordHash()) && Roles.ACTIVE.equals(user.getStatus()));
 
-        return StringUtils.hasText(user.getPasswordHash())
-                && Roles.ACTIVE.equals(user.getStatus());
+        // 放行的请求顺手上报活跃时间（节流写库，不动 updated_at），通讯录据此显示在线状态。
+        // 失败不影响放行判定：网络状态是锦上添花，别为它挡住正常请求。
+        if (allowed) reportSeen(user.getId());
+        return allowed;
+    }
+
+    private void reportSeen(Long userId) {
+        try {
+            Instant now = Instant.now();
+            users.touchLastSeen(userId, now, now.minusSeconds(PRESENCE_THROTTLE_SECONDS));
+        } catch (RuntimeException ignore) {
+            // 上报失败静默：下一次请求还会再试
+        }
     }
 }

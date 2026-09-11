@@ -8,20 +8,22 @@
       <scroll-view class="drawer__scroll" scroll-y>
         <view class="drawer__inner">
 
-          <!-- 个人资料头：点开进「个人资料」 -->
-          <view class="me" hover-class="me--press" :hover-stay-time="60" @click="go('/pages/profile/profile')">
-            <image v-if="avatarUrl" class="me__ava" :src="avatarUrl" mode="aspectFill" />
-            <view v-else class="me__ava me__ava--empty"><text class="me__letter">{{ initial }}</text></view>
-            <view class="me__info">
-              <text class="me__name">{{ profile.name || login || '未登录' }}</text>
-              <text class="me__id">@{{ login }}</text>
-              <text v-if="profile.blog" class="me__blog">{{ profile.blog }}</text>
+          <!-- 个人资料头：纯白资料卡（不放背景图），点开进「个人资料」QQ 卡 -->
+          <view class="hero" hover-class="hero--press" :hover-stay-time="60" @click="openMyProfile">
+            <view class="hero__row">
+              <image v-if="avatarUrl" class="hero__ava" :src="avatarUrl" mode="aspectFill" />
+              <view v-else class="hero__ava hero__ava--empty"><text class="hero__letter">{{ initial }}</text></view>
+              <view class="hero__id">
+                <text class="hero__name">{{ profile.name || login || '未登录' }}</text>
+                <text class="hero__handle">@{{ login }}</text>
+                <text v-if="profile.bio" class="hero__bio">{{ profile.bio }}</text>
+              </view>
+              <text class="hero__arrow">›</text>
             </view>
-            <text class="me__arrow">›</text>
           </view>
 
-          <!-- 常用 -->
-          <view class="sect">
+          <!-- 常用（个人资料已在上方资料卡里，这里不再重复） -->
+          <view v-if="commonTiles.length" class="sect">
             <text class="sect__title">常用</text>
             <view class="tiles">
               <view v-for="t in commonTiles" :key="t.key"
@@ -63,23 +65,26 @@
             </view>
           </view>
 
-          <!-- 退出登录 -->
-          <view class="logout" hover-class="logout--press" :hover-stay-time="60" @click="confirmLogout">
-            <text class="logout__text">退出登录</text>
-          </view>
-
-          <view style="height: 40rpx"></view>
+          <view style="height: 24rpx"></view>
         </view>
       </scroll-view>
+
+      <!-- 底部左下角：设置（退出登录已在设置页里，这里不再重复） -->
+      <view class="drawer__foot" :style="{ paddingBottom: 'calc(20rpx + env(safe-area-inset-bottom))' }">
+        <view class="foot-btn" hover-class="foot-btn--press" :hover-stay-time="60"
+          @click="go('/pages/settings/settings')">
+          <image class="foot-btn__ic" :src="ic('settings', '#566a71')" mode="widthFix" />
+          <text class="foot-btn__text">设置</text>
+        </view>
+      </view>
     </view>
   </view>
 </template>
 
 <script>
-import { getServer, getLogin, logout } from '../../utils/auth.js'
-import { resetNotify } from '../../utils/notify.js'
+import { getServer, getLogin } from '../../utils/auth.js'
 import { iconUri, hasIcon } from '../../utils/icons.js'
-import { meState, loadMe, clearMe, appEntry } from '../../utils/me.js'
+import { meState, loadMe, appEntry } from '../../utils/me.js'
 
 export default {
   name: 'MeDrawer',
@@ -101,12 +106,9 @@ export default {
       if (/^https?:\/\//i.test(u)) return u
       return getServer().replace(/\/$/, '') + u
     },
-    /** 常用：个人资料 / 设置 / 收藏链接（有才出现） */
+    /** 常用：收藏链接（有才出现）。个人资料看上方资料卡，设置在左下角脚栏 */
     commonTiles() {
-      const t = [
-        { key: 'profile',  label: '个人资料', icon: 'user',     grad: 'linear-gradient(135deg,#6366f1,#4f46e5)', url: '/pages/profile/profile' },
-        { key: 'settings', label: '设置',     icon: 'settings', grad: 'linear-gradient(135deg,#64748b,#475569)', url: '/pages/settings/settings' },
-      ]
+      const t = []
       if (this.hasLinks) t.push({ key: 'links', label: '收藏链接', icon: 'link', grad: 'linear-gradient(135deg,#06b6d4,#0891b2)', url: '/pages/links/links' })
       return t
     },
@@ -140,8 +142,17 @@ export default {
     ic(name, color) { return iconUri(name, color || '#2563eb') },
     close() { this.$emit('close') },
 
-    onTile(t) { if (t.url) this.go(t.url) },
+    onTile(t) {
+      if (t.url) this.go(t.url)
+    },
     go(url) { this.close(); uni.navigateTo({ url }) },
+
+    /** 打开「我的资料」：走仿 QQ 资料卡（relation=self），卡里有「编辑资料」入口 */
+    openMyProfile() {
+      const login = this.login || getLogin()
+      if (!login) { this.go('/pages/profile/profile'); return }
+      this.go('/pages/user-profile/user-profile?login=' + encodeURIComponent(login))
+    },
 
     appIconMode(a) {
       const raw = a.icon || ''
@@ -166,20 +177,6 @@ export default {
       })
     },
 
-    confirmLogout() {
-      uni.showModal({
-        title: '退出登录',
-        content: '退出后需要重新输入账号密码。',
-        confirmText: '退出', confirmColor: '#dc2626',
-        success: async ({ confirm }) => {
-          if (!confirm) return
-          clearMe()
-          resetNotify()
-          await logout()
-          uni.reLaunch({ url: '/pages/login/login' })
-        },
-      })
-    },
   },
 }
 </script>
@@ -213,22 +210,25 @@ export default {
 .drawer__scroll { flex: 1; height: 0; }
 .drawer__inner { padding: 16rpx 24rpx 24rpx; }
 
-/* 个人资料头 */
-.me {
-  display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  background: #fff; border-radius: 22rpx; padding: 26rpx 22rpx;
-  border: 1rpx solid #e7eaf3;
+/* 个人资料头：纯白资料卡（无背景图） */
+.hero {
+  background: #fff; border: 1rpx solid #e7eaf3;
+  border-radius: 24rpx; padding: 26rpx 22rpx;
 }
-.me--press { background: #f2f6f6; }
-.me__ava { width: 108rpx; height: 108rpx; border-radius: 26rpx; background: #e7edee; flex-shrink: 0; }
-.me__ava--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
-.me__letter { font-size: 48rpx; font-weight: 700; color: #fff; }
-.me__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.me__name { font-size: 32rpx; font-weight: 700; color: #16232b; }
-.me__id { font-size: 23rpx; color: #869aa1; }
-.me__blog { font-size: 22rpx; color: #2563eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.me__arrow { font-size: 40rpx; color: #bcc8ca; }
+.hero--press { background: #f2f6f6; }
+.hero__row { display: flex; flex-direction: row; align-items: center; gap: 20rpx; }
+.hero__ava { width: 104rpx; height: 104rpx; border-radius: 50%; background: #e7edee; flex-shrink: 0; }
+.hero__ava--empty { display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); }
+.hero__letter { font-size: 46rpx; font-weight: 700; color: #fff; }
+.hero__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.hero__name { font-size: 34rpx; font-weight: 800; color: #16232b;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero__handle { font-size: 22rpx; color: #869aa1; }
+.hero__arrow { font-size: 40rpx; color: #bcc8ca; }
+.hero__bio { display: block; margin-top: 2rpx;
+  font-size: 22rpx; color: #7a8891; line-height: 1.5;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 /* 分区 */
 .sect { margin-top: 26rpx; }
@@ -255,11 +255,20 @@ export default {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-.logout {
-  height: 92rpx; border-radius: 20rpx; background: #fff;
-  border: 1rpx solid rgba(220, 38, 38, .25);
-  display: flex; align-items: center; justify-content: center; margin-top: 36rpx;
+/* 底部脚栏：设置，靠左下角（无边框） */
+.drawer__foot {
+  flex-shrink: 0;
+  display: flex; flex-direction: row; align-items: center; gap: 16rpx;
+  padding: 16rpx 24rpx 20rpx;
+  border-top: 1rpx solid #e7eaf3;
+  background: #f4f6f9;
 }
-.logout--press { background: rgba(220, 38, 38, .06); }
-.logout__text { font-size: 28rpx; font-weight: 500; color: #dc2626; }
+.foot-btn {
+  display: flex; flex-direction: row; align-items: center; gap: 10rpx;
+  height: 72rpx; padding: 0 20rpx; border-radius: 18rpx;
+  background: transparent; border: none;
+}
+.foot-btn--press { background: #eef1f4; }
+.foot-btn__ic { width: 32rpx; height: 32rpx; flex-shrink: 0; }
+.foot-btn__text { font-size: 26rpx; color: #566a71; font-weight: 500; }
 </style>
