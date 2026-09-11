@@ -112,13 +112,14 @@ public class AdminController {
     /**
      * 编辑器插图上传。
      *
-     * addToAlbum 默认 true —— 上传的图片同时进相册，站长在编辑器里
-     * 可以取消勾选来关掉。传 false 则只存盘返回 URL，不进相册。
+     * addToAlbum 默认 false —— 上传的图片默认【不】进相册，避免文章配图、头像、
+     * 背景等把相册墙搅乱。要让某篇文章的配图同步进相册，前端显式传 addToAlbum=true
+     * （编辑器里的「图片同步到相册」开关）。
      */
     @PostMapping("/upload")
     public Map<String, Object> upload(
             @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
-            @RequestParam(defaultValue = "true") boolean addToAlbum) {
+            @RequestParam(defaultValue = "false") boolean addToAlbum) {
         String url = uploads.store(file);
 
         if (addToAlbum) {

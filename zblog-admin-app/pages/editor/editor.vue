@@ -245,8 +245,8 @@ export default {
       loading:      false,
       saving:       false,
       uploading:    false,
-      syncPhotos:   true,     // 文章图片是否出现在门户相册
-      addToAlbum:   true,     // 上传图片同时写入相册表（跟着 syncPhotos 走）
+      syncPhotos:   false,    // 文章图片是否出现在门户相册（默认关：配图不进相册，避免和正经相册混）
+      addToAlbum:   false,    // 上传图片同时写入相册表（跟着 syncPhotos 走）
       dirty:        false,
       statusBarHeight: 20,
       topbarH:   200,    // 固定顶栏高度，onReady 实测后回填。默认给足高度，

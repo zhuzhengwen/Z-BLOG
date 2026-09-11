@@ -112,7 +112,6 @@ import { iconUri } from '../../utils/icons.js'
 export default {
   data() {
     return {
-      owner: false,      // 站长走 /api/admin，注册用户走 /api/me
       photos: [],
       albums: [],
       album: '',
@@ -125,14 +124,10 @@ export default {
       form: { id: null, title: '', album: '', description: '', takenAt: '', url: '' },
     }
   },
-  async onLoad() {
+  onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
-    try {
-      const who = await api.whoami()
-      this.owner = !!(who && who.user && who.user.owner)
-    } catch (e) {
-      this.owner = false
-    }
+    // 相册统一走「自己的空间」：站长和普通用户看到的都是各自空间的照片，
+    // 与门户/博客相册一致（站长的空间额外含历史无主照片）。全站照片的管理视图另开。
     this.load()
   },
   methods: {
@@ -150,7 +145,7 @@ export default {
       this.loading = true
       this.error = ''
       try {
-        const data = this.owner ? await api.listPhotos(this.album) : await api.listMyPhotos(this.album)
+        const data = await api.listMyPhotos(this.album)
         this.photos = data.items || []
         this.albums = data.albums || []
       } catch (e) {
@@ -197,8 +192,7 @@ export default {
         uni.showLoading({ title: `上传中 ${done + 1}/${paths.length}`, mask: true })
         try {
           // 当前正筛着某个相册时，新图直接进那个相册，符合直觉
-          const upFn = this.owner ? api.uploadPhoto : api.uploadMyPhoto
-          await upFn(path, { album: this.album })
+          await api.uploadMyPhoto(path, { album: this.album })
           done++
         } catch (e) {
           if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
@@ -239,8 +233,7 @@ export default {
       this.saving = true
 
       try {
-        const updateFn = this.owner ? api.updatePhoto : api.updateMyPhoto
-        await updateFn(this.form.id, {
+        await api.updateMyPhoto(this.form.id, {
           url: this.form.url,
           title: (this.form.title || '').trim(),
           album: (this.form.album || '').trim(),
@@ -266,7 +259,7 @@ export default {
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
-            await (this.owner ? api.deletePhoto(p.id) : api.deleteMyPhoto(p.id))
+            await api.deleteMyPhoto(p.id)
             uni.showToast({ title: '已删除', icon: 'none' })
             this.load()
           } catch (e) {

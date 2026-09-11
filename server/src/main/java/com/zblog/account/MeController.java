@@ -213,11 +213,12 @@ public class MeController {
     // 一个不能配图的编辑器等于不能用。
 
     /**
-     * 编辑器里插图。addToAlbum 默认 true —— 同时在自己的相册里建一条记录。
+     * 编辑器里插图。addToAlbum 默认 false —— 默认【不】进相册，避免配图/头像/背景
+     * 把相册搅乱。要同步进相册的，前端显式传 addToAlbum=true（编辑器开关）。
      */
     @PostMapping("/upload")
     public Map<String, Object> upload(@RequestParam("file") MultipartFile file,
-                                      @RequestParam(defaultValue = "true") boolean addToAlbum) {
+                                      @RequestParam(defaultValue = "false") boolean addToAlbum) {
         String url = uploads.store(file);
 
         if (addToAlbum) {

@@ -985,7 +985,7 @@ async function openEditor(number) {
   $('post-body').value = '';
   $('post-labels').value = '';
   $('post-pinned').checked = false;
-  $('post-sync-photos').checked = true;
+  $('post-sync-photos').checked = false;  // 默认不同步到相册：配图默认不进相册墙
   $('upload-status').textContent = '';
 
   let menuIds = [];
