@@ -15,7 +15,7 @@
     </view>
 
     <!-- 消息区 -->
-    <scroll-view class="msgs" scroll-y :scroll-into-view="anchor" :scroll-with-animation="true"
+    <scroll-view class="msgs" scroll-y :scroll-into-view="anchor" :scroll-with-animation="animate"
       :lower-threshold="80" @scroll="onScroll" @scrolltolower="atBottom = true"
       @click="closeAllPanels">
       <view class="msgs__inner">
@@ -169,7 +169,7 @@ export default {
       myName: '', myAvatar: '',
       messages: [], draft: '', loading: false, sending: false,
       firstUnreadId: 0,
-      anchor: '', statusBarHeight: 20,
+      anchor: '', animate: false, statusBarHeight: 20,
       showEmoji: false, showMore: false,
       shaking: false,
       emojis: EMOJI_LIST,
@@ -293,7 +293,7 @@ export default {
         } else {
           this.firstUnreadId = 0
           this.atBottom = true
-          this.scrollToEnd()
+          this.scrollToEnd(false)   // 首次定位：直接跳到最新，不要从头滑下来
         }
         // 如果最后一条是对方发的抖动，自动播放抖动动画
         if (list.length) {
@@ -433,15 +433,22 @@ export default {
       setTimeout(() => { this.shaking = false }, 500)
     },
 
-    scrollToEnd() {
+    /**
+     * 滚到底。animated=false 时直接跳（不带滑动动画）——进聊天页首次定位用它，
+     * 否则会从最上一条一路滑到最新，看着很怪；轮询/发送来的新消息才用动画平滑跟住。
+     */
+    scrollToEnd(animated = true) {
       // 滚到底就意味着「跟住最新」，之后轮询来的新消息继续自动滚
       this.atBottom = true
+      this.animate = animated
       this.$nextTick(() => {
         this.anchor = ''
         setTimeout(() => { this.anchor = 'msg-end' }, 30)
       })
     },
+    /** 定位到最早未读：也是进页面时的首次定位，直接跳、不滑动 */
     scrollToUnread() {
+      this.animate = false
       this.$nextTick(() => {
         this.anchor = ''
         setTimeout(() => { this.anchor = 'unread-anchor' }, 30)
