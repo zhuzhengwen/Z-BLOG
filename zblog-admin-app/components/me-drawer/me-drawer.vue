@@ -36,11 +36,25 @@
             </view>
           </view>
 
-          <!-- 管理（仅站长） -->
-          <view v-if="owner" class="sect">
-            <text class="sect__title">管理</text>
+          <!-- 公共管理：任何登录用户都能管自己的内容（站长则是全站） -->
+          <view class="sect">
+            <text class="sect__title">公共管理</text>
             <view class="tiles">
-              <view v-for="t in manageTiles" :key="t.key"
+              <view v-for="t in commonManageTiles" :key="t.key"
+                class="tile" hover-class="tile--press" :hover-stay-time="60" @click="onTile(t)">
+                <view class="tile__ic" :style="{ background: t.grad }">
+                  <image class="tile__ic-img" :src="ic(t.icon, '#fff')" mode="widthFix" />
+                </view>
+                <text class="tile__label">{{ t.label }}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 站长管理：导航菜单、应用管理（仅站长） -->
+          <view v-if="owner" class="sect">
+            <text class="sect__title">站长管理</text>
+            <view class="tiles">
+              <view v-for="t in ownerManageTiles" :key="t.key"
                 class="tile" hover-class="tile--press" :hover-stay-time="60" @click="onTile(t)">
                 <view class="tile__ic" :style="{ background: t.grad }">
                   <image class="tile__ic-img" :src="ic(t.icon, '#fff')" mode="widthFix" />
@@ -112,15 +126,20 @@ export default {
       if (this.hasLinks) t.push({ key: 'links', label: '收藏链接', icon: 'link', grad: 'linear-gradient(135deg,#06b6d4,#0891b2)', url: '/pages/links/links' })
       return t
     },
-    /** 管理（站长）：内容各入口，各配一支彩色 */
-    manageTiles() {
+    /** 公共管理（任何登录用户）：自己的文章/标签/图片/音乐，站长则是全站 */
+    commonManageTiles() {
       return [
         { key: 'posts',  label: '文章管理', icon: 'file-text', grad: 'linear-gradient(135deg,#3b82f6,#2563eb)', url: '/pages/posts/posts' },
-        { key: 'menus',  label: '导航菜单', icon: 'list',      grad: 'linear-gradient(135deg,#14b8a6,#0d9488)', url: '/pages/menus/menus' },
-        { key: 'labels', label: '文章标签', icon: 'tag',       grad: 'linear-gradient(135deg,#f59e0b,#d97706)', url: '/pages/labels/labels' },
-        { key: 'photos', label: '相册',     icon: 'image',     grad: 'linear-gradient(135deg,#ec4899,#db2777)', url: '/pages/photos/photos' },
-        { key: 'music',  label: '音乐',     icon: 'music',     grad: 'linear-gradient(135deg,#a855f7,#7c3aed)', url: '/pages/music/music' },
-        { key: 'apps',   label: '应用管理', icon: 'grid',      grad: 'linear-gradient(135deg,#22c55e,#16a34a)', url: '/pages/apps/apps' },
+        { key: 'labels', label: '标签管理', icon: 'tag',       grad: 'linear-gradient(135deg,#f59e0b,#d97706)', url: '/pages/labels/labels' },
+        { key: 'photos', label: '图片管理', icon: 'image',     grad: 'linear-gradient(135deg,#ec4899,#db2777)', url: '/pages/photos/photos' },
+        { key: 'music',  label: '音乐管理', icon: 'music',     grad: 'linear-gradient(135deg,#a855f7,#7c3aed)', url: '/pages/music/music' },
+      ]
+    },
+    /** 站长管理：导航菜单、应用管理（仅站长） */
+    ownerManageTiles() {
+      return [
+        { key: 'menus', label: '导航菜单', icon: 'list', grad: 'linear-gradient(135deg,#14b8a6,#0d9488)', url: '/pages/menus/menus' },
+        { key: 'apps',  label: '应用管理', icon: 'grid', grad: 'linear-gradient(135deg,#22c55e,#16a34a)', url: '/pages/apps/apps' },
       ]
     },
   },

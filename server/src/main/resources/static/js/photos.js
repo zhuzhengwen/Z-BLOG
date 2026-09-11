@@ -102,6 +102,7 @@ async function loadAllPhotos() {
         allPhotos.push({
           src,
           title:    issue.title,
+          author:   (issue.author && issue.author.name) || '',
           date:     formatDate(issue.createdAt),
           fullDate: formatFullDate(issue.createdAt),
           postNumber: issue.number,
@@ -239,9 +240,10 @@ function showLb() {
   const p = filtered[lbIndex]; if (!p) return;
   document.getElementById('lbImg').src = p.src;
   document.getElementById('lbTitle').textContent = p.title;
-  // 来自文章的图能点回原文；后台上传的照片不属于任何文章，只显示日期
+  // 来自文章的图能点回原文并标出作者；后台上传的照片不属于任何文章，只显示日期
+  const by = p.author ? ` · ${escapeHtml(p.author)}` : '';
   document.getElementById('lbMeta').innerHTML = p.postNumber
-    ? `${p.fullDate} · <a href="blog.html#/post/${p.postNumber}" style="color:rgba(255,255,255,.7)">查看原文</a>`
+    ? `${p.fullDate}${by} · <a href="blog.html#/post/${p.postNumber}" style="color:rgba(255,255,255,.7)">查看原文</a>`
     : p.fullDate;
   document.getElementById('lbCounter').textContent = `${lbIndex + 1} / ${filtered.length}`;
   preloadNeighbors();

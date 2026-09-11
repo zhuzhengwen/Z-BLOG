@@ -55,23 +55,23 @@
                 <text class="info__title">{{ t.title || '未命名' }}</text>
                 <text v-if="t.status && t.status !== 'approved'" class="badge" :class="'badge--' + t.status">{{ statusText(t.status) }}</text>
               </view>
-              <text class="info__artist">{{ t.artist || '未知歌手' }}</text>
+              <text class="info__artist">{{ t.artist || '未知歌手' }}<text v-if="owner && t.owner"> · @{{ t.owner }}</text></text>
             </view>
             <text class="row__more" @click.stop="showActions(t)">⋮</text>
           </view>
         </view>
 
-        <!-- ── 投稿审核 ─────────────────────────────────────── -->
-        <view class="review-head">
+        <!-- ── 投稿审核（仅站长）───────────────────────────── -->
+        <view v-if="owner" class="review-head">
           <text class="group-label">投稿审核</text>
           <text v-if="pending.length" class="review-count">{{ pending.length }}</text>
         </view>
 
-        <view v-if="!pending.length" class="state state--tight">
+        <view v-if="owner && !pending.length" class="state state--tight">
           <text class="state__text">没有待审核的投稿</text>
         </view>
 
-        <view v-else class="list">
+        <view v-else-if="owner" class="list">
           <view v-for="t in pending" :key="t.id" class="row row--pending">
             <view class="cover"><image class="cover__img" :src="ic('music', '#fff')" mode="widthFix" /></view>
             <view class="info">
@@ -130,12 +130,19 @@ export default {
       saving: false,
       error: '',
       editing: false,
+      // 站长走 /api/admin/music（看/管全站所有人的歌 + 审核队列），
+      // 注册用户走 /api/me/music（只管自己空间的歌，无审核队列）。onLoad 里定。
+      owner: false,
       statusBarHeight: 20,
       form: { id: null, title: '', artist: '', cover: '', url: '' },
     }
   },
-  onLoad() {
+  async onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    try {
+      const who = await api.whoami()
+      this.owner = !!(who && who.user && who.user.owner)
+    } catch (e) { this.owner = false }
     this.load()
   },
   methods: {
@@ -147,11 +154,15 @@ export default {
       this.loading = true
       this.error = ''
       try {
-        const data = await api.listMusic()
+        const data = this.owner ? await api.listMusic() : await api.listMyMusic()
         this.tracks = data.items || []
         this.autoplay = data.autoplay !== false
-        // 审核队列失败不该拖垮整页，单独 try
-        try { this.pending = await api.pendingMusic() } catch (e) { this.pending = [] }
+        // 审核队列只有站长有；注册用户没有，别去打那个 403 的接口
+        if (this.owner) {
+          try { this.pending = await api.pendingMusic() } catch (e) { this.pending = [] }
+        } else {
+          this.pending = []
+        }
       } catch (e) {
         if (e.message !== '登录已失效') this.error = e.message
       } finally {
@@ -166,7 +177,7 @@ export default {
 
     onAutoplay(e) {
       const on = e.detail.value
-      api.setMusicAutoplay(on)
+      ;(this.owner ? api.setMusicAutoplay(on) : api.setMyMusicAutoplay(on))
         .then(() => { this.autoplay = on })
         .catch((err) => {
           if (err.message !== '登录已失效') uni.showToast({ title: err.message, icon: 'none' })
@@ -232,7 +243,8 @@ export default {
     async upload(path, title) {
       uni.showLoading({ title: '上传中…', mask: true })
       try {
-        await api.uploadMusic(path, { title: title || '' })
+        await (this.owner ? api.uploadMusic(path, { title: title || '' })
+                          : api.uploadMusicMe(path, { title: title || '' }))
         uni.hideLoading()
         uni.showToast({ title: '已上传', icon: 'none' })
         this.load()
@@ -254,7 +266,8 @@ export default {
       const arr = this.tracks.slice()
       const t = arr[i]; arr[i] = arr[to]; arr[to] = t
       this.tracks = arr   // 本地先动，界面立刻响应
-      api.reorderMusic(arr.map((x) => x.id)).catch((err) => {
+      ;(this.owner ? api.reorderMusic(arr.map((x) => x.id))
+                   : api.reorderMyMusic(arr.map((x) => x.id))).catch((err) => {
         if (err.message !== '登录已失效') uni.showToast({ title: err.message, icon: 'none' })
         this.load()   // 落库失败就拉回真实顺序
       })
@@ -292,8 +305,8 @@ export default {
       }
       this.saving = true
       try {
-        if (this.form.id) await api.updateMusic(this.form.id, payload)
-        else await api.createMusic(payload)
+        if (this.form.id) await (this.owner ? api.updateMusic(this.form.id, payload) : api.updateMyMusic(this.form.id, payload))
+        else await (this.owner ? api.createMusic(payload) : api.createMyMusic(payload))
         this.editing = false
         uni.showToast({ title: '已保存', icon: 'none' })
         this.load()
@@ -313,7 +326,7 @@ export default {
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
-            await api.deleteMusic(t.id)
+            await (this.owner ? api.deleteMusic(t.id) : api.deleteMyMusic(t.id))
             uni.showToast({ title: '已删除', icon: 'none' })
             this.load()
           } catch (e) {

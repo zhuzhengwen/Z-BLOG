@@ -30,6 +30,14 @@ public interface MusicTrackRepository extends JpaRepository<MusicTrack, Long> {
     List<MusicTrack> findAllInSpace(@Param("ownerId") Long ownerId,
                                     @Param("includeUnowned") boolean includeUnowned);
 
+    /**
+     * 全站所有歌（含各状态、各空间），供站长在后台音乐管理里统一看/管所有人的歌。
+     * 按空间（owner）聚拢，无主内容排在最前，空间内按 sortOrder。
+     */
+    @Query("select t from MusicTrack t "
+            + "order by t.owner.id asc nulls first, t.sortOrder asc, t.id asc")
+    List<MusicTrack> findAllOrdered();
+
     /** 全站待审核的投稿，按提交先后排；站长的审核队列读它 */
     @Query("select t from MusicTrack t where t.status = :status order by t.createdAt asc, t.id asc")
     List<MusicTrack> findByStatusOrderByCreatedAt(@Param("status") String status);

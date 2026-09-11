@@ -1,6 +1,7 @@
 package com.zblog.admin;
 
 import com.zblog.domain.Photo;
+import com.zblog.domain.Post;
 import com.zblog.domain.User;
 import com.zblog.repo.PhotoRepository;
 import com.zblog.repo.PostRepository;
@@ -50,7 +51,7 @@ public class PhotoService {
         // 站点相册是全站视图，把所有人的「资料照片」（头像/背景墙/个人照片）滤掉——
         // 那些只在各自的资料卡里展示，不该混进相册。
         found = dropProfilePhotos(found, users.findAll());
-        return found.stream().map(this::toDto).collect(Collectors.toList());
+        return toDtos(found);
     }
 
     /**
@@ -69,7 +70,7 @@ public class PhotoService {
 
         // 空间相册里滤掉空间主人的资料照片（头像/背景墙/个人照片）——只在资料卡展示。
         found = dropProfilePhotos(found, Collections.singletonList(space));
-        return found.stream().map(this::toDto).collect(Collectors.toList());
+        return toDtos(found);
     }
 
     /**
@@ -188,9 +189,42 @@ public class PhotoService {
 
     // ── 内部 ────────────────────────────────────────────────
 
-    /** 带缩略图的 DTO 转换 */
+    /** 带缩略图的 DTO 转换（单张：现查它来自哪篇文章，一次 LIKE 查询） */
     private PhotoDto toDto(Photo p) {
-        return PhotoDto.of(p, uploads.thumbUrlFor(p.getUrl()), uploads.mediumUrlFor(p.getUrl()));
+        return toDto(p, posts.findUsing(p.getUrl()).stream().findFirst().orElse(null));
+    }
+
+    private PhotoDto toDto(Photo p, Post article) {
+        return PhotoDto.of(p, uploads.thumbUrlFor(p.getUrl()), uploads.mediumUrlFor(p.getUrl()), article);
+    }
+
+    /**
+     * 一批照片转 DTO。来源文章（part 4：相册里标出「来自《标题》· 作者」）一次性
+     * 把文章都取来在内存里按 URL 匹配，避免逐张查库（N+1）。个人博客文章量不大，
+     * 这样比每张一条 LIKE 查询划算。
+     */
+    private List<PhotoDto> toDtos(List<Photo> found) {
+        if (found.isEmpty()) return Collections.emptyList();
+        List<Post> allPosts = posts.findAll();
+        List<PhotoDto> out = new ArrayList<>(found.size());
+        for (Photo p : found) {
+            out.add(toDto(p, firstArticleUsing(allPosts, p.getUrl())));
+        }
+        return out;
+    }
+
+    /** allPosts 里正文引用了这个 URL 的、最早发布的一篇；没有就 null */
+    private static Post firstArticleUsing(List<Post> allPosts, String url) {
+        if (!StringUtils.hasText(url)) return null;
+        Post best = null;
+        for (Post p : allPosts) {
+            String body = p.getBody();
+            if (body != null && body.contains(url)
+                    && (best == null || p.getCreatedAt().isBefore(best.getCreatedAt()))) {
+                best = p;
+            }
+        }
+        return best;
     }
 
     private void apply(Photo photo, PhotoRequest req) {

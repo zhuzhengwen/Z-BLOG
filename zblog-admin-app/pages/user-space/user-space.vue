@@ -32,17 +32,7 @@
           <text class="headtail__sign" :class="{ 'headtail__sign--empty': !(user && user.bio) }">{{ (user && user.bio) || '这个人很懒，什么签名都没留下~' }}</text>
         </view>
 
-        <!-- ── 功能入口：博客 / 相册 ───────────────────────── -->
-        <view class="portal">
-          <view class="portal__item" hover-class="portal__item--press" :hover-stay-time="60" @click="openBlog">
-            <image class="portal__ic" :src="ic('note', '#4d5edb')" mode="widthFix" />
-            <text class="portal__label">博客</text>
-          </view>
-          <view class="portal__item" hover-class="portal__item--press" :hover-stay-time="60" @click="openPhotos">
-            <image class="portal__ic" :src="ic('image', '#10b981')" mode="widthFix" />
-            <text class="portal__label">相册</text>
-          </view>
-        </view>
+        <!-- 博客 / 相册入口移到资料卡（user-profile）上，空间页不再重复 -->
 
         <!-- ── 动态：与朋友圈同一张卡片 ─────────────────────── -->
         <view class="feed-head"><text class="feed-head__text">动态</text></view>
@@ -126,20 +116,6 @@ export default {
     onDeleted(m) {
       this.moments = this.moments.filter((x) => !(x.authorLogin === m.authorLogin && x.number === m.number))
     },
-    openBlog() { this._openSpace('/blog.html', '的博客') },
-    openPhotos() { this._openSpace('/photos.html', '的相册') },
-    _openSpace(path, suffix) {
-      const base = getServer().replace(/\/$/, '')
-      if (!this.login) return
-      const url = base + path + '?u=' + encodeURIComponent(this.login)
-      const title = this.headerName + suffix
-      // #ifdef H5
-      window.open(url, '_blank')
-      // #endif
-      // #ifndef H5
-      uni.navigateTo({ url: '/pages/webview/webview?url=' + encodeURIComponent(url) + '&title=' + encodeURIComponent(title) })
-      // #endif
-    },
   },
 }
 </script>
@@ -188,14 +164,6 @@ export default {
   font-size: 25rpx; color: #566a71; line-height: 1.5; overflow: hidden;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .headtail__sign--empty { color: #aab6bc; }
-
-/* ── 功能入口 ─────────────────────────────────────────── */
-.portal { display: flex; flex-direction: row; background: #fff; margin-bottom: 8rpx; }
-.portal__item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10rpx;
-  padding: 26rpx 0; }
-.portal__item--press { background: #f5f7fc; }
-.portal__ic { width: 46rpx; height: 46rpx; }
-.portal__label { font-size: 24rpx; color: #465a61; }
 
 /* ── 动态 ─────────────────────────────────────────────── */
 .feed-head { padding: 22rpx 32rpx 12rpx; }

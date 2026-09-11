@@ -17,4 +17,8 @@ public class AdminLabelDto {
     private final String color;
     private final String description;
     private final long posts;
+    /** 创建者昵称（无主标签为空串）；站长的全站列表里用来看是谁建的 */
+    private final String ownerName;
+    /** 创建者登录名（无主为空串） */
+    private final String ownerLogin;
 }

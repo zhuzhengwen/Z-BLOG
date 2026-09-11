@@ -495,9 +495,13 @@ function navModel() {
   const items = [];
 
   if (!isOwner) {
-    items.push(leafEntry('my-posts', '我的文章', { view: 'list', icon: 'note', crumbs: ['我的内容', '我的文章'] }));
-    items.push(leafEntry('my-photos', '我的相册', { view: 'photos', icon: 'image', crumbs: ['我的内容', '我的相册'] }));
-    items.push(leafEntry('my-account', '我的资料', { view: 'account', icon: 'user', crumbs: ['账号', '我的资料'] }));
+    // 公共管理：注册用户管自己的内容，走 /api/me/**（越权在服务端 Service 挡）。
+    // 和 App 侧边栏的「公共管理」一致：文章 / 标签 / 图片 / 音乐 + 我的资料。
+    items.push(leafEntry('my-posts',  '文章管理', { view: 'list',    icon: 'note',  crumbs: ['公共管理', '文章管理'] }));
+    items.push(leafEntry('my-labels', '标签管理', { view: 'labels',  icon: 'tag',   crumbs: ['公共管理', '标签管理'] }));
+    items.push(leafEntry('my-photos', '图片管理', { view: 'photos',  icon: 'image', crumbs: ['公共管理', '图片管理'] }));
+    items.push(leafEntry('my-music',  '音乐管理', { view: 'music',   icon: 'music', crumbs: ['公共管理', '音乐管理'] }));
+    items.push(leafEntry('my-account','我的资料', { view: 'account', icon: 'user',  crumbs: ['账号', '我的资料'] }));
     return items;
   }
 
@@ -1703,7 +1707,7 @@ async function loadLabels() {
   tbody.innerHTML = `<tr><td colspan="5"><span class="sk" style="width:40%"></span></td></tr>`;
 
   try {
-    labelList = await api('/labels/detail');
+    labelList = await contentApi('/labels/detail');
     tbody.innerHTML = labelList.length
       ? labelList.map(labelRowHtml).join('')
       : `<tr><td colspan="5" class="empty">还没有标签，写文章时填上就会自动创建</td></tr>`;
@@ -1740,7 +1744,7 @@ function openLabelModal(label) {
 
   openModal(isNew ? '新建标签' : '编辑标签', fields, async () => {
     const payload = readModal(fields);
-    await api(isNew ? '/labels' : '/labels/' + l.id, {
+    await contentApi(isNew ? '/labels' : '/labels/' + l.id, {
       method: isNew ? 'POST' : 'PUT',
       body: JSON.stringify(payload),
     });
@@ -1770,7 +1774,7 @@ $('label-rows').addEventListener('click', async (e) => {
 
   try {
     // 有文章在用时后端要求 force，前面已经确认过了
-    await api('/labels/' + id + (label.posts > 0 ? '?force=true' : ''), { method: 'DELETE' });
+    await contentApi('/labels/' + id + (label.posts > 0 ? '?force=true' : ''), { method: 'DELETE' });
     toast('已删除');
     loadLabels();
   } catch (err) { toast(err.message, true); }
@@ -1818,9 +1822,9 @@ function photoCardHtml(p) {
         <span>·</span>
         <span>${escapeHtml(when)}</span>
       </div>
-      <div class="photo-card__owner truncate" title="${escapeHtml(p.ownerLogin || '')}">
-        ✍ ${escapeHtml(p.ownerName || '—')}
-      </div>
+      ${p.articleNumber
+        ? `<div class="photo-card__owner truncate" title="来自文章《${escapeHtml(p.articleTitle || '')}》 · ${escapeHtml(p.articleAuthorName || '')}">📄 ${escapeHtml(p.articleTitle || '文章')} · ${escapeHtml(p.articleAuthorName || '')}</div>`
+        : `<div class="photo-card__owner truncate" title="${escapeHtml(p.ownerLogin || '')}">✍ ${escapeHtml(p.ownerName || '—')}</div>`}
       <div class="photo-card__act">
         <button class="btn--link" data-act="edit">编辑</button>
         <button class="btn--link" data-act="copy">复制地址</button>
@@ -1997,7 +2001,7 @@ function musicRowHtml(t, i) {
     ${musicCoverHtml(t)}
     <div class="music-row__info">
       <div class="music-row__title truncate" title="${escapeHtml(t.title)}">${escapeHtml(t.title || '未命名')} ${status}</div>
-      <div class="music-row__artist truncate">${escapeHtml(t.artist || '未知歌手')}</div>
+      <div class="music-row__artist truncate">${escapeHtml(t.artist || '未知歌手')}${isOwner && t.owner ? ' · @' + escapeHtml(t.owner) : ''}</div>
     </div>
     <audio class="music-row__audio" src="${escapeHtml(t.url)}" controls preload="none"></audio>
     <div class="music-row__act">

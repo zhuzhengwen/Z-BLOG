@@ -26,6 +26,7 @@ public class AdminSiteController {
     private final AppService apps;
     private final AppCategoryService appCategories;
     private final UserAdminService accounts;
+    private final com.zblog.account.AccountService currentUser;
     private final com.zblog.account.PortalSettings portal;
     private final MenuService menus;
     private final LabelAdminService labels;
@@ -35,12 +36,14 @@ public class AdminSiteController {
     private final UploadService uploads;
 
     public AdminSiteController(AppService apps, AppCategoryService appCategories, UserAdminService accounts,
+                               com.zblog.account.AccountService currentUser,
                                com.zblog.account.PortalSettings portal,
                                MenuService menus, LabelAdminService labels, PhotoService photos,
                                ProfileService profile, PageService pages, UploadService uploads) {
         this.apps = apps;
         this.appCategories = appCategories;
         this.accounts = accounts;
+        this.currentUser = currentUser;
         this.portal = portal;
         this.menus = menus;
         this.labels = labels;
@@ -120,19 +123,19 @@ public class AdminSiteController {
     @PostMapping("/labels")
     @ResponseStatus(HttpStatus.CREATED)
     public AdminLabelDto createLabel(@RequestBody LabelRequest req) {
-        return labels.create(req);
+        return labels.create(req, currentUser.requireUser());
     }
 
     @PutMapping("/labels/{id}")
     public AdminLabelDto updateLabel(@PathVariable Long id, @RequestBody LabelRequest req) {
-        return labels.update(id, req);
+        return labels.update(id, req, currentUser.requireUser());
     }
 
     /** force=true 才允许删掉还在被文章使用的标签 */
     @DeleteMapping("/labels/{id}")
     public Map<String, Object> deleteLabel(@PathVariable Long id,
                                            @RequestParam(defaultValue = "false") boolean force) {
-        labels.delete(id, force);
+        labels.delete(id, force, currentUser.requireUser());
         return ok();
     }
 

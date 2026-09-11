@@ -55,7 +55,9 @@
             <image class="cell__img" :src="fullUrl(p.thumbUrl || p.url)" mode="aspectFill" lazy-load />
             <view class="cell__bar">
               <text class="cell__title">{{ p.title || '未命名' }}</text>
-              <text v-if="p.ownerName" class="cell__owner">✍ {{ p.ownerName }}</text>
+              <!-- 来自文章的配图：标出文章名 + 作者 -->
+              <text v-if="p.articleNumber" class="cell__article">📄 {{ p.articleTitle || '文章' }} · {{ p.articleAuthorName }}</text>
+              <text v-else-if="p.ownerName" class="cell__owner">✍ {{ p.ownerName }}</text>
             </view>
           </view>
         </view>
@@ -120,14 +122,19 @@ export default {
       saving: false,
       error: '',
       editing: false,
+      // 图片管理：站长走 /api/admin/photos（看/管全站所有人的图），
+      // 注册用户走 /api/me/photos（只自己空间的）。两边都不含个人资料图片。
+      owner: false,
       statusBarHeight: 20,
       form: { id: null, title: '', album: '', description: '', takenAt: '', url: '' },
     }
   },
-  onLoad() {
+  async onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
-    // 相册统一走「自己的空间」：站长和普通用户看到的都是各自空间的照片，
-    // 与门户/博客相册一致（站长的空间额外含历史无主照片）。全站照片的管理视图另开。
+    try {
+      const who = await api.whoami()
+      this.owner = !!(who && who.user && who.user.owner)
+    } catch (e) { this.owner = false }
     this.load()
   },
   methods: {
@@ -145,7 +152,7 @@ export default {
       this.loading = true
       this.error = ''
       try {
-        const data = await api.listMyPhotos(this.album)
+        const data = this.owner ? await api.listPhotos(this.album) : await api.listMyPhotos(this.album)
         this.photos = data.items || []
         this.albums = data.albums || []
       } catch (e) {
@@ -192,7 +199,8 @@ export default {
         uni.showLoading({ title: `上传中 ${done + 1}/${paths.length}`, mask: true })
         try {
           // 当前正筛着某个相册时，新图直接进那个相册，符合直觉
-          await api.uploadMyPhoto(path, { album: this.album })
+          await (this.owner ? api.uploadPhoto(path, { album: this.album })
+                            : api.uploadMyPhoto(path, { album: this.album }))
           done++
         } catch (e) {
           if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
@@ -233,7 +241,7 @@ export default {
       this.saving = true
 
       try {
-        await api.updateMyPhoto(this.form.id, {
+        await (this.owner ? api.updatePhoto : api.updateMyPhoto)(this.form.id, {
           url: this.form.url,
           title: (this.form.title || '').trim(),
           album: (this.form.album || '').trim(),
@@ -259,7 +267,7 @@ export default {
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
-            await api.deleteMyPhoto(p.id)
+            await (this.owner ? api.deletePhoto(p.id) : api.deleteMyPhoto(p.id))
             uni.showToast({ title: '已删除', icon: 'none' })
             this.load()
           } catch (e) {
@@ -324,6 +332,11 @@ export default {
 .cell__owner {
   display: block;
   font-size: 18rpx; color: rgba(255, 255, 255, .8);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cell__article {
+  display: block;
+  font-size: 18rpx; color: rgba(255, 255, 255, .85);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 

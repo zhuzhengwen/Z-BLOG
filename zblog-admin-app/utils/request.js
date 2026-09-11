@@ -101,6 +101,11 @@ export function uploadMusic(filePath, { title = '', artist = '' } = {}) {
   return upload('/api/admin/music/upload', filePath, { title, artist }, 'song.mp3')
 }
 
+/** 普通用户上传一首歌到自己的歌单（落 pending，等站长审核） */
+export function uploadMusicMe(filePath, { title = '', artist = '' } = {}) {
+  return upload('/api/me/music/upload', filePath, { title, artist }, 'song.mp3')
+}
+
 function upload(path, filePath, formData, defaultName = 'image.jpg') {
   const base = getServer()
   const token = getToken()
@@ -232,6 +237,20 @@ export default {
     return request('/api/admin/labels/' + id + (force ? '?force=true' : ''), { method: 'DELETE' })
   },
 
+  // 普通用户视角：只管自己创建的标签（越权在后端 Service 挡）
+  listMyLabels() {
+    return request('/api/me/labels/detail')
+  },
+  createMyLabel(payload) {
+    return request('/api/me/labels', { method: 'POST', data: payload })
+  },
+  updateMyLabel(id, payload) {
+    return request('/api/me/labels/' + id, { method: 'PUT', data: payload })
+  },
+  deleteMyLabel(id, force = false) {
+    return request('/api/me/labels/' + id + (force ? '?force=true' : ''), { method: 'DELETE' })
+  },
+
   // ── 相册 ─────────────────────────────────────────────────
 
   /** 站长视角：全站所有照片 */
@@ -296,6 +315,27 @@ export default {
   },
   rejectMusic(id) {
     return request('/api/admin/music/' + id + '/reject', { method: 'POST' })
+  },
+
+  // 普通用户视角：管自己空间的歌（上传落 pending 等站长审核；没有审核队列）
+  /** { items, autoplay } */
+  listMyMusic() {
+    return request('/api/me/music')
+  },
+  createMyMusic(payload) {
+    return request('/api/me/music', { method: 'POST', data: payload })
+  },
+  updateMyMusic(id, payload) {
+    return request('/api/me/music/' + id, { method: 'PUT', data: payload })
+  },
+  deleteMyMusic(id) {
+    return request('/api/me/music/' + id, { method: 'DELETE' })
+  },
+  reorderMyMusic(ids) {
+    return request('/api/me/music/reorder', { method: 'POST', data: ids })
+  },
+  setMyMusicAutoplay(on) {
+    return request('/api/me/music/autoplay', { method: 'PUT', data: { autoplay: on } })
   },
 
   // ── 个人信息 ─────────────────────────────────────────────
@@ -402,6 +442,13 @@ export default {
   // 和上面 getPost/createPost 等（走 /api/admin，站长专属）平行的一套，
   // 走 /api/me/posts，注册用户也能用。App 编辑器按角色二选一。
 
+  /** 我自己的文章列表；参数同 listPosts */
+  listMyPosts({ page = 1, perPage = 20, q = '', state = '' } = {}) {
+    const params = [`page=${page}`, `per_page=${perPage}`]
+    if (q) params.push('q=' + encodeURIComponent(q))
+    if (state) params.push('state=' + encodeURIComponent(state))
+    return request('/api/me/posts?' + params.join('&'))
+  },
   getMyPost(number) {
     return request('/api/me/posts/' + number)
   },
@@ -540,4 +587,5 @@ export default {
   uploadPhoto,
   uploadMyPhoto,
   uploadMusic,
+  uploadMusicMe,
 }

@@ -918,6 +918,7 @@ class App {
         extractImages(issue.body || '').forEach(src => {
           this._allPhotos.push({
             src, title: issue.title,
+            author: (issue.author && issue.author.name) || '',
             date: formatDate(issue.createdAt),
             fullDate: formatFullDate(issue.createdAt),
             postNumber: issue.number,
@@ -1051,8 +1052,9 @@ class App {
     const p = this._filteredPhotos[this._lbIndex]; if (!p) return;
     document.getElementById('lbImg').src = p.src;
     document.getElementById('lbTitle').textContent = p.title;
+    const by = p.author ? ` · ${escapeHtml(p.author)}` : '';
     document.getElementById('lbMeta').innerHTML = p.postNumber
-      ? `${p.fullDate} · <a href="#/post/${p.postNumber}">查看原文</a>`
+      ? `${p.fullDate}${by} · <a href="#/post/${p.postNumber}">查看原文</a>`
       : p.fullDate;
     document.getElementById('lbCounter').textContent = `${this._lbIndex + 1} / ${this._filteredPhotos.length}`;
   }

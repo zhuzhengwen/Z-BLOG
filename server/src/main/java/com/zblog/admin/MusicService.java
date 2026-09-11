@@ -67,6 +67,15 @@ public class MusicService {
     }
 
     /**
+     * 全站所有人的歌（含各状态），供站长在后台音乐管理里统一查看/管理。
+     * 与 listOwned 的区别：listOwned 只看自己空间，这个跨所有空间。
+     */
+    public List<MusicDto> listAll() {
+        return tracks.findAllOrdered().stream()
+                .map(MusicDto::of).collect(Collectors.toList());
+    }
+
+    /**
      * 新增一首歌。approved=true 直接通过（站长自己传的），false 落 pending
      * （注册用户投稿）。sortOrder 不传就接到该空间末尾。
      */
@@ -159,9 +168,9 @@ public class MusicService {
     private MusicTrack mustOwn(Long id, User owner) {
         MusicTrack t = mustFind(id);
         boolean mine = t.getOwner() != null && t.getOwner().getId().equals(owner.getId());
-        // 无主内容归站长，站长也能改它们
-        boolean unownedAndImOwner = t.getOwner() == null && Boolean.TRUE.equals(owner.getOwner());
-        if (!mine && !unownedAndImOwner) {
+        // 站长能管所有人的歌（含无主内容）；注册用户只能管自己的
+        boolean imSiteOwner = Boolean.TRUE.equals(owner.getOwner());
+        if (!mine && !imSiteOwner) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "歌曲不存在");
         }
         return t;

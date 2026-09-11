@@ -55,8 +55,8 @@
       adminTabs: [
         { view: 'list', title: '文章', hint: '撰写与管理博客文章' },
         { view: 'menus', title: '栏目菜单', hint: '博客导航的分栏' },
-        { view: 'labels', title: '标签', hint: '文章分类标签' },
-        { view: 'photos', title: '相册', hint: '上传和整理照片' },
+        { view: 'labels', title: '标签管理', hint: '文章分类标签' },
+        { view: 'photos', title: '图片管理', hint: '上传和整理图片（含文章配图）' },
         // 「关于我」是博客导航上的一项，改它却要退到站点栏去翻页面列表 ——
         // 那是按「数据存在哪」分的，不是按「站长想干什么」分的。
         // slug 让这个入口直接落在那一页上，不用在下拉里找。

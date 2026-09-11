@@ -165,11 +165,13 @@ async function loadAlbumPhotos(album = '') {
       return {
         src:      p.url,
         thumb:    p.thumbUrl || p.url,
-        title:    p.title || p.album || '照片',
+        // 来自文章的配图带出文章名/作者；纯相册照片用自己的标题
+        title:    p.articleTitle || p.title || p.album || '照片',
+        author:   p.articleAuthorName || '',
         date:     formatDate(when),
         fullDate: formatFullDate(when),
-        // 相册照片不属于任何文章，点开只放大不跳转
-        postNumber: 0,
+        // 来自文章的能点回原文；纯相册照片不属于任何文章，点开只放大不跳转
+        postNumber: p.articleNumber || 0,
         year:     d.getFullYear(),
         month:    d.getMonth() + 1,
         ts:       d.getTime(),

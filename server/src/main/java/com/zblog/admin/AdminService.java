@@ -271,8 +271,10 @@ public class AdminService {
                 // 标签是全站共用的词表，「填了就建」对所有作者开放：
                 // 注册用户也能给自己的文章创建新标签（撞名由唯一约束兜底，
                 // createOwned 的重试会在下一轮把已存在的那条挂上）。
+                // 归属人记成这篇文章的作者——之后他能在「标签管理」里改自己建的这个标签。
                 Label created = new Label();
                 created.setName(name);
+                created.setOwner(post.getAuthor());
                 attached.add(labels.save(created));
             }
         }

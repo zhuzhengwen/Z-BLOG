@@ -49,21 +49,6 @@
             <text v-if="infoLine" class="pcard__tags">{{ infoLine }}</text>
           </view>
 
-          <!-- 精选照片：QQ 风，横向铺缩略图 -->
-          <view v-if="user.photos && user.photos.length" class="group">
-            <view class="phead">
-              <image class="phead__ic" :src="ic('image', '#10b981')" mode="widthFix" />
-              <text class="phead__label">精选照片</text>
-              <text class="phead__count">{{ user.photos.length }} 张</text>
-            </view>
-            <scroll-view class="phstrip" scroll-x>
-              <view class="phstrip__track">
-                <image v-for="(p, i) in user.photos" :key="i" class="phshot"
-                  :src="fullUrl(p)" mode="aspectFill" @click="previewPhoto(i)" />
-              </view>
-            </scroll-view>
-          </view>
-
           <!-- 入口组 -->
           <view class="group">
             <view v-if="user.relation === 'self'" class="item" hover-class="item--press" :hover-stay-time="60" @click="editProfile">
@@ -95,6 +80,21 @@
               <text class="item__label">网站</text>
               <text class="item__hint item__hint--link">{{ user.blog }}</text>
             </view>
+          </view>
+
+          <!-- 精选照片：放在底部操作按钮上方那块空白区（QQ 风，横向铺缩略图） -->
+          <view v-if="user.photos && user.photos.length" class="group">
+            <view class="phead">
+              <image class="phead__ic" :src="ic('image', '#10b981')" mode="widthFix" />
+              <text class="phead__label">精选照片</text>
+              <text class="phead__count">{{ user.photos.length }} 张</text>
+            </view>
+            <scroll-view class="phstrip" scroll-x>
+              <view class="phstrip__track">
+                <image v-for="(p, i) in user.photos" :key="i" class="phshot"
+                  :src="fullUrl(p)" mode="aspectFill" @click="previewPhoto(i)" />
+              </view>
+            </scroll-view>
           </view>
 
           <view style="height: 200rpx"></view>

@@ -153,6 +153,8 @@ export default {
       loadingMore: false,
       refreshing:  false,
       error:       '',
+      // 站长走 /api/admin/posts（全站所有人的文章），注册用户走 /api/me/posts（自己的）
+      owner:       false,
       statusBarHeight: 20,
       tabs: [
         { label: '全部',   value: ''       },
@@ -168,9 +170,13 @@ export default {
       return `共 ${this.total} 篇`
     },
   },
-  onLoad() {
+  async onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
     this.justLoaded = true
+    try {
+      const who = await api.whoami()
+      this.owner = !!(who && who.user && who.user.owner)
+    } catch (e) { this.owner = false }
     this.reload()
   },
   onShow() {
@@ -189,12 +195,13 @@ export default {
       else { this.loading = true; this.error = '' }
 
       try {
-        const data = await api.listPosts({
+        const args = {
           page: append ? this.page + 1 : 1,
           perPage: PER_PAGE,
           q: this.keyword.trim(),
           state: this.state,
-        })
+        }
+        const data = this.owner ? await api.listPosts(args) : await api.listMyPosts(args)
 
         const items = data.items || []
         this.total = data.total || 0
@@ -249,11 +256,20 @@ export default {
       const publishLabel = post.state === 'open' ? '转为草稿' : '立即发布'
       const pinLabel = post.pinned ? '取消置顶' : '置顶'
 
-      const i = await this.$refs.sheet.open(['编辑', publishLabel, pinLabel, '删除'])
-      if (i === 0) this.openEditor(post)
-      else if (i === 1) this.togglePublish(post)
-      else if (i === 2) this.togglePin(post)
-      else if (i === 3) this.confirmDelete(post)
+      // 置顶作用于全站首页顺序，只有站长说了算；注册用户的菜单里不放这一项
+      const actions = this.owner
+        ? ['编辑', publishLabel, pinLabel, '删除']
+        : ['编辑', publishLabel, '删除']
+      const i = await this.$refs.sheet.open(actions)
+      if (i === 0) return this.openEditor(post)
+      if (this.owner) {
+        if (i === 1) this.togglePublish(post)
+        else if (i === 2) this.togglePin(post)
+        else if (i === 3) this.confirmDelete(post)
+      } else {
+        if (i === 1) this.togglePublish(post)
+        else if (i === 2) this.confirmDelete(post)
+      }
     },
 
     /**
@@ -263,8 +279,9 @@ export default {
     async patchPost(post, changes, doneText) {
       uni.showLoading({ title: '处理中…', mask: true })
       try {
-        const full = await api.getPost(post.number)
-        await api.updatePost(post.number, Object.assign({
+        const full = this.owner ? await api.getPost(post.number) : await api.getMyPost(post.number)
+        const doUpdate = this.owner ? api.updatePost : api.updateMyPost
+        await doUpdate(post.number, Object.assign({
           title:  full.title,
           body:   full.body,
           state:  full.state,
@@ -304,7 +321,7 @@ export default {
           if (!confirm) return
           uni.showLoading({ title: '删除中…', mask: true })
           try {
-            await api.deletePost(post.number)
+            await (this.owner ? api.deletePost(post.number) : api.deleteMyPost(post.number))
             uni.hideLoading()
             uni.showToast({ title: '已删除', icon: 'none' })
             this.reload()

@@ -1,6 +1,7 @@
 package com.zblog.admin;
 
 import com.zblog.domain.Label;
+import com.zblog.domain.User;
 import com.zblog.repo.LabelRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -28,19 +29,23 @@ public class LabelAdminService {
         this.labels = labels;
     }
 
+    /** 全站所有标签（站长视角） */
     public List<AdminLabelDto> list() {
         return labels.findAllByOrderByNameAsc().stream()
-                .map(l -> new AdminLabelDto(
-                        l.getId(),
-                        l.getName(),
-                        l.getColor(),
-                        l.getDescription() == null ? "" : l.getDescription(),
-                        labels.countPosts(l.getId())))
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
+
+    /** 某人创建的标签（注册用户在后台只看/管自己建的） */
+    public List<AdminLabelDto> listOwnedBy(User me) {
+        if (me == null) return java.util.Collections.emptyList();
+        return labels.findByOwnerIdOrderByNameAsc(me.getId()).stream()
+                .map(this::toDto)
                 .collect(Collectors.toList());
     }
 
     @Transactional
-    public AdminLabelDto create(LabelRequest req) {
+    public AdminLabelDto create(LabelRequest req, User owner) {
         String name = validName(req);
 
         if (labels.findByName(name).isPresent()) {
@@ -51,14 +56,15 @@ public class LabelAdminService {
         label.setName(name);
         label.setColor(MenuService.normalizeColor(req.getColor()));
         label.setDescription(description(req));
+        label.setOwner(owner);
 
         return toDto(labels.save(label));
     }
 
     @Transactional
-    public AdminLabelDto update(Long id, LabelRequest req) {
+    public AdminLabelDto update(Long id, LabelRequest req, User actor) {
         String name = validName(req);
-        Label label = mustFind(id);
+        Label label = mustEdit(id, actor);
 
         Optional<Label> clash = labels.findByName(name);
         if (clash.isPresent() && !clash.get().getId().equals(id)) {
@@ -79,8 +85,8 @@ public class LabelAdminService {
      * 但标签下还挂着文章时要求带 force=true，避免手滑点掉一个用了几十篇的分类。
      */
     @Transactional
-    public void delete(Long id, boolean force) {
-        Label label = mustFind(id);
+    public void delete(Long id, boolean force, User actor) {
+        Label label = mustEdit(id, actor);
         long used = labels.countPosts(id);
 
         if (used > 0 && !force) {
@@ -93,9 +99,31 @@ public class LabelAdminService {
     // ── 内部 ────────────────────────────────────────────────
 
     private AdminLabelDto toDto(Label l) {
+        User owner = l.getOwner();
+        String ownerLogin = owner == null ? "" : owner.getLogin();
+        String ownerName = owner == null
+                ? ""
+                : (owner.getName() != null && !owner.getName().isEmpty() ? owner.getName() : owner.getLogin());
         return new AdminLabelDto(l.getId(), l.getName(), l.getColor(),
                 l.getDescription() == null ? "" : l.getDescription(),
-                labels.countPosts(l.getId()));
+                labels.countPosts(l.getId()),
+                ownerName, ownerLogin);
+    }
+
+    /**
+     * 找到标签并校验 actor 有没有权改它：站长能改所有人的；注册用户只能改自己
+     * 创建的。无主标签（历史/创建者已注销）只有站长能动。为不泄露「存在但无权」，
+     * 越权和不存在都回 404。
+     */
+    private Label mustEdit(Long id, User actor) {
+        Label label = mustFind(id);
+        boolean imSiteOwner = actor != null && Boolean.TRUE.equals(actor.getOwner());
+        boolean mine = actor != null && label.getOwner() != null
+                && label.getOwner().getId().equals(actor.getId());
+        if (!imSiteOwner && !mine) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "标签不存在");
+        }
+        return label;
     }
 
     private String validName(LabelRequest req) {

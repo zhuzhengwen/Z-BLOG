@@ -1,8 +1,11 @@
 package com.zblog.account;
 
+import com.zblog.admin.AdminLabelDto;
 import com.zblog.admin.AdminPostDto;
 import com.zblog.admin.AdminPostRequest;
 import com.zblog.admin.AdminService;
+import com.zblog.admin.LabelAdminService;
+import com.zblog.admin.LabelRequest;
 import com.zblog.admin.PhotoDto;
 import com.zblog.admin.PhotoRequest;
 import com.zblog.admin.PhotoService;
@@ -39,14 +42,16 @@ public class MeController {
     private final AdminService posts;
     private final PhotoService photos;
     private final MusicService music;
+    private final LabelAdminService labels;
     private final UploadService uploads;
 
     public MeController(AccountService accounts, AdminService posts, PhotoService photos,
-                        MusicService music, UploadService uploads) {
+                        MusicService music, LabelAdminService labels, UploadService uploads) {
         this.accounts = accounts;
         this.posts = posts;
         this.photos = photos;
         this.music = music;
+        this.labels = labels;
         this.uploads = uploads;
     }
 
@@ -115,6 +120,35 @@ public class MeController {
     @GetMapping("/labels")
     public List<String> labels() {
         return posts.labelNamesUsedBy(accounts.requireUser().getLogin());
+    }
+
+    // ── 我的标签（管理） ─────────────────────────────────────
+    //
+    // 标签是全站共用词表，谁都能用；这里管的是【自己创建】的那些的名字/颜色/描述。
+    // 站长在 /api/admin/labels 里管所有人的，语义与这套对齐（越权在 Service 挡）。
+
+    /** 我创建的标签（带颜色/描述/使用数） */
+    @GetMapping("/labels/detail")
+    public List<AdminLabelDto> myLabels() {
+        return labels.listOwnedBy(accounts.requireUser());
+    }
+
+    @PostMapping("/labels")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminLabelDto createLabel(@RequestBody LabelRequest req) {
+        return labels.create(req, accounts.requireUser());
+    }
+
+    @PutMapping("/labels/{id}")
+    public AdminLabelDto updateLabel(@PathVariable Long id, @RequestBody LabelRequest req) {
+        return labels.update(id, req, accounts.requireUser());
+    }
+
+    @DeleteMapping("/labels/{id}")
+    public Map<String, Object> deleteLabel(@PathVariable Long id,
+                                           @RequestParam(defaultValue = "false") boolean force) {
+        labels.delete(id, force, accounts.requireUser());
+        return ok();
     }
 
     // ── 我的相册 ────────────────────────────────────────────

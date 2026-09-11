@@ -24,4 +24,13 @@ public class Label {
 
     @Column(length = 255)
     private String description;
+
+    /**
+     * 创建者。标签是全站共用词表（谁都能用、能「填了就建」），owner 只界定
+     * 「谁能改名/改色/改描述、谁能删」：创建者本人与站长可改，别人只能用不能改。
+     * NULL = 无主（历史标签或创建者已注销），归站长管。
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private User owner;
 }

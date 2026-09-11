@@ -1,6 +1,7 @@
 package com.zblog.admin;
 
 import com.zblog.domain.Photo;
+import com.zblog.domain.Post;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -25,18 +26,38 @@ public class PhotoDto {
     private final String ownerName;
     /** 上传人登录名，前端要跳作者主页/筛选时用 */
     private final String ownerLogin;
+    /**
+     * 这张图来自哪篇文章（正文里引用了它）。不是文章配图就都为空/0：
+     * articleNumber=0、articleTitle=""、articleAuthorName=""。相册管理与
+     * 门户相册都用它标出「来自《标题》· 作者」。
+     */
+    private final int articleNumber;
+    private final String articleTitle;
+    private final String articleAuthorName;
 
     public static PhotoDto of(Photo p) {
-        return of(p, p.getUrl(), p.getUrl());
+        return of(p, p.getUrl(), p.getUrl(), null);
     }
 
-    /** 带缩略图 + 预览图的工厂方法；两者由调用方（Service）查磁盘确定 */
-    public static PhotoDto of(Photo p, String thumbUrl, String previewUrl) {
+    /** 带缩略图 + 预览图 + 来源文章的工厂方法；三者由调用方（Service）查出来传入 */
+    public static PhotoDto of(Photo p, String thumbUrl, String previewUrl, Post article) {
         com.zblog.domain.User owner = p.getOwner();
         String ownerLogin = owner == null ? "" : owner.getLogin();
         String ownerName  = owner == null
                 ? "已注销"
                 : (owner.getName() != null && !owner.getName().isEmpty() ? owner.getName() : owner.getLogin());
+
+        int articleNumber = 0;
+        String articleTitle = "";
+        String articleAuthorName = "";
+        if (article != null) {
+            articleNumber = article.getNumber() == null ? 0 : article.getNumber();
+            articleTitle = article.getTitle() == null ? "" : article.getTitle();
+            com.zblog.domain.User author = article.getAuthor();
+            articleAuthorName = author == null
+                    ? "已注销"
+                    : (author.getName() != null && !author.getName().isEmpty() ? author.getName() : author.getLogin());
+        }
 
         return new PhotoDto(
                 p.getId(),
@@ -50,6 +71,9 @@ public class PhotoDto {
                 p.getTakenAt() == null ? "" : p.getTakenAt().toString(),
                 p.getCreatedAt().toString(),
                 ownerName,
-                ownerLogin);
+                ownerLogin,
+                articleNumber,
+                articleTitle,
+                articleAuthorName);
     }
 }

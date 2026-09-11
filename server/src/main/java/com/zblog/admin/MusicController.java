@@ -15,8 +15,9 @@ import java.util.Map;
  * 站长的音乐播放器管理。
  *
  * 整个 /api/admin/** 由 SecurityConfig 收在 hasRole('ADMIN') 后面，所以这里
- * 的「当前用户」必是站长。站长管的是【自己空间】的歌单（列表里看不到别的
- * 注册用户的投稿），另有一个审核队列处理全站投稿。
+ * 的「当前用户」必是站长。站长在这里看/管【全站所有人】的歌（列表里能看到每个
+ * 注册用户的投稿并直接管理），另有一个审核队列处理待审投稿。注册用户管自己的
+ * 歌走 /api/me/music。自动播放开关、歌单排序仍是站长自己空间的事。
  */
 @RestController
 @RequestMapping("/api/admin/music")
@@ -32,12 +33,12 @@ public class MusicController {
         this.accounts = accounts;
     }
 
-    /** 站长自己空间的歌单（含各种状态）+ 自动播放开关 */
+    /** 全站所有人的歌（含各种状态）+ 站长自己空间的自动播放开关 + 待审数 */
     @GetMapping
     public Map<String, Object> list() {
         User me = accounts.requireUser();
         Map<String, Object> body = new HashMap<>();
-        body.put("items", music.listOwned(me));
+        body.put("items", music.listAll());
         body.put("autoplay", music.autoplayInSpace(me));
         body.put("pendingCount", music.pendingCount());
         return body;

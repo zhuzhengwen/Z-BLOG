@@ -68,4 +68,13 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
             + "and locate(:url, p.body) > 0")
     long countOtherPostsUsing(@Param("excludeId") Long excludeId,
                               @Param("url") String url);
+
+    /**
+     * 正文里引用了这张图（url）的文章，按发布早到晚。相册里给「来自文章的配图」
+     * 标注文章名/作者时用 —— 取第一篇即可。用 locate 而非 like，避免 URL 里的
+     * %、_ 被当成通配符。
+     */
+    @Query("select p from Post p where locate(:url, p.body) > 0 "
+            + "order by p.createdAt asc, p.id asc")
+    List<com.zblog.domain.Post> findUsing(@Param("url") String url);
 }

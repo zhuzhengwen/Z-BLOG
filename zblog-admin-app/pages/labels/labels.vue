@@ -100,14 +100,20 @@ export default {
       saving: false,
       error: '',
       editing: false,
+      // 站长走 /api/admin/labels（全站所有标签），注册用户走 /api/me/labels（只自己建的）
+      owner: false,
       statusBarHeight: 20,
       form: { id: null, name: '', color: '64748b', description: '' },
       // 与博客前台原有分类同色系，随手点一个就够用，不必手输十六进制
       SWATCHES: ['28a745', '0969da', 'd73a49', '6f42c1', 'e36209', 'ec4899', '64748b'],
     }
   },
-  onLoad() {
+  async onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    try {
+      const who = await api.whoami()
+      this.owner = !!(who && who.user && who.user.owner)
+    } catch (e) { this.owner = false }
     this.load()
   },
   methods: {
@@ -118,7 +124,7 @@ export default {
       this.loading = true
       this.error = ''
       try {
-        this.labels = await api.listLabels()
+        this.labels = this.owner ? await api.listLabels() : await api.listMyLabels()
       } catch (e) {
         if (e.message !== '登录已失效') this.error = e.message
       } finally {
@@ -160,8 +166,8 @@ export default {
 
       this.saving = true
       try {
-        if (this.form.id) await api.updateLabel(this.form.id, payload)
-        else await api.createLabel(payload)
+        if (this.form.id) await (this.owner ? api.updateLabel(this.form.id, payload) : api.updateMyLabel(this.form.id, payload))
+        else await (this.owner ? api.createLabel(payload) : api.createMyLabel(payload))
 
         this.editing = false
         uni.showToast({ title: '已保存', icon: 'none' })
@@ -193,7 +199,7 @@ export default {
           if (!confirm) return
           try {
             // 有文章在用时后端要求 force，上面已经确认过了
-            await api.deleteLabel(l.id, l.posts > 0)
+            await (this.owner ? api.deleteLabel(l.id, l.posts > 0) : api.deleteMyLabel(l.id, l.posts > 0))
             uni.showToast({ title: '已删除', icon: 'none' })
             this.load()
           } catch (e) {

@@ -130,8 +130,8 @@ class MusicControllerTest {
 
     @Test
     @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
-    @DisplayName("站长的管理列表看不到用户投稿；审核队列看得到，通过后进用户空间")
-    void adminListExcludesUserUploadsButQueueShowsThem() throws Exception {
+    @DisplayName("站长的管理列表能看到所有人的歌（含用户投稿）；审核队列也看得到，通过后进用户空间")
+    void adminListShowsAllUsersTracks() throws Exception {
         // 直接建一首 alice 的 pending 投稿
         com.zblog.domain.MusicTrack t = new com.zblog.domain.MusicTrack();
         t.setOwner(users.findByLogin("alice").get());
@@ -141,10 +141,11 @@ class MusicControllerTest {
         t.setCreatedAt(Instant.now());
         Long id = tracks.save(t).getId();
 
-        // 站长自己的管理列表：不含别人的投稿
+        // 站长的管理列表：现在能看到别人的投稿（全站视角），标出投稿人
         mvc.perform(get("/api/admin/music"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(0))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].owner").value("alice"))
                 .andExpect(jsonPath("$.pendingCount").value(1));
 
         // 审核队列：看得到
@@ -157,11 +158,26 @@ class MusicControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("approved"));
 
-        // 现在出现在 alice 的前台播放器里，且仍不在站长的
+        // 现在出现在 alice 的前台播放器里，且仍不在站长的前台播放器
         mvc.perform(get("/api/site/music").param("u", "alice"))
                 .andExpect(jsonPath("$.tracks.length()").value(1));
         mvc.perform(get("/api/site/music"))
                 .andExpect(jsonPath("$.tracks.length()").value(0));
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("站长能删别人的歌（全站管理）")
+    void adminCanDeleteOthersTrack() throws Exception {
+        com.zblog.domain.MusicTrack t = new com.zblog.domain.MusicTrack();
+        t.setOwner(users.findByLogin("alice").get());
+        t.setUrl("https://cdn.example.com/a.mp3");
+        t.setStatus(com.zblog.domain.MusicTrack.APPROVED);
+        t.setCreatedAt(Instant.now());
+        Long id = tracks.save(t).getId();
+
+        mvc.perform(delete("/api/admin/music/" + id).with(csrf()))
+                .andExpect(status().isOk());
     }
 
     @Test
