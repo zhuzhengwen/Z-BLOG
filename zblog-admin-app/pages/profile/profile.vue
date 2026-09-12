@@ -273,6 +273,13 @@ export default {
       try {
         await api.updateMyProfile(payload)
 
+        // 「主页链接」(htmlUrl) 只有站长有，/api/me/profile 不收这个字段，
+        // 单独走 /api/admin/profile 提交（后端 null 跳过语义，只发这一项，
+        // 其余字段和密码都不受影响）。非站长没有这一项，跳过。
+        if (this.owner) {
+          await api.updateProfile({ htmlUrl: this.form.htmlUrl })
+        }
+
         if (this.newPassword) {
           await api.changeMyPassword(this.currentPassword, this.newPassword)
           this.currentPassword = ''

@@ -127,6 +127,7 @@
 import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
 import { resetNotify, startNotify } from '../../utils/notify.js'
+import { clearMe } from '../../utils/me.js'
 import { iconUri, hasIcon } from '../../utils/icons.js'
 import { onWall, onGrid, normalizeUrl } from '../../utils/links.js'
 
@@ -299,6 +300,7 @@ export default {
           if (!confirm) return
           // 缓存跟着账号走：换人前先抹掉，别把上一位的资料带过来
           cache = { at: 0, data: null }
+          clearMe()        // 抽屉/顶栏共用的 meState 也要清（owner 标记尤其不能留）
           resetNotify()
           await logout()
           uni.reLaunch({ url: '/pages/login/login' })

@@ -129,6 +129,8 @@
 <script>
 import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
+import { resetNotify } from '../../utils/notify.js'
+import { clearMe } from '../../utils/me.js'
 import { THEMES, getTheme, setTheme, setCustomTheme, hslToHex } from '../../utils/theme.js'
 
 export default {
@@ -272,6 +274,9 @@ export default {
         confirmColor: '#dc2626',
         success: async ({ confirm }) => {
           if (!confirm) return
+          // 清干净再走，别把上一位的资料/未读/轮询基线带给下一位登录者
+          resetNotify()
+          clearMe()
           await logout()
           uni.reLaunch({ url: '/pages/login/login' })
         },

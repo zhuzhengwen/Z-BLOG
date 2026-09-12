@@ -205,6 +205,16 @@ export default {
   methods: {
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
+    /**
+     * 追加一条消息，先按 id 去重。
+     * 发送刚返回的这条和 4 秒轮询用旧游标拉回来的同一条可能撞车（refresh 不挡 sending），
+     * 直接 push 会出现重复气泡 + 相同 :key。统一走这里，谁先到都只留一条。
+     */
+    pushUnique(m) {
+      if (!m || m.id == null) return
+      if (this.messages.some((x) => x.id === m.id)) return
+      this.messages.push(m)
+    },
     fullUrl(u) {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
@@ -354,7 +364,7 @@ export default {
       this.closeAllPanels()
       try {
         const m = await api.social.send(this.peerLogin, body)
-        this.messages.push(m)
+        this.pushUnique(m)
         this.draft = ''
         this.scrollToEnd()
       } catch (e) {
@@ -391,7 +401,7 @@ export default {
         const url = result.url || result.path || ''
         if (!url) throw new Error('上传失败')
         const m = await api.social.send(this.peerLogin, '[img]' + url)
-        this.messages.push(m)
+        this.pushUnique(m)
         this.scrollToEnd()
       } catch (e) {
         uni.showToast({ title: e.message || '发送失败', icon: 'none', duration: 2500 })
@@ -416,7 +426,7 @@ export default {
       this.sending = true
       try {
         const m = await api.social.send(this.peerLogin, '[shake]')
-        this.messages.push(m)
+        this.pushUnique(m)
         this.scrollToEnd()
         this.playShake()
       } catch (e) {
