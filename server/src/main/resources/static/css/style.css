@@ -3322,53 +3322,26 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 .hero__scroll { cursor: pointer; }
 
 
-/* ── 33.22 滚动条：鼠标停在哪一栏，才显出哪一栏的滑块 ──────────
-   三栏各自能滚，三条滑块常驻的话右边会排出好几条灰杠，很脏。
-   做法是【轨道宽度不变、只把滑块染色】：宽度常驻就不会在悬停的
-   瞬间挤动内容（改 scrollbar-width / ::-webkit-scrollbar 的宽度都会
-   触发重排，文字会横跳一下）。Firefox 走 scrollbar-color，
-   WebKit 走 ::-webkit-scrollbar-thumb，两边都只动颜色。 */
+/* ── 33.22 滚动条：三栏一律不显滑块 ────────────────────────────
+   三栏各滚各的，只要滑块看得见，右边就会排出好几条灰杠 —— 悬停才显、
+   或者「会滚的那一栏常驻一条淡的」都试过，静止时那几道竖杠还是脏。
+   这里干脆让它彻底隐形：Firefox 走 scrollbar-width:none，WebKit 把
+   ::-webkit-scrollbar 的宽高压到 0。滚轮、触控板、拖选、键盘照旧能滚，
+   只是没有那根杠。
+
+   代价（明知故犯）：侧栏在 1366×768 这类矮屏上会裁掉最后一行，而且没有
+   任何「还能往下滚」的提示。中间那列不受影响 —— 顶部那条阅读进度条和
+   右下角的返回顶部按钮跟的就是它（见 effects.js#scrollHost）。 */
 
 .blog-page .layout > .sidebar,
 .blog-page .layout > .main,
 .blog-page .layout > .rail {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color .25s ease;
+  scrollbar-width: none;          /* Firefox */
+  -ms-overflow-style: none;       /* 老 Edge/IE */
 }
-.blog-page .layout > .sidebar:hover,
-.blog-page .layout > .main:hover,
-.blog-page .layout > .rail:hover {
-  scrollbar-color: color-mix(in srgb, var(--text-subtle) 42%, transparent) transparent;
-}
-
 .blog-page .layout > .sidebar::-webkit-scrollbar,
 .blog-page .layout > .main::-webkit-scrollbar,
-.blog-page .layout > .rail::-webkit-scrollbar { width: 8px; }
-
-.blog-page .layout > .sidebar::-webkit-scrollbar-track,
-.blog-page .layout > .main::-webkit-scrollbar-track,
-.blog-page .layout > .rail::-webkit-scrollbar-track { background: transparent; }
-
-.blog-page .layout > .sidebar::-webkit-scrollbar-thumb,
-.blog-page .layout > .main::-webkit-scrollbar-thumb,
-.blog-page .layout > .rail::-webkit-scrollbar-thumb {
-  background: transparent;
-  border: 2px solid transparent;
-  background-clip: content-box;
-  border-radius: 999px;
-  transition: background-color .25s ease;
-}
-.blog-page .layout > .sidebar:hover::-webkit-scrollbar-thumb,
-.blog-page .layout > .main:hover::-webkit-scrollbar-thumb,
-.blog-page .layout > .rail:hover::-webkit-scrollbar-thumb {
-  background-color: color-mix(in srgb, var(--text-subtle) 38%, transparent);
-}
-.blog-page .layout > .sidebar:hover::-webkit-scrollbar-thumb:hover,
-.blog-page .layout > .main:hover::-webkit-scrollbar-thumb:hover,
-.blog-page .layout > .rail:hover::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in srgb, var(--text-subtle) 62%, transparent);
-}
+.blog-page .layout > .rail::-webkit-scrollbar { width: 0; height: 0; }
 
 
 /* ── 33.23 顶栏下边框常驻 ──────────────────────────────────────
@@ -3676,17 +3649,6 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 @media (max-width: 1279px) {
   .blog-page .header__nav { gap: 2px; padding-left: 0; }
   .blog-page .header__nav-item { padding: 8px 10px; gap: 5px; }
-}
-
-
-/* ── 33.27 会滚的那一栏，滑块常驻（淡） ────────────────────────
-   33.22 把三栏的滑块做成「悬停才显」，干净，但 1366×768 这类矮屏上
-   左栏会裁掉「建站」那一行、中列裁掉近百像素，而滑块不显＝没有任何
-   「这里还能往下滚」的提示。折中：由 app.js 给真正溢出的那一栏加上
-   .is-scrollable，只有它常驻一条很淡的滑块，悬停再加深。 */
-.blog-page .layout > .is-scrollable { scrollbar-color: color-mix(in srgb, var(--text-subtle) 26%, transparent) transparent; }
-.blog-page .layout > .is-scrollable::-webkit-scrollbar-thumb {
-  background-color: color-mix(in srgb, var(--text-subtle) 24%, transparent);
 }
 
 

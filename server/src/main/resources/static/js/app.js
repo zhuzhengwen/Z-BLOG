@@ -365,9 +365,6 @@ class App {
       this._showList(null);
       this._setActiveNav('all');
     }
-
-    // 每次换页面重量一次「这一栏滚不滚得动」（渲染是异步的，稍等一拍）
-    setTimeout(() => this._markScrollable(), 400);
   }
 
   // ── 搭建出来的页面 ─────────────────────────────────────
@@ -1614,24 +1611,7 @@ class App {
     let timer = null;
     window.addEventListener('resize', () => {
       clearTimeout(timer);
-      timer = setTimeout(() => { this._fitRail(); this._markScrollable(); }, 150);
-    });
-  }
-
-  /**
-   * 给「确实滚得动」的那一栏挂上 .is-scrollable。
-   *
-   * 三栏的滑块是悬停才显的（见 33.22），干净；但 1366×768 这类矮屏上
-   * 左栏会裁掉最后一行、中列裁掉近百像素，不显滑块就完全没有「还能往下滚」
-   * 的提示。只给真的溢出的那一栏常驻一条很淡的滑块，不溢出的照旧干净。
-   */
-  _markScrollable() {
-    ['sidebar', 'main', 'rail'].forEach(id => {
-      const el = document.getElementById(id) || document.querySelector('.' + id);
-      if (!el) return;
-      const scrolls = getComputedStyle(el).overflowY === 'auto'
-        && el.scrollHeight > el.clientHeight + 4;
-      el.classList.toggle('is-scrollable', scrolls);
+      timer = setTimeout(() => this._fitRail(), 150);
     });
   }
 
