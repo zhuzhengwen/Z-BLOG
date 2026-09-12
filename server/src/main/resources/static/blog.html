@@ -39,7 +39,7 @@
        真要用 Inter / Space Grotesk，把字体文件放进 /fonts 自托管。 -->
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=20260912j">
+  <link rel="stylesheet" href="css/style.css?v=20260912n">
   <!-- highlight.js -->
   <link id="hljsLight" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
   <link id="hljsDark"  rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
@@ -121,24 +121,51 @@
       </div>
     </div>
 
+    <!-- 站点信息。版式跟门户首页那张「站点信息」卡一致：运行时间单独一块
+         主色底，下面是「图标 + 名称 + 数值」的行。
+         busuanzi 的挂载点必须在页面里静态存在，它的脚本加载完就去找这几个
+         id，事后再用 JS 插就再也填不上了。 -->
+    <div class="sidebar-card rail-card rail-info">
+      <p class="rail-card__head"><span class="rail-card__label">站点信息</span></p>
+
+      <div class="rail-info__runtime">
+        <span class="rail-info__runtime-label">已稳定运行</span>
+        <span class="rail-info__runtime-val" id="railRuntime">—</span>
+      </div>
+
+      <ul class="rail-info__list">
+        <li class="rail-info__row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+          <span class="rail-info__k">文章</span><span class="rail-info__v" id="railStatPosts">—</span>
+        </li>
+        <li class="rail-info__row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          <span class="rail-info__k">标签</span><span class="rail-info__v" id="railStatTags">—</span>
+        </li>
+        <li class="rail-info__row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span class="rail-info__k">照片</span><span class="rail-info__v" id="railStatPhotos">—</span>
+        </li>
+        <li class="rail-info__row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="rail-info__k">访客</span>
+          <span class="rail-info__v" id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv">—</span></span>
+        </li>
+        <li class="rail-info__row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="rail-info__k">浏览</span>
+          <span class="rail-info__v" id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv">—</span></span>
+        </li>
+        <li class="rail-info__row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span class="rail-info__k">建站</span><span class="rail-info__v" id="railStatSince">—</span>
+        </li>
+      </ul>
+    </div>
+
     <!-- 音乐播放器。有歌单时 music.js 把播放器挪进来，没有就是个空壳，
          CSS 的 :empty 会把它整张收掉，不留一道空边框。 -->
     <div class="sidebar-card rail-card sidebar-card--music" id="musicCard"></div>
-
-    <!-- 网站信息。busuanzi 的挂载点必须在页面里静态存在，
-         它的脚本加载完就去找这几个 id，事后再用 JS 插就再也填不上了。 -->
-    <div class="sidebar-card rail-card">
-      <p class="rail-card__head"><span class="rail-card__label">网站信息</span></p>
-      <ul class="rail-stats">
-        <li><b id="railStatPosts">—</b><span>文章</span></li>
-        <li><b id="railStatTags">—</b><span>标签</span></li>
-        <li><b id="railStatPhotos">—</b><span>照片</span></li>
-        <li><b id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv">—</span></b><span>访客</span></li>
-        <li><b id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv">—</span></b><span>浏览</span></li>
-        <li><b id="railStatSince">—</b><span>建站</span></li>
-      </ul>
-      <p class="rail-runtime" id="railRuntime"></p>
-    </div>
 
   </aside>
 
@@ -300,9 +327,9 @@
       const s = Math.floor((Date.now() - start) / 1000);
       const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600),
             m = Math.floor((s % 3600) / 60), sec = s % 60;
-      const txt = `运行 ${d} 天 ${h} 时 ${m} 分 ${sec} 秒`;
-      if (el) el.textContent = txt;
-      if (railEl) railEl.textContent = txt;
+      if (el) el.textContent = `运行 ${d} 天 ${h} 时 ${m} 分 ${sec} 秒`;
+      // 侧栏那块自带「已稳定运行」的标签，数值不用再带「运行」两个字
+      if (railEl) railEl.textContent = `${d} 天 ${h} 时 ${m} 分 ${sec} 秒`;
     };
     document.addEventListener('DOMContentLoaded', () => { tick(); setInterval(tick, 1000); });
   })();
@@ -344,7 +371,7 @@
 <script src="js/music.js?v=20260912i"></script>
 <script src="js/modules.js?v=20260831d"></script>
 <script src="js/app.js?v=20260912g"></script>
-<script src="js/effects.js?v=20260912a"></script>
+<script src="js/effects.js?v=20260912k"></script>
 
 </body>
 </html>

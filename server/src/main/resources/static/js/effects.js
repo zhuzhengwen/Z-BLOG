@@ -229,7 +229,7 @@
   function bindSpotlight() {
     if (!window.matchMedia('(hover: hover)').matches) return;
     document.addEventListener('pointermove', e => {
-      const t = e.target.closest && e.target.closest('.moment-card, .lk, .tl-body, .link-card');
+      const t = e.target.closest && e.target.closest('.moment-card, .lk, .tl-body, .link-card, .sidebar-card');
       if (!t) return;
       const r = t.getBoundingClientRect();
       t.style.setProperty('--mx', (e.clientX - r.left) + 'px');
