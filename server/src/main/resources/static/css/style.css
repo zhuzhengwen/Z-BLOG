@@ -3024,8 +3024,8 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
    列宽写在这里，grid-column 的归位写在下面，两者要一起改。 */
 .page-frame .layout {
   grid-template-columns: 260px minmax(0, 1fr) 276px;
-  gap: 30px;
-  padding: 28px 34px 56px !important;
+  gap: 12px;
+  padding: 28px 30px 56px !important;
 }
 .page-frame .layout > .sidebar { grid-column: 1; }
 .page-frame .layout > .main    { grid-column: 2; }
@@ -3185,7 +3185,7 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
    1440 以下右栏收窄；1200 以下右栏整条收起（三栏挤不开，先保正文）；
    960 以下沿用原来的单栏堆叠，右栏跟左栏一样铺到正文下方。 */
 @media (max-width: 1440px) {
-  .page-frame .layout { grid-template-columns: 240px minmax(0, 1fr) 258px; gap: 24px; padding: 26px 26px 52px !important; }
+  .page-frame .layout { grid-template-columns: 240px minmax(0, 1fr) 258px; gap: 10px; padding: 26px 22px 52px !important; }
 }
 @media (max-width: 1200px) {
   .page-frame .layout { grid-template-columns: 240px minmax(0, 1fr); }
@@ -3246,12 +3246,16 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* 中间列两侧各引一条通到底的细线：三栏被这两条线缝成一整块版面，
+     而不是三座各自漂着的岛。线画在【滚动容器本身】上，所以内容滚它不动，
+     三栏照旧各滚各的。 */
   .blog-page .page-frame .layout > .main {
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-right: 8px;
-    padding-bottom: 28px;
+    padding: 0 12px 28px;
+    border-left: 1px solid color-mix(in srgb, var(--text-subtle) 20%, transparent);
+    border-right: 1px solid color-mix(in srgb, var(--text-subtle) 20%, transparent);
   }
 }
 
