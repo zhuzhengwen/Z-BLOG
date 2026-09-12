@@ -3692,6 +3692,35 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 }
 
 
+/* ── 33.29 页脚上方同样一条高斯模糊雾带 ────────────────────────
+   和顶栏那条对称：正文往下滚出视野时，先在页脚上沿糊掉再消失，
+   而不是被滚动容器的下边硬切一刀。
+
+   · 只在 ≥1201 的外壳里做。那一档页脚是焊在底部的（flex: 0 0 auto），
+     三栏在它上面各自滚，雾带才有东西可糊；≤1200 页脚跟着整页走，
+     它上面的内容是静止的，糊一条只会平白虚掉一段正文，那档保持原样。
+   · 用 ::after —— ::before 已经被页脚顶上那条 1px 渐变细线占了；那条线
+     在这一档换成雾带，所以顺手关掉，否则线和雾会叠在一起。
+   · .footer 自己已经是 position: relative（见「页脚」那节），不用再补。 */
+
+@media (min-width: 1201px) {
+  .blog-page .footer::before { display: none; }
+
+  .blog-page .footer::after {
+    content: '';
+    position: absolute; left: 0; right: 0; bottom: 100%;
+    height: 40px;
+    pointer-events: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    -webkit-mask-image: linear-gradient(to top,
+      rgba(0,0,0,1) 0%, rgba(0,0,0,.82) 40%, rgba(0,0,0,.35) 72%, rgba(0,0,0,0) 100%);
+    mask-image: linear-gradient(to top,
+      rgba(0,0,0,1) 0%, rgba(0,0,0,.82) 40%, rgba(0,0,0,.35) 72%, rgba(0,0,0,0) 100%);
+  }
+}
+
+
 /* ── 33.28 前台的点赞按钮 / 写评论框 / 过滤空状态 ───────────────
    前台以前是只读的：文章底下看得见谁点赞、谁评论，自己却点不了也发不了，
    整页连一个登录入口都没有。接口一直都在（/api/me/social/**），补的是界面。 */
