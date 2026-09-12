@@ -1,9 +1,18 @@
-# Z-BLOG 管理端 App
+# Z-BLOG 手机端 App
 
-在手机上管理博客：写文章、改文章、存草稿、置顶、传图片、删文章，
-以及自定义导航菜单、文章标签、相册和个人信息 —— 与网页后台功能一致。
+两件事：**在手机上管站**，以及**一套社交**。
 
-浏览端（首页/照片墙/音乐那套）不在这个项目里 —— 这里只做管理。
+- **管站** —— 写文章、改文章、存草稿、置顶、传图片、删文章，以及导航菜单、
+  文章标签、相册、音乐歌单、收藏链接、门户应用、用户审核、站点设置、个人信息。
+  与网页后台基本一致，只有「页面搭建器」是 PC 独占。
+- **社交** —— 朋友圈、通讯录、私信、加好友、别人的空间和文章页。
+  对应后端 `/api/me/social/**`，任意登录用户都能用。
+
+浏览端（门户、博客、照片墙）不在这个项目里：App 里点「博客」是拿 web-view
+打开服务端的 `/blog.html`，所以**博客的手机端样式就是 App 里看到的样式**。
+那个 web-view 不共享原生这边的登录态（原生走 Bearer token，webview 没有
+会话 cookie），所以在 App 里看博客是访客身份，文章底下会显示「去登录」——
+这是预期行为，不是 bug。
 
 ## 它连的是什么
 
@@ -41,12 +50,10 @@ ZBLOG_ADMIN_PASSWORD="你的密码" java -jar target/zblog-server.jar --set-pass
 
 ### 2. App 跑起来
 
-用 HBuilderX 打开本目录，运行到浏览器或手机；或者命令行：
+**用 HBuilderX 打开本目录**，运行到浏览器 / 模拟器 / 真机，或发行成 APK。
 
-```bash
-npm install
-npm run dev:h5
-```
+`npm run dev:h5` 这条路在本机跑不通 —— `package.json` 里 pin 的那批
+DCloud 依赖已经从 npm 上撤了，装不下来。构建一律走 HBuilderX。
 
 ### 3. 登录
 
@@ -66,29 +73,54 @@ npm run dev:h5
 `usesCleartextTraffic: true` 供局域网调试用；正式发版建议换 https 域名，
 然后把这个开关关掉。
 
-**图标**：`manifest.json` 的 `distribute.icons` 是空的，打包正式 APK 前
-需要在 HBuilderX 的可视化界面里配一套应用图标。
+**图标**：已经配好了。母图是 `static/app-icon.svg`，从它渲出的整套 PNG 放在
+`unpackage/res/icons/`（17 个尺寸），`manifest.json` 直接指向那些文件。
+`unpackage/` 在 `.gitignore` 里（构建产物），换台机器克隆后要先在 HBuilderX 的
+「图标配置」里用 `static/app-icon-1024.png` 点一次自动生成，再打包。
 
 **局域网连不上**时依次排查：手机和电脑是否同一个 Wi-Fi、电脑防火墙是否放行 8080、
 服务端是否监听 `0.0.0.0`（默认是）。设置页里有「测试连接」可以直接验证。
 
 ## 目录
 
+底部三个标签（消息 / 通讯录 / 朋友圈）加一页「我的」——
+管站的入口都在「我的」页和它的左侧抽屉里。
+
 ```
-pages/login       登录（服务器地址 + 账号密码）
-pages/posts       文章列表：搜索、全部/已发布/草稿、下拉刷新、上拉翻页
-                  点卡片进编辑；长按或点 ⋯ 出菜单（发布/转草稿、置顶、删除）
-pages/editor      编辑器：标题、Markdown 正文、编辑↔预览、工具条、
-                  相册选图上传、标签、显示在哪些菜单下、置顶、
-                  存草稿/发布、未保存提醒
-pages/settings    账号、站点管理入口、测试连接、退出登录
-pages/menus       导航菜单：增删改、排序、显示/隐藏；标签型或链接型
-pages/labels      文章标签：改名、配色、写描述；删除前提示还有多少篇在用
-pages/photos      相册：多选上传、按相册筛选、大图预览、改信息、删除
-pages/profile     个人信息：昵称、头像、简介、所在地、网站，以及改密码
+pages/login          登录（服务器地址 + 账号密码）
+
+── 社交 ───────────────────────────────────────────────
+pages/tab-messages   会话列表；未读数、最近一条
+pages/tab-contacts   通讯录：好友、待处理的好友请求
+pages/tab-moments    朋友圈：好友动态、点赞评论
+pages/tab-me         我的：头像栏、抽屉、各管理入口
+pages/chat           聊天：文字/图片/窗口抖动、乐观发送、点头像进资料页
+pages/add-friend     搜人、加好友
+pages/user-profile   某人的资料卡（自己进去按「我」渲染）
+pages/user-space     某人的空间：他的文章流
+pages/article        文章详情（原生渲染，不是 web-view）
+
+── 管站 ───────────────────────────────────────────────
+pages/posts          文章列表：搜索、全部/已发布/草稿、下拉刷新、上拉翻页
+                     点卡片进编辑；长按或点 ⋯ 出菜单（发布/转草稿、置顶、删除）
+pages/editor         编辑器：标题、Markdown 正文、编辑↔预览、工具条、
+                     相册选图上传、标签、显示在哪些菜单下、置顶、
+                     存草稿/发布、未保存提醒
+pages/menus          导航菜单：增删改、排序、显示/隐藏；标签型或链接型
+pages/labels         文章标签：改名、配色、写描述；删除前提示还有多少篇在用
+pages/photos         相册：多选上传、按相册筛选、大图预览、改信息、删除
+pages/music          音乐：歌单增删排序，站长还能审核用户投稿
+pages/links          收藏链接
+pages/apps           门户应用：增删改、分组、排序
+pages/users          用户审核：放行、停用
+pages/site-settings  站点设置
+pages/profile        个人信息：昵称、头像、简介、所在地、网站，以及改密码
+pages/settings       账号、服务器地址、测试连接、退出登录
+pages/webview        内嵌浏览器（博客、照片墙、外链应用都走它）
 
 utils/auth.js     服务器地址 + 令牌的存取，登录/退出
 utils/request.js  带令牌的请求封装，401 自动踢回登录页；图片上传
+utils/me.js       「我的」共享状态：资料、是否站长、门户应用分组
 utils/markdown.js 预览用的极简 Markdown 渲染（正文一律转义，不执行 HTML）
 utils/format.js   相对时间、摘要、字数
 ```

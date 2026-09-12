@@ -29,7 +29,7 @@ Java 8 的大版本。
 3. DTO 可以改回 `record`（更简洁，但非必须）
 4. `GithubMigrationRunner` 可以从 `RestTemplate` 换回 `java.net.http.HttpClient`
 
-改完跑 `mvn test`，20 个测试全过就说明没漏。
+改完跑 `mvn test`，118 个测试全过就说明没漏。
 
 ---
 
@@ -73,26 +73,26 @@ mvn process-resources
 
 ---
 
-## 它是怎么做到不改前端的
+## 前台接口（已经不是 GitHub 兼容层了）
 
-后端把自己伪装成 GitHub API —— 返回的 JSON 字段和 GitHub Issues API 完全一致。
-前端只需要在 `config.js` 里把 `apiBase` 指过来，`js/render.js`、`js/app.js` 那 5000+ 行
-（暗夜模式、巨幕、照片墙、音乐播放器）继续照常工作。
+v1 迁到 v2 时，后端曾经把自己**伪装成 api.github.com**（`/repos/{owner}/{repo}/issues`、
+`Link` 分页头、`search` 的查询语法…），图的是前端一行不用改。数据早就不在 GitHub 了，
+那层壳只会让每个读代码的人先问一句「我们跟 GitHub 什么关系」，**现在已经拆掉**。
 
-已实现的兼容端点：
+现在就是普通 REST，分页信息放在响应体里（不用再读 `Link` 头，CORS 里也就不必额外暴露它）：
 
-| 端点 | 前端调用处 |
+| 端点 | 说明 |
 |---|---|
-| `GET /repos/{owner}/{repo}/issues` | `api.js` `getIssues()` |
-| `GET /repos/{owner}/{repo}/issues/{number}` | `api.js` `getIssue()` |
-| `GET /repos/{owner}/{repo}/issues/{number}/comments` | `api.js` `getComments()` |
-| `GET /repos/{owner}/{repo}/labels` | `api.js` `getLabels()` |
-| `GET /repos/{owner}/{repo}` | `api.js` `getRepoInfo()` |
-| `GET /users/{login}` | `api.js` `getUser()` |
-| `GET /search/issues` | `api.js` `getTotalCount()` / `searchIssues()` |
+| `GET /api/posts` | 文章列表。`u`（谁的空间）、`state`、`label`、`menu`、`q`、`page`、`perPage`、`sort`、`direction`；响应体带 `items` / `total` / `hasNext` |
+| `GET /api/posts/{number}` | 文章详情 |
+| `GET /api/posts/{number}/comments` | 评论（只给已审核的） |
+| `GET /api/posts/{number}/likers` | 点赞的人 |
+| `GET /api/labels` | 标签 |
+| `GET /api/site/config` `/menus` `/photos` `/profile` `/pages` `/pages/{slug}` `/apps` `/music` | 站点侧的公开只读数据 |
+| `GET /api/auth/me` | 当前登录者；未登录返回 200 + `login: null`（不是 401） |
 
-分页同样通过 `Link` 响应头返回，并已在 CORS 里 `exposedHeaders` 暴露 —— 少了这一步，
-跨域访问时前端读不到分页信息，「下一页」会永远置灰。
+写操作在另外两组下：站长走 `/api/admin/**`，任意登录用户走 `/api/me/**`
+（自己的文章、相册、音乐投稿，以及点赞评论 `/api/me/social/posts/{n}/…`）。
 
 ---
 
@@ -100,7 +100,13 @@ mvn process-resources
 
 ### 0. JDK
 
-本机默认的 `java` 就是 1.8，**直接跑 `mvn` 即可，不需要设 `JAVA_HOME`**。
+要 **JDK 8**，而且 `mvn` 必须看到的是 JDK 而不是 JRE。本机 PATH 上的 `java` 是
+JRE，直接跑 `mvn` 会报「没有编译器」（`No compiler is provided in this environment`），
+所以命令前面显式带上 `JAVA_HOME`：
+
+```bash
+JAVA_HOME="C:Program FilesJavajdk1.8.0_341" mvn -o test
+```
 
 IDEA 里记得把 Project SDK 也设成 JDK 8（`File → Project Structure → Project`，
 Language level 选 8），并检查
@@ -185,7 +191,7 @@ cd server
 mvn test
 ```
 
-20 个集成测试，跑在 H2 的 PostgreSQL 兼容模式上，会真实执行 `V1__init.sql`，
+118 个集成测试，跑在 H2 的 PostgreSQL 兼容模式上，会真实执行 `V1__init.sql`，
 所以建表脚本和实体映射是一起被验证的，不需要本地装 PostgreSQL。
 
 测试断言的依据全部来自前端真实调用点，比如「label.color 不能带 `#`」对应
@@ -264,8 +270,15 @@ $env:ZBLOG_ADMIN_PASSWORD="你的密码"; java -jar target/zblog-server-2.0.0.ja
 | 相册 | 直接上传照片（支持拖拽、多选），按相册分组，不必先写文章 |
 | 个人信息 | 昵称、头像、简介、所在地等，保存后前台立即生效；也可在这里改密码 |
 
-顶栏的五个标签页对应这几块。手机管理 App（`zblog-admin-app/`）功能一致，
-入口在「设置 → 站点管理」。
+左侧菜单分**应用**和**站点**两组：
+
+- **应用** —— 每个应用自己的管理页，由 `js/modules.js` 的 `adminTabs` 定义。
+  博客＝文章 / 栏目菜单 / 标签管理 / 图片管理 / 关于我；相册＝照片；网址＝没有内容要管。
+- **站点** —— 不属于任何单个应用的：用户（注册审核、停用）、音乐（歌单 + 用户投稿审核 +
+  自动播放开关）、页面、应用类型、门户外观、登录与注册、备案信息、站点信息。
+
+手机管理 App（`zblog-admin-app/`）覆盖其中大部分，入口在 App 的「我的」页和左侧抽屉里；
+页面搭建器只做了 PC 端。
 
 ### 页面搭建器
 
@@ -354,6 +367,7 @@ $env:ZBLOG_ADMIN_PASSWORD="你的密码"; java -jar target/zblog-server-2.0.0.ja
 
 ## 后续（尚未实现）
 
-- 访客评论提交接口（`comments.approved` 审核字段已预留）
 - 定时发布
 - 上传图片的清理（删文章不会删已上传的图片）
+- 游客（未登录）评论 —— 现在评论和点赞都要求先登录，走
+  `/api/me/social/posts/{n}/comments`；`comments.approved` 审核字段已预留
