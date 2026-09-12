@@ -143,8 +143,8 @@ function initPlayer() {
     const card = document.getElementById('musicCard')
     // 看的是【右栏】显不显示，不是卡片自己 —— 卡片空着时被 :empty 收起来，
     // 问它 offsetParent 永远是 null，播放器就永远进不了这张卡
-    const rail = card && card.closest('.rail')
-    if (card && rail && rail.offsetParent !== null) return card
+    const col = card && card.closest('.rail, .sidebar')
+    if (card && col && col.offsetParent !== null) return card
     return document.getElementById('musicMount') || card
   }
 

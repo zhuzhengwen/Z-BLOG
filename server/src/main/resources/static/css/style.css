@@ -3024,8 +3024,8 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
    列宽写在这里，grid-column 的归位写在下面，两者要一起改。 */
 .page-frame .layout {
   grid-template-columns: 260px minmax(0, 1fr) 276px;
-  gap: 28px;
-  padding: 28px 32px 56px !important;
+  gap: 40px;
+  padding: 28px 36px 56px !important;
 }
 .page-frame .layout > .sidebar { grid-column: 1; }
 .page-frame .layout > .main    { grid-column: 2; }
@@ -3041,15 +3041,19 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
   padding-right: 4px;
 }
 
+/* 边框：--border-light 在白底上几乎是白的，卡片糊成一片看不出边界。
+   改用 text-subtle 兑出来的灰，亮暗两套主题都自动跟着走。 */
+.blog-page .layout .sidebar-card {
+  border: 1px solid color-mix(in srgb, var(--text-subtle) 30%, transparent);
+}
+.blog-page .layout .sidebar-card:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  box-shadow: 0 6px 20px -14px color-mix(in srgb, var(--primary) 60%, transparent);
+}
 .rail-card {
   padding: 14px;
   border-radius: 14px;
-  border-width: 1px;
   transition: border-color .25s ease, box-shadow .25s ease;
-}
-.rail-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 22%, var(--border-light));
-  box-shadow: 0 6px 20px -14px color-mix(in srgb, var(--primary) 60%, transparent);
 }
 /* 卡片抬头：一道渐变小竖条 + 标题，右边是「全部」。
    原来用的是 .sidebar-card__title 那套小号大写灰字，挤在窄栏里几乎看不见。 */
@@ -3199,7 +3203,7 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
    1440 以下右栏收窄；1200 以下右栏整条收起（三栏挤不开，先保正文）；
    960 以下沿用原来的单栏堆叠，右栏跟左栏一样铺到正文下方。 */
 @media (max-width: 1440px) {
-  .page-frame .layout { grid-template-columns: 240px minmax(0, 1fr) 258px; gap: 22px; padding: 26px 24px 52px !important; }
+  .page-frame .layout { grid-template-columns: 240px minmax(0, 1fr) 258px; gap: 30px; padding: 26px 26px 52px !important; }
 }
 @media (max-width: 1200px) {
   .page-frame .layout { grid-template-columns: 240px minmax(0, 1fr); }
@@ -3251,7 +3255,7 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
     min-height: 0;
     align-items: stretch;
     overflow: hidden;
-    padding: 24px 32px 20px !important;
+    padding: 24px 36px 20px !important;
   }
 
   /* 三栏各滚各的：overscroll-behavior:contain 让某一栏滚到底时
@@ -3347,4 +3351,24 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 .blog-page .layout > .main:hover::-webkit-scrollbar-thumb:hover,
 .blog-page .layout > .rail:hover::-webkit-scrollbar-thumb:hover {
   background-color: color-mix(in srgb, var(--text-subtle) 62%, transparent);
+}
+
+
+/* ── 33.23 顶栏下边框常驻 ──────────────────────────────────────
+   原来只有滚动之后（.is-scrolled）才显出那条线，不滚的时候顶栏和
+   正文之间没有任何界线，一眼看不出哪儿是顶栏；而且整页不滚之后，
+   is-scrolled 得等中间那列滚起来才加得上，首屏永远是没边框的状态。
+   分类菜单也从左栏搬到了顶栏，顶栏更需要一条自己的底线。 */
+.blog-page .page-frame .header,
+.blog-page .page-frame .header.is-scrolled {
+  border-bottom: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
+}
+
+/* 分类菜单从左栏搬到了顶栏。第 31 节当年把顶栏导航整条藏了（理由写的是
+   「分类在左栏」），左栏那张目录卡片没了之后就得把它放回来；手机端仍然
+   走汉堡抽屉，那条 768 的隐藏得自己再写一遍 —— 优先级比 31 节那条高，
+   不重申就会在手机上冒出来。 */
+.blog-page .header__nav { display: flex; }
+@media (max-width: 768px) {
+  .blog-page .header__nav { display: none; }
 }
