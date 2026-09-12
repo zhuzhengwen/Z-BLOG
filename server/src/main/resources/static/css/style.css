@@ -3037,96 +3037,160 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
   position: sticky; top: 92px;
   max-height: calc(100vh - 116px);
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--text-subtle) 40%, transparent) transparent;
-  padding-right: 2px;
+  overscroll-behavior: contain;
+  padding-right: 4px;
 }
-.rail::-webkit-scrollbar { width: 6px; }
-.rail::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--text-subtle) 35%, transparent);
-  border-radius: 999px;
-  border: none;
-}
-.rail::-webkit-scrollbar-track { background: transparent; }
 
-.rail-card { padding: 13px 15px; }
-.rail-card .sidebar-card__title {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 9px;
+.rail-card {
+  padding: 14px;
+  border-radius: 14px;
+  border-width: 1px;
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+.rail-card:hover {
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border-light));
+  box-shadow: 0 6px 20px -14px color-mix(in srgb, var(--primary) 60%, transparent);
+}
+/* 卡片抬头：一道渐变小竖条 + 标题，右边是「全部」。
+   原来用的是 .sidebar-card__title 那套小号大写灰字，挤在窄栏里几乎看不见。 */
+.rail-card__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 10px;
+}
+.rail-card__label {
+  display: flex; align-items: center; gap: 7px;
+  font-size: .76rem; font-weight: 700; color: var(--text); letter-spacing: .01em;
+}
+.rail-card__label::before {
+  content: ''; width: 3px; height: 12px; border-radius: 2px;
+  background: var(--grad-primary, var(--primary)); flex-shrink: 0;
 }
 .rail-card__more {
-  font-size: .68rem; font-weight: 600; letter-spacing: 0;
-  text-transform: none; color: var(--primary);
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: .68rem; font-weight: 600; color: var(--text-subtle);
+  transition: color .2s ease, transform .2s ease;
 }
-.rail-card__more:hover { text-decoration: none; opacity: .75; }
+.rail-card__more::after { content: '›'; font-size: .9rem; line-height: 1; }
+.rail-card__more:hover { color: var(--primary); text-decoration: none; transform: translateX(2px); }
+
 /* 作者样式里的 display:flex 会压过 [hidden] 的 UA 规则，_fitRail 藏不住东西 */
 .rail-tag[hidden], .rail-link[hidden] { display: none !important; }
-.rail-empty { font-size: .76rem; color: var(--text-subtle); text-align: center; padding: 6px 0; }
+.rail-empty { font-size: .74rem; color: var(--text-subtle); text-align: center; padding: 8px 0; }
+
+/* 音乐卡片：没歌单时 music.js 根本不注入，留个空壳在那儿只会多一道边框 */
+#musicCard:empty { display: none !important; }
 
 /* 最近照片：九宫格 */
-.rail-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.rail-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .rail-photo {
   display: block; position: relative; aspect-ratio: 1 / 1;
-  border-radius: 8px; overflow: hidden; cursor: zoom-in;
+  border-radius: 10px; overflow: hidden; cursor: zoom-in;
   background: var(--surface-2);
-  transition: transform .22s var(--bounce), box-shadow .22s ease;
+  transition: transform .25s var(--bounce), box-shadow .25s ease;
 }
-.rail-photo:hover { transform: scale(1.06); box-shadow: var(--shadow-md); z-index: 1; }
+.rail-photo::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+  pointer-events: none;
+}
+.rail-photo:hover {
+  transform: scale(1.08); z-index: 1;
+  box-shadow: 0 10px 22px -10px rgba(10, 12, 25, .45);
+}
 .rail-photo img { width: 100%; height: 100%; object-fit: cover; }
 .rail-photo-sk {
-  aspect-ratio: 1 / 1; border-radius: 7px;
+  aspect-ratio: 1 / 1; border-radius: 10px;
   background: var(--surface-2);
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
-/* 标签分类 */
-.rail-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+/* 标签分类：去掉描边，只留一层浅色底，一屏十几个也不闹 */
+.rail-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .rail-tag {
   display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 9px; border-radius: var(--radius-pill);
+  padding: 4px 10px; border: none; border-radius: var(--radius-pill);
   font-family: inherit; font-size: .74rem; font-weight: 600;
   color: var(--tc, var(--primary));
-  background: color-mix(in srgb, var(--tc, var(--primary)) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tc, var(--primary)) 26%, transparent);
-  transition: background .2s ease, transform .18s var(--bounce);
+  background: color-mix(in srgb, var(--tc, var(--primary)) 12%, transparent);
+  transition: background .2s ease, transform .18s var(--bounce), box-shadow .2s ease;
 }
 .rail-tag:hover {
-  background: color-mix(in srgb, var(--tc, var(--primary)) 20%, transparent);
+  background: color-mix(in srgb, var(--tc, var(--primary)) 22%, transparent);
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--tc, var(--primary)) 80%, transparent);
 }
-.rail-tag__count { font-size: .68rem; opacity: .7; font-variant-numeric: tabular-nums; }
+.rail-tag__count {
+  font-size: .66rem; opacity: .65; font-variant-numeric: tabular-nums;
+}
 
-/* 最新链接 */
+/* 最新链接：图标统一进一个小方块，站点图标拉不到也不会缺一块 */
 .rail-links { display: flex; flex-direction: column; gap: 2px; }
 .rail-link {
   display: flex; align-items: center; gap: 9px;
-  padding: 5px 8px; border-radius: var(--radius-sm);
-  color: var(--text); transition: background .2s ease;
+  padding: 6px 8px; border-radius: 10px;
+  color: var(--text); transition: background .2s ease, transform .2s ease;
 }
-.rail-link:hover { background: var(--surface-2); text-decoration: none; }
-.rail-link__fav { width: 17px; height: 17px; border-radius: 4px; flex-shrink: 0; }
+.rail-link:hover { background: var(--surface-2); text-decoration: none; transform: translateX(2px); }
+.rail-link__ico {
+  position: relative; flex-shrink: 0;
+  width: 22px; height: 22px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .68rem; font-weight: 800; color: #fff;
+  background: var(--lc, var(--primary));
+  overflow: hidden;
+}
+.rail-link__fav {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; padding: 3px;
+  object-fit: contain; background: var(--surface-2);
+}
 .rail-link__name {
-  min-width: 0; font-size: .78rem; font-weight: 600;
+  flex: 1; min-width: 0; font-size: .78rem; font-weight: 600;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-
-/* 网站信息 */
-/* 两列排：六项压成三行，右栏就能整屏装下不用滚 */
-.rail-info { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-.rail-info li {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  padding: 4px 1px; font-size: .74rem; color: var(--text-muted);
-  border-top: 1px dashed var(--border-light);
+.rail-link::after {
+  content: '↗'; font-size: .7rem; color: var(--text-subtle);
+  opacity: 0; transition: opacity .2s ease;
 }
-.rail-info li:nth-child(1), .rail-info li:nth-child(2) { border-top: none; }
-.rail-info b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rail-info b { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
-.rail-info__runtime {
-  margin-top: 8px; padding-top: 8px;
-  border-top: 1px solid var(--border-light);
-  font-size: .72rem; color: var(--text-subtle); text-align: center;
+.rail-link:hover::after { opacity: 1; }
+
+/* 网站信息：六个数字排成 3×2 的小方块，比原来「标签……数字」的两列清爽 */
+.rail-stats {
+  list-style: none;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+}
+.rail-stats li {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  min-width: 0; padding: 7px 3px;
+  background: var(--surface-2); border-radius: 9px;
+  transition: background .2s ease;
+}
+.rail-stats li:hover { background: color-mix(in srgb, var(--primary) 9%, var(--surface-2)); }
+.rail-stats b {
+  max-width: 100%; font-size: .8rem; font-weight: 700; color: var(--text);
+  font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 第二排是访客数/浏览量/建站日期 —— 八位数和日期在 1/3 栏宽里会被截成
+   「569495…」，这排单独降一号字，让它整数显示 */
+.rail-stats li:nth-child(n+4) b { font-size: .66rem; }
+/* 只认 li 的直接子元素：busuanzi 的数字是 <b> 里的 <span>，别跟着变灰 */
+.rail-stats > li > span { font-size: .62rem; color: var(--text-subtle); }
+.rail-runtime {
+  margin-top: 8px; padding: 5px 8px;
+  background: var(--surface-2); border-radius: var(--radius-pill);
+  font-size: .66rem; color: var(--text-subtle); text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* 音乐卡片在右栏里的尺寸微调：栏比原来的侧边栏窄，唱片和控件都收一档 */
+.rail-card.sidebar-card--music { padding-bottom: 14px; }
+.sidebar-card--music .mp-bar { gap: 9px; }
+.sidebar-card--music .mp-disc { width: 40px; height: 40px; }
+.sidebar-card--music .mp-title  { font-size: .82rem; }
+.sidebar-card--music .mp-artist { font-size: .7rem; }
+.sidebar-card--music .mp-controls { gap: 4px; }
+.sidebar-card--music .mp-list { max-height: 168px; }
 
 /* 巨幕 Hero 原来靠 -20px 抵消 body 的左右内边距，内边距没了就别再往外拽 */
 .hero-wrap { margin-left: 0; margin-right: 0; }
@@ -3155,6 +3219,9 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
 }
 @media (max-width: 768px) {
   .rail { grid-template-columns: 1fr; }
+  /* 卡片铺到整屏宽时，九宫格一格能有 200px，收一下 */
+  .rail-photos { max-width: 300px; }
+  .rail-stats { max-width: 360px; }
 }
 
 
@@ -3187,7 +3254,8 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
     padding: 24px 32px 20px !important;
   }
 
-  /* 左右两栏：钉死，各自内部可滚（内容超高时才滚，滚到底也不会传给外壳） */
+  /* 三栏各滚各的：overscroll-behavior:contain 让某一栏滚到底时
+     滚轮不会接着去推别的栏，鼠标停在哪栏就只动哪栏 */
   .blog-page .page-frame .layout > .sidebar,
   .blog-page .page-frame .layout > .rail {
     position: static; top: auto;
@@ -3195,23 +3263,13 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-
-  /* 中间列：唯一会跟着滚轮动的东西 */
   .blog-page .page-frame .layout > .main {
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-right: 10px;
+    padding-right: 8px;
     padding-bottom: 28px;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--text-subtle) 40%, transparent) transparent;
   }
-  .blog-page .page-frame .layout > .main::-webkit-scrollbar { width: 8px; }
-  .blog-page .page-frame .layout > .main::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--text-subtle) 35%, transparent);
-    border-radius: 999px; border: none;
-  }
-  .blog-page .page-frame .layout > .main::-webkit-scrollbar-track { background: transparent; }
 }
 
 /* ── 巨幕：一次性的开场幕布 ──
@@ -3241,3 +3299,52 @@ html[data-hero="on"], html[data-hero="on"] body { overflow: hidden; }
 /* 幕布是 fixed 铺满的，右边那条为滚动条预留的缝会把页面透出来一道 */
 html[data-hero="on"] { scrollbar-gutter: auto; }
 .hero__scroll { cursor: pointer; }
+
+
+/* ── 33.22 滚动条：鼠标停在哪一栏，才显出哪一栏的滑块 ──────────
+   三栏各自能滚，三条滑块常驻的话右边会排出好几条灰杠，很脏。
+   做法是【轨道宽度不变、只把滑块染色】：宽度常驻就不会在悬停的
+   瞬间挤动内容（改 scrollbar-width / ::-webkit-scrollbar 的宽度都会
+   触发重排，文字会横跳一下）。Firefox 走 scrollbar-color，
+   WebKit 走 ::-webkit-scrollbar-thumb，两边都只动颜色。 */
+
+.blog-page .layout > .sidebar,
+.blog-page .layout > .main,
+.blog-page .layout > .rail {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color .25s ease;
+}
+.blog-page .layout > .sidebar:hover,
+.blog-page .layout > .main:hover,
+.blog-page .layout > .rail:hover {
+  scrollbar-color: color-mix(in srgb, var(--text-subtle) 42%, transparent) transparent;
+}
+
+.blog-page .layout > .sidebar::-webkit-scrollbar,
+.blog-page .layout > .main::-webkit-scrollbar,
+.blog-page .layout > .rail::-webkit-scrollbar { width: 8px; }
+
+.blog-page .layout > .sidebar::-webkit-scrollbar-track,
+.blog-page .layout > .main::-webkit-scrollbar-track,
+.blog-page .layout > .rail::-webkit-scrollbar-track { background: transparent; }
+
+.blog-page .layout > .sidebar::-webkit-scrollbar-thumb,
+.blog-page .layout > .main::-webkit-scrollbar-thumb,
+.blog-page .layout > .rail::-webkit-scrollbar-thumb {
+  background: transparent;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 999px;
+  transition: background-color .25s ease;
+}
+.blog-page .layout > .sidebar:hover::-webkit-scrollbar-thumb,
+.blog-page .layout > .main:hover::-webkit-scrollbar-thumb,
+.blog-page .layout > .rail:hover::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--text-subtle) 38%, transparent);
+}
+.blog-page .layout > .sidebar:hover::-webkit-scrollbar-thumb:hover,
+.blog-page .layout > .main:hover::-webkit-scrollbar-thumb:hover,
+.blog-page .layout > .rail:hover::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--text-subtle) 62%, transparent);
+}

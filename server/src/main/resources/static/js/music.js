@@ -129,13 +129,36 @@ function initPlayer() {
   let isCollapsed = false
 
   // 手机端挂进汉堡抽屉（顶栏的 #musicMount 在 ≤768px 被 CSS 隐藏）
+  /**
+   * 播放器该挂在哪儿。
+   *
+   * 三个坑位：手机端的汉堡抽屉、博客右栏的音乐卡片、顶栏的小胶囊。
+   * 右栏卡片优先 —— 地方大，封面、进度条、歌单都能摊开；但右栏在 1200px
+   * 以下整条收起，那时它的 offsetParent 是 null，就退回顶栏胶囊，别让
+   * 播放器跟着右栏一起消失。
+   */
+  function pickMount() {
+    const drawer = document.getElementById('mobileMusicMount')
+    if (MOBILE_MQ.matches && drawer) return drawer
+    const card = document.getElementById('musicCard')
+    // 看的是【右栏】显不显示，不是卡片自己 —— 卡片空着时被 :empty 收起来，
+    // 问它 offsetParent 永远是 null，播放器就永远进不了这张卡
+    const rail = card && card.closest('.rail')
+    if (card && rail && rail.offsetParent !== null) return card
+    return document.getElementById('musicMount') || card
+  }
+
   function mountPlayer(el) {
-    const desktopMount = document.getElementById('musicMount') || document.getElementById('musicCard')
-    const mobileMount  = document.getElementById('mobileMusicMount')
-    const mount = (MOBILE_MQ.matches && mobileMount) ? mobileMount : desktopMount
+    const mount = pickMount()
     if (!mount) { document.body.appendChild(el); window.musicCollapse(); return }
+    if (el.parentElement === mount) return
+    // 搬走时把上一个坑位的 display 撤掉，别留一个空盒子在那儿占位
+    if (el.parentElement && el.parentElement.style) el.parentElement.style.display = ''
     mount.appendChild(el)
-    mount.style.display = (mount === mobileMount) ? 'block' : 'flex'
+    // 卡片的排版交给 CSS（.sidebar-card--music 那套），别用行内 flex 压着它
+    if (mount.id === 'mobileMusicMount') mount.style.display = 'block'
+    else if (mount.id === 'musicMount') mount.style.display = 'flex'
+    else mount.style.display = ''
     window.musicExpand()
   }
 
@@ -216,12 +239,8 @@ function initPlayer() {
     mountPlayer(el)
 
     // 旋转屏幕 / 改窗口宽度时在"顶栏内嵌"与"抽屉内嵌"之间搬家
-    let lastIsMobile = MOBILE_MQ.matches
-    const onBreakpoint = () => {
-      if (MOBILE_MQ.matches === lastIsMobile) return
-      lastIsMobile = MOBILE_MQ.matches
-      mountPlayer(el)
-    }
+    // 窗口一变就重算坑位：手机断点、右栏在 1200px 上下的显隐，都会换地方
+    const onBreakpoint = () => mountPlayer(el)
     if (MOBILE_MQ.addEventListener) MOBILE_MQ.addEventListener('change', onBreakpoint)
     else if (MOBILE_MQ.addListener) MOBILE_MQ.addListener(onBreakpoint)
     // 兜底：部分环境不派发 matchMedia change

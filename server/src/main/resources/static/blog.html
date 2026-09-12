@@ -39,7 +39,7 @@
        真要用 Inter / Space Grotesk，把字体文件放进 /fonts 自托管。 -->
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=20260912d">
+  <link rel="stylesheet" href="css/style.css?v=20260912h">
   <!-- highlight.js -->
   <link id="hljsLight" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
   <link id="hljsDark"  rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
@@ -155,13 +155,17 @@
     </div>
   </main>
 
-  <!-- 右侧信息栏：最近照片 / 标签分类 / 最新链接 / 网站信息 -->
+  <!-- 右侧信息栏：音乐 / 最近照片 / 标签分类 / 最新链接 / 网站信息 -->
   <aside class="rail" id="rail">
+
+    <!-- 音乐播放器。有歌单时 music.js 把播放器挪进来，没有就是个空壳，
+         CSS 的 :empty 会把它整张收掉，不留一道空边框。 -->
+    <div class="sidebar-card rail-card sidebar-card--music" id="musicCard"></div>
 
     <!-- 最近照片：九宫格 -->
     <div class="sidebar-card rail-card">
-      <p class="sidebar-card__title">
-        最近照片
+      <p class="rail-card__head">
+        <span class="rail-card__label">最近照片</span>
         <a class="rail-card__more" href="#/photos">全部</a>
       </p>
       <div class="rail-photos" id="railPhotos">
@@ -173,7 +177,7 @@
 
     <!-- 文章标签分类 -->
     <div class="sidebar-card rail-card">
-      <p class="sidebar-card__title">标签分类</p>
+      <p class="rail-card__head"><span class="rail-card__label">标签分类</span></p>
       <div class="rail-tags" id="railTags">
         <div class="skeleton skeleton--line"></div>
       </div>
@@ -181,8 +185,8 @@
 
     <!-- 最新收藏链接 -->
     <div class="sidebar-card rail-card">
-      <p class="sidebar-card__title">
-        最新链接
+      <p class="rail-card__head">
+        <span class="rail-card__label">最新链接</span>
         <a class="rail-card__more" href="#/category/link">全部</a>
       </p>
       <div class="rail-links" id="railLinks">
@@ -193,16 +197,16 @@
     <!-- 网站信息。busuanzi 的挂载点必须在页面里静态存在，
          它的脚本加载完就去找这几个 id，事后再用 JS 插就再也填不上了。 -->
     <div class="sidebar-card rail-card">
-      <p class="sidebar-card__title">网站信息</p>
-      <ul class="rail-info">
-        <li><span>文章</span><b id="railStatPosts">—</b></li>
-        <li><span>标签</span><b id="railStatTags">—</b></li>
-        <li><span>照片</span><b id="railStatPhotos">—</b></li>
-        <li><span>访客</span><b id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv">—</span></b></li>
-        <li><span>浏览</span><b id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv">—</span></b></li>
-        <li><span>建站</span><b id="railStatSince">—</b></li>
+      <p class="rail-card__head"><span class="rail-card__label">网站信息</span></p>
+      <ul class="rail-stats">
+        <li><b id="railStatPosts">—</b><span>文章</span></li>
+        <li><b id="railStatTags">—</b><span>标签</span></li>
+        <li><b id="railStatPhotos">—</b><span>照片</span></li>
+        <li><b id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv">—</span></b><span>访客</span></li>
+        <li><b id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv">—</span></b><span>浏览</span></li>
+        <li><b id="railStatSince">—</b><span>建站</span></li>
       </ul>
-      <p class="rail-info__runtime" id="railRuntime"></p>
+      <p class="rail-runtime" id="railRuntime"></p>
     </div>
 
   </aside>
@@ -344,9 +348,9 @@
     }
   });
 </script>
-<script src="js/music.js?v=20260910e"></script>
+<script src="js/music.js?v=20260912f"></script>
 <script src="js/modules.js?v=20260831d"></script>
-<script src="js/app.js?v=20260912c"></script>
+<script src="js/app.js?v=20260912g"></script>
 <script src="js/effects.js?v=20260912a"></script>
 
 </body>

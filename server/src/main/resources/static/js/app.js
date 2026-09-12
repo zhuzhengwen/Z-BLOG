@@ -1389,10 +1389,16 @@ class App {
           ? 'https://wsrv.nl/?url=' +
             encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico') + '&w=48&output=webp'
           : '';
-        // 只留一行标题：域名那行让每条足足高一倍，右栏这点高度花得不值
+        // 只留一行标题：域名那行让每条足足高一倍，右栏这点高度花得不值。
+        // 图标垫一个首字母方块：站点图标拉不到时 img 自己摘掉，方块还在，
+        // 不会出现「有的条有图、有的条文字顶格」那种参差。
+        const color = l.color ? '#' + String(l.color).replace('#', '') : 'var(--primary)';
+        const letter = escapeHtml((l.title || '?').charAt(0).toUpperCase());
         return `<a class="rail-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer"
           title="${escapeHtml(host || l.url)}">
-          ${fav ? `<img class="rail-link__fav" src="${fav}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+          <span class="rail-link__ico" style="--lc:${color}">${letter}
+            ${fav ? `<img class="rail-link__fav" src="${fav}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+          </span>
           <span class="rail-link__name">${escapeHtml(l.title)}</span>
         </a>`;
       }).join('');
@@ -1435,7 +1441,12 @@ class App {
       const lCard = links[0] && links[0].closest('.rail-card');
       const tH = t > MIN_TAGS  && tCard ? tCard.offsetHeight : -1;
       const lH = l > MIN_LINKS && lCard ? lCard.offsetHeight : -1;
-      if (tH < 0 && lH < 0) break;          // 两边都到底线了，剩下的交给滚动条
+      if (tH < 0 && lH < 0) {
+        // 削到底线了还是装不下：那就白削了 —— 既然横竖都要出滚动条，
+        // 不如把标签和链接原样摆全，让人滚着看，而不是又少又还得滚
+        [...tags, ...links].forEach(el => { el.hidden = false; });
+        return;
+      }
       if (tH >= lH) tags[--t].hidden = true;
       else          links[--l].hidden = true;
     }
