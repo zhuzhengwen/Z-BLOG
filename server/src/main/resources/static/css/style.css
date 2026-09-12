@@ -2742,13 +2742,15 @@ html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   body::before,
-  .hero__orb, .hero__halo,
+  .hero__orb, .hero__halo, .hero__star, .hero__grid, .hero__char,
   .hero__eyebrow, .hero__title, .hero__sub, .hero__actions, .hero__scroll,
   .sidebar-card__avatar-link,
   .empty-state__icon,
   .moment-card::after {
     animation: none !important;
   }
+  .hero__char { opacity: 1; }
+  .hero__glow { display: none; }
   .page-enter, .page-leave, .rv-in { animation-duration: .01s !important; }
   .rv { opacity: 1; }
   .hero-wrap, .moment-card, .pw-cell, .lk, .tl-body, #backTop { transition: none !important; }
@@ -3915,4 +3917,69 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   margin-top: 12px; padding-top: 2px;
   border-top: 1px solid var(--border-light);
   background: transparent; border-left: none; border-right: none; border-bottom: none;
+}
+
+
+/* ── 33.33 巨幕再加几层特效 ────────────────────────────────────
+   原来巨幕已经有：三颗漂浮光球、一圈慢转光环、细网格、标题流光、整块
+   上浮入场。这里再叠四样，都很轻（只动 transform / opacity / 自定义属性）：
+
+   1. 标题逐字浮起 —— effects.js 把标题拆成一个个 .hero__char，每个带序号
+      --i，延迟按序号递增，字一个接一个从下方带着模糊浮上来；
+   2. 漂浮星点 —— 18 颗小点，位置/大小/快慢/相位全是 JS 随机写进变量的，
+      各飘各的，不会看出周期；
+   3. 鼠标柔光斑 —— 指针走到哪，哪儿亮一块（坐标由 JS 写进 --hx/--hy）；
+   4. 网格缓慢横移 —— 那层细网格不再是死的，46px 一个循环慢慢推。
+
+   减弱动效（prefers-reduced-motion）下这四样一并关掉，见 33.16 那节。 */
+
+/* ── 1. 标题逐字入场 ── */
+.hero__char {
+  /* 【只能动 opacity】。标题是 background-clip:text —— 整块渐变裁进字形里；
+     子元素一旦带 transform 或 filter 就会自己起一层，那层再去和父级的文字
+     裁切叠，两个字会糊成一小团黑块（实测：92px 的「墨语」缩成 50px 的一坨，
+     translateY 和 blur 各试一次，都是这个结果；换成纯 opacity 就正常）。
+     所以逐字入场做成「一个接一个亮起来」，位移交给整块的 hero-up。 */
+  animation: hero-char .62s ease both;
+  animation-delay: calc(.16s + var(--i, 0) * .09s);
+}
+.hero__char--space { display: inline-block; width: .32em; }
+@keyframes hero-char {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── 2. 漂浮星点 ── */
+.hero__stars { position: absolute; inset: 0; pointer-events: none; }
+.hero__star {
+  position: absolute;
+  width: var(--sz, 2px); height: var(--sz, 2px);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 55%, transparent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--primary) 35%, transparent);
+  opacity: 0;
+  animation: star-drift var(--dur, 12s) linear var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+@keyframes star-drift {
+  0%   { opacity: 0;   transform: translate3d(0, 12px, 0) scale(.6); }
+  12%  { opacity: .85; }
+  70%  { opacity: .55; }
+  100% { opacity: 0;   transform: translate3d(var(--drift, 0), -120px, 0) scale(1.15); }
+}
+
+/* ── 3. 鼠标柔光斑 ── */
+.hero__glow {
+  position: absolute; inset: 0; pointer-events: none;
+  opacity: 0; transition: opacity .45s ease;
+  background: radial-gradient(260px circle at var(--hx, 50%) var(--hy, 40%),
+    color-mix(in srgb, var(--primary) 13%, transparent),
+    transparent 70%);
+}
+
+/* ── 4. 网格缓慢横移 ── */
+.hero__grid { animation: grid-drift 26s linear infinite; }
+@keyframes grid-drift {
+  from { background-position: 0 0, 0 0; }
+  to   { background-position: 46px 46px, 46px 46px; }
 }

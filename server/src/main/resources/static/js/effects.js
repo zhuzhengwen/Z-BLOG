@@ -53,6 +53,34 @@
     return path === '/' || path === '';
   }
 
+  /**
+   * 把标题拆成一个个 <span>，每个带自己的序号 --i —— CSS 靠它算入场延迟，
+   * 一个字一个字地浮上来（见 33.33）。
+   * 转义仍旧走 esc()，标题是后台可改的文本，不能直接塞进 innerHTML。
+   */
+  function splitChars(text) {
+    return String(text).split('').map((ch, i) => {
+      if (ch === ' ') return '<span class="hero__char hero__char--space" aria-hidden="true"> </span>';
+      return `<span class="hero__char" style="--i:${i}">${esc(ch)}</span>`;
+    }).join('');
+  }
+
+  /** 漂浮星点：18 颗，位置、大小、快慢、起始相位都随机，免得看出规律 */
+  function starsHtml(n = 18) {
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const left = (Math.random() * 100).toFixed(2);
+      const top = (Math.random() * 100).toFixed(2);
+      const size = (1.5 + Math.random() * 2.5).toFixed(2);
+      const dur = (9 + Math.random() * 11).toFixed(1);
+      const delay = (-Math.random() * 14).toFixed(1);
+      const drift = (Math.random() * 40 - 20).toFixed(0);
+      out += `<i class="hero__star" style="left:${left}%;top:${top}%;`
+           + `--sz:${size}px;--dur:${dur}s;--delay:${delay}s;--drift:${drift}px"></i>`;
+    }
+    return out;
+  }
+
   function buildHero() {
     const frame = document.querySelector('.page-frame');
     const layout = frame && frame.querySelector('.layout');
@@ -80,10 +108,14 @@
             <span class="hero__orb hero__orb--2"></span>
             <span class="hero__orb hero__orb--3"></span>
             <span class="hero__grid"></span>
+            <!-- 漂浮星点：位置/大小/快慢都由 JS 随机写进 CSS 变量 -->
+            <span class="hero__stars" id="heroStars">${starsHtml()}</span>
+            <!-- 跟着鼠标的柔光斑，坐标由 bindHeroGlow 写进 --hx/--hy -->
+            <span class="hero__glow" id="heroGlow"></span>
           </div>
           <div class="hero__inner" id="heroInner">
             <span class="hero__eyebrow">${sparkleSvg} 欢迎来到我的数字花园</span>
-            <h1 class="hero__title">${esc(cfg.siteTitle || '墨语')}</h1>
+            <h1 class="hero__title">${splitChars(cfg.siteTitle || '墨语')}</h1>
             <p class="hero__sub"><span id="heroType"></span><span class="hero__caret"></span></p>
             <div class="hero__actions">
               <a class="hero__btn hero__btn--primary" id="heroReadBtn" href="#/">开始阅读 ${downSvg}</a>
@@ -132,6 +164,7 @@
 
     startTypewriter();
     bindHeroParallax();
+    bindHeroGlow();
   }
 
   /* 落幕：淡出后直接从 DOM 移除，并把 heroKilled 焊死，谁也别想再把它请回来 */
@@ -182,6 +215,38 @@
   }
 
   /* 视差：光球层缓慢下沉、文字上浮淡出 */
+  /**
+   * 鼠标在巨幕上走，跟一团柔光。
+   *
+   * 只写 CSS 变量（--hx/--hy），真正画光的是 .hero__glow 的 radial-gradient，
+   * 这样每帧只改两个自定义属性，合成层自己去糊，不触发重排。
+   * 指针设备才绑（手机上没有悬停，白挂一个 pointermove 只是费电）。
+   */
+  function bindHeroGlow() {
+    if (REDUCED) return;
+    if (!window.matchMedia('(hover: hover)').matches) return;
+    const stage = heroWrap && heroWrap.querySelector('.hero__stage');
+    const glow = document.getElementById('heroGlow');
+    if (!stage || !glow) return;
+
+    /* 坐标要在事件里先存下来 —— throttleRaf 包出来的函数是【不带参数】调用
+       fn() 的，把 e 写进回调里拿到的是 undefined，一读 e.clientX 就抛，
+       光斑永远不亮（第一版就是这么写的，opacity 一直是 0）。 */
+    let mx = 0, my = 0;
+    const paint = throttleRaf(() => {
+      if (!heroWrap || heroWrap.classList.contains('collapsed')) return;
+      const r = stage.getBoundingClientRect();
+      glow.style.setProperty('--hx', (mx - r.left) + 'px');
+      glow.style.setProperty('--hy', (my - r.top) + 'px');
+      glow.style.opacity = '1';
+    });
+    stage.addEventListener('pointermove', e => {
+      mx = e.clientX; my = e.clientY;
+      paint();
+    }, { passive: true });
+    stage.addEventListener('pointerleave', () => { glow.style.opacity = '0'; }, { passive: true });
+  }
+
   function bindHeroParallax() {
     if (REDUCED) return;
     const onScroll = throttleRaf(() => {

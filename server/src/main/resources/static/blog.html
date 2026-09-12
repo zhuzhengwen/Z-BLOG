@@ -39,7 +39,7 @@
        真要用 Inter / Space Grotesk，把字体文件放进 /fonts 自托管。 -->
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=20260913k">
+  <link rel="stylesheet" href="css/style.css?v=20260913o">
   <!-- highlight.js 的两套配色：改成【自托管】。
        cdnjs 在国内同样不稳，而 <head> 里的 <link rel=stylesheet> 是阻塞首屏
        渲染的 —— 跟上面那段 Google Fonts 是同一个坑，当时只拆了字体没拆它。
@@ -66,11 +66,8 @@
     </a>
 
     <nav class="header__nav" id="headerNav">
-      <!-- 回门户。博客现在是门户里的一个应用，得留一条出去的路 -->
-      <a class="header__nav-item" href="/" title="回到门户首页">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        <span>门户</span>
-      </a>
+      <!-- 「门户」那条按要求去掉了。回门户的路还有两条：左栏名片上的
+           「个人主页」按钮，以及巨幕上的「关于我」旁边那些站内链接。 -->
       <button class="header__nav-item active" data-cat="all">
         <!-- 全部：四宫格 -->
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -264,10 +261,6 @@
   <div id="mobileMusicMount"></div>
 
   <nav class="mobile-nav-links" id="mobileNavLinks">
-    <a class="mobile-nav-item" href="/">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      门户
-    </a>
     <button class="mobile-nav-item active" data-cat="all" onclick="navHash('#/');app&&app._closeMobileMenu()">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       全部
@@ -307,12 +300,12 @@
 <script src="js/vendor/purify.min.js"></script>
 <script src="js/vendor/highlight.min.js"></script>
 <script src="config.js?v=20260824a"></script>
-<script src="js/api.js?v=20260913k"></script>
-<script src="js/render.js?v=20260913k"></script>
+<script src="js/api.js?v=20260913o"></script>
+<script src="js/render.js?v=20260913o"></script>
 <script src="js/beian.js?v=20260822a"></script>
 <!-- 区块注册表：前台渲染器和后台搭建器共用同一份，必须排在 app.js 之前 -->
-<script src="js/blocks.js?v=20260913k"></script>
-<script src="js/interactions.js?v=20260913k" defer></script>
+<script src="js/blocks.js?v=20260913o"></script>
+<script src="js/interactions.js?v=20260913o" defer></script>
 <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script>
   // 运行时间
@@ -366,10 +359,10 @@
     }
   });
 </script>
-<script src="js/music.js?v=20260913k"></script>
-<script src="js/modules.js?v=20260913k"></script>
-<script src="js/app.js?v=20260913k"></script>
-<script src="js/effects.js?v=20260913k"></script>
+<script src="js/music.js?v=20260913o"></script>
+<script src="js/modules.js?v=20260913o"></script>
+<script src="js/app.js?v=20260913o"></script>
+<script src="js/effects.js?v=20260913o"></script>
 
 </body>
 </html>
