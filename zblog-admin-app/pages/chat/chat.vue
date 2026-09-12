@@ -70,7 +70,8 @@
                   @click.stop="previewImage(m)" @error="onImgError(m)" />
               </view>
               <!-- 文本消息 -->
-              <view v-else class="bubble" :class="m.mine ? 'bubble--mine' : 'bubble--peer'">
+              <view v-else class="bubble"
+                :class="[m.mine ? 'bubble--mine' : 'bubble--peer', m.pending ? 'bubble--pending' : '']">
                 <text class="bubble__text" :class="{ 'bubble__text--mine': m.mine }" selectable>{{ m.body }}</text>
               </view>
             </view>
@@ -90,8 +91,12 @@
           <text class="tool-btn__icon">{{ showEmoji ? '⌨' : '😊' }}</text>
         </view>
 
+        <!-- confirm-hold：回车发完【不收键盘】，连着发下一条不用再点一次输入框。
+             focus 由 inputFocus 驱动：点「发送」按钮会让输入框失焦、键盘落下，
+             发完再把焦点抢回来，整串消息可以一口气打完。 -->
         <input class="composer__input" v-model="draft" placeholder="说点什么…" placeholder-class="ph"
-          confirm-type="send" :adjust-position="true" @confirm="send" @focus="showEmoji = false" />
+          confirm-type="send" :confirm-hold="true" :adjust-position="true" :focus="inputFocus"
+          @confirm="send" @focus="onInputFocus" @blur="inputFocus = false" />
 
         <!-- 更多（图片/拍照/抖动） -->
         <view class="tool-btn" hover-class="tool-btn--press" :hover-stay-time="60"
@@ -173,6 +178,7 @@ export default {
       peerLogin: '', peerName: '', peerAvatar: '',
       myName: '', myAvatar: '',
       messages: [], draft: '', loading: false, sending: false,
+      inputFocus: false,  // 绑到 <input :focus>，发送后用它把键盘留住
       firstUnreadId: 0,
       anchor: '', animate: false, statusBarHeight: 20,
       showEmoji: false, showMore: false,
@@ -218,6 +224,9 @@ export default {
     pushUnique(m) {
       if (!m || m.id == null) return
       if (this.messages.some((x) => x.id === m.id)) return
+      // 乐观发送留下的那条占位气泡：内容对得上就地替换，避免一瞬间两条一样的
+      const i = this.messages.findIndex((x) => x.pending && x.mine && x.body === m.body)
+      if (i >= 0) { this.messages.splice(i, 1, m); return }
       this.messages.push(m)
     },
     fullUrl(u) {
@@ -369,21 +378,70 @@ export default {
       this.lastScrollTop = top
     },
 
+    /**
+     * 发文字。【先上屏、再发请求】。
+     *
+     * 以前是等接口回来才清输入框、才插气泡：网络慢一点，点完发送输入框里的字
+     * 还在、气泡也没出现，跟没点上一样，让人忍不住再点一次。现在按聊天软件的
+     * 常规做法来 —— 立刻清空输入框、立刻插一条半透明的「发送中」气泡，接口回来
+     * 用真消息就地替换（见 pushUnique）；失败就把这条占位撤掉、文字退回输入框。
+     *
+     * 另外两点也是为了「连着打字」不被打断：
+     * · 发文字不再关表情面板（连发表情时不用每条都重开），「＋」面板照旧收起；
+     *   表情面板开着时也不抢焦点，否则键盘一顶上来面板就没了；
+     * · 发完把焦点抢回输入框，并且滚到底不带动画 —— 自己发的消息应该「唰」地
+     *   就在底下，而不是慢慢滑过去。
+     */
     async send() {
       const body = this.draft.trim()
-      if (!body || this.sending) return
-      this.sending = true
-      this.closeAllPanels()
+      /* 这里【不】占用 sending 那把锁，也不等它 —— 锁是给图片上传用的（上传慢，
+         期间不该再挤第二个上传进去）。文字发送现在是先上屏，输入框同步就清空了，
+         所以连点两下第二下拿到的是空串，自然会返回；打字快的人也能一条接一条
+         地发，不会因为上一条还在飞就被静悄悄吞掉。 */
+      if (!body) return
+
+      const temp = {
+        id: 'tmp-' + Date.now(),
+        body,
+        mine: true,
+        createdAt: new Date().toISOString(),
+        pending: true,
+      }
+      this.showMore = false   // 「＋」面板发完就收；表情面板留着，方便连发
+      this.messages.push(temp)
+      this.draft = ''
+      this.scrollToEnd(false)
+      // 表情面板开着时不要抢焦点 —— 一抢键盘就顶上来，把面板挤掉了
+      if (!this.showEmoji) this.refocus()
+
       try {
         const m = await api.social.send(this.peerLogin, body)
         this.pushUnique(m)
-        this.draft = ''
-        this.scrollToEnd()
+        // 真消息可能已经被轮询先拉回来了，这时占位还在，收掉
+        this.dropTemp(temp.id)
+        this.scrollToEnd(false)
       } catch (e) {
+        this.dropTemp(temp.id)
+        // 文字退回输入框，让人可以直接重发；除非这会儿已经又打了新的
+        if (!this.draft) this.draft = body
         if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
-      } finally {
-        this.sending = false
       }
+    },
+
+    dropTemp(id) {
+      const i = this.messages.findIndex((x) => x.id === id)
+      if (i >= 0) this.messages.splice(i, 1)
+    },
+
+    /** 把焦点还给输入框：先置 false 再置 true，才能重新触发 <input :focus> */
+    refocus() {
+      this.inputFocus = false
+      this.$nextTick(() => { this.inputFocus = true })
+    },
+
+    onInputFocus() {
+      this.showEmoji = false
+      this.inputFocus = true
     },
 
     // ── 发送图片 ──────────────────────────────────────────
@@ -549,6 +607,8 @@ export default {
 .bubble { padding: 18rpx 24rpx; border-radius: 16rpx; }
 .bubble--peer { background: #ffffff; border: 1rpx solid #ececec; }
 .bubble--mine { background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
+/* 乐观发送：请求还没回来的那条先淡着，落地后自动变实 */
+.bubble--pending { opacity: .55; }
 .bubble__text { font-size: 29rpx; color: #16232b; line-height: 1.5; word-break: break-word; }
 .bubble__text--mine { color: #ffffff; }
 
