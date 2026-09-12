@@ -3818,40 +3818,47 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 
 
 /* ── 33.32 侧栏音乐卡片：网易云外链那种版式 ────────────────────
-   原来是「圆唱片 + 歌名 + 一条进度 + 一排按钮」各占一行，竖着堆四层，
-   在 258px 的窄栏里显得散。改成网易云外链播放器那种紧凑排法：
+   原来是「圆唱片 / 歌名 / 一条进度 / 一排按钮」各占一行，在 258px 的窄栏里
+   竖着堆四层，散。对着外链播放器重排：
 
-     ┌──────────────────────────────┐
-     │ [方形封面]  歌名              │
-     │            歌手               │
-     │            ───●────── 01:12  │   ← 进度 + 时间左右分列
-     │  ⏮   ▶   ⏭              ☰   │
-     └──────────────────────────────┘
+     ┌────────────────────────────┐
+     │ [方形封面]  歌名            │
+     │            歌手             │
+     │ ────────●───────────────── │  ← 进度通栏，好点也好看
+     │ ▶  ⏮  ⏭          00:07/03:25│  ← 控件靠左，时间靠右
+     └────────────────────────────┘
 
-   封面从圆唱片改成方形（外链播放器是方的），也就不再转；进度条下面补一行
-   当前时间/总时长（音符那两个 span 由 music.js 注入，默认是藏着的）。
+   两个实现上的点：
+   · .mp-bar 从 flex + order 改成 grid；.mp-progress-wrap 设 display:contents，
+     把里面的进度条和时间行「摊」成 grid 的直接子项，才能一个占通栏、另一个
+     跟控件同行 —— 否则它们被包在 wrap 里只能一起待在同一格。
+   · 这张卡片里列表按钮本来就是 display:none（歌单常年摊开），所以控件行
+     只有播放/上一首/下一首三颗。
+
    颜色仍旧全部走主题令牌，明暗两套都跟着变，不引入网易云的红。 */
 
 .blog-page .layout .sidebar-card--music .mp-bar {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
+  /* 三列：封面那列 56，中间一列由内容撑（控件那三颗），剩下的给时间。
+     只有两列的话，最后一行的控件会被挤进 56px 的封面列里，三颗按钮糊成一坨。 */
+  grid-template-columns: 56px auto minmax(0, 1fr);
   grid-template-areas:
-    "cover info"
-    "cover prog"
-    "ctrl  ctrl";
+    "cover info info"
+    "prog  prog prog"
+    "ctrl  ctrl time";
   align-items: center;
-  gap: 2px 12px;
+  gap: 0 12px;
   flex-wrap: nowrap;      /* 撤掉原来那套 flex + order 的排法 */
 }
 
-/* 封面：方的、不转、占左边两行 */
+/* 封面：方的、不转 */
 .blog-page .layout .sidebar-card--music .mp-disc {
   grid-area: cover;
   width: 56px; height: 56px;
   border-radius: 8px;
   border: 1px solid var(--border-light);
   box-shadow: none;
-  align-self: start;
+  align-self: center;
 }
 .blog-page .layout .sidebar-card--music .mp-disc--spin { animation: none; }
 .blog-page .layout .sidebar-card--music #mpCover {
@@ -3859,35 +3866,53 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 }
 
 .blog-page .layout .sidebar-card--music .mp-info {
-  grid-area: info; align-self: end; min-width: 0;
+  grid-area: info; min-width: 0;
 }
 .blog-page .layout .sidebar-card--music .mp-title  { font-size: .86rem; font-weight: 700; }
 .blog-page .layout .sidebar-card--music .mp-artist { font-size: .72rem; }
 
-/* 进度：细一档，和时间行一起占右边第二行 */
-.blog-page .layout .sidebar-card--music .mp-progress-wrap {
-  grid-area: prog; align-self: start; flex-basis: auto;
-}
+/* 进度：通栏一条。wrap 摊开，让进度条和时间各去各的格子 */
+.blog-page .layout .sidebar-card--music .mp-progress-wrap { display: contents; }
 .blog-page .layout .sidebar-card--music .mp-progress {
-  height: 3px; border-radius: 999px; background: var(--surface-3);
+  grid-area: prog;
+  position: static; left: auto; right: auto; bottom: auto;
+  width: 100%; height: 3px; border-radius: 999px;
+  background: var(--surface-3);
+  margin-top: 14px;
 }
 .blog-page .layout .sidebar-card--music .mp-progress-fill { border-radius: 999px; }
-
-/* 时间：左当前、右总长，外链播放器就是这么摆的 */
-.blog-page .layout .sidebar-card--music .mp-times {
-  display: flex; justify-content: space-between;
-  margin-top: 5px;
-  font-size: .66rem; font-variant-numeric: tabular-nums;
-  color: var(--text-subtle); letter-spacing: .02em;
+/* 细条不好点，给它一块看不见的热区，上下各多 6px */
+.blog-page .layout .sidebar-card--music .mp-progress::after {
+  content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px;
 }
 
-/* 控件行：整行居中。这张卡片里歌单是常年摊开的（列表按钮在第 33 节就被
-   display:none 掉了），所以这一行只有上一首/播放/下一首三颗，居中最稳当。 */
+/* 时间：和控件同一行，靠右，00:07 / 03:25 */
+.blog-page .layout .sidebar-card--music .mp-times {
+  grid-area: time;
+  display: flex; justify-content: flex-end; align-items: center;
+  margin-top: 8px;
+  font-size: .68rem; font-variant-numeric: tabular-nums;
+  color: var(--text-subtle); letter-spacing: .02em;
+}
+.blog-page .layout .sidebar-card--music .mp-times #mpCur::after {
+  content: '/'; margin: 0 4px; opacity: .55;
+}
+
+/* 控件行：播放 / 上一首 / 下一首，靠左成组 */
 .blog-page .layout .sidebar-card--music .mp-controls {
   grid-area: ctrl;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 10px;
-  padding-top: 10px;
+  justify-content: flex-start;
+  gap: 4px;
+  margin-top: 8px;
+}
+.blog-page .layout .sidebar-card--music .mp-btn { width: 26px; height: 26px; }
+.blog-page .layout .sidebar-card--music .mp-btn--main {
+  width: 32px; height: 32px; order: -1;   /* 播放键排到最前，和外链一样 */
+}
+
+/* 歌单：和上面那块拉开一条线，不再顶着控件 */
+.blog-page .layout .sidebar-card--music .mp-list {
+  margin-top: 12px; padding-top: 2px;
   border-top: 1px solid var(--border-light);
+  background: transparent; border-left: none; border-right: none; border-bottom: none;
 }
