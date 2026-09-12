@@ -3238,13 +3238,20 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
   }
 
   /* 三栏各滚各的：overscroll-behavior:contain 让某一栏滚到底时
-     滚轮不会接着去推别的栏，鼠标停在哪栏就只动哪栏 */
+     滚轮不会接着去推别的栏，鼠标停在哪栏就只动哪栏。
+
+     两栏自己带内边距，卡片不要贴着滚动容器的边：overflow 是会裁的，
+     贴边的话最上面那张卡一悬停（抬 5px）上边框就被切掉，最下面那张
+     的下边框和投影同样保不住。所以列间距交给这圈内边距来撑，
+     grid 的 gap 收到 2px，视觉间距和之前一样。 */
+  .blog-page .page-frame .layout { gap: 2px; }
   .blog-page .page-frame .layout > .sidebar,
   .blog-page .page-frame .layout > .rail {
     position: static; top: auto;
     height: 100%; max-height: none;
     overflow-y: auto;
     overscroll-behavior: contain;
+    padding: 8px 10px;
   }
   /* 中间列两侧各引一条通到底的细线：三栏被这两条线缝成一整块版面，
      而不是三座各自漂着的岛。线画在【滚动容器本身】上，所以内容滚它不动，
@@ -3253,7 +3260,7 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0 12px 28px;
+    padding: 8px 12px 28px;
     border-left: 1px solid color-mix(in srgb, var(--text-subtle) 20%, transparent);
     border-right: 1px solid color-mix(in srgb, var(--text-subtle) 20%, transparent);
   }
