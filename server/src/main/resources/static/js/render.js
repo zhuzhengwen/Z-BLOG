@@ -287,12 +287,23 @@ const CAT_ICONS = {
 function renderCategoryBadge(cat) {
   if (!cat) return '';
   const icon = CAT_ICONS[cat.label] || '';
-  return `<span class="badge badge--icon" style="color:${cat.color}" title="${cat.label}">${icon}</span>`;
+  return `<span class="badge badge--icon" style="color:${cat.color}" title="${escapeHtml(cat.label)}">${icon}</span>`;
 }
 
+/**
+ * 标签徽章。
+ *
+ * name 必须转义：标签是【注册用户】也能建的（/api/me/labels），后端只校验
+ * 长度，一个叫 `<img src=x onerror=…>` 的标签挂到文章上，就会在每个看这篇
+ * 文章的人（包括站长）的浏览器里执行 —— 而 XSRF-TOKEN 不是 httpOnly，
+ * 脚本拿到它就能打通 /api/admin/**。正文那条链有 DOMPurify 把关，标签名
+ * 是直接拼字符串的，绕开了那道闸，只能在这里堵。
+ *
+ * color 不用转义：后端 normalizeColor 已强制成 [0-9a-f]{6}，破不出属性。
+ */
 function renderTagBadge(tag) {
   const color = tag.color ? `#${tag.color}` : '#64748b';
-  return `<span class="tag" style="background:${color}12;color:${color};border-color:${color}35">${tag.name}</span>`;
+  return `<span class="tag" style="background:${color}12;color:${color};border-color:${color}35">${escapeHtml(tag.name)}</span>`;
 }
 
 // ── 文章卡片（列表用）────────────────────────────────────────
@@ -387,7 +398,8 @@ function renderTimeline(issues, categories) {
     const dateStr = `${month}月${d.getDate()}日`;
     const tagsHtml = tags.slice(0, 3).map(t => {
       const c = t.color ? `#${t.color}` : '#64748b';
-      return `<span class="tl-tag" style="color:${c};background:${c}12;border-color:${c}35">${t.name}</span>`;
+      // 同 renderTagBadge：标签名是注册用户可控的，必须转义
+      return `<span class="tl-tag" style="color:${c};background:${c}12;border-color:${c}35">${escapeHtml(t.name)}</span>`;
     }).join('');
     return `
     <div class="tl-item" data-number="${issue.number}" data-year="${year}" data-month="${month}">

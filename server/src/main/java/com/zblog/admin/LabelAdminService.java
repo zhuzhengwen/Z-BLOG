@@ -134,8 +134,18 @@ public class LabelAdminService {
         if (name.length() > 64) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "标签名过长（最多 64 字）");
         }
+        // 标签名会被前台拼进 HTML（徽章、时间线），而建标签的不只有站长 ——
+        // /api/me/labels 对任何注册用户开放。前端已经转义，这里再挡一道：
+        // 尖括号和引号是注入的必需品，标签名里也从来用不到它们。
+        if (HTML_UNSAFE.matcher(name).find()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "标签名不能包含 < > \" ' \\ 这些字符");
+        }
         return name;
     }
+
+    /** 尖括号、引号、反斜杠，以及控制字符 */
+    private static final java.util.regex.Pattern HTML_UNSAFE =
+            java.util.regex.Pattern.compile("[<>\"'\\\\\\p{Cntrl}]");
 
     private String description(LabelRequest req) {
         String d = req.getDescription() == null ? "" : req.getDescription().trim();

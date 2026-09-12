@@ -3629,10 +3629,9 @@ function openCreateUserDialog() {
 
   openModal('新建用户', fields, async () => {
     const body = readModal(fields);
-    if (!body.login || !body.password) {
-      toast('用户名和密码都要填', true);
-      return;
-    }
+    // 必须 throw 不能 return：弹窗的提交处是「await modalSubmit() 然后 closeModal()」，
+    // 正常返回会照样把窗关掉，用户刚填的内容全丢。抛出去才会被 catch 住、弹窗保留。
+    if (!body.login || !body.password) throw new Error('用户名和密码都要填');
     await api('/users', { method: 'POST', body: JSON.stringify(body) });
     closeModal();
     toast('用户已创建');
