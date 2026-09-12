@@ -3353,13 +3353,18 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 .blog-page .layout > .rail::-webkit-scrollbar { width: 0; height: 0; }
 
 
-/* ── 33.23 顶栏下面不画线，内容自己淡出 ──────────────────────
-   顶栏和正文之间总得有个交代。最早是一条 1px 实线，上一版换成了一条
-   backdrop-filter 的毛玻璃雾带 —— 但要的其实是【内容渐渐透明】：卡片和
-   正文往上滚的时候自己淡掉，而不是被滚动容器的边硬切一刀，也不是在它上面
-   糊一层玻璃。
+/* ── 33.23 顶栏/页脚的边线常驻 + 内容自己淡出 ──────────────────
+   两件事，各管各的：
 
-   所以淡出做在【三栏自己】身上（mask-image），不是盖一层东西：
+   【边线】顶栏下沿和页脚上沿各有一条 1px 实线，任何宽度、滚没滚都在。
+   中途试过「不画线，只靠淡出交代边界」，但顶栏和页脚是版面的上下两头，
+   没有一条硬边就少了一道框，所以线改回常驻。两条线用同一个颜色，
+   页脚原来那条两端渐隐的 ::before 关掉，免得和新的 border-top 重成两道。
+
+   【淡出】内容靠近上下两头时自己渐渐透明，而不是被滚动容器的边硬切一刀。
+   （中间还试过 backdrop-filter 的毛玻璃带，不是要的效果，已删。）
+
+   淡出做在【三栏自己】身上（mask-image），不是盖一层东西：
    · 遮罩跟着元素走，内容怎么滚它都钉在栏的上下沿，正是要的效果；
    · 淡到的是「透明」，露出来的是画布本身，不用去猜背景该填什么颜色
      （画布是带光晕的渐变，填任何固定色都会露馅，明暗两套主题更是各一份）；
@@ -3367,19 +3372,22 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
      这样【没滚的时候】第一张和最后一张卡正好在淡出区之外，不会平白虚掉
      一截，滚起来才淡。栏顶那 24px 的间距则从 .layout 的内边距挪进了列里。
 
-   只在 ≥1201 的外壳里做 —— 那一档三栏各自滚、顶栏和页脚焊在上下两头，
-   淡出才有意义；≤1200 是整页滚动，顶栏仍旧留那条下边框。 */
-@media (max-width: 1200px) {
-  .blog-page .page-frame .header,
-  .blog-page .page-frame .header.is-scrolled {
-    border-bottom: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
-  }
+   淡出只在 ≥1201 的外壳里做 —— 那一档三栏各自滚、顶栏和页脚焊在上下
+   两头，淡出才有意义；≤1200 是整页滚动，没有「栏的上下沿」可言。 */
+
+/* 顶栏下沿：不分宽度、不分滚没滚，一直在 */
+.blog-page .page-frame .header,
+.blog-page .page-frame .header.is-scrolled {
+  border-bottom: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
 }
 
-@media (min-width: 1201px) {
-  .blog-page .page-frame .header,
-  .blog-page .page-frame .header.is-scrolled { border-bottom: none; }
+/* 页脚上沿：同一条线。原来那条两端渐隐的 ::before 关掉，不然是两道 */
+.blog-page .footer {
+  border-top: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
+}
+.blog-page .footer::before { display: none; }
 
+@media (min-width: 1201px) {
   .blog-page .page-frame .layout > .sidebar,
   .blog-page .page-frame .layout > .main,
   .blog-page .page-frame .layout > .rail {
@@ -3687,14 +3695,6 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 @media (max-width: 1279px) {
   .blog-page .header__nav { gap: 2px; padding-left: 0; }
   .blog-page .header__nav-item { padding: 8px 10px; gap: 5px; }
-}
-
-
-/* ── 33.29 页脚上方那条 1px 渐变细线 ─────────────────────────
-   ≥1201 这一档正文是在页脚上沿淡出去的（见 33.23 的遮罩），再压一条线
-   只会把那口气截断，所以这一档把它关掉；≤1200 页脚跟着整页走，线还留着。 */
-@media (min-width: 1201px) {
-  .blog-page .footer::before { display: none; }
 }
 
 
