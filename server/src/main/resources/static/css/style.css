@@ -2539,8 +2539,15 @@ html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
 
   .post-detail__header { padding: 28px 24px 10px; }
   .post-detail__content { padding: 12px 24px 32px; }
-  .post-likers { padding: 16px 24px; }
-  .post-comments { padding: 16px 24px 28px; }
+  /* 这两条得带上 html[data-view="post"]：上面 33.8 节里给点赞区和评论区
+     写的是 html[data-view="post"] .post-likers{padding:24px 64px}，
+     选择器权重比光秃秃的 .post-likers 高，又没有写在任何媒体查询里 ——
+     只改 .post-likers 的话手机上根本盖不住，评论区左右各留着 64px，
+     375 的屏上正文 331px、评论却只剩 201px，被挤成窄窄一条。 */
+  .post-likers,
+  html[data-view="post"] .post-likers { padding: 16px 24px; }
+  .post-comments,
+  html[data-view="post"] .post-comments { padding: 16px 24px 28px; }
   .post-detail__footer { padding: 20px 24px; }
   .post-detail__title { font-size: 1.45rem; }
   .about-page__content { padding: 26px 24px; }
@@ -3672,6 +3679,10 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 .post-like-btn:hover { color: var(--pink); border-color: var(--pink); transform: translateY(-1px); }
 .post-like-btn.is-liked { color: #fff; background: var(--pink); border-color: var(--pink); }
 .post-like-btn:disabled { opacity: .6; cursor: default; transform: none; }
+/* 未登录时这颗按钮是 <button hidden>，但 hidden 只是浏览器默认表里的
+   display:none，作者样式里的 display:inline-flex 权重更高，会把它盖掉 ——
+   结果访客看到的是「点赞」右边挂着一颗空的灰色小胶囊。 */
+.post-like-btn[hidden] { display: none; }
 
 .post-compose { margin-top: 16px; }
 .post-compose__guest {
