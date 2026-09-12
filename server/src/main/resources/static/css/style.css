@@ -3221,8 +3221,15 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
   position: fixed; inset: 0; z-index: 300;
   margin: 0;
   overflow: hidden;
+  /* 必须自带一层底：以前它是页面里的一段，身下是 body 的极光；现在盖在页面
+     【之上】，不铺底就会把下面的顶栏、目录、文章列表整个透出来 */
+  background: var(--bg);
   transition: opacity .5s var(--ease-out), transform .5s var(--ease-out);
 }
+/* 舞台原来按 100vh 撑高，手机端那条 calc(100vh - 56px) 是给「顶栏在上面」
+   留的位置；现在幕布自己就是整屏，撑满父级即可，否则底下露一条缝 */
+.hero-wrap .hero,
+.hero-wrap .hero__stage { height: 100%; min-height: 0; }
 .hero-wrap.collapsed {
   grid-template-rows: 1fr;   /* 撤掉原来的 0fr 收拢，改成整幕淡出 */
   opacity: 0;
@@ -3231,4 +3238,6 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
 }
 /* 幕布在时锁住底下的页面，别让它在后面偷偷滚 */
 html[data-hero="on"], html[data-hero="on"] body { overflow: hidden; }
+/* 幕布是 fixed 铺满的，右边那条为滚动条预留的缝会把页面透出来一道 */
+html[data-hero="on"] { scrollbar-gutter: auto; }
 .hero__scroll { cursor: pointer; }
