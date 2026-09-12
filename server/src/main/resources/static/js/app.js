@@ -1326,6 +1326,7 @@ class App {
     this._railLinks();
     this._railStats();
     this._renderRailTags();
+    this._bindRailFit();
   }
 
   /** 最近 9 张照片。点开走全局灯箱（data-lb-src），不碰照片墙那套下标 */
@@ -1343,6 +1344,7 @@ class App {
           <img src="${escapeHtml(p.thumb || compressImg(p.src, 200))}" alt="${escapeHtml(p.title)}"
             loading="lazy" onerror="this.parentElement.remove()">
         </span>`).join('');
+      this._fitRail();
     } catch (e) {
       el.innerHTML = '<p class="rail-empty">照片加载失败</p>';
     }
@@ -1364,6 +1366,7 @@ class App {
     el.querySelectorAll('.rail-tag').forEach(btn => {
       btn.addEventListener('click', () => this._selectTag(btn.dataset.tagName));
     });
+    this._fitRail();
   }
 
   /** 最新收藏链接。和链接页同一份数据、同一套取数规则 */
@@ -1376,7 +1379,7 @@ class App {
       const res = await fetch(`${base}/api/site/apps`);
       if (res.ok) apps = await res.json();
 
-      const items = (window.ZModules ? window.ZModules.blogLinks(apps) : []).slice(0, 6);
+      const items = (window.ZModules ? window.ZModules.blogLinks(apps) : []).slice(0, 8);
       if (!items.length) { el.innerHTML = '<p class="rail-empty">还没有收藏链接</p>'; return; }
 
       el.innerHTML = items.map(l => {
@@ -1386,17 +1389,67 @@ class App {
           ? 'https://wsrv.nl/?url=' +
             encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico') + '&w=48&output=webp'
           : '';
-        return `<a class="rail-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">
+        // 只留一行标题：域名那行让每条足足高一倍，右栏这点高度花得不值
+        return `<a class="rail-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer"
+          title="${escapeHtml(host || l.url)}">
           ${fav ? `<img class="rail-link__fav" src="${fav}" alt="" loading="lazy" onerror="this.remove()">` : ''}
-          <span class="rail-link__body">
-            <span class="rail-link__name">${escapeHtml(l.title)}</span>
-            ${host ? `<span class="rail-link__host">${escapeHtml(host)}</span>` : ''}
-          </span>
+          <span class="rail-link__name">${escapeHtml(l.title)}</span>
         </a>`;
       }).join('');
+      this._fitRail();
     } catch (e) {
       el.innerHTML = '<p class="rail-empty">链接加载失败</p>';
     }
+  }
+
+
+  /**
+   * 把右栏挤进一屏。
+   *
+   * 四张卡片加起来常常比一屏高一点点，而右栏又是「钉住不动」的那一列 ——
+   * 一旦出滚动条，就得先滚它才能看见网站信息，很别扭。这里在渲染完之后
+   * 量一次：超了就从【标签】和【链接】的尾巴上藏掉几条（谁的卡片高就先削谁），
+   * 直到刚好装下。照片九宫格和网站信息是整体，不参与削减。
+   *
+   * 藏起来的元素只是 hidden，窗口变大时原样放回来，所以大屏能露得更多。
+   * 削到只剩最少几条还是装不下（屏幕实在太矮），那就随它出滚动条 —— 
+   * 内容优先，不再继续吞。
+   */
+  _fitRail() {
+    const rail = document.getElementById('rail');
+    if (!rail) return;
+    // 先全部放出来：窗口变大、或从桌面尺寸缩到手机，藏起来的都得先归位
+    const tags  = Array.from(rail.querySelectorAll('.rail-tag'));
+    const links = Array.from(rail.querySelectorAll('.rail-link'));
+    [...tags, ...links].forEach(el => { el.hidden = false; });
+
+    // 手机端右栏是平铺在正文下方的，本来就跟着整页滚，不用挤
+    if (getComputedStyle(rail).overflowY !== 'auto') return;
+
+    const MIN_TAGS = 3, MIN_LINKS = 2;
+    let t = tags.length, l = links.length;
+    let guard = tags.length + links.length + 2;
+
+    while (rail.scrollHeight > rail.clientHeight + 1 && guard-- > 0) {
+      const tCard = tags[0]  && tags[0].closest('.rail-card');
+      const lCard = links[0] && links[0].closest('.rail-card');
+      const tH = t > MIN_TAGS  && tCard ? tCard.offsetHeight : -1;
+      const lH = l > MIN_LINKS && lCard ? lCard.offsetHeight : -1;
+      if (tH < 0 && lH < 0) break;          // 两边都到底线了，剩下的交给滚动条
+      if (tH >= lH) tags[--t].hidden = true;
+      else          links[--l].hidden = true;
+    }
+  }
+
+  /** 窗口尺寸一变，右栏重挤一次（放大时把藏起来的放回来） */
+  _bindRailFit() {
+    if (this._railFitBound) return;
+    this._railFitBound = true;
+    let timer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => this._fitRail(), 150);
+    });
   }
 
   /** 网站信息里的数字。访客/浏览由 busuanzi 自己填，这里不碰 */
