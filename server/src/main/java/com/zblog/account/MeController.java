@@ -279,7 +279,7 @@ public class MeController {
 
         PhotoRequest req = new PhotoRequest();
         req.setUrl(uploads.store(file));
-        req.setTitle(title == null ? "" : title);
+        req.setTitle(com.zblog.admin.PhotoService.titleOrFileName(title, file.getOriginalFilename()));
         req.setAlbum(album == null ? "" : album);
         req.setDescription(description == null ? "" : description);
         req.setTakenAt(takenAt);

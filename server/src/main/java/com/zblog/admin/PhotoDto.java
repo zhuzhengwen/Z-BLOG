@@ -22,7 +22,14 @@ public class PhotoDto {
     /** 拍摄时间，没填就是空串 */
     private final String takenAt;
     private final String createdAt;
-    /** 上传人昵称（没设昵称回落到 login；owner 为空标「已注销」） */
+    /**
+     * 上传人昵称（没设昵称回落到 login）。
+     *
+     * owner 为空时给【空串】，不是「已注销」—— 空的 owner_id 绝大多数是
+     * 「站长在后台传的站点公共照片」和 V7 之前没有归属的历史照片，把它们
+     * 一律说成「已注销」是假的，相册管理里每张图底下都挂着这三个字。
+     * 前端那边本来就是「有才显示」（v-else-if="p.ownerName"），给空串即可。
+     */
     private final String ownerName;
     /** 上传人登录名，前端要跳作者主页/筛选时用 */
     private final String ownerLogin;
@@ -44,7 +51,7 @@ public class PhotoDto {
         com.zblog.domain.User owner = p.getOwner();
         String ownerLogin = owner == null ? "" : owner.getLogin();
         String ownerName  = owner == null
-                ? "已注销"
+                ? ""
                 : (owner.getName() != null && !owner.getName().isEmpty() ? owner.getName() : owner.getLogin());
 
         int articleNumber = 0;

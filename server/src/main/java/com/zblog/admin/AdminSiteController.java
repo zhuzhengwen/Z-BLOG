@@ -152,7 +152,9 @@ public class AdminSiteController {
     @PostMapping("/photos")
     @ResponseStatus(HttpStatus.CREATED)
     public PhotoDto createPhoto(@RequestBody PhotoRequest req) {
-        return photos.create(req);
+        // 记下上传人 —— 以前这里传的是 null（「不归属任何人」），结果站长自己
+        // 传的每张照片在相册管理里都显示成「已注销」
+        return photos.create(req, currentUser.requireUser());
     }
 
     /**
@@ -171,12 +173,12 @@ public class AdminSiteController {
 
         PhotoRequest req = new PhotoRequest();
         req.setUrl(uploads.store(file));
-        req.setTitle(title == null ? "" : title);
+        req.setTitle(PhotoService.titleOrFileName(title, file.getOriginalFilename()));
         req.setAlbum(album == null ? "" : album);
         req.setDescription(description == null ? "" : description);
         req.setTakenAt(takenAt);
 
-        return photos.create(req);
+        return photos.create(req, currentUser.requireUser());
     }
 
     @PutMapping("/photos/{id}")

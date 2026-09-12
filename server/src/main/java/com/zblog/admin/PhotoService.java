@@ -42,6 +42,24 @@ public class PhotoService {
         this.users = users;
     }
 
+    /**
+     * 上传时没填标题就用原始文件名（去掉扩展名）当标题。
+     *
+     * 存盘后的文件名是一串 UUID，拿它当标题没有意义；而 App 的相册上传本来
+     * 就没有「标题」这一栏，于是每张图在列表里都是「未命名」。原始文件名
+     * （IMG_2034、海边 之类）虽然朴素，至少能认出是哪张。
+     */
+    public static String titleOrFileName(String title, String originalFilename) {
+        if (StringUtils.hasText(title)) return title.trim();
+        if (!StringUtils.hasText(originalFilename)) return "";
+        String name = originalFilename.trim().replace('\\', '/');
+        int slash = name.lastIndexOf('/');
+        if (slash >= 0) name = name.substring(slash + 1);
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) name = name.substring(0, dot);
+        return name.length() > 60 ? name.substring(0, 60) : name;
+    }
+
     /** album 传空表示不限；传具体相册名只看那一个 */
     public List<PhotoDto> list(String album) {
         List<Photo> found = StringUtils.hasText(album)

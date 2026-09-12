@@ -400,6 +400,42 @@ class AdminSiteControllerTest {
 
     @Test
     @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("不填标题就用原始文件名；上传人记的是站长，不是「已注销」")
+    void uploadFallsBackToFileNameAndRecordsOwner() throws Exception {
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "IMG_2034.jpg", "image/jpeg", new byte[]{1, 2, 3});
+
+        // App 的相册上传没有「标题」这一栏，就是这么传的
+        mvc.perform(multipart("/api/admin/photos/upload").file(file).with(csrf())
+                        .param("album", "随手拍"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("IMG_2034"))
+                .andExpect(jsonPath("$.ownerName").value("Z"))
+                .andExpect(jsonPath("$.ownerLogin").value("zhuzhengwen"));
+
+        mvc.perform(get("/api/admin/photos").param("album", "随手拍"))
+                .andExpect(jsonPath("$.items[0].title").value("IMG_2034"))
+                .andExpect(jsonPath("$.items[0].ownerName").value("Z"));
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("没有归属的老照片，上传人给空串而不是「已注销」")
+    void unownedPhotoHasBlankOwnerName() throws Exception {
+        com.zblog.domain.Photo old = new com.zblog.domain.Photo();
+        old.setUrl("/uploads/old.jpg");
+        old.setAlbum("历史");
+        old.setCreatedAt(java.time.Instant.now());
+        old.setOwner(null);                 // V7 之前的照片就是这样
+        photos.save(old);
+
+        mvc.perform(get("/api/admin/photos").param("album", "历史"))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].ownerName").value(""));
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("关掉图片同步到相册后保存文章，正文里那张图的照片记录被清掉")
     void turningOffSyncCleansPhotos() throws Exception {
         mvc.perform(post("/api/admin/photos").with(csrf())
