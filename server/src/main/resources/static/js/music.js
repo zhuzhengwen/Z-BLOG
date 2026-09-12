@@ -124,6 +124,8 @@ function initPlayer() {
   audio.addEventListener('pause',  () => { isPlaying = false; updatePlayBtn() })
   audio.addEventListener('ended',  () => next())
   audio.addEventListener('timeupdate', updateProgress)
+  // 切歌后总时长要立刻更新，不然会挂着上一首的长度
+  audio.addEventListener('loadedmetadata', updateProgress)
 
   // ── 注入 HTML ─────────────────────────────────────────────────
   let isCollapsed = false
@@ -202,6 +204,12 @@ function initPlayer() {
           <div class="mp-progress-wrap">
             <div class="mp-progress" id="mpProgress">
               <div class="mp-progress-fill" id="mpFill"></div>
+            </div>
+            <!-- 播放时间。顶栏胶囊和手机抽屉里放不下，默认 display:none，
+                 只有博客侧栏那张卡片（网易云外链那种版式）把它显出来 -->
+            <div class="mp-times">
+              <span id="mpCur">00:00</span>
+              <span id="mpDur">00:00</span>
             </div>
           </div>
           <div class="mp-controls">
@@ -347,11 +355,21 @@ function initPlayer() {
     updatePlayBtn()
   }
 
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) return '00:00'
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60)
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
+  }
+
   function updateProgress() {
     const fill = document.getElementById('mpFill')
     if (fill && audio.duration) {
       fill.style.width = (audio.currentTime / audio.duration * 100) + '%'
     }
+    const cur = document.getElementById('mpCur')
+    const dur = document.getElementById('mpDur')
+    if (cur) cur.textContent = fmtTime(audio.currentTime)
+    if (dur) dur.textContent = fmtTime(audio.duration)
   }
 
   // ── 全局函数（HTML onclick 调用） ─────────────────────────────
@@ -527,6 +545,8 @@ function initPlayer() {
   height: 3px; background: rgba(0,0,0,.08); border-radius: 2px; cursor: pointer;
 }
 .mp-progress-fill { height: 100%; background: var(--primary, #2563eb); border-radius: 2px; transition: width .2s; }
+/* 时间行：默认不显示 —— 顶栏胶囊和手机抽屉里没地方放；侧栏卡片那套样式会打开它 */
+.mp-times { display: none; }
 .mp-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .mp-btn {
   width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer;

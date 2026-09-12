@@ -3815,3 +3815,79 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 :root,
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"]  { color-scheme: dark; }
+
+
+/* ── 33.32 侧栏音乐卡片：网易云外链那种版式 ────────────────────
+   原来是「圆唱片 + 歌名 + 一条进度 + 一排按钮」各占一行，竖着堆四层，
+   在 258px 的窄栏里显得散。改成网易云外链播放器那种紧凑排法：
+
+     ┌──────────────────────────────┐
+     │ [方形封面]  歌名              │
+     │            歌手               │
+     │            ───●────── 01:12  │   ← 进度 + 时间左右分列
+     │  ⏮   ▶   ⏭              ☰   │
+     └──────────────────────────────┘
+
+   封面从圆唱片改成方形（外链播放器是方的），也就不再转；进度条下面补一行
+   当前时间/总时长（音符那两个 span 由 music.js 注入，默认是藏着的）。
+   颜色仍旧全部走主题令牌，明暗两套都跟着变，不引入网易云的红。 */
+
+.blog-page .layout .sidebar-card--music .mp-bar {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-areas:
+    "cover info"
+    "cover prog"
+    "ctrl  ctrl";
+  align-items: center;
+  gap: 2px 12px;
+  flex-wrap: nowrap;      /* 撤掉原来那套 flex + order 的排法 */
+}
+
+/* 封面：方的、不转、占左边两行 */
+.blog-page .layout .sidebar-card--music .mp-disc {
+  grid-area: cover;
+  width: 56px; height: 56px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  box-shadow: none;
+  align-self: start;
+}
+.blog-page .layout .sidebar-card--music .mp-disc--spin { animation: none; }
+.blog-page .layout .sidebar-card--music #mpCover {
+  width: 56px; height: 56px; border-radius: 8px;
+}
+
+.blog-page .layout .sidebar-card--music .mp-info {
+  grid-area: info; align-self: end; min-width: 0;
+}
+.blog-page .layout .sidebar-card--music .mp-title  { font-size: .86rem; font-weight: 700; }
+.blog-page .layout .sidebar-card--music .mp-artist { font-size: .72rem; }
+
+/* 进度：细一档，和时间行一起占右边第二行 */
+.blog-page .layout .sidebar-card--music .mp-progress-wrap {
+  grid-area: prog; align-self: start; flex-basis: auto;
+}
+.blog-page .layout .sidebar-card--music .mp-progress {
+  height: 3px; border-radius: 999px; background: var(--surface-3);
+}
+.blog-page .layout .sidebar-card--music .mp-progress-fill { border-radius: 999px; }
+
+/* 时间：左当前、右总长，外链播放器就是这么摆的 */
+.blog-page .layout .sidebar-card--music .mp-times {
+  display: flex; justify-content: space-between;
+  margin-top: 5px;
+  font-size: .66rem; font-variant-numeric: tabular-nums;
+  color: var(--text-subtle); letter-spacing: .02em;
+}
+
+/* 控件行：整行居中。这张卡片里歌单是常年摊开的（列表按钮在第 33 节就被
+   display:none 掉了），所以这一行只有上一首/播放/下一首三颗，居中最稳当。 */
+.blog-page .layout .sidebar-card--music .mp-controls {
+  grid-area: ctrl;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-light);
+}
