@@ -3287,16 +3287,14 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
     overscroll-behavior: contain;
     padding: 8px 10px;
   }
-  /* 中间列两侧各引一条通到底的细线：三栏被这两条线缝成一整块版面，
-     而不是三座各自漂着的岛。线画在【滚动容器本身】上，所以内容滚它不动，
-     三栏照旧各滚各的。 */
+  /* 中间列原来左右各引一条通到底的细线（把三栏「缝成一整块」）。
+     那两条线现在去掉了：卡片自己有描边和投影，分栏已经看得出来，
+     再加两条贯穿到底的竖线只是把版面切碎。 */
   .blog-page .page-frame .layout > .main {
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 8px 12px 28px;
-    border-left: 1px solid color-mix(in srgb, var(--text-subtle) 20%, transparent);
-    border-right: 1px solid color-mix(in srgb, var(--text-subtle) 20%, transparent);
   }
 }
 
@@ -3351,14 +3349,49 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 .blog-page .layout > .rail::-webkit-scrollbar { width: 0; height: 0; }
 
 
-/* ── 33.23 顶栏下边框常驻 ──────────────────────────────────────
-   原来只有滚动之后（.is-scrolled）才显出那条线，不滚的时候顶栏和
-   正文之间没有任何界线，一眼看不出哪儿是顶栏；而且整页不滚之后，
-   is-scrolled 得等中间那列滚起来才加得上，首屏永远是没边框的状态。
-   分类菜单也从左栏搬到了顶栏，顶栏更需要一条自己的底线。 */
-.blog-page .page-frame .header,
-.blog-page .page-frame .header.is-scrolled {
-  border-bottom: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
+/* ── 33.23 顶栏下面不再画线，改成一条高斯模糊的雾带 ──────────────
+   顶栏和正文之间总得有个交代，之前用的是一条 1px 的实线。现在换成
+   顶栏下方一条 40px 的模糊带：它盖住列间距那段空白，并且压住三栏
+   【滚动容器的最上沿】—— 卡片往上滚的时候不是被硬生生裁断，而是
+   先糊掉再消失在顶栏底下。
+
+   几个必须这么写的地方：
+   · 雾带是 header 的 ::after，绝对定位在 top:100%，所以 header 得有
+     定位上下文。手机和 ≤1200 那档它本来就是 sticky（自带上下文），
+     只有 ≥1201 的外壳里它是 static，得单独补一条 position:relative ——
+     千万别写在媒体查询外面，那会把窄屏的 sticky 顶栏顶掉，顶栏就不跟
+     着钉在上面了。
+   · 只在 ≥769 生效：手机顶栏是一颗带圆角、左右留边的浮动胶囊，
+     底下横一条通宽的雾带会很怪，那档仍旧留原来的下边框。
+   · mask 让雾带从上到下淡出，否则模糊区的下沿会出现一条硬边。 */
+@media (max-width: 768px) {
+  .blog-page .page-frame .header,
+  .blog-page .page-frame .header.is-scrolled {
+    border-bottom: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
+  }
+}
+
+@media (min-width: 769px) {
+  .blog-page .page-frame .header,
+  .blog-page .page-frame .header.is-scrolled { border-bottom: none; }
+
+  .blog-page .page-frame .header::after {
+    content: '';
+    position: absolute; left: 0; right: 0; top: 100%;
+    height: 40px;
+    pointer-events: none;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    -webkit-mask-image: linear-gradient(to bottom,
+      rgba(0,0,0,1) 0%, rgba(0,0,0,.82) 40%, rgba(0,0,0,.35) 72%, rgba(0,0,0,0) 100%);
+    mask-image: linear-gradient(to bottom,
+      rgba(0,0,0,1) 0%, rgba(0,0,0,.82) 40%, rgba(0,0,0,.35) 72%, rgba(0,0,0,0) 100%);
+  }
+}
+
+@media (min-width: 1201px) {
+  /* 外壳里顶栏是 static，雾带要贴着它下沿就得有这条 */
+  .blog-page .page-frame .header { position: relative; }
 }
 
 /* 分类菜单从左栏搬到了顶栏。第 31 节当年把顶栏导航整条藏了（理由写的是
