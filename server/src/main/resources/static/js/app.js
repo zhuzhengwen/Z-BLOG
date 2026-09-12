@@ -559,8 +559,8 @@ class App {
 
   // ── 加载侧边栏 ─────────────────────────────────────────
   async _loadSidebar() {
-    // 站长名片。版式跟门户首页那张资料卡一致：渐变封面 + 交叠头像 +
-    // 昵称/账号 + 简介 + 元信息行 + 一个通往门户的按钮。
+    // 站长名片。版式跟门户首页那张资料卡一致：头像 + 昵称/账号 +
+    // 简介 + 元信息行 + 一个通往门户的按钮（门户那条彩色封面不要）。
     try {
       const user = await this.api.getProfile();
       const el = document.getElementById('sidebarRepo');
@@ -582,7 +582,6 @@ class App {
           : `<span class="pf-avatar__letter">${escapeHtml((user.name || user.login || '?').charAt(0))}</span>`;
 
         el.innerHTML = `
-          <div class="pf-cover" aria-hidden="true"></div>
           <div class="pf-body">
             <div class="pf-avatar">${avatarHtml}</div>
             <div class="pf-names">
@@ -1321,21 +1320,32 @@ class App {
   // 也绝不挡住主内容 —— 所以 _init 里不 await 它。
   async _loadRail() {
     if (!document.getElementById('rail')) return;
-    this._railPhotoCount();
+    this._railPhotos();
     this._railLinks();
     this._railStats();
     this._renderRailTags();
     this._bindRailFit();
   }
 
-  /** 照片张数。九宫格那张卡去掉了，这里只为站点信息里的「照片」数取一次 */
-  async _railPhotoCount() {
-    const el = document.getElementById('railStatPhotos');
+  /** 最近 9 张照片。点开走全局灯箱（data-lb-src），不碰照片墙那套下标 */
+  async _railPhotos() {
+    const el = document.getElementById('railPhotos');
     if (!el) return;
     try {
-      const photos = await loadAlbumPhotos();
-      el.textContent = photos.length;
-    } catch (e) { /* 取不到就留着占位的破折号 */ }
+      const photos = (await loadAlbumPhotos()).sort((a, b) => b.ts - a.ts);
+      const n = document.getElementById('railStatPhotos');
+      if (n) n.textContent = photos.length;
+      const nine = photos.slice(0, 9);
+      if (!nine.length) { el.innerHTML = '<p class="rail-empty">还没有照片</p>'; return; }
+      el.innerHTML = nine.map(p => `
+        <span class="rail-photo" data-lb-src="${escapeHtml(p.src)}" title="${escapeHtml(p.title)}">
+          <img src="${escapeHtml(p.thumb || compressImg(p.src, 200))}" alt="${escapeHtml(p.title)}"
+            loading="lazy" onerror="this.parentElement.remove()">
+        </span>`).join('');
+      this._fitRail();
+    } catch (e) {
+      el.innerHTML = '<p class="rail-empty">照片加载失败</p>';
+    }
   }
 
   /** 标签分类。数据来自 _loadTags 已经算好的 repoTags，不重复请求 */

@@ -39,7 +39,7 @@
        真要用 Inter / Space Grotesk，把字体文件放进 /fonts 自托管。 -->
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=20260912p">
+  <link rel="stylesheet" href="css/style.css?v=20260912q">
   <!-- highlight.js -->
   <link id="hljsLight" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
   <link id="hljsDark"  rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
@@ -190,8 +190,18 @@
     </div>
   </main>
 
-  <!-- 右侧信息栏：标签分类 / 最新链接 / 音乐 -->
+  <!-- 右侧信息栏：最近照片 / 标签分类 / 最新链接 / 音乐 -->
   <aside class="rail" id="rail">
+
+    <!-- 最近照片：九宫格 -->
+    <div class="sidebar-card rail-card">
+      <p class="rail-card__head"><span class="rail-card__label">最近照片</span></p>
+      <div class="rail-photos" id="railPhotos">
+        <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
+        <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
+        <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
+      </div>
+    </div>
 
     <!-- 文章标签分类 -->
     <div class="sidebar-card rail-card">
@@ -203,10 +213,7 @@
 
     <!-- 最新收藏链接 -->
     <div class="sidebar-card rail-card">
-      <p class="rail-card__head">
-        <span class="rail-card__label">最新链接</span>
-        <a class="rail-card__more" href="#/category/link">全部</a>
-      </p>
+      <p class="rail-card__head"><span class="rail-card__label">最新链接</span></p>
       <div class="rail-links" id="railLinks">
         <div class="skeleton skeleton--line"></div>
       </div>
@@ -357,7 +364,7 @@
 </script>
 <script src="js/music.js?v=20260912i"></script>
 <script src="js/modules.js?v=20260831d"></script>
-<script src="js/app.js?v=20260912o"></script>
+<script src="js/app.js?v=20260912q"></script>
 <script src="js/effects.js?v=20260912k"></script>
 
 </body>
