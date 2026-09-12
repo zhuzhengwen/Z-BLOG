@@ -3268,7 +3268,9 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
     min-height: 0;
     align-items: stretch;
     overflow: hidden;
-    padding: 24px 36px 20px !important;
+    /* 顶部那 24px 挪到三栏自己身上去了（见下面 padding-top:32），
+       否则「列顶 + 淡出区」会把第一张卡的上沿吃掉一截 */
+    padding: 8px 36px 20px !important;
   }
 
   /* 三栏各滚各的：overscroll-behavior:contain 让某一栏滚到底时
@@ -3285,7 +3287,9 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
     height: 100%; max-height: none;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 8px 10px;
+    /* 上下内边距要 ≥ 淡出的长度（32 / 28，见 33.23）：没滚的时候第一张和
+       最后一张卡正好落在淡出区之外，不会平白虚掉一截；滚起来才淡。 */
+    padding: 32px 10px 28px;
   }
   /* 中间列原来左右各引一条通到底的细线（把三栏「缝成一整块」）。
      那两条线现在去掉了：卡片自己有描边和投影，分栏已经看得出来，
@@ -3294,7 +3298,7 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 8px 12px 28px;
+    padding: 32px 12px 28px;
   }
 }
 
@@ -3349,49 +3353,43 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 .blog-page .layout > .rail::-webkit-scrollbar { width: 0; height: 0; }
 
 
-/* ── 33.23 顶栏下面不再画线，改成一条高斯模糊的雾带 ──────────────
-   顶栏和正文之间总得有个交代，之前用的是一条 1px 的实线。现在换成
-   顶栏下方一条 40px 的模糊带：它盖住列间距那段空白，并且压住三栏
-   【滚动容器的最上沿】—— 卡片往上滚的时候不是被硬生生裁断，而是
-   先糊掉再消失在顶栏底下。
+/* ── 33.23 顶栏下面不画线，内容自己淡出 ──────────────────────
+   顶栏和正文之间总得有个交代。最早是一条 1px 实线，上一版换成了一条
+   backdrop-filter 的毛玻璃雾带 —— 但要的其实是【内容渐渐透明】：卡片和
+   正文往上滚的时候自己淡掉，而不是被滚动容器的边硬切一刀，也不是在它上面
+   糊一层玻璃。
 
-   几个必须这么写的地方：
-   · 雾带是 header 的 ::after，绝对定位在 top:100%，所以 header 得有
-     定位上下文。手机和 ≤1200 那档它本来就是 sticky（自带上下文），
-     只有 ≥1201 的外壳里它是 static，得单独补一条 position:relative ——
-     千万别写在媒体查询外面，那会把窄屏的 sticky 顶栏顶掉，顶栏就不跟
-     着钉在上面了。
-   · 只在 ≥769 生效：手机顶栏是一颗带圆角、左右留边的浮动胶囊，
-     底下横一条通宽的雾带会很怪，那档仍旧留原来的下边框。
-   · mask 让雾带从上到下淡出，否则模糊区的下沿会出现一条硬边。 */
-@media (max-width: 768px) {
+   所以淡出做在【三栏自己】身上（mask-image），不是盖一层东西：
+   · 遮罩跟着元素走，内容怎么滚它都钉在栏的上下沿，正是要的效果；
+   · 淡到的是「透明」，露出来的是画布本身，不用去猜背景该填什么颜色
+     （画布是带光晕的渐变，填任何固定色都会露馅，明暗两套主题更是各一份）；
+   · 上沿淡 32px、下沿淡 28px；三栏的上下内边距跟着设成同样的数，
+     这样【没滚的时候】第一张和最后一张卡正好在淡出区之外，不会平白虚掉
+     一截，滚起来才淡。栏顶那 24px 的间距则从 .layout 的内边距挪进了列里。
+
+   只在 ≥1201 的外壳里做 —— 那一档三栏各自滚、顶栏和页脚焊在上下两头，
+   淡出才有意义；≤1200 是整页滚动，顶栏仍旧留那条下边框。 */
+@media (max-width: 1200px) {
   .blog-page .page-frame .header,
   .blog-page .page-frame .header.is-scrolled {
     border-bottom: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
   }
 }
 
-@media (min-width: 769px) {
+@media (min-width: 1201px) {
   .blog-page .page-frame .header,
   .blog-page .page-frame .header.is-scrolled { border-bottom: none; }
 
-  .blog-page .page-frame .header::after {
-    content: '';
-    position: absolute; left: 0; right: 0; top: 100%;
-    height: 40px;
-    pointer-events: none;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+  .blog-page .page-frame .layout > .sidebar,
+  .blog-page .page-frame .layout > .main,
+  .blog-page .page-frame .layout > .rail {
     -webkit-mask-image: linear-gradient(to bottom,
-      rgba(0,0,0,1) 0%, rgba(0,0,0,.82) 40%, rgba(0,0,0,.35) 72%, rgba(0,0,0,0) 100%);
+      rgba(0,0,0,0) 0, rgba(0,0,0,1) 32px,
+      rgba(0,0,0,1) calc(100% - 28px), rgba(0,0,0,0) 100%);
     mask-image: linear-gradient(to bottom,
-      rgba(0,0,0,1) 0%, rgba(0,0,0,.82) 40%, rgba(0,0,0,.35) 72%, rgba(0,0,0,0) 100%);
+      rgba(0,0,0,0) 0, rgba(0,0,0,1) 32px,
+      rgba(0,0,0,1) calc(100% - 28px), rgba(0,0,0,0) 100%);
   }
-}
-
-@media (min-width: 1201px) {
-  /* 外壳里顶栏是 static，雾带要贴着它下沿就得有这条 */
-  .blog-page .page-frame .header { position: relative; }
 }
 
 /* 分类菜单从左栏搬到了顶栏。第 31 节当年把顶栏导航整条藏了（理由写的是
@@ -3692,32 +3690,11 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 }
 
 
-/* ── 33.29 页脚上方同样一条高斯模糊雾带 ────────────────────────
-   和顶栏那条对称：正文往下滚出视野时，先在页脚上沿糊掉再消失，
-   而不是被滚动容器的下边硬切一刀。
-
-   · 只在 ≥1201 的外壳里做。那一档页脚是焊在底部的（flex: 0 0 auto），
-     三栏在它上面各自滚，雾带才有东西可糊；≤1200 页脚跟着整页走，
-     它上面的内容是静止的，糊一条只会平白虚掉一段正文，那档保持原样。
-   · 用 ::after —— ::before 已经被页脚顶上那条 1px 渐变细线占了；那条线
-     在这一档换成雾带，所以顺手关掉，否则线和雾会叠在一起。
-   · .footer 自己已经是 position: relative（见「页脚」那节），不用再补。 */
-
+/* ── 33.29 页脚上方那条 1px 渐变细线 ─────────────────────────
+   ≥1201 这一档正文是在页脚上沿淡出去的（见 33.23 的遮罩），再压一条线
+   只会把那口气截断，所以这一档把它关掉；≤1200 页脚跟着整页走，线还留着。 */
 @media (min-width: 1201px) {
   .blog-page .footer::before { display: none; }
-
-  .blog-page .footer::after {
-    content: '';
-    position: absolute; left: 0; right: 0; bottom: 100%;
-    height: 40px;
-    pointer-events: none;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    -webkit-mask-image: linear-gradient(to top,
-      rgba(0,0,0,1) 0%, rgba(0,0,0,.82) 40%, rgba(0,0,0,.35) 72%, rgba(0,0,0,0) 100%);
-    mask-image: linear-gradient(to top,
-      rgba(0,0,0,1) 0%, rgba(0,0,0,.82) 40%, rgba(0,0,0,.35) 72%, rgba(0,0,0,0) 100%);
-  }
 }
 
 
