@@ -40,16 +40,21 @@
 
           <!-- 普通消息 / 图片消息 -->
           <view v-else :key="m.id" :id="'m-'+m.id" class="msg" :class="m.mine ? 'msg--mine' : 'msg--peer'">
-            <!-- 头像永远放第一个：自己的消息整行 row-reverse，头像自然翻到最右 -->
+            <!-- 头像永远放第一个：自己的消息整行 row-reverse，头像自然翻到最右。
+                 头像可点：点对方的进对方资料页，点自己的进自己的（和朋友圈一致）。
+                 .stop 是必须的 —— 消息区整块挂着 @click="closeAllPanels"，
+                 不拦住的话点头像会连带把面板收掉。 -->
             <block v-if="!m.mine">
-              <image v-if="peerAvatar" class="msg__avatar" :src="fullUrl(peerAvatar)" mode="aspectFill" />
-              <view v-else class="msg__avatar msg__avatar--empty">
+              <image v-if="peerAvatar" class="msg__avatar" :src="fullUrl(peerAvatar)" mode="aspectFill"
+                @click.stop="goProfile" />
+              <view v-else class="msg__avatar msg__avatar--empty" @click.stop="goProfile">
                 <text class="msg__avatar-letter">{{ initial(peerName) }}</text>
               </view>
             </block>
             <block v-else>
-              <image v-if="myAvatar" class="msg__avatar" :src="fullUrl(myAvatar)" mode="aspectFill" />
-              <view v-else class="msg__avatar msg__avatar--empty msg__avatar--me">
+              <image v-if="myAvatar" class="msg__avatar" :src="fullUrl(myAvatar)" mode="aspectFill"
+                @click.stop="goMyProfile" />
+              <view v-else class="msg__avatar msg__avatar--empty msg__avatar--me" @click.stop="goMyProfile">
                 <text class="msg__avatar-letter">{{ initial(myName) }}</text>
               </view>
             </block>
@@ -221,7 +226,14 @@ export default {
       return getServer().replace(/\/$/, '') + u
     },
     goProfile() {
+      if (!this.peerLogin) return
       uni.navigateTo({ url: '/pages/user-profile/user-profile?login=' + encodeURIComponent(this.peerLogin) })
+    },
+    /** 点自己的头像进自己的资料页（那边 relation === 'self'，按「我」来渲染） */
+    goMyProfile() {
+      const me = getLogin()
+      if (!me) return
+      uni.navigateTo({ url: '/pages/user-profile/user-profile?login=' + encodeURIComponent(me) })
     },
 
     // ── 消息类型判断 ──────────────────────────────────────
