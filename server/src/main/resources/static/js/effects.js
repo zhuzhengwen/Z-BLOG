@@ -15,11 +15,21 @@
     ? escapeHtml
     : s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  /* 桌面端整页不滚，滚的是中间那一列（.main 自己带 overflow:auto）。
+     手机端仍是整页滚，这里返回 null，调用方退回 window。 */
+  function scrollHost() {
+    const m = document.getElementById('main');
+    if (!m) return null;
+    const oy = getComputedStyle(m).overflowY;
+    return (oy === 'auto' || oy === 'scroll') ? m : null;
+  }
   /* 瞬移到页顶：临时关掉全局 scroll-behavior:smooth，避免平滑滚动造成的跳动 */
   function jumpTop() {
     const html = document.documentElement;
     const prev = html.style.scrollBehavior;
     html.style.scrollBehavior = 'auto';
+    const h = scrollHost();
+    if (h) h.scrollTop = 0;
     window.scrollTo(0, 0);
     html.style.scrollBehavior = prev;
   }
@@ -36,7 +46,7 @@
   /* ══ 1. 巨幕 Hero ═══════════════════════════════════════ */
   let heroWrap = null;
   let typeTimer = null;
-  let heroEverLeft = false;
+  let heroKilled = false;
 
   function isHome() {
     const path = (location.hash || '#/').slice(1).split('?')[0];
@@ -47,6 +57,10 @@
     const frame = document.querySelector('.page-frame');
     const layout = frame && frame.querySelector('.layout');
     if (!frame || !layout || document.getElementById('auroraHero')) return;
+    /* 巨幕是【一次性】的：只在首页首次进站铺一屏，关掉之后这辈子不再出现。
+       以前它是页面顶部的一段内容，滚回去还能看见；现在整页不滚了，
+       它改成盖在最上层的一张幕布，落下就从 DOM 里摘掉。 */
+    if (heroKilled || !isHome()) { heroKilled = true; return; }
 
     const cfg = getCfg();
     // 「关于」页由后台的页面搭建器维护，比外链一个代码仓库更该是这里的第二个按钮
@@ -55,7 +69,7 @@
     const outSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>';
 
     heroWrap = document.createElement('div');
-    heroWrap.className = 'hero-wrap' + (isHome() ? '' : ' collapsed');
+    heroWrap.className = 'hero-wrap';
     heroWrap.id = 'auroraHero';
     heroWrap.innerHTML = `
       <section class="hero">
@@ -82,27 +96,44 @@
     /* 巨幕挂在 .page-frame 之前、作为 body 直接子元素：
        摆脱玻璃画布的 max-width / overflow-x:clip / backdrop 裁剪，得以铺满整屏 */
     document.body.insertBefore(heroWrap, frame);
+    document.documentElement.setAttribute('data-hero', 'on');
 
     const readBtn = document.getElementById('heroReadBtn');
-    if (readBtn) {
-      readBtn.addEventListener('click', e => {
-        e.preventDefault();
-        layout.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
-      });
-    }
+    if (readBtn) readBtn.addEventListener('click', e => { e.preventDefault(); killHero(); });
+
+    /* 往下滚一下 / 往上划一下 / 点那个滚动提示，都当作「进站」*/
+    heroWrap.addEventListener('wheel', e => { if (e.deltaY > 0) killHero(); }, { passive: true });
+    const scrollHint = heroWrap.querySelector('.hero__scroll');
+    if (scrollHint) scrollHint.addEventListener('click', killHero);
+    let ty0 = null;
+    heroWrap.addEventListener('touchstart', e => { ty0 = e.touches[0].clientY; }, { passive: true });
+    heroWrap.addEventListener('touchend', e => {
+      if (ty0 == null) return;
+      const dy = (e.changedTouches[0] || {}).clientY - ty0;
+      ty0 = null;
+      if (dy < -40) killHero();
+    }, { passive: true });
 
     startTypewriter();
     bindHeroParallax();
   }
 
-  function syncHero() {
+  /* 落幕：淡出后直接从 DOM 移除，并把 heroKilled 焊死，谁也别想再把它请回来 */
+  function killHero() {
     if (!heroWrap) return;
-    if (!isHome()) {
-      heroEverLeft = true;
-      heroWrap.classList.add('collapsed');
-    } else if (heroEverLeft) {
-      heroWrap.classList.add('collapsed');
-    }
+    heroKilled = true;
+    clearTimeout(typeTimer);
+    const el = heroWrap;
+    heroWrap = null;
+    document.documentElement.removeAttribute('data-hero');
+    el.classList.add('collapsed');
+    setTimeout(() => el.remove(), 640);
+  }
+
+  function syncHero() {
+    /* 离开首页（点了「关于我」、某个分类…）幕布同样落下。
+       注意别把首页这一次也算进去：_route 首次跑的就是首页。 */
+    if (!isHome()) killHero();
   }
 
   /* 打字机副标题 */
@@ -171,20 +202,25 @@
       <span class="backtop-arrow">↑</span>`;
     document.body.appendChild(fab);
     fab.addEventListener('click', () =>
-      window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }));
+      (scrollHost() || window).scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }));
 
     const ring = fab.querySelector('.backtop-ring');
     const onScroll = throttleRaf(() => {
+      const host = scrollHost();
       const doc = document.documentElement;
-      const max = doc.scrollHeight - window.innerHeight;
-      const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      const y   = host ? host.scrollTop : window.scrollY;
+      const max = host ? host.scrollHeight - host.clientHeight
+                       : doc.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, y / max) : 0;
       bar.style.transform = `scaleX(${p})`;
       const header = document.querySelector('.page-frame .header');
-      if (header) header.classList.toggle('is-scrolled', window.scrollY > 12);
-      fab.classList.toggle('show', window.scrollY > 560);
+      if (header) header.classList.toggle('is-scrolled', y > 12);
+      fab.classList.toggle('show', y > 560);
       if (ring) ring.style.strokeDashoffset = RING_LEN * (1 - p);
     });
-    window.addEventListener('scroll', onScroll, { passive: true });
+    /* scroll 事件不冒泡，但会【捕获】：挂在 document 上，
+       整页滚（手机）和中间那列滚（桌面）用同一个回调 */
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('resize', onScroll, { passive: true });
     onScroll();
   }

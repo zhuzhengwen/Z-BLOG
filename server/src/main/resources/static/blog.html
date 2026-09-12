@@ -13,6 +13,10 @@
   <!-- 防止主题闪烁：在 CSS 之前读取本地存储 -->
   <script>
     (function(){
+      /* 全屏外壳（整页不滚、只滚中间列）只属于博客页。
+         style.css 门户和照片墙也在用，那两页仍要正常的整页滚动，
+         所以外壳相关的规则一律挂在 html.blog-page 下面。 */
+      document.documentElement.classList.add('blog-page');
       var t = localStorage.getItem('zblog-theme');
       var d = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       if (t === 'dark' || (!t && d)) document.documentElement.setAttribute('data-theme','dark');
@@ -25,13 +29,17 @@
     })();
   </script>
 
-  <!-- Fonts：Latin 展示字体（中文回退系统栈，display=swap 不阻塞渲染） -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <!-- Fonts：不再外链 Google Fonts。
+       fonts.googleapis.com 在国内不可达，而 <head> 里的 <link rel=stylesheet>
+       是【阻塞首屏渲染】的 —— 浏览器要一直等到连接超时才画第一帧，国内访客
+       每次打开博客都先白屏几秒。（display=swap 只管字体加载期的文字闪烁，
+       管不到样式表本身的阻塞，别被它误导。）
+       --font-serif / --font-display 的回退栈里本来就有 -apple-system 和
+       PingFang SC，去掉外链后直接落到系统字体，中文观感不变。
+       真要用 Inter / Space Grotesk，把字体文件放进 /fonts 自托管。 -->
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=20260910d">
+  <link rel="stylesheet" href="css/style.css?v=20260912a">
   <!-- highlight.js -->
   <link id="hljsLight" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
   <link id="hljsDark"  rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
@@ -147,6 +155,58 @@
     </div>
   </main>
 
+  <!-- 右侧信息栏：最近照片 / 标签分类 / 最新链接 / 网站信息 -->
+  <aside class="rail" id="rail">
+
+    <!-- 最近照片：九宫格 -->
+    <div class="sidebar-card rail-card">
+      <p class="sidebar-card__title">
+        最近照片
+        <a class="rail-card__more" href="#/photos">全部</a>
+      </p>
+      <div class="rail-photos" id="railPhotos">
+        <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
+        <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
+        <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
+      </div>
+    </div>
+
+    <!-- 文章标签分类 -->
+    <div class="sidebar-card rail-card">
+      <p class="sidebar-card__title">标签分类</p>
+      <div class="rail-tags" id="railTags">
+        <div class="skeleton skeleton--line"></div>
+      </div>
+    </div>
+
+    <!-- 最新收藏链接 -->
+    <div class="sidebar-card rail-card">
+      <p class="sidebar-card__title">
+        最新链接
+        <a class="rail-card__more" href="#/category/link">全部</a>
+      </p>
+      <div class="rail-links" id="railLinks">
+        <div class="skeleton skeleton--line"></div>
+      </div>
+    </div>
+
+    <!-- 网站信息。busuanzi 的挂载点必须在页面里静态存在，
+         它的脚本加载完就去找这几个 id，事后再用 JS 插就再也填不上了。 -->
+    <div class="sidebar-card rail-card">
+      <p class="sidebar-card__title">网站信息</p>
+      <ul class="rail-info">
+        <li><span>文章</span><b id="railStatPosts">—</b></li>
+        <li><span>标签</span><b id="railStatTags">—</b></li>
+        <li><span>照片</span><b id="railStatPhotos">—</b></li>
+        <li><span>访客</span><b id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv">—</span></b></li>
+        <li><span>浏览</span><b id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv">—</span></b></li>
+        <li><span>建站</span><b id="railStatSince">—</b></li>
+      </ul>
+      <p class="rail-info__runtime" id="railRuntime"></p>
+    </div>
+
+  </aside>
+
 </div>
 
 <!-- ── Footer ──────────────────────────────────────────── -->
@@ -236,13 +296,16 @@
   // 运行时间
   (function() {
     const el = document.getElementById('siteRuntime');
-    if (!el) return;
+    const railEl = document.getElementById('railRuntime');
+    if (!el && !railEl) return;
     const tick = () => {
       const start = new Date(CONFIG.siteStartDate || '2026-03-26');
       const s = Math.floor((Date.now() - start) / 1000);
       const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600),
             m = Math.floor((s % 3600) / 60), sec = s % 60;
-      el.textContent = `运行 ${d} 天 ${h} 时 ${m} 分 ${sec} 秒`;
+      const txt = `运行 ${d} 天 ${h} 时 ${m} 分 ${sec} 秒`;
+      if (el) el.textContent = txt;
+      if (railEl) railEl.textContent = txt;
     };
     document.addEventListener('DOMContentLoaded', () => { tick(); setInterval(tick, 1000); });
   })();
@@ -283,8 +346,8 @@
 </script>
 <script src="js/music.js?v=20260910e"></script>
 <script src="js/modules.js?v=20260831d"></script>
-<script src="js/app.js?v=20260908c"></script>
-<script src="js/effects.js?v=20260824a"></script>
+<script src="js/app.js?v=20260912a"></script>
+<script src="js/effects.js?v=20260912a"></script>
 
 </body>
 </html>

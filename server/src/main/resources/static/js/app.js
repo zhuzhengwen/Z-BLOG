@@ -52,6 +52,8 @@ class App {
     await this._loadSiteConfig();
     await Promise.all([this._loadSidebar(), this._loadTags()]);
     this._route();
+    // 右侧信息栏不参与首屏，晾在后面慢慢填
+    this._loadRail();
   }
 
   /**
@@ -299,6 +301,8 @@ class App {
     // 标签不放侧边栏，而是放在链接页主内容区
     // 如果链接页当前开着，顺手填充标签区块
     this._renderTagsSection();
+    // 右栏的标签卡片吃的是同一份 repoTags，算完就一起刷
+    this._renderRailTags();
   }
 
   // ── 路由 ───────────────────────────────────────────────
@@ -1309,6 +1313,104 @@ class App {
   nextPage() {
     if (!this.lastHasNext) return;
     this._gotoPage(this.page + 1);
+  }
+
+  // ── 右侧信息栏 ─────────────────────────────────────────
+  //
+  // 四张卡片：最近照片九宫格 / 标签分类 / 最新链接 / 网站信息。
+  // 三块数据各自独立请求，谁失败谁自己显示空态，不互相拖累，
+  // 也绝不挡住主内容 —— 所以 _init 里不 await 它。
+  async _loadRail() {
+    if (!document.getElementById('rail')) return;
+    this._railPhotos();
+    this._railLinks();
+    this._railStats();
+    this._renderRailTags();
+  }
+
+  /** 最近 9 张照片。点开走全局灯箱（data-lb-src），不碰照片墙那套下标 */
+  async _railPhotos() {
+    const el = document.getElementById('railPhotos');
+    if (!el) return;
+    try {
+      const photos = (await loadAlbumPhotos()).sort((a, b) => b.ts - a.ts);
+      const n = document.getElementById('railStatPhotos');
+      if (n) n.textContent = photos.length;
+      const nine = photos.slice(0, 9);
+      if (!nine.length) { el.innerHTML = '<p class="rail-empty">还没有照片</p>'; return; }
+      el.innerHTML = nine.map(p => `
+        <span class="rail-photo" data-lb-src="${escapeHtml(p.src)}" title="${escapeHtml(p.title)}">
+          <img src="${escapeHtml(p.thumb || compressImg(p.src, 200))}" alt="${escapeHtml(p.title)}"
+            loading="lazy" onerror="this.parentElement.remove()">
+        </span>`).join('');
+    } catch (e) {
+      el.innerHTML = '<p class="rail-empty">照片加载失败</p>';
+    }
+  }
+
+  /** 标签分类。数据来自 _loadTags 已经算好的 repoTags，不重复请求 */
+  _renderRailTags() {
+    const el = document.getElementById('railTags');
+    if (!el) return;
+    const tags = this.repoTags || [];
+    const n = document.getElementById('railStatTags');
+    if (n) n.textContent = tags.length;
+    if (!tags.length) { el.innerHTML = '<p class="rail-empty">还没有标签</p>'; return; }
+    el.innerHTML = tags.slice(0, 18).map(t => `
+      <button class="rail-tag" data-tag-name="${escapeHtml(t.name)}" style="--tc:#${escapeHtml(t.color)}">
+        <span class="rail-tag__name">${escapeHtml(t.name)}</span>
+        <span class="rail-tag__count">${t.count >= 100 ? '99+' : t.count}</span>
+      </button>`).join('');
+    el.querySelectorAll('.rail-tag').forEach(btn => {
+      btn.addEventListener('click', () => this._selectTag(btn.dataset.tagName));
+    });
+  }
+
+  /** 最新收藏链接。和链接页同一份数据、同一套取数规则 */
+  async _railLinks() {
+    const el = document.getElementById('railLinks');
+    if (!el) return;
+    try {
+      let apps = [];
+      const base = (CONFIG.apiBase || '/').replace(/\/$/, '');
+      const res = await fetch(`${base}/api/site/apps`);
+      if (res.ok) apps = await res.json();
+
+      const items = (window.ZModules ? window.ZModules.blogLinks(apps) : []).slice(0, 6);
+      if (!items.length) { el.innerHTML = '<p class="rail-empty">还没有收藏链接</p>'; return; }
+
+      el.innerHTML = items.map(l => {
+        let host = '';
+        try { host = new URL(l.url).hostname.replace(/^www\./, ''); } catch (e) { /* 非法地址没有 host */ }
+        const fav = host
+          ? 'https://wsrv.nl/?url=' +
+            encodeURIComponent('https://icons.duckduckgo.com/ip3/' + host + '.ico') + '&w=48&output=webp'
+          : '';
+        return `<a class="rail-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">
+          ${fav ? `<img class="rail-link__fav" src="${fav}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+          <span class="rail-link__body">
+            <span class="rail-link__name">${escapeHtml(l.title)}</span>
+            ${host ? `<span class="rail-link__host">${escapeHtml(host)}</span>` : ''}
+          </span>
+        </a>`;
+      }).join('');
+    } catch (e) {
+      el.innerHTML = '<p class="rail-empty">链接加载失败</p>';
+    }
+  }
+
+  /** 网站信息里的数字。访客/浏览由 busuanzi 自己填，这里不碰 */
+  async _railStats() {
+    const since = document.getElementById('railStatSince');
+    if (since) {
+      const d = new Date(CONFIG.siteStartDate || '2026-03-26');
+      since.textContent = isNaN(d) ? '—' : `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+    }
+    const posts = document.getElementById('railStatPosts');
+    if (posts) {
+      const total = await this.api.getTotalCount();
+      posts.textContent = total == null ? '—' : total;
+    }
   }
 
 }
