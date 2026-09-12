@@ -3041,15 +3041,6 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
   padding-right: 4px;
 }
 
-/* 边框：--border-light 在白底上几乎是白的，卡片糊成一片看不出边界。
-   改用 text-subtle 兑出来的灰，亮暗两套主题都自动跟着走。 */
-.blog-page .layout .sidebar-card {
-  border: 1px solid color-mix(in srgb, var(--text-subtle) 30%, transparent);
-}
-.blog-page .layout .sidebar-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
-  box-shadow: 0 6px 20px -14px color-mix(in srgb, var(--primary) 60%, transparent);
-}
 .rail-card {
   padding: 14px;
   border-radius: 14px;
@@ -3379,11 +3370,14 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   transition:
+    transform .35s var(--bounce),
     box-shadow .35s ease,
     border-color .3s ease,
     background .3s ease;
 }
 .blog-page .layout .sidebar-card:hover {
+  /* 和列表卡片一样抬起来，光有描边和阴影少半截意思 */
+  transform: translateY(-5px);
   background: var(--surface);
   border-color: color-mix(in srgb, var(--primary) 40%, var(--border-light));
   box-shadow:
@@ -3505,21 +3499,24 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 }
 .pf-meta a:hover { color: var(--mint-deep); text-decoration: underline; }
 
+/* 深色实心按钮，跟改版前的 .sidebar-card__home-btn 一个样：
+   平时是 --text 的黑，悬停换成主色渐变 + 抬一下 */
 .pf-btn {
   align-self: stretch;
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  height: 36px; border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--text-subtle) 28%, transparent);
-  background: var(--surface-2);
-  color: var(--text); font-size: .82rem; font-weight: 600;
-  transition: background .2s ease, border-color .2s ease, transform .18s var(--bounce);
+  height: 38px; border: none; border-radius: var(--radius-pill);
+  background: var(--text);
+  color: #fff; font-size: .82rem; font-weight: 700;
+  transition: background .3s ease, transform .2s var(--bounce), box-shadow .25s ease;
 }
 .pf-btn:hover {
-  text-decoration: none; transform: translateY(-1px);
-  background: var(--mint-soft);
-  border-color: color-mix(in srgb, var(--mint-deep) 45%, transparent);
-  color: var(--mint-deep);
+  text-decoration: none; color: #fff;
+  background: var(--grad-primary);
+  box-shadow: var(--shadow-mint);
+  transform: translateY(-2px);
 }
+:root[data-theme="dark"] .pf-btn { background: var(--surface-3); }
+:root[data-theme="dark"] .pf-btn:hover { background: var(--grad-primary); }
 
 
 /* ── 33.26 音乐卡片：歌单直接摊开 ────────────────────────────
@@ -3599,3 +3596,9 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
    卡片一律不压缩，超了就老老实实交给那一栏自己滚。 */
 .blog-page .layout > .sidebar > *,
 .blog-page .layout > .rail > * { flex-shrink: 0; }
+
+/* 卡片之间留一口气：第 31 节把 .sidebar 的 gap 压成了 0（那时侧栏卡片
+   是无边框、靠一条分隔线隔开的），现在卡片各有边框和阴影，挨着会发闷。
+   左右两栏用同一个值，免得一边松一边紧。 */
+.blog-page .layout > .sidebar,
+.blog-page .layout > .rail { gap: 18px; }
