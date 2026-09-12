@@ -3770,3 +3770,48 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   background: var(--surface-2); border: 1px solid var(--border);
   font-size: .82em; font-family: inherit;
 }
+
+
+/* ── 33.30 触摸设备上不要「悬停态」──────────────────────────────
+   卡片的悬停态是主色描边 + 主色光环（.moment-card:hover /
+   .sidebar-card:hover）。而这一版的主色是 #1A1A1A —— 近乎黑。
+
+   鼠标那边没问题，问题出在【手指】：触摸屏上 :hover 不是划过就走，而是
+   点过、甚至只是滑动时手指压过，就停在那个元素上不掉，直到你点别处。
+   于是 App 的 web-view（博客在 App 里就是一个 web-view，开的就是
+   /blog.html）里翻一下列表，路过的卡片就一张张留着一圈黑描边。
+
+   所以在「没有真正的悬停能力」的设备上，把这套悬停态整个撤掉：
+   描边、阴影、抬升、聚光、扫光、标题变色，全部按住不动。
+   (hover: hover) 的鼠标环境完全不受影响。 */
+
+@media (hover: none) {
+  .moment-card:hover,
+  .blog-page .layout .sidebar-card:hover {
+    transform: none;
+    border-color: var(--border-light);
+    box-shadow: var(--shadow-sm);
+  }
+  .blog-page .layout .sidebar-card:hover {
+    border-color: color-mix(in srgb, var(--text-subtle) 26%, transparent);
+  }
+  .moment-card:hover .moment-card__title { color: var(--text); }
+  .moment-card:hover::before,
+  .blog-page .layout .sidebar-card:hover::before { opacity: 0; }
+  .moment-card:hover::after,
+  .blog-page .layout .sidebar-card:hover::after { animation: none; }
+}
+
+
+/* ── 33.31 告诉浏览器「这页自己管明暗」────────────────────────
+   页面一直是自己切主题的（html[data-theme]），但从来没声明过
+   color-scheme。不声明的后果在 App 里最明显：系统开着深色时，
+   Android WebView 会对「看起来只支持浅色」的页面做【算法级强制变暗】，
+   自己去反转背景、压暗描边 —— 半透明的卡片描边被它压成近乎黑的一圈，
+   页面看起来就是一堆黑框。声明之后 WebView 就不再插手，明暗完全由
+   data-theme 决定。
+
+   顺带把表单控件、原生滚动条这些 UA 默认件的明暗也对上。 */
+:root,
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
