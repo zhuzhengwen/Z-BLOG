@@ -1629,7 +1629,10 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
   --border-light:#EAECF4;
   --text:        #1E2233;
   --text-muted:  #5F6779;
-  --text-subtle: #9AA1B5;
+  /* 原来是 #9AA1B5，白底上只有 2.58:1，而卡片日期、「共 N 篇」、页脚
+     都吃这一档，字号还只有 11.5–12.5px，达不到 WCAG AA 的 4.5:1。
+     压到 #6B7280（4.83:1）——仍比 --text-muted 的 5.67:1 浅，三档层次还在。 */
+  --text-subtle: #6B7280;
   --text-link:   var(--primary);
 
   /* 玻璃画布 */
@@ -1674,7 +1677,8 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
   --border-light:#1E2233;
   --text:        #E7E9F2;
   --text-muted:  #9BA3B8;
-  --text-subtle: #616980;
+  /* 暗色同理：#616980 在深底上只有 3.3:1，提到 #868EA4（约 5.2:1） */
+  --text-subtle: #868EA4;
   --text-link:   var(--mint-deep);
 
   /* 暗色下的强调色：默认从 --primary-hover 派生的黑在深色底上看不见，
@@ -1707,7 +1711,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
     --border-light:#1E2233;
     --text:        #E7E9F2;
     --text-muted:  #9BA3B8;
-    --text-subtle: #616980;
+    --text-subtle: #868EA4;
     --text-link:   var(--primary);
 
     --mint-soft:   color-mix(in srgb, var(--primary) 16%, transparent);
@@ -3023,7 +3027,12 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
 /* 三栏：左 260 作者栏 / 中 自适应 / 右 300 信息栏。
    列宽写在这里，grid-column 的归位写在下面，两者要一起改。 */
 .page-frame .layout {
-  grid-template-columns: 260px minmax(0, 1fr) 276px;
+  /* 中间列【封顶】：原来是 minmax(0, 1fr)，两侧固定 260/276，多出来的
+     横向空间全灌进正文 —— 1920 屏上正文列 1272px，一行 70+ 个汉字，
+     远超舒适阅读的 35–45 字，两侧卡片还是原来那么窄，版面也失衡。
+     现在正文最宽 900px，超出的宽度由 justify-content 匀到两边留白。 */
+  grid-template-columns: 260px minmax(0, 900px) 276px;
+  justify-content: center;
   gap: 12px;
   padding: 28px 30px 56px !important;
 }
@@ -3182,16 +3191,18 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
 .hero-wrap { margin-left: 0; margin-right: 0; }
 
 /* ── 响应式 ──
-   1440 以下右栏收窄；1200 以下右栏整条收起（三栏挤不开，先保正文）；
-   960 以下沿用原来的单栏堆叠，右栏跟左栏一样铺到正文下方。 */
+   1440 以下三栏收窄；1200 以下三栏挤不开，整体退回单栏堆叠 ——
+   左栏右栏都铺到正文下方，跟手机端同一套。
+
+   这里以前写的是「1200 以下 .rail { display:none }」：右栏被藏掉，而把它
+   铺回正文下方的规则在 960 段里，1200–961 这一档谁也接不住它。偏偏那一档
+   还在下面 33.21 的「整页不滚」外壳里（原来是 min-width:961），于是最近照片 /
+   标签分类 / 最新链接在 1024、1100、1152 这些常见窗口上【彻底没有入口】——
+   不是折叠，是没了。两处断点现在统一到 1200。 */
 @media (max-width: 1440px) {
   .page-frame .layout { grid-template-columns: 240px minmax(0, 1fr) 258px; gap: 10px; padding: 26px 22px 52px !important; }
 }
 @media (max-width: 1200px) {
-  .page-frame .layout { grid-template-columns: 240px minmax(0, 1fr); }
-  .rail { display: none; }
-}
-@media (max-width: 960px) {
   .page-frame .layout { grid-template-columns: 1fr; }
   .page-frame .layout > .sidebar,
   .page-frame .layout > .main,
@@ -3202,6 +3213,20 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
     position: static; order: 2;
     max-height: none; overflow-y: visible; padding-right: 0;
   }
+}
+/* 961–1200：已经堆成一列，但屏幕还挺宽。
+   一、给版心一个上限（≤960 沿用前面那条 720 的）；max-width 得带 !important，
+       上面「布局内边距」那节写的是 max-width: none !important。
+   二、左栏也跟 ≤960 一样落到正文下方两列平铺 —— 那套规则原来只写在 960 段里，
+       不补这一段的话，这一档的名片和站点信息会一人占满一整行。 */
+@media (min-width: 961px) and (max-width: 1200px) {
+  .page-frame .layout { max-width: 860px !important; margin-left: auto; margin-right: auto; }
+  .page-frame .layout > .sidebar {
+    position: static; order: 1;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    max-height: none; overflow-y: visible; padding-right: 0;
+  }
+  .page-frame .layout > .sidebar > .section-header { display: none; }
 }
 @media (max-width: 768px) {
   .rail { grid-template-columns: 1fr; }
@@ -3214,7 +3239,9 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
    外壳 —— 顶栏、左栏、右栏、页脚都焊在原地，滚轮只驱动中间那一列。
    只在桌面宽度生效；手机仍是老老实实的整页滚动（下面 960 段落不覆盖它）。 */
 
-@media (min-width: 961px) {
+@media (min-width: 1201px) {
+  /* 外壳的下限跟三栏一起提到 1201：三栏排不下的宽度（≤1200）退回整页
+     滚动的堆叠版式，右栏那几张卡片才有地方落脚。 */
   /* 整页不再滚，那条为滚动条预留的 10px 缝隙也该收掉，否则右边仍有一道白边 */
   html.blog-page { scrollbar-gutter: auto; }
   html.blog-page, .blog-page body { height: 100%; overflow: hidden; }
@@ -3613,3 +3640,121 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
    左右两栏用同一个值，免得一边松一边紧。 */
 .blog-page .layout > .sidebar,
 .blog-page .layout > .rail { gap: 18px; }
+
+
+/* ── 33.26 顶栏菜单：宁可横向滚，也不许折行 ────────────────────
+   症状：1300 以下每个菜单项的两字标签折成两行（「门 户」），菜单项高度
+   70px 撑破 60px 的顶栏，.active 那颗胶囊被拉成一颗溢出顶栏上下边的
+   大椭圆，横向还顶出去几十到一百多像素。1280×800 的笔记本、以及任何
+   没最大化的窗口都会撞上。
+
+   两个根因：
+   一、菜单项没锁 flex-shrink，空间不够时先被压窄，压到比文字还窄就折行；
+   二、居中那条规则里的 `calc(100% - 566px)`：绝对定位的 100% 指的是
+       .header__inner 的【内容盒】（左右各已去掉 36px 内边距），再减 566
+       就比实际能用的宽度少了一大截，1280–1360 之间菜单被这个上限压到折行。
+       右侧那组实测是 搜索 197 + 按钮 46 + 右内边距 36 ≈ 280，对称让开
+       约 510 就够。 */
+
+.header__nav-item { flex: 0 0 auto; white-space: nowrap; }
+
+.blog-page .header__nav {
+  min-width: 0;
+  /* 实在排不下（分类特别多、或者播放器落在顶栏里）就在菜单条内部横向滚，
+     不再挤压菜单项本身。滑块藏起来：这是一条顶栏，不该冒出灰杠。 */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.blog-page .header__nav::-webkit-scrollbar { width: 0; height: 0; }
+
+@media (min-width: 1280px) {
+  .blog-page .header__nav { max-width: calc(100% - 510px); }
+}
+/* 1280 以下菜单回到弹性空间里居中，这时省一点内边距，多半就不用滚了 */
+@media (max-width: 1279px) {
+  .blog-page .header__nav { gap: 2px; padding-left: 0; }
+  .blog-page .header__nav-item { padding: 8px 10px; gap: 5px; }
+}
+
+
+/* ── 33.27 会滚的那一栏，滑块常驻（淡） ────────────────────────
+   33.22 把三栏的滑块做成「悬停才显」，干净，但 1366×768 这类矮屏上
+   左栏会裁掉「建站」那一行、中列裁掉近百像素，而滑块不显＝没有任何
+   「这里还能往下滚」的提示。折中：由 app.js 给真正溢出的那一栏加上
+   .is-scrollable，只有它常驻一条很淡的滑块，悬停再加深。 */
+.blog-page .layout > .is-scrollable { scrollbar-color: color-mix(in srgb, var(--text-subtle) 26%, transparent) transparent; }
+.blog-page .layout > .is-scrollable::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--text-subtle) 24%, transparent);
+}
+
+
+/* ── 33.28 前台的点赞按钮 / 写评论框 / 过滤空状态 ───────────────
+   前台以前是只读的：文章底下看得见谁点赞、谁评论，自己却点不了也发不了，
+   整页连一个登录入口都没有。接口一直都在（/api/me/social/**），补的是界面。 */
+
+.post-likers__head { position: relative; }
+.post-like-btn {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px; border-radius: var(--radius-pill);
+  font-size: .8rem; font-weight: 600; font-family: inherit;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: color var(--transition), background var(--transition),
+              border-color var(--transition), transform .15s var(--bounce);
+}
+.post-like-btn:hover { color: var(--pink); border-color: var(--pink); transform: translateY(-1px); }
+.post-like-btn.is-liked { color: #fff; background: var(--pink); border-color: var(--pink); }
+.post-like-btn:disabled { opacity: .6; cursor: default; transform: none; }
+
+.post-compose { margin-top: 16px; }
+.post-compose__guest {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--surface-2);
+  font-size: .86rem; color: var(--text-muted);
+}
+.post-compose__form {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--surface);
+  padding: 12px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.post-compose__form:focus-within {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-mint);
+}
+.post-compose__input {
+  width: 100%; resize: vertical; min-height: 72px;
+  border: none; outline: none; background: transparent;
+  font: inherit; font-size: .9rem; line-height: 1.7; color: var(--text);
+}
+.post-compose__input::placeholder { color: var(--text-subtle); }
+.post-compose__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--border-light);
+}
+.post-compose__who { font-size: .76rem; color: var(--text-subtle); }
+.post-compose__foot .btn { padding: 7px 16px; font-size: .82rem; }
+
+/* 顶栏搜索的即时过滤一条都没筛出来时的那句话 */
+.filter-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: .88rem; line-height: 1.9;
+  color: var(--text-muted);
+}
+.filter-empty kbd {
+  padding: 1px 6px; border-radius: 4px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: .82em; font-family: inherit;
+}

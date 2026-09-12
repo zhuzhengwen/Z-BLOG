@@ -512,12 +512,15 @@ function renderPostDetail(issue, categories) {
       ${content}
     </div>
 
-    <!-- 点赞人 + 评论：占位骨架，_showPost 拉到数据后替换 -->
-    <section class="post-likers" id="postLikers" hidden>
+    <!-- 点赞人 + 评论：占位骨架，_showPost 拉到数据后替换。
+         点赞区不再「没人赞就整块藏起来」—— 点赞按钮就在这条抬头里，
+         藏了就没人点得成第一个赞。 -->
+    <section class="post-likers" id="postLikers">
       <div class="post-likers__head">
         <span class="post-likers__ic" aria-hidden="true">❤</span>
         <span class="post-likers__title">点赞</span>
         <span class="post-likers__count" id="postLikersCount"></span>
+        <button class="post-like-btn" id="postLikeBtn" type="button" hidden></button>
       </div>
       <div class="post-likers__list" id="postLikersList"></div>
     </section>
@@ -530,6 +533,8 @@ function renderPostDetail(issue, categories) {
       <div class="post-comments__list" id="postCommentsList">
         <div class="post-comments__loading">加载中…</div>
       </div>
+      <!-- 写评论 / 未登录时的登录入口，由 app._renderPostActions 填 -->
+      <div class="post-compose" id="postCompose"></div>
     </section>
   </article>`;
 }
@@ -545,9 +550,8 @@ function renderLikers(list) {
   const countEl = document.getElementById('postLikersCount');
   if (!box || !listEl) return;
 
-  if (!list.length) { box.hidden = true; return; }
-  box.hidden = false;
-  countEl.textContent = list.length + ' 人';
+  countEl.textContent = list.length ? list.length + ' 人' : '';
+  if (!list.length) { listEl.innerHTML = ''; return; }
 
   const MAX = 24;
   const shown = list.slice(0, MAX);

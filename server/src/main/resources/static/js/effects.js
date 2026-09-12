@@ -103,6 +103,22 @@
 
     /* 往下滚一下 / 往上划一下 / 点那个滚动提示，都当作「进站」*/
     heroWrap.addEventListener('wheel', e => { if (e.deltaY > 0) killHero(); }, { passive: true });
+
+    /* 键盘也得能进站。
+       幕布是 fixed 盖满视口的一层，原来只认滚轮、触摸和点按钮：只用键盘的人
+       （以及习惯按空格/PageDown 往下翻的人）按什么都没反应，整站被一张幕布
+       挡死。空格 / PageDown / ↓ / End / 回车 当「往下」，Esc 当「跳过」。 */
+    const HERO_KEYS = [' ', 'Spacebar', 'PageDown', 'ArrowDown', 'Down', 'End', 'Enter', 'Escape', 'Esc'];
+    const onHeroKey = ev => {
+      if (!heroWrap) { window.removeEventListener('keydown', onHeroKey); return; }
+      // 焦点在幕布的按钮上时，回车交给按钮自己，别重复触发
+      if (ev.key === 'Enter' && ev.target && ev.target.closest && ev.target.closest('a, button')) return;
+      if (HERO_KEYS.indexOf(ev.key) === -1) return;
+      ev.preventDefault();
+      killHero();
+      window.removeEventListener('keydown', onHeroKey);
+    };
+    window.addEventListener('keydown', onHeroKey);
     const scrollHint = heroWrap.querySelector('.hero__scroll');
     if (scrollHint) scrollHint.addEventListener('click', killHero);
     let ty0 = null;

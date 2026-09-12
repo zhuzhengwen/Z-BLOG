@@ -20,6 +20,8 @@ class ZApi {
     this.space = space || '';
     this.cacheDuration = cacheDuration || 5 * 60 * 1000;
     this._cache = {};
+    // 同一个 URL 正在飞的那个请求，见 _get 里的说明
+    this._inflight = {};
   }
 
   // ── 缓存（放内存，不放 localStorage）──────────────────────
@@ -60,19 +62,33 @@ class ZApi {
     const cached = this._getCache(url);
     if (cached) return cached;
 
-    const res = await fetch(url, { credentials: 'same-origin' });
-    if (!res.ok) {
-      let message = '接口错误：' + res.status;
-      try {
-        const body = await res.json();
-        if (body && body.message) message = body.message;
-      } catch (e) { /* 响应体不是 JSON，用默认文案 */ }
-      throw new Error(message);
-    }
+    /* 同一个 URL 已经在飞：搭上那一班，别再发一次。
+       缓存只在【响应回来之后】才拦得住重复请求，同一帧里并排发出去的几个
+       请求谁也拦不住谁 —— 首页那两处「共 N 篇」就是这么各发了一次一模一样
+       的 perPage=1。 */
+    if (this._inflight[url]) return this._inflight[url];
 
-    const data = await res.json();
-    this._setCache(url, data);
-    return data;
+    const task = (async () => {
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (!res.ok) {
+        let message = '接口错误：' + res.status;
+        try {
+          const body = await res.json();
+          if (body && body.message) message = body.message;
+        } catch (e) { /* 响应体不是 JSON，用默认文案 */ }
+        throw new Error(message);
+      }
+      const data = await res.json();
+      this._setCache(url, data);
+      return data;
+    })();
+
+    this._inflight[url] = task;
+    try {
+      return await task;
+    } finally {
+      delete this._inflight[url];
+    }
   }
 
   // ── 文章 ─────────────────────────────────────────────────
@@ -121,6 +137,70 @@ class ZApi {
   /** 某篇文章的点赞人列表（近赞在前） */
   async getLikers(number) {
     return this._get('/api/posts/' + encodeURIComponent(number) + '/likers');
+  }
+
+  // ── 写操作：点赞 / 评论 ───────────────────────────────────
+  //
+  // 前台以前是【只读】的：文章底下能看见谁点了赞、谁说了什么，自己却既
+  // 点不了赞也发不了评论，整页连一个登录入口都没有。接口本来就在
+  // （/api/me/social/**，任意登录用户可用），缺的只是前台这一截。
+
+  /** 当前登录者，未登录返回 null。/api/auth/me 未登录时给 200 + login:null */
+  async getMe() {
+    if (this._me !== undefined) return this._me;
+    try {
+      const res = await fetch(this.base + '/api/auth/me', { credentials: 'same-origin' });
+      const body = res.ok ? await res.json() : null;
+      this._me = body && body.login ? (body.user || { login: body.login }) : null;
+    } catch (e) {
+      this._me = null;
+    }
+    return this._me;
+  }
+
+  _csrfToken() {
+    const hit = document.cookie.split('; ').find(c => c.indexOf('XSRF-TOKEN=') === 0);
+    return hit ? decodeURIComponent(hit.slice('XSRF-TOKEN='.length)) : '';
+  }
+
+  /**
+   * 写请求。后端用的是 CookieCsrfTokenRepository.withHttpOnlyFalse，
+   * 令牌在 XSRF-TOKEN cookie 里，不回传到 X-XSRF-TOKEN 头一律 403
+   * （而且报错里看不出原因）。写法跟门户 portal.js#request 保持一致。
+   */
+  async _write(path, { method = 'POST', payload } = {}) {
+    const headers = {};
+    const token = this._csrfToken();
+    if (token) headers['X-XSRF-TOKEN'] = token;
+    if (payload !== undefined) headers['Content-Type'] = 'application/json';
+
+    const res = await fetch(this.base + path, {
+      method,
+      credentials: 'same-origin',
+      headers,
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+    });
+
+    let body = null;
+    try { body = await res.json(); } catch (e) { /* 204 或非 JSON */ }
+    if (!res.ok) {
+      const err = new Error((body && body.message) || '请求失败（' + res.status + '）');
+      err.status = res.status;
+      throw err;
+    }
+    return body;
+  }
+
+  /** 发一条评论，返回新评论的 DTO */
+  addComment(number, body) {
+    return this._write('/api/me/social/posts/' + encodeURIComponent(number) + '/comments',
+      { payload: { body } });
+  }
+
+  /** 点赞 / 取消赞，返回 { liked, likeCount } */
+  setLike(number, on) {
+    return this._write('/api/me/social/posts/' + encodeURIComponent(number) + '/like',
+      { method: on ? 'POST' : 'DELETE' });
   }
 
   /** 搜索。就是带关键词的列表查询，没有单独的搜索接口 */

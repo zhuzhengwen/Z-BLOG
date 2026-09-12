@@ -365,6 +365,9 @@ class App {
       this._showList(null);
       this._setActiveNav('all');
     }
+
+    // 每次换页面重量一次「这一栏滚不滚得动」（渲染是异步的，稍等一拍）
+    setTimeout(() => this._markScrollable(), 400);
   }
 
   // ── 搭建出来的页面 ─────────────────────────────────────
@@ -450,11 +453,47 @@ class App {
 
     const filter = () => {
       const q = input.value.trim().toLowerCase();
-      document.querySelectorAll('#postList .moment-card').forEach(card => {
+      const listEl = document.getElementById('postList');
+      if (!listEl) return;
+      const cards = Array.from(listEl.querySelectorAll('.moment-card'));
+
+      let shown = 0;
+      cards.forEach(card => {
         const titleEl = card.querySelector('.moment-card__title');
         if (!titleEl) return;
-        card.style.display = !q || titleEl.textContent.toLowerCase().includes(q) ? '' : 'none';
+        // 标题之外也匹配摘要：想找的词常常只出现在正文里
+        const exEl = card.querySelector('.moment-card__excerpt');
+        const hay = (titleEl.textContent + ' ' + (exEl ? exEl.textContent : '')).toLowerCase();
+        const hit = !q || hay.includes(q);
+        card.style.display = hit ? '' : 'none';
+        if (hit) shown++;
       });
+
+      /* 过滤是「在当前这一页里就地找」，跟分页/总数不是一回事：
+         过滤期间把「共 N 篇」换成筛出的条数、把分页条收起来，
+         否则会出现「只剩 1 条却写着共 3 篇、还带着翻页」的自相矛盾。
+         一条都不剩时得给句话 —— 以前是整片空白，像页面挂了。 */
+      const countEl = document.getElementById('postCount');
+      if (countEl) {
+        if (this._countText == null) this._countText = countEl.textContent;
+        countEl.textContent = q ? `筛出 ${shown} 篇` : this._countText;
+      }
+      const pager = document.getElementById('pagination');
+      if (pager) pager.hidden = !!q;
+
+      let empty = document.getElementById('filterEmpty');
+      if (q && !shown) {
+        if (!empty) {
+          empty = document.createElement('div');
+          empty.id = 'filterEmpty';
+          empty.className = 'filter-empty';
+          listEl.appendChild(empty);
+        }
+        empty.hidden = false;
+        empty.innerHTML = `本页没有匹配「${escapeHtml(input.value.trim())}」的内容。<br>按 <kbd>Enter</kbd> 搜索全站。`;
+      } else if (empty) {
+        empty.hidden = true;
+      }
     };
     const submit = q => {
       if (!q) return;
@@ -467,7 +506,14 @@ class App {
     });
 
     // 路由切换后清掉遗留的过滤词，否则新列表会被上一次的关键词莫名藏掉一半
-    window.addEventListener('hashchange', () => { input.value = ''; });
+    window.addEventListener('hashchange', () => {
+      input.value = '';
+      this._countText = null;
+      const pager = document.getElementById('pagination');
+      if (pager) pager.hidden = false;
+      const empty = document.getElementById('filterEmpty');
+      if (empty) empty.hidden = true;
+    });
 
     // 移动端搜索框在抽屉里，本地过滤的结果被抽屉遮住看不见，所以只做全站搜索
     const mobileInput = document.getElementById('mobileSearchInput');
@@ -716,10 +762,12 @@ class App {
       let label = menu ? null : (category || null);
       if (this.activeTag) label = label ? `${label},${this.activeTag}` : this.activeTag;
 
-      const [issues, totalCount] = await Promise.all([
-        this.api.getPosts({ page: this.page, perPage: CONFIG.postsPerPage, label, menu }),
-        this.api.getTotalCount(label, menu),
-      ]);
+      // 列表响应里本来就带着 total（挂在数组的 _total 上），再单独发一个
+      // perPage=1 的计数请求纯属重复；拿不到才退回去问一次。
+      const issues = await this.api.getPosts({ page: this.page, perPage: CONFIG.postsPerPage, label, menu });
+      const totalCount = issues._total != null
+        ? issues._total
+        : await this.api.getTotalCount(label, menu);
       this.lastIssuesCount = issues.length;
       // 优先用接口给的 hasNext，缺失时才退回按长度估算
       this.lastHasNext = issues._hasNextPage !== undefined
@@ -1196,7 +1244,9 @@ class App {
   /** 注册用户空间的关于我：由 TA 的资料拼出一张卡片 */
   _showProfileAbout(profile) {
     document.documentElement.setAttribute('data-view', 'post');
-    this._setActiveNav('about');
+    // 那条菜单是 page 型，data-cat 是它自己的标题（「关于我」）而不是
+    // 'about'，写死 'about' 谁也匹配不上，高亮永远落空
+    this._setActiveNav(this._navKeyForPage('about') || 'about');
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
@@ -1209,7 +1259,7 @@ class App {
   // ── 关于我（独立页面版式，非文章详情）────────────────────
   async _showAbout() {
     document.documentElement.setAttribute('data-view','post');
-    this._setActiveNav('about');
+    this._setActiveNav(this._navKeyForPage('about') || 'about');
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
@@ -1252,16 +1302,123 @@ class App {
       document.title = `${issue.title} - ${this._siteTitle()}`;
 
       // 点赞人 + 评论：两条独立请求并行拉，谁失败谁自己降级，不影响正文
-      this.api.getLikers(number).then(list => renderLikers(list))
-        .catch(() => renderLikers([]));
+      this.api.getLikers(number).then(list => {
+        renderLikers(list);
+        this._bindLike(number, list);
+      }).catch(() => renderLikers([]));
       this.api.getComments(number).then(list => renderComments(list))
         .catch(() => {
           const box = document.getElementById('postCommentsList');
           if (box) box.innerHTML = '<div class="post-comments__empty">评论加载失败</div>';
         });
+
+      // 写评论的框（未登录就是一条登录入口）
+      this._renderCompose(number);
     } catch (e) {
       document.getElementById('postContent').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
     }
+  }
+
+  /**
+   * 点赞按钮。
+   *
+   * 前台以前只「展示」点赞的人，自己点不了 —— 接口
+   * （POST/DELETE /api/me/social/posts/{n}/like）一直都在，缺的是这颗按钮。
+   * 未登录不显示按钮，登录入口统一放在下面的评论框里，不重复喊两遍。
+   */
+  async _bindLike(number, likers) {
+    const btn = document.getElementById('postLikeBtn');
+    if (!btn) return;
+    const me = await this.api.getMe().catch(() => null);
+    if (!me) return;
+
+    let liked = (likers || []).some(u => u.login === me.login);
+    let count = (likers || []).length;
+    const paint = () => {
+      btn.hidden = false;
+      btn.classList.toggle('is-liked', liked);
+      btn.innerHTML = liked ? '♥ 已赞' : '♡ 点赞';
+      const countEl = document.getElementById('postLikersCount');
+      if (countEl) countEl.textContent = count ? count + ' 人' : '';
+    };
+    paint();
+
+    btn.onclick = async () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const res = await this.api.setLike(number, !liked);
+        liked = res && res.liked !== undefined ? res.liked : !liked;
+        count = res && res.likeCount !== undefined ? res.likeCount : count + (liked ? 1 : -1);
+        paint();
+        // 头像墙跟着重画一次，省得刚点的赞要刷新才看得见
+        this.api.clearCache();
+        this.api.getLikers(number).then(list => renderLikers(list)).catch(() => {});
+      } catch (e) {
+        showToast(e.status === 401 || e.status === 403 ? '请先登录' : e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  }
+
+  /**
+   * 文章底下的写评论框。
+   *
+   * 登录了就是一个输入框（Ctrl/⌘+Enter 也能发），没登录就是一条去门户登录的
+   * 入口 —— 博客这一侧本来一个登录口子都没有，访客只能看别人聊天。
+   * 门户支持 ?next=，登录完会自己跳回这篇文章。
+   */
+  async _renderCompose(number) {
+    const box = document.getElementById('postCompose');
+    if (!box) return;
+    const me = await this.api.getMe().catch(() => null);
+
+    if (!me) {
+      const back = encodeURIComponent('/blog.html#/post/' + number);
+      box.innerHTML = `
+        <div class="post-compose__guest">
+          <span>登录后就能点赞、评论</span>
+          <a class="btn btn--primary" href="/?next=${back}">去登录</a>
+        </div>`;
+      return;
+    }
+
+    box.innerHTML = `
+      <form class="post-compose__form" id="postComposeForm">
+        <textarea class="post-compose__input" id="postComposeInput" rows="3"
+                  maxlength="500" placeholder="说点什么…"></textarea>
+        <div class="post-compose__foot">
+          <span class="post-compose__who">以 ${escapeHtml(me.name || me.login)} 的身份发表</span>
+          <button class="btn btn--primary" type="submit">发表评论</button>
+        </div>
+      </form>`;
+
+    const form = document.getElementById('postComposeForm');
+    const input = document.getElementById('postComposeInput');
+    const submit = async () => {
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      const btn = form.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = '发表中…';
+      try {
+        await this.api.addComment(number, text);
+        input.value = '';
+        // 重新拉一次，顺序、层级、审核状态都以后端为准
+        this.api.clearCache();
+        const list = await this.api.getComments(number);
+        renderComments(list);
+        showToast('评论成功');
+      } catch (e) {
+        showToast(e.status === 401 || e.status === 403 ? '登录已过期，请重新登录' : e.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '发表评论';
+      }
+    };
+    form.addEventListener('submit', e => { e.preventDefault(); submit(); });
+    input.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submit(); }
+    });
   }
 
   // ── 显示搜索结果 ───────────────────────────────────────
@@ -1457,7 +1614,24 @@ class App {
     let timer = null;
     window.addEventListener('resize', () => {
       clearTimeout(timer);
-      timer = setTimeout(() => this._fitRail(), 150);
+      timer = setTimeout(() => { this._fitRail(); this._markScrollable(); }, 150);
+    });
+  }
+
+  /**
+   * 给「确实滚得动」的那一栏挂上 .is-scrollable。
+   *
+   * 三栏的滑块是悬停才显的（见 33.22），干净；但 1366×768 这类矮屏上
+   * 左栏会裁掉最后一行、中列裁掉近百像素，不显滑块就完全没有「还能往下滚」
+   * 的提示。只给真的溢出的那一栏常驻一条很淡的滑块，不溢出的照旧干净。
+   */
+  _markScrollable() {
+    ['sidebar', 'main', 'rail'].forEach(id => {
+      const el = document.getElementById(id) || document.querySelector('.' + id);
+      if (!el) return;
+      const scrolls = getComputedStyle(el).overflowY === 'auto'
+        && el.scrollHeight > el.clientHeight + 4;
+      el.classList.toggle('is-scrollable', scrolls);
     });
   }
 
