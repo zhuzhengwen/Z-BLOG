@@ -39,7 +39,7 @@
        真要用 Inter / Space Grotesk，把字体文件放进 /fonts 自托管。 -->
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=20260912n">
+  <link rel="stylesheet" href="css/style.css?v=20260912p">
   <!-- highlight.js -->
   <link id="hljsLight" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
   <link id="hljsDark"  rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
@@ -163,10 +163,6 @@
       </ul>
     </div>
 
-    <!-- 音乐播放器。有歌单时 music.js 把播放器挪进来，没有就是个空壳，
-         CSS 的 :empty 会把它整张收掉，不留一道空边框。 -->
-    <div class="sidebar-card rail-card sidebar-card--music" id="musicCard"></div>
-
   </aside>
 
   <!-- 主内容区 -->
@@ -194,21 +190,8 @@
     </div>
   </main>
 
-  <!-- 右侧信息栏：最近照片 / 标签分类 / 最新链接 -->
+  <!-- 右侧信息栏：标签分类 / 最新链接 / 音乐 -->
   <aside class="rail" id="rail">
-
-    <!-- 最近照片：九宫格 -->
-    <div class="sidebar-card rail-card">
-      <p class="rail-card__head">
-        <span class="rail-card__label">最近照片</span>
-        <a class="rail-card__more" href="#/photos">全部</a>
-      </p>
-      <div class="rail-photos" id="railPhotos">
-        <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
-        <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
-        <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
-      </div>
-    </div>
 
     <!-- 文章标签分类 -->
     <div class="sidebar-card rail-card">
@@ -228,6 +211,10 @@
         <div class="skeleton skeleton--line"></div>
       </div>
     </div>
+
+    <!-- 音乐播放器。有歌单时 music.js 把播放器挪进来，没有就是个空壳，
+         CSS 的 :empty 会把它整张收掉，不留一道空边框。 -->
+    <div class="sidebar-card rail-card sidebar-card--music" id="musicCard"></div>
 
   </aside>
 
@@ -370,7 +357,7 @@
 </script>
 <script src="js/music.js?v=20260912i"></script>
 <script src="js/modules.js?v=20260831d"></script>
-<script src="js/app.js?v=20260912g"></script>
+<script src="js/app.js?v=20260912o"></script>
 <script src="js/effects.js?v=20260912k"></script>
 
 </body>

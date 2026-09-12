@@ -3084,30 +3084,6 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
 /* 音乐卡片：没歌单时 music.js 根本不注入，留个空壳在那儿只会多一道边框 */
 #musicCard:empty { display: none !important; }
 
-/* 最近照片：九宫格 */
-.rail-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.rail-photo {
-  display: block; position: relative; aspect-ratio: 1 / 1;
-  border-radius: 10px; overflow: hidden; cursor: zoom-in;
-  background: var(--surface-2);
-  transition: transform .25s var(--bounce), box-shadow .25s ease;
-}
-.rail-photo::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
-  pointer-events: none;
-}
-.rail-photo:hover {
-  transform: scale(1.08); z-index: 1;
-  box-shadow: 0 10px 22px -10px rgba(10, 12, 25, .45);
-}
-.rail-photo img { width: 100%; height: 100%; object-fit: cover; }
-.rail-photo-sk {
-  aspect-ratio: 1 / 1; border-radius: 10px;
-  background: var(--surface-2);
-  animation: skeleton-pulse 1.4s ease-in-out infinite;
-}
-
 /* 标签分类：去掉描边，只留一层浅色底，一屏十几个也不闹 */
 .rail-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .rail-tag {
@@ -3221,8 +3197,6 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
 }
 @media (max-width: 768px) {
   .rail { grid-template-columns: 1fr; }
-  /* 卡片铺到整屏宽时，九宫格一格能有 200px，收一下 */
-  .rail-photos { max-width: 300px; }
 }
 
 
@@ -3452,3 +3426,163 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
     overflow: hidden;
   }
 }
+
+
+/* ── 33.25 个人名片：门户同款 ────────────────────────────────
+   渐变封面 + 交叠头像 + 昵称/账号 + 简介 + 元信息行 + 整宽按钮，
+   版式对着门户首页那张 .pv2-profile 抄，只是尺度按窄栏缩了一档。 */
+
+.blog-page .layout .sidebar-card.sidebar-profile { padding: 0; }
+
+.pf-cover {
+  height: 72px;
+  background: linear-gradient(120deg,
+    color-mix(in srgb, var(--mint-deep) 85%, #7c5cff),
+    color-mix(in srgb, var(--mint-deep) 50%, #22d3ee));
+}
+.pf-body {
+  padding: 0 18px 18px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+
+/* 头像上移一半，交叠在封面上，用卡片底色描一圈把它从彩带里托出来 */
+.pf-avatar {
+  position: relative;
+  width: 80px; height: 80px; margin: -40px 0 2px;
+  border-radius: 50%; overflow: hidden;
+  background: var(--surface-2);
+  box-shadow: 0 0 0 4px var(--surface), 0 6px 16px -8px rgba(16, 24, 40, .4);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: transform .4s var(--bounce), box-shadow .35s ease, filter .35s ease;
+}
+.pf-avatar img { width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform .55s var(--bounce); }
+.pf-avatar__letter {
+  font-size: 1.9rem; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, var(--mint), var(--sky));
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+}
+.pf-avatar:hover {
+  transform: translateY(-3px) scale(1.06) rotate(-3deg);
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 0 0 6px color-mix(in srgb, var(--mint-deep) 55%, transparent),
+    0 14px 30px -10px rgba(16, 24, 40, .45);
+}
+.pf-avatar:hover img { transform: scale(1.08) rotate(3deg); }
+
+.pf-names { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; }
+.pf-name  { font-size: 1.15rem; font-weight: 700; letter-spacing: -.02em; color: var(--text); line-height: 1.25; }
+.pf-login { font-size: .8rem; font-weight: 500; color: var(--text-muted); }
+.pf-bio {
+  font-size: .82rem; line-height: 1.65; color: var(--text-muted); text-align: center;
+}
+
+.pf-meta {
+  list-style: none; align-self: stretch;
+  display: flex; flex-direction: column; gap: 7px;
+  font-size: .78rem; color: var(--text-muted);
+}
+.pf-meta li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pf-meta svg { color: var(--text-subtle); flex-shrink: 0; }
+.pf-meta a, .pf-meta span {
+  color: var(--text); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pf-meta a:hover { color: var(--mint-deep); text-decoration: underline; }
+
+.pf-btn {
+  align-self: stretch;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 36px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--text-subtle) 28%, transparent);
+  background: var(--surface-2);
+  color: var(--text); font-size: .82rem; font-weight: 600;
+  transition: background .2s ease, border-color .2s ease, transform .18s var(--bounce);
+}
+.pf-btn:hover {
+  text-decoration: none; transform: translateY(-1px);
+  background: var(--mint-soft);
+  border-color: color-mix(in srgb, var(--mint-deep) 45%, transparent);
+  color: var(--mint-deep);
+}
+
+
+/* ── 33.26 音乐卡片：歌单直接摊开 ────────────────────────────
+   右栏最底下那张。默认的播放器要点「列表」按钮才展开歌单，摆在
+   固定栏里没必要藏 —— 直接常开，露前 10 首，那颗列表按钮也就省了。
+   !important 是必须的：display 是 JS 写在行内的（injectPlayer 里
+   style="display:none"，musicToggleList 再改），不加压不过它。 */
+
+.sidebar-card--music .mp-list {
+  display: block !important;
+  position: static;
+  width: 100%;
+  margin-top: 10px;
+  max-height: none;          /* 卡片里不再自己滚，长了就让右栏滚 */
+  overflow: visible;
+  padding: 4px 0 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid color-mix(in srgb, var(--text-subtle) 20%, transparent);
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* 歌单常开，那颗开合按钮就没意义了 */
+.sidebar-card--music .mp-btn--list { display: none; }
+/* 第 1 个孩子是歌单标题行，所以第 10 首是第 11 个 —— 往后的不露 */
+.sidebar-card--music .mp-list-item:nth-child(n+12) { display: none; }
+
+.sidebar-card--music .mp-list-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 2px 8px;
+  font-size: .7rem; color: var(--text-subtle);
+}
+.sidebar-card--music .mp-list-head__title { display: flex; align-items: center; gap: 5px; font-weight: 600; }
+.sidebar-card--music .mp-list-item {
+  gap: 8px; padding: 6px 6px; border-radius: 9px;
+  transition: background .18s ease, transform .18s var(--bounce);
+}
+.sidebar-card--music .mp-list-item:hover {
+  background: var(--surface-2) !important; transform: translateX(2px);
+}
+.sidebar-card--music .mp-list-num {
+  width: 15px; font-size: .66rem; color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+.sidebar-card--music .mp-list-cover {
+  width: 26px; height: 26px; border-radius: 7px; overflow: hidden; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-2); color: var(--text-subtle); font-size: .7rem;
+}
+.sidebar-card--music .mp-list-cover img { width: 100%; height: 100%; object-fit: cover; }
+.sidebar-card--music .mp-list-info { gap: 0; }
+.sidebar-card--music .mp-list-title  { font-size: .76rem; color: var(--text); }
+.sidebar-card--music .mp-list-artist { font-size: .66rem; color: var(--text-subtle); }
+.sidebar-card--music .mp-list-play { color: var(--text-subtle); opacity: 0; transition: opacity .18s ease; }
+.sidebar-card--music .mp-list-item:hover .mp-list-play { opacity: 1; }
+.sidebar-card--music .mp-list-item--active {
+  background: var(--mint-soft) !important;
+}
+.sidebar-card--music .mp-list-item--active .mp-list-title { color: var(--mint-deep); font-weight: 700; }
+
+/* 播放器本体：右栏窄，唱片和文字都收一档，进度条压薄 */
+.sidebar-card--music .mp-disc { width: 38px; height: 38px; }
+.sidebar-card--music .mp-title  { font-size: .8rem; }
+.sidebar-card--music .mp-artist { font-size: .68rem; }
+.sidebar-card--music .mp-progress { height: 3px; border-radius: 999px; }
+.sidebar-card--music .mp-controls { justify-content: center; gap: 10px; }
+.sidebar-card--music .mp-btn--main { width: 32px; height: 32px; }
+
+
+/* ── 33.27 侧栏卡片不许被压扁 ──────────────────────────────────
+   左右两栏是 flex 列且高度被钉成一屏，flex 项默认 flex-shrink:1 —— 
+   内容比一屏高时，浏览器不是让栏滚起来，而是把每张卡【压矮】；
+   卡片又是 overflow:hidden（扫光那层要裁），于是超出的部分被直接切掉：
+   歌单 10 首只露 5 首、标签少半行，而 rail.scrollHeight 仍等于
+   clientHeight，_fitRail 还以为一切正好装下。
+   卡片一律不压缩，超了就老老实实交给那一栏自己滚。 */
+.blog-page .layout > .sidebar > *,
+.blog-page .layout > .rail > * { flex-shrink: 0; }

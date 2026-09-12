@@ -559,41 +559,40 @@ class App {
 
   // ── 加载侧边栏 ─────────────────────────────────────────
   async _loadSidebar() {
-    // 站长名片。
-    //
-    // 以前这里并排放三个数：关注者、仓库数、Star 数，全部链到 GitHub ——
-    // 一个自建的博客拿别处的星星数当门面，点进去还会把读者送走。
-    // 现在只留「我是谁」，加一个通向门户的入口。
+    // 站长名片。版式跟门户首页那张资料卡一致：渐变封面 + 交叠头像 +
+    // 昵称/账号 + 简介 + 元信息行 + 一个通往门户的按钮。
     try {
       const user = await this.api.getProfile();
       const el = document.getElementById('sidebarRepo');
       if (el) {
+        const PIN  = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>`;
+        const LINK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>`;
+        const HOME = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
+
         const bioHtml = user.bio
-          ? `<p class="sidebar-card__bio">${escapeHtml(user.bio)}</p>`
+          ? `<p class="pf-bio">${escapeHtml(user.bio)}</p>`
           : '';
-        const locationHtml = user.location
-          ? `<span class="sidebar-card__meta"><span class="sidebar-meta-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>${escapeHtml(user.location)}</span>`
-          : '';
-        const blogHtml = user.blog
-          ? `<span class="sidebar-card__meta"><span class="sidebar-meta-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg></span><a href="${user.blog}" target="_blank" rel="noopener">${escapeHtml(user.blog.replace(/^https?:\/\//, ''))}</a></span>`
-          : '';
+        const metas = [];
+        if (user.location) metas.push(`<li>${PIN}<span>${escapeHtml(user.location)}</span></li>`);
+        if (user.blog) {
+          metas.push(`<li>${LINK}<a href="${escapeHtml(user.blog)}" target="_blank" rel="noopener">${escapeHtml(user.blog.replace(/^https?:\/\//, ''))}</a></li>`);
+        }
         const avatarHtml = user.avatarUrl
-          ? `<img class="sidebar-card__avatar" src="${escapeHtml(user.avatarUrl)}" alt="${escapeHtml(user.login)}">`
-          : `<span class="sidebar-card__avatar sidebar-card__avatar--empty">${escapeHtml((user.name || user.login || '?').charAt(0))}</span>`;
+          ? `<img src="${escapeHtml(user.avatarUrl)}" alt="${escapeHtml(user.login)}">`
+          : `<span class="pf-avatar__letter">${escapeHtml((user.name || user.login || '?').charAt(0))}</span>`;
 
         el.innerHTML = `
-          ${avatarHtml}
-          <p class="sidebar-card__name">${escapeHtml(user.name || user.login)}</p>
-          <p class="sidebar-card__handle">@${escapeHtml(user.login)}</p>
-          ${bioHtml}
-          <div class="sidebar-card__metas">
-            ${locationHtml}
-            ${blogHtml}
-          </div>
-          <a class="sidebar-card__home-btn" href="/">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            个人主页
-          </a>`;
+          <div class="pf-cover" aria-hidden="true"></div>
+          <div class="pf-body">
+            <div class="pf-avatar">${avatarHtml}</div>
+            <div class="pf-names">
+              <p class="pf-name">${escapeHtml(user.name || user.login)}</p>
+              <p class="pf-login">@${escapeHtml(user.login)}</p>
+            </div>
+            ${bioHtml}
+            ${metas.length ? `<ul class="pf-meta">${metas.join('')}</ul>` : ''}
+            <a class="pf-btn" href="/">${HOME}个人主页</a>
+          </div>`;
       }
     } catch {}
 
@@ -1322,32 +1321,21 @@ class App {
   // 也绝不挡住主内容 —— 所以 _init 里不 await 它。
   async _loadRail() {
     if (!document.getElementById('rail')) return;
-    this._railPhotos();
+    this._railPhotoCount();
     this._railLinks();
     this._railStats();
     this._renderRailTags();
     this._bindRailFit();
   }
 
-  /** 最近 9 张照片。点开走全局灯箱（data-lb-src），不碰照片墙那套下标 */
-  async _railPhotos() {
-    const el = document.getElementById('railPhotos');
+  /** 照片张数。九宫格那张卡去掉了，这里只为站点信息里的「照片」数取一次 */
+  async _railPhotoCount() {
+    const el = document.getElementById('railStatPhotos');
     if (!el) return;
     try {
-      const photos = (await loadAlbumPhotos()).sort((a, b) => b.ts - a.ts);
-      const n = document.getElementById('railStatPhotos');
-      if (n) n.textContent = photos.length;
-      const nine = photos.slice(0, 9);
-      if (!nine.length) { el.innerHTML = '<p class="rail-empty">还没有照片</p>'; return; }
-      el.innerHTML = nine.map(p => `
-        <span class="rail-photo" data-lb-src="${escapeHtml(p.src)}" title="${escapeHtml(p.title)}">
-          <img src="${escapeHtml(p.thumb || compressImg(p.src, 200))}" alt="${escapeHtml(p.title)}"
-            loading="lazy" onerror="this.parentElement.remove()">
-        </span>`).join('');
-      this._fitRail();
-    } catch (e) {
-      el.innerHTML = '<p class="rail-empty">照片加载失败</p>';
-    }
+      const photos = await loadAlbumPhotos();
+      el.textContent = photos.length;
+    } catch (e) { /* 取不到就留着占位的破折号 */ }
   }
 
   /** 标签分类。数据来自 _loadTags 已经算好的 repoTags，不重复请求 */
