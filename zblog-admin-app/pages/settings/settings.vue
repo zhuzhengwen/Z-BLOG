@@ -323,7 +323,7 @@ export default {
 }
 .account__avatar {
   width: 96rpx; height: 96rpx; border-radius: 26rpx;
-  background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
@@ -429,7 +429,7 @@ export default {
 .item--press { background: #f2f6f6; }
 .item__title { font-size: 28rpx; color: #16232b; flex-shrink: 0; }
 .item__value {
-  flex: 1; text-align: right; font-size: 25rpx; color: #1a1a1a;
+  flex: 1; text-align: right; font-size: 25rpx; color: $primary;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .item__value--dim { color: #869aa1; }

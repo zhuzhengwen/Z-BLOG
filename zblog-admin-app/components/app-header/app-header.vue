@@ -83,12 +83,12 @@ export default {
 
 .appbar__ava-wrap {
   width: 84rpx; height: 84rpx; border-radius: 50%; flex-shrink: 0;
-  padding: 2rpx; background: linear-gradient(135deg, #1a1a1a, #1a1a1a);
+  padding: 2rpx; background: linear-gradient(135deg, $primary, $primary);
 }
 .appbar__ava-wrap--press { opacity: .8; }
 .appbar__ava { width: 100%; height: 100%; border-radius: 50%; background: #e7edee; display: block; border: 3rpx solid #fff; box-sizing: border-box; }
 .appbar__ava--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%); }
+  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .appbar__letter { font-size: 36rpx; font-weight: 700; color: #fff; }
 
 .appbar__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }

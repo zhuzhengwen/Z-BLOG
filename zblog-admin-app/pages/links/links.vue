@@ -144,7 +144,7 @@ export default {
 .state__hint { font-size: 23rpx; color: #869aa1; text-align: center; line-height: 1.6; }
 .state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 25rpx; color: #1a1a1a; }
+.state__btn-text { font-size: 25rpx; color: $primary; }
 
 .lk { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
   background: #fff; border: none; border-radius: 0; padding: 22rpx 32rpx; margin-bottom: 8rpx; }

@@ -281,7 +281,7 @@ export default {
 }
 .cover__me-avatar--empty {
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
 }
 .cover__me-avatar--press { opacity: .8; }
 .cover__me-letter { font-size: 56rpx; font-weight: 700; color: #fff; }
@@ -301,7 +301,7 @@ export default {
 .state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
 .state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #1a1a1a; }
+.state__btn-text { font-size: 26rpx; color: $primary; }
 
 .sk { position: relative; overflow: hidden; background: #e7edee; border-radius: 8rpx; }
 .sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;

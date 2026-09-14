@@ -208,7 +208,7 @@ export default {
   methods: {
     fieldIcon(key, name) {
       // 输入框图标：聚焦时高亮成登录按钮同一支蓝，非聚焦淡灰
-      return iconUri(name, this.focusField === key ? '#1a1a1a' : '#a9b7bf')
+      return iconUri(name, this.focusField === key ? this.$ink : '#a9b7bf')
     },
     eyeIcon(on) {
       return iconUri(on ? 'eye' : 'eye-off', '#a9b7bf')
@@ -321,7 +321,7 @@ export default {
 }
 .bg__star {
   position: absolute;
-  color: rgba(26, 26, 26, .10);
+  color: rgba($primary, .10);
   font-size: 40rpx;
 }
 .bg__star--1 { top: 9%;  left: 10%; font-size: 46rpx; }
@@ -373,7 +373,7 @@ export default {
   background: #ffffff;
   border: 2rpx solid #eef1f7;
   border-radius: 40rpx;
-  box-shadow: 0 18rpx 40rpx rgba(26, 26, 26, .12);
+  box-shadow: 0 18rpx 40rpx rgba($primary, .12);
   padding: 46rpx 46rpx 0;
   transform: rotate(-4deg);
 }
@@ -407,7 +407,7 @@ export default {
   position: absolute; left: 40rpx; top: 14rpx;
   width: 170rpx; height: 34rpx;
   border-radius: 18rpx;
-  background: linear-gradient(90deg, #1a1a1a, #000000);
+  background: linear-gradient(90deg, $primary, #000000);
   box-shadow: 0 8rpx 16rpx rgba(29, 78, 216, .28);
 }
 .pen__grip {
@@ -429,7 +429,7 @@ export default {
   position: absolute;
   left: 60rpx; top: 30rpx;
   width: 132rpx; height: 84rpx;
-  background: linear-gradient(135deg, #1a1a1a, #000000);
+  background: linear-gradient(135deg, $primary, #000000);
   border-radius: 26rpx;
   border-bottom-left-radius: 6rpx;
   display: flex; align-items: center; justify-content: center;
@@ -448,7 +448,7 @@ export default {
   letter-spacing: 0.5rpx;
 }
 /* 聚焦或已填时，把 label 抬亮到主蓝色，指示当前正在编辑哪个字段 */
-.field-group--on .field-label { color: #1a1a1a; }
+.field-group--on .field-label { color: $primary; }
 
 /* ── 输入框：浅灰底，聚焦时描边成主蓝。白底页面上不再用大投影 ─── */
 .field {
@@ -462,7 +462,7 @@ export default {
 }
 .field--on {
   background: #ffffff;
-  border-color: #1a1a1a;
+  border-color: $primary;
   transform: translateY(-2rpx);
 }
 .field__lead {
@@ -503,8 +503,8 @@ export default {
 /* ── 主按钮：正蓝实心胶囊，白底页面上最抓眼的一块 ────── */
 .btn {
   height: 100rpx; border-radius: 28rpx;
-  background: linear-gradient(120deg, #1a1a1a 0%, #1a1a1a 100%);
-  box-shadow: 0 12rpx 24rpx rgba(26, 26, 26, .32);
+  background: linear-gradient(120deg, $primary 0%, $primary 100%);
+  box-shadow: 0 12rpx 24rpx rgba($primary, .32);
   display: flex; align-items: center; justify-content: center;
   margin-top: 14rpx;
 }
@@ -520,7 +520,7 @@ export default {
   margin-top: 40rpx;
 }
 .switch-line__text { font-size: 26rpx; color: #7a8891; }
-.switch-line__link { font-size: 26rpx; color: #1a1a1a; font-weight: 700; padding: 8rpx; }
+.switch-line__link { font-size: 26rpx; color: $primary; font-weight: 700; padding: 8rpx; }
 
 /* ── 版本号 ───────────────────────────────────────────── */
 .tip {
@@ -533,7 +533,7 @@ export default {
 .tip__ver    { font-size: 22rpx; color: #b9c6c8; letter-spacing: 1rpx; }
 .tip__sep    { font-size: 22rpx; color: #d0d8de; }
 .tip__action { font-size: 22rpx; color: #7a8891; padding: 4rpx 4rpx; }
-.tip__action--press { color: #1a1a1a; }
+.tip__action--press { color: $primary; }
 
 /* ── 关键帧 ───────────────────────────────────────────── */
 @keyframes penFloat {

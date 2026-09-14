@@ -22,7 +22,7 @@
             <text class="switch-card__title">打开即自动播放</text>
             <text class="switch-card__hint">博客 / 门户页面打开就开始放（访客手动暂停过则不再打扰）</text>
           </view>
-          <switch :checked="autoplay" color="#1a1a1a" @change="onAutoplay" />
+          <switch :checked="autoplay" :color="$ink" @change="onAutoplay" />
         </view>
 
         <text class="group-label">歌单</text>
@@ -374,7 +374,7 @@ export default {
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: #e9eff0; }
 .nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.nav-btn__plus { font-size: 40rpx; color: #1a1a1a; line-height: 1; }
+.nav-btn__plus { font-size: 40rpx; color: $primary; line-height: 1; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
@@ -405,13 +405,13 @@ export default {
 .ord { display: flex; flex-direction: column; align-items: center; width: 56rpx; flex-shrink: 0; }
 .ord__btn { width: 48rpx; height: 34rpx; display: flex; align-items: center; justify-content: center; }
 .ord__btn--off { opacity: .28; }
-.ord__ic { font-size: 22rpx; color: #1a1a1a; line-height: 1; }
+.ord__ic { font-size: 22rpx; color: $primary; line-height: 1; }
 .ord__num { font-size: 22rpx; color: #869aa1; line-height: 1; margin: 2rpx 0; }
 
 .cover {
   width: 76rpx; height: 76rpx; border-radius: 14rpx; flex-shrink: 0;
   margin: 0 18rpx 0 6rpx;
-  background: linear-gradient(135deg, #1a1a1a, #0e6a74);
+  background: linear-gradient(135deg, $primary, #0e6a74);
   display: flex; align-items: center; justify-content: center;
 }
 .cover__img { width: 38rpx; height: 38rpx; }
@@ -435,7 +435,7 @@ export default {
 
 .acts { display: flex; flex-direction: row; align-items: center; gap: 12rpx; flex-shrink: 0; }
 .pill { padding: 12rpx 26rpx; border-radius: 99rpx; background: #eef2f3; border: 1rpx solid #e2e9ea; }
-.pill--ok { background: #1a1a1a; border-color: #1a1a1a; }
+.pill--ok { background: $primary; border-color: $primary; }
 .pill--press { opacity: .8; }
 .pill__text { font-size: 24rpx; }
 .pill__text--ok { color: #fff; }
@@ -447,7 +447,7 @@ export default {
 .state__text { font-size: 27rpx; color: #869aa1; text-align: center; }
 .state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #1a1a1a; }
+.state__btn-text { font-size: 26rpx; color: $primary; }
 
 /* ── 编辑面板 ─────────────────────────────────────────── */
 .mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(15, 23, 42, .45); z-index: 60; }
@@ -460,7 +460,7 @@ export default {
 .sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 30rpx; border-bottom: 1rpx solid #e9eff0; }
 .sheet__title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 600; color: #16232b; }
 .sheet__cancel { font-size: 27rpx; color: #566a71; }
-.sheet__save { font-size: 27rpx; color: #1a1a1a; font-weight: 600; }
+.sheet__save { font-size: 27rpx; color: $primary; font-weight: 600; }
 .sheet__body { padding: 24rpx 30rpx; max-height: 66vh; }
 
 .label { display: block; font-size: 24rpx; color: #566a71; margin: 22rpx 0 10rpx; }

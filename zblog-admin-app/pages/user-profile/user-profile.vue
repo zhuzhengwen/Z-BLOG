@@ -52,7 +52,7 @@
           <!-- 入口组 -->
           <view class="group">
             <view v-if="user.relation === 'self'" class="item" hover-class="item--press" :hover-stay-time="60" @click="editProfile">
-              <image class="item__ic" :src="ic('user', '#1a1a1a')" mode="widthFix" />
+              <image class="item__ic" :src="ic('user', $ink)" mode="widthFix" />
               <text class="item__label">编辑资料</text>
               <text class="item__hint">头像 · 签名 · 照片</text>
               <text class="item__arrow">›</text>
@@ -64,7 +64,7 @@
               <text class="item__arrow">›</text>
             </view>
             <view class="item" hover-class="item--press" :hover-stay-time="60" @click="openUserBlog">
-              <image class="item__ic" :src="ic('note', '#1a1a1a')" mode="widthFix" />
+              <image class="item__ic" :src="ic('note', $ink)" mode="widthFix" />
               <text class="item__label">{{ whose }} 的博客</text>
               <text class="item__hint">{{ user.postCount }} 篇文章</text>
               <text class="item__arrow">›</text>
@@ -279,7 +279,7 @@ export default {
 /* ── 封面墙 ────────────────────────────────────────────── */
 .cover { width: 100%; height: 440rpx; background: #dfe6e8; }
 .cover__img { width: 100%; height: 440rpx; }
-.cover__img--grad { background: linear-gradient(135deg, #1a1a1a 0%, #6b52c9 55%, #8b5cf6 100%); }
+.cover__img--grad { background: linear-gradient(135deg, $primary 0%, #6b52c9 55%, #8b5cf6 100%); }
 
 /* ── 资料白卡：盖住封面底部一点 ─────────────────────────── */
 .pcard {
@@ -294,13 +294,13 @@ export default {
   margin-top: -70rpx;   /* 头像上探到封面 */
 }
 .pcard__ava--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%); }
+  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .pcard__letter { font-size: 58rpx; font-weight: 700; color: #fff; }
 .pcard__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .pcard__name { font-size: 38rpx; font-weight: 800; color: #16232b; }
 .pcard__sub { font-size: 23rpx; color: #869aa1; }
 .pcard__stat { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
-.pcard__stat-num { font-size: 34rpx; font-weight: 800; color: #1a1a1a; line-height: 1.1; }
+.pcard__stat-num { font-size: 34rpx; font-weight: 800; color: $primary; line-height: 1.1; }
 .pcard__stat-label { font-size: 20rpx; color: #869aa1; margin-top: 2rpx; }
 
 /* 个性签名：签名一句话，稍强调 */
@@ -327,7 +327,7 @@ export default {
 .item__label { font-size: 28rpx; color: #16232b; flex-shrink: 0; }
 .item__hint { flex: 1; text-align: right; font-size: 23rpx; color: #869aa1;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item__hint--link { color: #1a1a1a; }
+.item__hint--link { color: $primary; }
 .item__arrow { flex-shrink: 0; font-size: 32rpx; color: #c8d0d3; line-height: 1; margin-left: 4rpx; }
 
 /* ── 底部操作条 ────────────────────────────────────────── */
@@ -342,7 +342,7 @@ export default {
   display: flex; align-items: center; justify-content: center; }
 .fbtn--wide { flex: 1; }
 .fbtn--press { opacity: .85; }
-.fbtn--primary { background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+.fbtn--primary { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
   box-shadow: 0 8rpx 20rpx rgba(58, 72, 184, .28); }
 .fbtn--ghost { background: #eef1f4; }
 .fbtn--dim { background: #eef1f4; }
@@ -358,5 +358,5 @@ export default {
 .state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
 .state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #1a1a1a; }
+.state__btn-text { font-size: 26rpx; color: $primary; }
 </style>

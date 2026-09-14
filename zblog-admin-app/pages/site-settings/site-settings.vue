@@ -27,7 +27,7 @@
                 <text class="item__title">开放注册</text>
                 <text class="item__sub">关掉后，登录页的注册入口不再可用</text>
               </view>
-              <switch :checked="auth.allowRegister" color="#1a1a1a" @change="auth.allowRegister = $event.detail.value" />
+              <switch :checked="auth.allowRegister" :color="$ink" @change="auth.allowRegister = $event.detail.value" />
             </view>
             <view class="item item--col item--last">
               <text class="item__title">注册页提示语</text>
@@ -50,7 +50,7 @@
             <view class="slider-row">
               <text class="slider-row__label">压暗强度</text>
               <slider class="slider" :value="appearance.bgDim" :min="0" :max="100" :step="5"
-                activeColor="#1a1a1a" block-size="20" @change="appearance.bgDim = $event.detail.value" />
+                :activeColor="$ink" block-size="20" @change="appearance.bgDim = $event.detail.value" />
               <text class="slider-row__val">{{ appearance.bgDim }}%</text>
             </view>
             <text class="hint">背景越亮越需要压暗，文字才看得清。没有背景图时这项不生效。</text>

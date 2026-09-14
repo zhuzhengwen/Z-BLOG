@@ -125,7 +125,7 @@
               confirm-type="done"
               :adjust-position="true"
               :cursor-spacing="24"
-              cursor-color="#1a1a1a"
+              :cursor-color="$ink"
               @confirm="commitDraft"
               @blur="commitDraft"
               @input="onDraftInput" />
@@ -164,7 +164,7 @@
               <text class="pin-row__title">置顶文章</text>
               <text class="pin-row__sub">置顶的文章排在博客最前面</text>
             </view>
-            <switch :checked="pinned" color="#1a1a1a" style="transform: scale(.9)"
+            <switch :checked="pinned" :color="$ink" style="transform: scale(.9)"
               @change="onPinChange" />
           </view>
 
@@ -174,7 +174,7 @@
               <text class="pin-row__title">图片同步到相册</text>
               <text class="pin-row__sub">关闭后，这篇文章的图片不再出现在相册里</text>
             </view>
-            <switch :checked="syncPhotos" color="#1a1a1a" style="transform: scale(.9)"
+            <switch :checked="syncPhotos" :color="$ink" style="transform: scale(.9)"
               @change="onSyncPhotosChange($event.detail.value)" />
           </view>
 
@@ -680,7 +680,7 @@ export default {
 .state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 24rpx; }
 .state__spinner {
   width: 56rpx; height: 56rpx; border-radius: 50%;
-  border: 5rpx solid #e4e7f4; border-top-color: #1a1a1a;
+  border: 5rpx solid #e4e7f4; border-top-color: $primary;
   animation: spin .8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -726,7 +726,7 @@ export default {
 }
 .tool--press { background: #e4e7fb; transform: scale(.94); }
 .tool__text { font-size: 26rpx; font-weight: 700; color: #4b5563; }
-.tool--img { margin-left: auto; background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+.tool--img { margin-left: auto; background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
   box-shadow: 0 6rpx 16rpx rgba(79, 70, 229, .3); }
 .tool__text--img { color: #fff; }
 
@@ -815,7 +815,7 @@ export default {
 .chip--press { opacity: .7; }
 .chip--on { background: rgba(99, 102, 241, .1); border-color: rgba(99, 102, 241, .4); }
 .chip__dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #bcc8ca; }
-.chip__dot--on { background: #1a1a1a; }
+.chip__dot--on { background: $primary; }
 .chip__text { font-size: 24rpx; color: #586a70; }
 .chip__text--on { color: #000000; font-weight: 600; }
 

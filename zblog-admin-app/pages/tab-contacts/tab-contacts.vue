@@ -13,7 +13,7 @@
     <!-- 搜索：胶囊输入框，聚焦时描边跟主题色 -->
     <view class="subbar">
       <view class="search" :class="{ 'search--on': keyword }">
-        <image class="search__icon-img" :src="ic('search', keyword ? '#1a1a1a' : '#869aa1')" mode="widthFix" />
+        <image class="search__icon-img" :src="ic('search', keyword ? $ink : '#869aa1')" mode="widthFix" />
         <input class="search__input" v-model="keyword" placeholder="搜索昵称、账号或简介"
           placeholder-class="ph" confirm-type="search" />
         <text v-if="keyword" class="search__clear" @click="clearKeyword">✕</text>
@@ -281,9 +281,9 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-$brand:      #1a1a1a;
+$brand:      $primary;
 $brand-deep: #000000;
-$brand-tint: rgba(26, 26, 26, .10);
+$brand-tint: rgba($primary, .10);
 
 .page {
   height: 100vh; display: flex; flex-direction: column;
@@ -309,7 +309,7 @@ $brand-tint: rgba(26, 26, 26, .10);
 
 .icon-btn {
   width: 76rpx; height: 76rpx; border-radius: 26rpx;
-  background: $brand; box-shadow: 0 8rpx 18rpx rgba(26, 26, 26, .35);
+  background: $brand; box-shadow: 0 8rpx 18rpx rgba($primary, .35);
   display: flex; align-items: center; justify-content: center;
 }
 .icon-btn--press { opacity: .82; transform: scale(.96); }
@@ -326,7 +326,7 @@ $brand-tint: rgba(26, 26, 26, .10);
   box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, .05);
   transition: border-color .15s;
 }
-.search--on { border-color: rgba(26, 26, 26, .4); }
+.search--on { border-color: rgba($primary, .4); }
 .search__icon-img { width: 32rpx; height: 32rpx; flex-shrink: 0; }
 .search__input    { flex: 1; font-size: 27rpx; color: #16232b; height: 76rpx; }
 .search__clear    { font-size: 26rpx; color: #869aa1; padding: 0 6rpx; }
@@ -357,7 +357,7 @@ $brand-tint: rgba(26, 26, 26, .10);
 .quick__ic--new { background: linear-gradient(135deg, #ff6b8a 0%, #e11d48 100%);
                   box-shadow: 0 8rpx 18rpx rgba(225, 29, 72, .32); }
 .quick__ic--add { background: linear-gradient(135deg, #6b7cf0 0%, #4d5edb 100%);
-                  box-shadow: 0 8rpx 18rpx rgba(26, 26, 26, .32); }
+                  box-shadow: 0 8rpx 18rpx rgba($primary, .32); }
 .quick__ic-img { width: 34rpx; height: 34rpx; }
 .quick__badge {
   position: absolute; top: -8rpx; right: -8rpx;
@@ -489,7 +489,7 @@ $brand-tint: rgba(26, 26, 26, .10);
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
   z-index: 21; width: 140rpx; height: 140rpx; border-radius: 34rpx;
   background: $brand;
-  box-shadow: 0 12rpx 32rpx rgba(26, 26, 26, .4);
+  box-shadow: 0 12rpx 32rpx rgba($primary, .4);
   display: flex; align-items: center; justify-content: center;
 }
 .bubble__text { font-size: 56rpx; font-weight: 700; color: #fff; }
