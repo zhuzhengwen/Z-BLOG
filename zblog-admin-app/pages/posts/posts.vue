@@ -364,7 +364,7 @@ export default {
 .search {
   display: flex; flex-direction: row; align-items: center;
   background: $surface-2;
-  border-radius: 18rpx;
+  border-radius: $radius-md;
   padding: 0 22rpx; height: 76rpx; gap: 14rpx;
 }
 .search__icon-img { width: 32rpx; height: 32rpx; flex-shrink: 0; }
@@ -378,7 +378,7 @@ export default {
   padding: 20rpx 0 18rpx;
 }
 .tab {
-  padding: 10rpx 28rpx; border-radius: 99rpx;
+  padding: 10rpx 28rpx; border-radius: $radius-pill;
   background: $surface-2;
   border: 1rpx solid transparent;
 }
@@ -422,7 +422,7 @@ export default {
   gap: 10rpx; margin-top: 14rpx;
 }
 .badge {
-  padding: 4rpx 14rpx; border-radius: 99rpx;
+  padding: 4rpx 14rpx; border-radius: $radius-pill;
   background: $surface-2;
 }
 .badge--pin   { background: rgba(217, 119, 6, .12); }
@@ -453,7 +453,7 @@ export default {
 /* 骨架 */
 .sk {
   position: relative; overflow: hidden;
-  background: $avatar-empty; border-radius: 8rpx; height: 26rpx;
+  background: $avatar-empty; border-radius: $radius-xs; height: 26rpx;
   margin-bottom: 16rpx;
 }
 .sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
@@ -474,7 +474,7 @@ export default {
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
 .state__btn {
   margin-top: 10rpx;
-  padding: 16rpx 44rpx; border-radius: 99rpx;
+  padding: 16rpx 44rpx; border-radius: $radius-pill;
   background: #fff; border: 1rpx solid $border;
 }
 .state__btn--press { background: $surface-2; }

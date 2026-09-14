@@ -249,7 +249,7 @@ export default {
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; }
-.state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn { padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
@@ -273,7 +273,7 @@ export default {
 
 .label { display: block; font-size: 24rpx; color: $text-dim; margin: 22rpx 0 10rpx; }
 .input {
-  background: $bg; border: 1rpx solid $border; border-radius: 16rpx;
+  background: $bg; border: 1rpx solid $border; border-radius: $radius-md;
   height: 82rpx; padding: 0 22rpx; font-size: 28rpx; color: $ink;
 }
 .ph { color: $text-faint; }

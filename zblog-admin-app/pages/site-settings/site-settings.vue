@@ -192,7 +192,7 @@ export default {
 .state__text { font-size: 26rpx; color: $text-faint; }
 
 .group-label { display: block; font-size: 23rpx; color: $text-faint; margin: 30rpx 8rpx 12rpx; }
-.group { background: #fff; border: 1rpx solid $border; border-radius: 22rpx; overflow: hidden; }
+.group { background: #fff; border: 1rpx solid $border; border-radius: $radius-lg; overflow: hidden; }
 .group--pad { padding: 24rpx; }
 
 .item { display: flex; flex-direction: row; align-items: center; gap: 16rpx;
@@ -203,11 +203,11 @@ export default {
 .item__title { font-size: 27rpx; font-weight: 600; color: $ink; }
 .item__sub { font-size: 21rpx; color: $text-faint; }
 
-.input { height: 84rpx; background: #f0f4f4; border-radius: 14rpx; padding: 0 22rpx; font-size: 26rpx; color: $ink; }
-.ta { min-height: 96rpx; background: #f0f4f4; border-radius: 14rpx; padding: 18rpx 22rpx; font-size: 26rpx; color: $ink; width: 100%; box-sizing: border-box; }
+.input { height: 84rpx; background: #f0f4f4; border-radius: $radius-sm; padding: 0 22rpx; font-size: 26rpx; color: $ink; }
+.ta { min-height: 96rpx; background: #f0f4f4; border-radius: $radius-sm; padding: 18rpx 22rpx; font-size: 26rpx; color: $ink; width: 100%; box-sizing: border-box; }
 .ph { color: #a3b1b4; }
 
-.cover-box { position: relative; width: 100%; height: 280rpx; border-radius: 18rpx; overflow: hidden; background: $avatar-empty; }
+.cover-box { position: relative; width: 100%; height: 280rpx; border-radius: $radius-md; overflow: hidden; background: $avatar-empty; }
 .cover-box--press { opacity: .9; }
 .cover-box__img { width: 100%; height: 100%; }
 .cover-box__empty { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;

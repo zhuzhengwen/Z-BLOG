@@ -135,12 +135,12 @@ export default {
 .row--press { background: $surface-press; }
 
 .avatar-wrap { position: relative; width: 92rpx; height: 92rpx; flex-shrink: 0; }
-.avatar { width: 92rpx; height: 92rpx; border-radius: 20rpx; background: $avatar-empty; }
+.avatar { width: 92rpx; height: 92rpx; border-radius: $radius-md; background: $avatar-empty; }
 .avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }
 .badge { position: absolute; top: -8rpx; right: -8rpx; min-width: 32rpx; height: 32rpx;
-  padding: 0 8rpx; border-radius: 16rpx; background: #ef4444; border: 2rpx solid #fff;
+  padding: 0 8rpx; border-radius: $radius-md; background: #ef4444; border: 2rpx solid #fff;
   display: flex; align-items: center; justify-content: center; }
 .badge__text { font-size: 20rpx; color: #fff; font-weight: 600; line-height: 1; }
 
@@ -155,17 +155,17 @@ export default {
 .state { padding: 140rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
-.sk { position: relative; overflow: hidden; background: $avatar-empty; border-radius: 8rpx; }
+.sk { position: relative; overflow: hidden; background: $avatar-empty; border-radius: $radius-xs; }
 .sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
   transform: translateX(-100%);
   background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
   animation: skShimmer 1.4s ease-in-out infinite; }
 @keyframes skShimmer { to { transform: translateX(100%); } }
-.sk--avatar { width: 92rpx; height: 92rpx; border-radius: 20rpx; flex-shrink: 0; }
+.sk--avatar { width: 92rpx; height: 92rpx; border-radius: $radius-md; flex-shrink: 0; }
 .sk--name { width: 40%; height: 28rpx; margin-bottom: 14rpx; }
 .sk--line { width: 70%; height: 22rpx; }
 

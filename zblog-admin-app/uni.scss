@@ -42,11 +42,14 @@ $warn:           #d97706;   // 提醒
 $danger:         #dc2626;   // 危险 / 删除
 $like:           #ef4444;   // 点赞红 / 未读红点（全站统一这一支）
 
-// —— 圆角 ——
-$radius-lg:      28rpx;
-$radius:         24rpx;
-$radius-sm:      16rpx;
-$radius-pill:    999rpx;
+// —— 圆角阶梯（统一为 6 档，页面按此表引用，不再散写）——
+$radius-xs:      8rpx;    // 小 chip / 标签
+$radius-sm:      12rpx;   // 输入框 / 次级块
+$radius-md:      16rpx;   // 默认卡片
+$radius-lg:      24rpx;   // 大卡 / 面板
+$radius-xl:      28rpx;   // 巨块 / 弹层
+$radius-pill:    999rpx;  // 全圆：按钮 / 头像位 / 药丸
+$radius:         $radius-md;  // 兼容旧名
 
 // —— 阴影（克制、成体系）——
 $shadow-sm:      0 4rpx 18rpx rgba(15, 40, 45, .05);   // 卡片

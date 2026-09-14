@@ -335,7 +335,7 @@ export default {
 .avatar-row__login { font-size: 30rpx; font-weight: 600; color: $ink; }
 .avatar-row__btn {
   align-self: flex-start;
-  padding: 12rpx 30rpx; border-radius: 99rpx;
+  padding: 12rpx 30rpx; border-radius: $radius-pill;
   background: $surface-2; border: 1rpx solid $border;
 }
 .avatar-row__btn--press { background: #e8edf4; }
@@ -363,14 +363,14 @@ export default {
 
 /* 个人照片：方格网格，每行 4 个 */
 .photos { display: flex; flex-direction: row; flex-wrap: wrap; gap: 16rpx;
-  background: #fff; border: 1rpx solid $border; border-radius: 24rpx; padding: 20rpx; }
+  background: #fff; border: 1rpx solid $border; border-radius: $radius-lg; padding: 20rpx; }
 .photos__cell { position: relative; width: calc((100% - 48rpx) / 4); aspect-ratio: 1 / 1; }
-.photos__img { width: 100%; height: 100%; border-radius: 14rpx; background: $avatar-empty; }
+.photos__img { width: 100%; height: 100%; border-radius: $radius-sm; background: $avatar-empty; }
 .photos__del { position: absolute; top: -10rpx; right: -10rpx; width: 36rpx; height: 36rpx;
   border-radius: 50%; background: rgba(17, 24, 39, .78); border: 2rpx solid #fff;
   display: flex; align-items: center; justify-content: center; }
 .photos__del-x { font-size: 26rpx; color: #fff; line-height: 1; margin-top: -2rpx; }
-.photos__add { width: calc((100% - 48rpx) / 4); aspect-ratio: 1 / 1; border-radius: 14rpx;
+.photos__add { width: calc((100% - 48rpx) / 4); aspect-ratio: 1 / 1; border-radius: $radius-sm;
   border: 2rpx dashed $text-mute; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 6rpx; }
 .photos__add--press { background: $surface-press; }
@@ -378,7 +378,7 @@ export default {
 .photos__add-text { font-size: 21rpx; color: $text-faint; }
 
 .save-btn {
-  height: 96rpx; border-radius: 20rpx; margin-top: 44rpx;
+  height: 96rpx; border-radius: $radius-md; margin-top: 44rpx;
   background: linear-gradient(180deg, $primary 0%, $primary-deep 100%);
   display: flex; align-items: center; justify-content: center;
 }

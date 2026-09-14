@@ -308,7 +308,7 @@ $brand-tint: rgba($primary, .10);
 .topbar__sub      { font-size: 23rpx; color: #7a8891; }
 
 .icon-btn {
-  width: 76rpx; height: 76rpx; border-radius: 26rpx;
+  width: 76rpx; height: 76rpx; border-radius: $radius-lg;
   background: $brand; box-shadow: 0 8rpx 18rpx rgba($primary, .35);
   display: flex; align-items: center; justify-content: center;
 }
@@ -322,7 +322,7 @@ $brand-tint: rgba($primary, .10);
 .search {
   display: flex; flex-direction: row; align-items: center; gap: 14rpx;
   background: #fff; border: 2rpx solid transparent;
-  border-radius: 22rpx; padding: 0 22rpx; height: 76rpx; margin: 0 4rpx;
+  border-radius: $radius-lg; padding: 0 22rpx; height: 76rpx; margin: 0 4rpx;
   box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, .05);
   transition: border-color .15s;
 }
@@ -351,7 +351,7 @@ $brand-tint: rgba($primary, .10);
 
 .quick__ic {
   position: relative; flex-shrink: 0;
-  width: 72rpx; height: 72rpx; border-radius: 20rpx;
+  width: 72rpx; height: 72rpx; border-radius: $radius-md;
   display: flex; align-items: center; justify-content: center;
 }
 .quick__ic--new { background: linear-gradient(135deg, #ff6b8a 0%, #e11d48 100%);
@@ -361,7 +361,7 @@ $brand-tint: rgba($primary, .10);
 .quick__ic-img { width: 34rpx; height: 34rpx; }
 .quick__badge {
   position: absolute; top: -8rpx; right: -8rpx;
-  min-width: 36rpx; height: 36rpx; padding: 0 10rpx; border-radius: 18rpx;
+  min-width: 36rpx; height: 36rpx; padding: 0 10rpx; border-radius: $radius-md;
   background: #ef4444; border: 3rpx solid #fff;
   display: flex; align-items: center; justify-content: center;
 }
@@ -434,7 +434,7 @@ $brand-tint: rgba($primary, .10);
 /* 头像：圆角方形（不再是正圆） */
 .row__ava { position: relative; flex-shrink: 0; width: 88rpx; height: 88rpx; }
 .avatar {
-  width: 88rpx; height: 88rpx; border-radius: 22rpx;
+  width: 88rpx; height: 88rpx; border-radius: $radius-lg;
   background: $avatar-empty;
 }
 .avatar--empty { display: flex; align-items: center; justify-content: center; }
@@ -462,7 +462,7 @@ $brand-tint: rgba($primary, .10);
 /* 右侧文章数：主色数字 + 灰色单位，比原来的灰药丸更活 */
 .row__count {
   display: flex; flex-direction: row; align-items: baseline; gap: 4rpx;
-  flex-shrink: 0; padding: 6rpx 14rpx; border-radius: 999rpx;
+  flex-shrink: 0; padding: 6rpx 14rpx; border-radius: $radius-pill;
   background: $brand-tint;
 }
 .row__count-num  { font-size: 24rpx; font-weight: 700; color: $brand-deep; line-height: 1; }
@@ -472,7 +472,7 @@ $brand-tint: rgba($primary, .10);
 .index {
   position: fixed; right: 8rpx; top: 50%; transform: translateY(-50%);
   z-index: 20; display: flex; flex-direction: column; align-items: center;
-  padding: 14rpx 6rpx; border-radius: 26rpx;
+  padding: 14rpx 6rpx; border-radius: $radius-lg;
   background: rgba(255, 255, 255, .78);
   box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, .06);
   transition: background .15s;
@@ -481,7 +481,7 @@ $brand-tint: rgba($primary, .10);
 .index__item { width: 40rpx; display: flex; align-items: center; justify-content: center; }
 .index__text { font-size: 20rpx; font-weight: 600; color: $text-faint; line-height: 1; }
 .index__text--on {
-  color: #fff; background: $brand; width: 28rpx; height: 28rpx; border-radius: 14rpx;
+  color: #fff; background: $brand; width: 28rpx; height: 28rpx; border-radius: $radius-sm;
   display: flex; align-items: center; justify-content: center; font-size: 18rpx;
 }
 
@@ -498,21 +498,21 @@ $brand-tint: rgba($primary, .10);
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text     { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; white-space: pre-line; }
-.state__btn      { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn      { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $brand; }
 
 .tip { padding: 90rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: $text-faint; }
 
-.sk { position: relative; overflow: hidden; background: #eef1f4; border-radius: 8rpx; }
+.sk { position: relative; overflow: hidden; background: #eef1f4; border-radius: $radius-xs; }
 .sk::after {
   content: ""; position: absolute; inset: 0; transform: translateX(-100%);
   background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
   animation: skShimmer 1.4s ease-in-out infinite;
 }
 @keyframes skShimmer { to { transform: translateX(100%); } }
-.sk--avatar { width: 88rpx; height: 88rpx; border-radius: 24rpx; flex-shrink: 0; }
+.sk--avatar { width: 88rpx; height: 88rpx; border-radius: $radius-lg; flex-shrink: 0; }
 .sk--name   { width: 40%; height: 28rpx; margin-bottom: 12rpx; }
 .sk--line   { width: 68%; height: 22rpx; }
 

@@ -150,7 +150,7 @@ export default {
   text-shadow: 0 2rpx 8rpx rgba(0,0,0,.45);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .cover__me-sub { font-size: 23rpx; color: rgba(255,255,255,.92); text-shadow: 0 1rpx 6rpx rgba(0,0,0,.3); }
-.cover__me-avatar { width: 140rpx; height: 140rpx; border-radius: 24rpx; background: $avatar-empty; flex-shrink: 0;
+.cover__me-avatar { width: 140rpx; height: 140rpx; border-radius: $radius-lg; background: $avatar-empty; flex-shrink: 0;
   border: 4rpx solid #fff; box-shadow: 0 4rpx 20rpx rgba(0,0,0,.15); }
 .cover__me-avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }

@@ -284,7 +284,7 @@ export default {
 /* ── 资料白卡：盖住封面底部一点 ─────────────────────────── */
 .pcard {
   position: relative; margin-top: -40rpx;
-  background: #fff; border-radius: 28rpx 28rpx 0 0;
+  background: #fff; border-radius: $radius-xl $radius-xl 0 0;
   padding: 34rpx 32rpx 26rpx;
 }
 .pcard__row { display: flex; flex-direction: row; align-items: center; gap: 24rpx; }
@@ -314,7 +314,7 @@ export default {
 .phead__count { font-size: 22rpx; color: $text-faint; }
 .phstrip { width: 100%; white-space: nowrap; padding: 20rpx 0 26rpx; }
 .phstrip__track { display: inline-flex; flex-direction: row; padding: 0 32rpx; gap: 16rpx; }
-.phshot { width: 200rpx; height: 200rpx; border-radius: 16rpx; background: $avatar-empty; flex-shrink: 0; }
+.phshot { width: 200rpx; height: 200rpx; border-radius: $radius-md; background: $avatar-empty; flex-shrink: 0; }
 
 /* ── 入口组 ────────────────────────────────────────────── */
 .group { background: #fff; margin-top: 8rpx; overflow: hidden; }
@@ -356,7 +356,7 @@ export default {
 .state { padding: 200rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 </style>

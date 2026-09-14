@@ -232,7 +232,7 @@ export default {
 /* 个人资料头：纯白资料卡（无背景图） */
 .hero {
   background: #fff; border: 1rpx solid #e7eaf3;
-  border-radius: 24rpx; padding: 26rpx 22rpx;
+  border-radius: $radius-lg; padding: 26rpx 22rpx;
 }
 .hero--press { background: $surface-press; }
 .hero__row { display: flex; flex-direction: row; align-items: center; gap: 20rpx; }
@@ -262,7 +262,7 @@ export default {
 }
 .tile--press { opacity: .6; }
 .tile__ic {
-  width: 78rpx; height: 78rpx; border-radius: 22rpx;
+  width: 78rpx; height: 78rpx; border-radius: $radius-lg;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 6rpx 16rpx rgba(30, 41, 59, .12);
 }
@@ -284,7 +284,7 @@ export default {
 }
 .foot-btn {
   display: flex; flex-direction: row; align-items: center; gap: 10rpx;
-  height: 72rpx; padding: 0 20rpx; border-radius: 18rpx;
+  height: 72rpx; padding: 0 20rpx; border-radius: $radius-md;
   background: transparent; border: none;
 }
 .foot-btn--press { background: #eef1f4; }

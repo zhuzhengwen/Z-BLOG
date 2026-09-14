@@ -576,7 +576,7 @@ export default {
 /* 时间分隔 */
 .time-sep { text-align: center; padding: 12rpx 0; }
 .time-sep__text { font-size: 22rpx; color: #b0b0b0; background: rgba(0,0,0,.04); padding: 4rpx 16rpx;
-  border-radius: 8rpx; }
+  border-radius: $radius-xs; }
 
 /* 「以下为新消息」分隔 */
 .unread-sep { display: flex; flex-direction: row; align-items: center; gap: 16rpx; padding: 8rpx 0; }
@@ -591,7 +591,7 @@ export default {
 .msg { display: flex; flex-direction: row; align-items: flex-start; gap: 16rpx; }
 .msg--mine { flex-direction: row-reverse; }
 
-.msg__avatar { width: 76rpx; height: 76rpx; border-radius: 12rpx; background: #ccc; flex-shrink: 0; }
+.msg__avatar { width: 76rpx; height: 76rpx; border-radius: $radius-sm; background: #ccc; flex-shrink: 0; }
 .msg__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .msg__avatar--me { background: linear-gradient(135deg, #6b7cf0 0%, #3a48b8 100%); }
@@ -604,7 +604,7 @@ export default {
 .msg__nick--mine { text-align: right; }
 
 /* ── 气泡 ──────────────────────────────────────────────── */
-.bubble { padding: 18rpx 24rpx; border-radius: 16rpx; }
+.bubble { padding: 18rpx 24rpx; border-radius: $radius-md; }
 .bubble--peer { background: #ffffff; border: 1rpx solid #ececec; }
 .bubble--mine { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 /* 乐观发送：请求还没回来的那条先淡着，落地后自动变实 */
@@ -612,9 +612,9 @@ export default {
 .bubble__text { font-size: 29rpx; color: $ink; line-height: 1.5; word-break: break-word; }
 .bubble__text--mine { color: #ffffff; }
 
-.bubble--img { padding: 6rpx; border-radius: 16rpx; background: #fff; border: 1rpx solid #ececec; overflow: hidden; }
+.bubble--img { padding: 6rpx; border-radius: $radius-md; background: #fff; border: 1rpx solid #ececec; overflow: hidden; }
 .bubble--mine-img { background: transparent; border: none; }
-.bubble__img { max-width: 400rpx; min-width: 120rpx; border-radius: 12rpx; display: block; }
+.bubble__img { max-width: 400rpx; min-width: 120rpx; border-radius: $radius-sm; display: block; }
 
 .msg-end { height: 2rpx; }
 
@@ -627,10 +627,10 @@ export default {
 .tool-btn--press { background: #e8e8e8; }
 .tool-btn__icon { font-size: 44rpx; line-height: 1; }
 
-.composer__input { flex: 1; height: 72rpx; padding: 0 20rpx; border-radius: 12rpx;
+.composer__input { flex: 1; height: 72rpx; padding: 0 20rpx; border-radius: $radius-sm;
   background: #fff; font-size: 29rpx; color: $ink; }
 .ph { color: #b0b0b0; }
-.composer__send { padding: 0 28rpx; height: 72rpx; border-radius: 12rpx; background: #d6d6d6;
+.composer__send { padding: 0 28rpx; height: 72rpx; border-radius: $radius-sm; background: #d6d6d6;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .composer__send--on { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
   box-shadow: 0 6rpx 16rpx rgba(58, 72, 184, .30); }
@@ -650,7 +650,7 @@ export default {
 .more-grid { display: flex; flex-direction: row; gap: 40rpx; }
 .more-item { display: flex; flex-direction: column; align-items: center; gap: 12rpx; }
 .more-item--press { opacity: .7; }
-.more-item__icon-wrap { width: 110rpx; height: 110rpx; border-radius: 24rpx;
+.more-item__icon-wrap { width: 110rpx; height: 110rpx; border-radius: $radius-lg;
   background: #f2f3f7; display: flex; align-items: center; justify-content: center; }
 .more-item__ic { width: 46rpx; height: 46rpx; }
 .more-item__label { font-size: 22rpx; color: #666; }

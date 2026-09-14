@@ -74,7 +74,7 @@ export default {
 @keyframes asUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 .as__group {
-  background: #fff; border-radius: 24rpx; overflow: hidden;
+  background: #fff; border-radius: $radius-lg; overflow: hidden;
   box-shadow: 0 10rpx 40rpx rgba(15, 23, 42, .16);
 }
 .as__title {
@@ -95,7 +95,7 @@ export default {
 
 .as__cancel {
   margin-top: 16rpx; height: 112rpx;
-  background: #fff; border-radius: 24rpx;
+  background: #fff; border-radius: $radius-lg;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 10rpx 40rpx rgba(15, 23, 42, .12);
 }

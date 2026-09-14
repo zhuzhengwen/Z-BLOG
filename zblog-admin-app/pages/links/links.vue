@@ -142,14 +142,14 @@ export default {
 .state { padding: 110rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 18rpx; }
 .state__text { font-size: 27rpx; color: $text-dim; text-align: center; }
 .state__hint { font-size: 23rpx; color: $text-faint; text-align: center; line-height: 1.6; }
-.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn { padding: 14rpx 40rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 25rpx; color: $primary; }
 
 .lk { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
   background: #fff; border: none; border-radius: 0; padding: 22rpx 32rpx; margin-bottom: 8rpx; }
 .lk--press { background: $surface-press; }
-.lk__ico { position: relative; width: 84rpx; height: 84rpx; border-radius: 20rpx; flex-shrink: 0;
+.lk__ico { position: relative; width: 84rpx; height: 84rpx; border-radius: $radius-md; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .lk__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
 .lk__fav { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }

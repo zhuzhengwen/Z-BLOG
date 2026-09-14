@@ -174,7 +174,7 @@ export default {
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
 .search { display: flex; flex-direction: row; align-items: center; gap: 14rpx;
-  background: $surface-2; border-radius: 18rpx; padding: 0 22rpx; height: 72rpx; margin: 0 12rpx; }
+  background: $surface-2; border-radius: $radius-md; padding: 0 22rpx; height: 72rpx; margin: 0 12rpx; }
 .search__icon-img { width: 34rpx; height: 34rpx; flex-shrink: 0; }
 .search__input { flex: 1; font-size: 28rpx; color: $ink; }
 .search__clear { font-size: 26rpx; color: $text-faint; padding: 0 6rpx; }
@@ -184,9 +184,9 @@ export default {
 .body__inner { padding: 20rpx 24rpx; }
 
 .group-label { display: block; font-size: 23rpx; color: $text-faint; margin: 20rpx 8rpx 14rpx; }
-.group { background: #fff; border: 1rpx solid $border; border-radius: 24rpx; overflow: hidden; }
+.group { background: #fff; border: 1rpx solid $border; border-radius: $radius-lg; overflow: hidden; }
 
-.avatar { width: 84rpx; height: 84rpx; border-radius: 18rpx; background: $avatar-empty; flex-shrink: 0; }
+.avatar { width: 84rpx; height: 84rpx; border-radius: $radius-md; background: $avatar-empty; flex-shrink: 0; }
 .avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .avatar__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
@@ -209,7 +209,7 @@ export default {
 .row__login { font-size: 22rpx; color: $text-faint; }
 .row__action { flex-shrink: 0; }
 
-.btn { padding: 12rpx 28rpx; border-radius: 99rpx; display: flex; align-items: center; justify-content: center; }
+.btn { padding: 12rpx 28rpx; border-radius: $radius-pill; display: flex; align-items: center; justify-content: center; }
 .btn--press { opacity: .8; }
 .btn--primary { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
   box-shadow: 0 6rpx 16rpx rgba(58, 72, 184, .28); }
@@ -218,7 +218,7 @@ export default {
 .btn__text--primary { color: #fff; }
 .btn__text--ghost { color: $text-dim; }
 
-.tag { font-size: 23rpx; padding: 8rpx 20rpx; border-radius: 99rpx; }
+.tag { font-size: 23rpx; padding: 8rpx 20rpx; border-radius: $radius-pill; }
 .tag--ok { color: $ok; background: rgba(22, 163, 74, .1); }
 .tag--dim { color: $text-faint; background: $surface-2; }
 

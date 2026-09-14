@@ -306,7 +306,7 @@ export default {
 }
 .card__more--press { background: #eef1f4; }
 .card__more-dots { font-size: 44rpx; color: #9aa7ae; line-height: 1; }
-.card__avatar { width: 72rpx; height: 72rpx; border-radius: 16rpx; background: $avatar-empty; flex-shrink: 0; }
+.card__avatar { width: 72rpx; height: 72rpx; border-radius: $radius-md; background: $avatar-empty; flex-shrink: 0; }
 .card__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .card__letter { font-size: 34rpx; font-weight: 700; color: #fff; }
@@ -320,13 +320,13 @@ export default {
 .card__imgs { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 16rpx; }
 .card__img {
   width: 32%; height: 210rpx; margin: 0 2% 2% 0;
-  border-radius: 12rpx; background: #eef1f4;
+  border-radius: $radius-sm; background: #eef1f4;
 }
 .card__img:nth-child(3n) { margin-right: 0; }
 .card__imgs--one .card__img { width: 62%; height: 340rpx; margin-right: 0; }
 
 .card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 16rpx; }
-.tag { font-size: 21rpx; padding: 5rpx 16rpx; border-radius: 99rpx; }
+.tag { font-size: 21rpx; padding: 5rpx 16rpx; border-radius: $radius-pill; }
 .tag--menu { background: rgba($primary, .1); color: $primary; font-weight: 500; }
 .tag--label { background: $surface-2; color: $text-dim; }
 
@@ -337,7 +337,7 @@ export default {
 }
 .actions__btn {
   display: flex; flex-direction: row; align-items: center; gap: 10rpx;
-  padding: 10rpx 22rpx; border-radius: 99rpx;
+  padding: 10rpx 22rpx; border-radius: $radius-pill;
 }
 .actions__btn--press { background: $surface-2; }
 .actions__btn--on { background: rgba($primary, .10); }
@@ -365,7 +365,7 @@ export default {
 
 .cmts { padding: 10rpx 28rpx 4rpx; }
 .cmt { display: flex; flex-direction: row; gap: 16rpx; padding: 16rpx 0; align-items: flex-start; }
-.cmt__avatar { width: 64rpx; height: 64rpx; border-radius: 12rpx; background: $avatar-empty; flex-shrink: 0; }
+.cmt__avatar { width: 64rpx; height: 64rpx; border-radius: $radius-sm; background: $avatar-empty; flex-shrink: 0; }
 .cmt__avatar--empty {
   display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
@@ -387,7 +387,7 @@ export default {
 
 .replies {
   margin-top: 12rpx; padding: 14rpx 20rpx;
-  background: #f0f4f4; border-radius: 12rpx;
+  background: #f0f4f4; border-radius: $radius-sm;
   display: flex; flex-direction: column; gap: 14rpx;
 }
 .reply { display: flex; flex-direction: column; gap: 4rpx; }
@@ -405,7 +405,7 @@ export default {
 .cpanel__row { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 .reply-hint {
   display: flex; flex-direction: row; align-items: center; justify-content: space-between;
-  background: rgba($primary, .08); border-radius: 10rpx;
+  background: rgba($primary, .08); border-radius: $radius-xs;
   padding: 8rpx 16rpx;
 }
 .reply-hint__text { font-size: 22rpx; color: $primary; }

@@ -383,7 +383,7 @@ export default {
 
 .switch-card {
   display: flex; flex-direction: row; align-items: center;
-  background: #fff; border: 1rpx solid $border; border-radius: 20rpx;
+  background: #fff; border: 1rpx solid $border; border-radius: $radius-md;
   padding: 22rpx 24rpx;
 }
 .switch-card__text { flex: 1; padding-right: 16rpx; }
@@ -409,7 +409,7 @@ export default {
 .ord__num { font-size: 22rpx; color: $text-faint; line-height: 1; margin: 2rpx 0; }
 
 .cover {
-  width: 76rpx; height: 76rpx; border-radius: 14rpx; flex-shrink: 0;
+  width: 76rpx; height: 76rpx; border-radius: $radius-sm; flex-shrink: 0;
   margin: 0 18rpx 0 6rpx;
   background: linear-gradient(135deg, $primary, #0e6a74);
   display: flex; align-items: center; justify-content: center;
@@ -421,7 +421,7 @@ export default {
 .info__title { font-size: 29rpx; color: $ink; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .info__artist { display: block; font-size: 23rpx; color: $text-faint; margin-top: 6rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.badge { font-size: 19rpx; padding: 3rpx 12rpx; border-radius: 99rpx; margin-left: 12rpx; flex-shrink: 0; }
+.badge { font-size: 19rpx; padding: 3rpx 12rpx; border-radius: $radius-pill; margin-left: 12rpx; flex-shrink: 0; }
 .badge--pending { background: rgba(217, 119, 6, .12); color: #b45309; }
 .badge--rejected { background: rgba(225, 29, 72, .1); color: #e11d48; }
 
@@ -430,11 +430,11 @@ export default {
 .review-head { display: flex; flex-direction: row; align-items: center; }
 .review-count {
   font-size: 20rpx; color: #b45309; background: rgba(217, 119, 6, .12);
-  border-radius: 99rpx; padding: 2rpx 14rpx; margin: 30rpx 0 12rpx 12rpx;
+  border-radius: $radius-pill; padding: 2rpx 14rpx; margin: 30rpx 0 12rpx 12rpx;
 }
 
 .acts { display: flex; flex-direction: row; align-items: center; gap: 12rpx; flex-shrink: 0; }
-.pill { padding: 12rpx 26rpx; border-radius: 99rpx; background: $bg; border: 1rpx solid $border; }
+.pill { padding: 12rpx 26rpx; border-radius: $radius-pill; background: $bg; border: 1rpx solid $border; }
 .pill--ok { background: $primary; border-color: $primary; }
 .pill--press { opacity: .8; }
 .pill__text { font-size: 24rpx; }
@@ -445,7 +445,7 @@ export default {
 .state--tight { padding: 44rpx 40rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; }
-.state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn { padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
@@ -464,6 +464,6 @@ export default {
 .sheet__body { padding: 24rpx 30rpx; max-height: 66vh; }
 
 .label { display: block; font-size: 24rpx; color: $text-dim; margin: 22rpx 0 10rpx; }
-.input { background: $bg; border: 1rpx solid $border; border-radius: 16rpx; height: 82rpx; padding: 0 22rpx; font-size: 28rpx; color: $ink; }
+.input { background: $bg; border: 1rpx solid $border; border-radius: $radius-md; height: 82rpx; padding: 0 22rpx; font-size: 28rpx; color: $ink; }
 .ph { color: $text-faint; }
 </style>

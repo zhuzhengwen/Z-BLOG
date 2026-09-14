@@ -378,7 +378,7 @@ export default {
   transform: rotate(-4deg);
 }
 .note__line {
-  height: 20rpx; border-radius: 10rpx;
+  height: 20rpx; border-radius: $radius-xs;
   background: #dbeafe;
   margin-bottom: 26rpx;
 }
@@ -390,7 +390,7 @@ export default {
   left: 54rpx; bottom: -18rpx;
   width: 40rpx; height: 40rpx;
   background: #ffffff;
-  border-radius: 8rpx;
+  border-radius: $radius-xs;
   transform: rotate(45deg);
   box-shadow: 8rpx 8rpx 16rpx rgba(0, 0, 0, .1);
 }
@@ -406,14 +406,14 @@ export default {
 .pen__body {
   position: absolute; left: 40rpx; top: 14rpx;
   width: 170rpx; height: 34rpx;
-  border-radius: 18rpx;
+  border-radius: $radius-md;
   background: linear-gradient(90deg, $primary, #000000);
   box-shadow: 0 8rpx 16rpx rgba(29, 78, 216, .28);
 }
 .pen__grip {
   position: absolute; left: 44rpx; top: 14rpx;
   width: 26rpx; height: 34rpx;
-  border-radius: 8rpx;
+  border-radius: $radius-xs;
   background: #ffd67a;
 }
 .pen__nib {
@@ -430,7 +430,7 @@ export default {
   left: 60rpx; top: 30rpx;
   width: 132rpx; height: 84rpx;
   background: linear-gradient(135deg, $primary, #000000);
-  border-radius: 26rpx;
+  border-radius: $radius-lg;
   border-bottom-left-radius: 6rpx;
   display: flex; align-items: center; justify-content: center;
   gap: 14rpx;
@@ -456,7 +456,7 @@ export default {
   height: 100rpx;
   background: #f4f6fa;
   border: 2rpx solid transparent;
-  border-radius: 26rpx;
+  border-radius: $radius-lg;
   padding: 0 12rpx 0 0;
   transition: border-color .2s, background .2s, transform .2s;
 }
@@ -502,7 +502,7 @@ export default {
 
 /* ── 主按钮：正蓝实心胶囊，白底页面上最抓眼的一块 ────── */
 .btn {
-  height: 100rpx; border-radius: 28rpx;
+  height: 100rpx; border-radius: $radius-xl;
   background: linear-gradient(120deg, $primary 0%, $primary 100%);
   box-shadow: 0 12rpx 24rpx rgba($primary, .32);
   display: flex; align-items: center; justify-content: center;

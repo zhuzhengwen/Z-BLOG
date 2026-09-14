@@ -229,7 +229,7 @@ export default {
 /* 写文章按钮：放进头像栏右侧动作区，半透明胶囊贴在封面上 */
 .write-btn {
   display: flex; flex-direction: row; align-items: center; gap: 8rpx;
-  padding: 10rpx 22rpx; border-radius: 999rpx;
+  padding: 10rpx 22rpx; border-radius: $radius-pill;
   background: rgba(0,0,0,.32);
   /* #ifdef H5 */
   backdrop-filter: blur(20rpx);
@@ -274,7 +274,7 @@ export default {
 }
 .headtail__sign--empty { color: #aab6bc; }
 .cover__me-avatar {
-  width: 140rpx; height: 140rpx; border-radius: 24rpx;
+  width: 140rpx; height: 140rpx; border-radius: $radius-lg;
   background: $avatar-empty; flex-shrink: 0;
   border: 4rpx solid #fff;
   box-shadow: 0 4rpx 20rpx rgba(0,0,0,.15);
@@ -299,17 +299,17 @@ export default {
 .state { padding: 100rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
-.sk { position: relative; overflow: hidden; background: $avatar-empty; border-radius: 8rpx; }
+.sk { position: relative; overflow: hidden; background: $avatar-empty; border-radius: $radius-xs; }
 .sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
   transform: translateX(-100%);
   background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
   animation: skShimmer 1.4s ease-in-out infinite; }
 @keyframes skShimmer { to { transform: translateX(100%); } }
-.sk--avatar { width: 72rpx; height: 72rpx; border-radius: 16rpx; }
+.sk--avatar { width: 72rpx; height: 72rpx; border-radius: $radius-md; }
 .sk--name { width: 30%; height: 26rpx; align-self: center; }
 .sk--title { width: 70%; height: 30rpx; margin: 20rpx 0 14rpx; }
 .sk--line { width: 100%; height: 22rpx; }

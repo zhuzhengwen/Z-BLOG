@@ -318,11 +318,11 @@ export default {
 /* 账号卡 */
 .account {
   display: flex; flex-direction: row; align-items: center;
-  background: #fff; border: 1rpx solid $border; border-radius: 24rpx;
+  background: #fff; border: 1rpx solid $border; border-radius: $radius-lg;
   padding: 30rpx 28rpx; gap: 22rpx;
 }
 .account__avatar {
-  width: 96rpx; height: 96rpx; border-radius: 26rpx;
+  width: 96rpx; height: 96rpx; border-radius: $radius-lg;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
@@ -335,7 +335,7 @@ export default {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .account__status {
-  padding: 6rpx 18rpx; border-radius: 99rpx; flex-shrink: 0;
+  padding: 6rpx 18rpx; border-radius: $radius-pill; flex-shrink: 0;
 }
 .account__status--ok  { background: rgba(22, 163, 74, .12); }
 .account__status--bad { background: rgba(220, 38, 38, .1); }
@@ -362,7 +362,7 @@ export default {
   margin-bottom: 22rpx;
 }
 .theme-preview__swatch {
-  width: 92rpx; height: 92rpx; border-radius: 24rpx;
+  width: 92rpx; height: 92rpx; border-radius: $radius-lg;
   border: 4rpx solid #fff;
   box-shadow: 0 8rpx 20rpx rgba(15, 23, 42, .12);
   flex-shrink: 0;
@@ -382,7 +382,7 @@ export default {
 }
 .hue__bar {
   position: relative;
-  height: 40rpx; border-radius: 22rpx;
+  height: 40rpx; border-radius: $radius-lg;
   background: linear-gradient(
     90deg,
     hsl(0, 72%, 50%)   0%,
@@ -444,7 +444,7 @@ export default {
 
 /* 退出 */
 .logout {
-  height: 96rpx; border-radius: 20rpx;
+  height: 96rpx; border-radius: $radius-md;
   background: #fff; border: 1rpx solid rgba(220, 38, 38, .25);
   display: flex; align-items: center; justify-content: center;
   margin-top: 44rpx;

@@ -310,7 +310,7 @@ export default {
 .card__target { display: block; font-size: 24rpx; color: $text-dim; margin-top: 12rpx; }
 .card__desc { display: block; font-size: 23rpx; color: $text-faint; margin-top: 8rpx; }
 
-.badge { padding: 4rpx 14rpx; border-radius: 99rpx; flex-shrink: 0; }
+.badge { padding: 4rpx 14rpx; border-radius: $radius-pill; flex-shrink: 0; }
 .badge--label { background: rgba($primary, .1); }
 .badge--link  { background: rgba(148, 163, 184, .18); }
 .badge--off   { background: rgba(148, 163, 184, .18); }
@@ -322,7 +322,7 @@ export default {
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; }
-.state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn { padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
@@ -347,7 +347,7 @@ export default {
 .label { display: block; font-size: 24rpx; color: $text-dim; margin: 22rpx 0 10rpx; }
 .label--inline { margin: 0; }
 .input {
-  background: $bg; border: 1rpx solid $border; border-radius: 16rpx;
+  background: $bg; border: 1rpx solid $border; border-radius: $radius-md;
   height: 82rpx; padding: 0 22rpx; font-size: 28rpx; color: $ink;
 }
 .ph { color: $text-faint; }
@@ -357,7 +357,7 @@ export default {
 
 .seg { display: flex; flex-direction: row; gap: 16rpx; }
 .seg__item {
-  flex: 1; height: 76rpx; border-radius: 16rpx;
+  flex: 1; height: 76rpx; border-radius: $radius-md;
   background: $bg; border: 1rpx solid $border;
   display: flex; align-items: center; justify-content: center;
 }

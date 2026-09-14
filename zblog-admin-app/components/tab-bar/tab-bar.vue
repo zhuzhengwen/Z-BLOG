@@ -110,7 +110,7 @@ export default {
 /* 未读数角标 */
 .tabbar__badge {
   position: absolute; top: -8rpx; right: -12rpx;
-  min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: 16rpx;
+  min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: $radius-md;
   background: #ef4444;
   display: flex; align-items: center; justify-content: center;
   border: 2rpx solid #fff;

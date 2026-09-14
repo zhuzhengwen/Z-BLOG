@@ -228,7 +228,7 @@ export default {
   display: flex; flex-direction: row; align-items: center;
   gap: 18rpx; margin-top: 40rpx;
 }
-.meta__avatar { width: 68rpx; height: 68rpx; border-radius: 16rpx; background: $avatar-empty; }
+.meta__avatar { width: 68rpx; height: 68rpx; border-radius: $radius-md; background: $avatar-empty; }
 .meta__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .meta__letter { font-size: 28rpx; font-weight: 700; color: #fff; }
@@ -242,7 +242,7 @@ export default {
   display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx;
   margin-top: 32rpx;
 }
-.tag { font-size: 22rpx; padding: 8rpx 20rpx; border-radius: 99rpx; line-height: 1.4; }
+.tag { font-size: 22rpx; padding: 8rpx 20rpx; border-radius: $radius-pill; line-height: 1.4; }
 .tag--menu  { background: rgba($primary, .1); color: $primary; }
 .tag--label { background: #eef1f6; color: $text-dim; }
 
@@ -292,7 +292,7 @@ export default {
 /* 回复：整体缩进一块浅底 */
 .replies {
   margin-top: 16rpx; padding: 8rpx 18rpx;
-  background: #f6f8f9; border-radius: 14rpx;
+  background: #f6f8f9; border-radius: $radius-sm;
   display: flex; flex-direction: column;
 }
 .reply { padding: 12rpx 0; }
@@ -308,7 +308,7 @@ export default {
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 </style>

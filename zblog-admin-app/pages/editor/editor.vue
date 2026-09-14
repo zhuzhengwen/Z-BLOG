@@ -636,7 +636,7 @@ export default {
   padding: 14rpx 0 8rpx;
 }
 .nav-btn {
-  width: 64rpx; height: 64rpx; border-radius: 20rpx;
+  width: 64rpx; height: 64rpx; border-radius: $radius-md;
   background: rgba(255, 255, 255, .12);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
@@ -649,7 +649,7 @@ export default {
 .topbar__sub   { font-size: 20rpx; color: #c7d2fe; margin-top: 5rpx; }
 
 .save-btn {
-  min-width: 112rpx; height: 64rpx; border-radius: 20rpx;
+  min-width: 112rpx; height: 64rpx; border-radius: $radius-md;
   background: #fff;
   box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, .2);
   display: flex; align-items: center; justify-content: center;
@@ -662,11 +662,11 @@ export default {
 /* 编辑/预览切换 */
 .segment {
   display: flex; flex-direction: row;
-  background: rgba(255, 255, 255, .14); border-radius: 16rpx;
+  background: rgba(255, 255, 255, .14); border-radius: $radius-md;
   padding: 5rpx; margin: 6rpx 2rpx 16rpx;
 }
 .segment__item {
-  flex: 1; height: 58rpx; border-radius: 12rpx;
+  flex: 1; height: 58rpx; border-radius: $radius-sm;
   display: flex; align-items: center; justify-content: center;
 }
 .segment__item--on {
@@ -690,7 +690,7 @@ export default {
 
 /* ── 写作纸 ─────────────────────────────────────────────── */
 .paper {
-  background: #fff; border-radius: 26rpx; overflow: hidden;
+  background: #fff; border-radius: $radius-lg; overflow: hidden;
   box-shadow: 0 12rpx 44rpx rgba(30, 27, 75, .07);
 }
 .paper__accent {
@@ -719,7 +719,7 @@ export default {
   gap: 10rpx; margin-bottom: 18rpx;
 }
 .tool {
-  min-width: 64rpx; height: 60rpx; border-radius: 14rpx;
+  min-width: 64rpx; height: 60rpx; border-radius: $radius-sm;
   background: #eef3f3;
   display: flex; align-items: center; justify-content: center;
   padding: 0 18rpx;
@@ -750,15 +750,15 @@ export default {
    祖先剪切会让原生输入框的焦点/光标被裁掉，点了没反应。改成给 head/body 自己包圆角。*/
 .settings {
   margin-top: 22rpx;
-  background: #fff; border-radius: 26rpx;
+  background: #fff; border-radius: $radius-lg;
   box-shadow: 0 12rpx 44rpx rgba(30, 27, 75, .07);
 }
 .settings__head {
   display: flex; flex-direction: row; align-items: center;
   padding: 28rpx 30rpx; gap: 14rpx;
-  border-radius: 26rpx;
+  border-radius: $radius-lg;
 }
-.settings__head--press { background: #f8f9fd; border-radius: 26rpx 26rpx 0 0; }
+.settings__head--press { background: #f8f9fd; border-radius: $radius-lg $radius-lg 0 0; }
 .settings__title { font-size: 28rpx; font-weight: 700; color: #13212a; flex-shrink: 0; }
 .settings__summary {
   flex: 1; text-align: right; font-size: 22rpx; color: #8f9fa4;
@@ -783,7 +783,7 @@ export default {
 }
 
 .field {
-  background: #f0f4f4; border-radius: 16rpx; padding: 0 22rpx;
+  background: #f0f4f4; border-radius: $radius-md; padding: 0 22rpx;
 }
 /* 原生 input 需要显式高度+行高，不然 Android 下光标位置抖动甚至看不见 */
 .field-input {
@@ -796,7 +796,7 @@ export default {
 .tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-bottom: 16rpx; }
 .tag-token {
   display: flex; flex-direction: row; align-items: center; gap: 10rpx;
-  padding: 10rpx 12rpx 10rpx 20rpx; border-radius: 14rpx;
+  padding: 10rpx 12rpx 10rpx 20rpx; border-radius: $radius-sm;
   background: rgba(99, 102, 241, .1); border: 1rpx solid rgba(99, 102, 241, .3);
 }
 .tag-token__text { font-size: 24rpx; color: #000000; font-weight: 600; }
@@ -809,7 +809,7 @@ export default {
 .chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 14rpx; }
 .chip {
   display: flex; flex-direction: row; align-items: center; gap: 8rpx;
-  padding: 12rpx 24rpx; border-radius: 14rpx;
+  padding: 12rpx 24rpx; border-radius: $radius-sm;
   background: #eef3f3; border: 1rpx solid transparent;
 }
 .chip--press { opacity: .7; }
@@ -830,7 +830,7 @@ export default {
 /* ── 底部动作 ─────────────────────────────────────────── */
 .actions { margin-top: 26rpx; display: flex; flex-direction: column; gap: 14rpx; }
 .btn-draft {
-  height: 92rpx; border-radius: 22rpx;
+  height: 92rpx; border-radius: $radius-lg;
   background: #fff; border: 1rpx solid #e5e7f0;
   box-shadow: 0 6rpx 20rpx rgba(30, 27, 75, .05);
   display: flex; align-items: center; justify-content: center;
@@ -839,7 +839,7 @@ export default {
 .btn-draft__text { font-size: 28rpx; font-weight: 600; color: #000000; }
 
 .btn-del {
-  height: 84rpx; border-radius: 22rpx;
+  height: 84rpx; border-radius: $radius-lg;
   display: flex; align-items: center; justify-content: center;
 }
 .btn-del--press { background: rgba(220, 38, 38, .06); }
@@ -847,7 +847,7 @@ export default {
 
 /* ── 预览 ─────────────────────────────────────────────── */
 .preview {
-  background: #fff; border-radius: 26rpx; overflow: hidden;
+  background: #fff; border-radius: $radius-lg; overflow: hidden;
   box-shadow: 0 12rpx 44rpx rgba(30, 27, 75, .07);
 }
 .preview__accent {
@@ -865,7 +865,7 @@ export default {
 .preview__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
 .preview__tag {
   font-size: 21rpx; color: #000000; background: rgba(99, 102, 241, .1);
-  padding: 6rpx 18rpx; border-radius: 99rpx;
+  padding: 6rpx 18rpx; border-radius: $radius-pill;
 }
 .preview__divider { height: 1rpx; background: $surface-2; margin: 26rpx 0; }
 .preview__empty { font-size: 26rpx; color: #8f9fa4; }

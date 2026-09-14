@@ -322,9 +322,9 @@ export default {
 .body__inner { padding: 24rpx; }
 
 .profile { display: flex; flex-direction: row; align-items: center; gap: 24rpx;
-  background: #fff; border: 1rpx solid #e7eaf3; border-radius: 22rpx; padding: 30rpx 26rpx; }
+  background: #fff; border: 1rpx solid #e7eaf3; border-radius: $radius-lg; padding: 30rpx 26rpx; }
 .profile--press { background: $surface-press; }
-.profile__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: $avatar-empty; flex-shrink: 0; }
+.profile__avatar { width: 128rpx; height: 128rpx; border-radius: $radius-xl; background: $avatar-empty; flex-shrink: 0; }
 .profile__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .profile__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
@@ -338,7 +338,7 @@ export default {
 .fold {
   background: #fff;
   border: 1rpx solid #e7eaf3;
-  border-radius: 22rpx;
+  border-radius: $radius-lg;
   overflow: hidden;
   margin-top: 18rpx;
 }
@@ -356,7 +356,7 @@ export default {
 .fold__title--wchip { margin-left: 4rpx; }
 
 .fold__count {
-  min-width: 40rpx; height: 36rpx; padding: 0 12rpx; border-radius: 18rpx;
+  min-width: 40rpx; height: 36rpx; padding: 0 12rpx; border-radius: $radius-md;
   background: #f0f2f8; color: #7a8891;
   font-size: 20rpx; font-weight: 600; line-height: 36rpx; text-align: center;
 }
@@ -369,7 +369,7 @@ export default {
 .fold__chev--go { color: $text-mute; }
 
 .fold__ic {
-  width: 56rpx; height: 56rpx; border-radius: 16rpx;
+  width: 56rpx; height: 56rpx; border-radius: $radius-md;
   background: rgba($primary, .1);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
@@ -389,7 +389,7 @@ export default {
 .app--press { opacity: .6; }
 .app__tile {
   position: relative; overflow: hidden;
-  width: 92rpx; height: 92rpx; border-radius: 24rpx;
+  width: 92rpx; height: 92rpx; border-radius: $radius-lg;
   background: rgba($primary, .1);
   display: flex; align-items: center; justify-content: center;
 }
@@ -412,7 +412,7 @@ export default {
 .item--last { border-bottom: none; }
 .item--press { background: #f5f7fc; }
 .item__chip {
-  width: 60rpx; height: 60rpx; border-radius: 16rpx;
+  width: 60rpx; height: 60rpx; border-radius: $radius-md;
   background: rgba($primary, .1);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
@@ -420,7 +420,7 @@ export default {
 .item__title { flex: 1; font-size: 27rpx; color: $ink; }
 .item__arrow { font-size: 38rpx; color: #bcc8ca; }
 
-.logout { height: 96rpx; border-radius: 20rpx; background: #fff; border: 1rpx solid rgba(220, 38, 38, .25);
+.logout { height: 96rpx; border-radius: $radius-md; background: #fff; border: 1rpx solid rgba(220, 38, 38, .25);
   display: flex; align-items: center; justify-content: center; margin-top: 40rpx; }
 .logout--press { background: rgba(220, 38, 38, .06); }
 .logout__text { font-size: 29rpx; font-weight: 500; color: $danger; }
