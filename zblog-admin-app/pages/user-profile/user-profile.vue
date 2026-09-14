@@ -264,7 +264,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; position: relative; }
+.page { height: 100vh; display: flex; flex-direction: column; background: $bg; position: relative; }
 
 /* 透明返回栏浮在封面上 */
 .navbar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding: 0 20rpx; }
@@ -290,31 +290,31 @@ export default {
 .pcard__row { display: flex; flex-direction: row; align-items: center; gap: 24rpx; }
 .pcard__ava {
   width: 132rpx; height: 132rpx; border-radius: 50%; flex-shrink: 0;
-  background: #e7edee; border: 5rpx solid #fff; box-shadow: 0 6rpx 18rpx rgba(15,23,42,.12);
+  background: $avatar-empty; border: 5rpx solid #fff; box-shadow: 0 6rpx 18rpx rgba(15,23,42,.12);
   margin-top: -70rpx;   /* 头像上探到封面 */
 }
 .pcard__ava--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .pcard__letter { font-size: 58rpx; font-weight: 700; color: #fff; }
 .pcard__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.pcard__name { font-size: 38rpx; font-weight: 800; color: #16232b; }
-.pcard__sub { font-size: 23rpx; color: #869aa1; }
+.pcard__name { font-size: 38rpx; font-weight: 800; color: $ink; }
+.pcard__sub { font-size: 23rpx; color: $text-faint; }
 .pcard__stat { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
 .pcard__stat-num { font-size: 34rpx; font-weight: 800; color: $primary; line-height: 1.1; }
-.pcard__stat-label { font-size: 20rpx; color: #869aa1; margin-top: 2rpx; }
+.pcard__stat-label { font-size: 20rpx; color: $text-faint; margin-top: 2rpx; }
 
 /* 个性签名：签名一句话，稍强调 */
 .pcard__sign { display: block; margin-top: 20rpx; font-size: 26rpx; color: #2c3a42; line-height: 1.55; }
-.pcard__tags { display: block; margin-top: 16rpx; font-size: 24rpx; color: #869aa1; line-height: 1.6; }
+.pcard__tags { display: block; margin-top: 16rpx; font-size: 24rpx; color: $text-faint; line-height: 1.6; }
 
 /* ── 精选照片 ──────────────────────────────────────────── */
 .phead { display: flex; flex-direction: row; align-items: center; padding: 26rpx 32rpx 4rpx; gap: 16rpx; }
 .phead__ic { width: 36rpx; height: 36rpx; flex-shrink: 0; }
-.phead__label { flex: 1; font-size: 28rpx; font-weight: 600; color: #16232b; }
-.phead__count { font-size: 22rpx; color: #869aa1; }
+.phead__label { flex: 1; font-size: 28rpx; font-weight: 600; color: $ink; }
+.phead__count { font-size: 22rpx; color: $text-faint; }
 .phstrip { width: 100%; white-space: nowrap; padding: 20rpx 0 26rpx; }
 .phstrip__track { display: inline-flex; flex-direction: row; padding: 0 32rpx; gap: 16rpx; }
-.phshot { width: 200rpx; height: 200rpx; border-radius: 16rpx; background: #e7edee; flex-shrink: 0; }
+.phshot { width: 200rpx; height: 200rpx; border-radius: 16rpx; background: $avatar-empty; flex-shrink: 0; }
 
 /* ── 入口组 ────────────────────────────────────────────── */
 .group { background: #fff; margin-top: 8rpx; overflow: hidden; }
@@ -324,8 +324,8 @@ export default {
 .item--last::after, .item:last-child::after { display: none; }
 .item--press { background: #f5f7fc; }
 .item__ic { width: 40rpx; height: 40rpx; flex-shrink: 0; }
-.item__label { font-size: 28rpx; color: #16232b; flex-shrink: 0; }
-.item__hint { flex: 1; text-align: right; font-size: 23rpx; color: #869aa1;
+.item__label { font-size: 28rpx; color: $ink; flex-shrink: 0; }
+.item__hint { flex: 1; text-align: right; font-size: 23rpx; color: $text-faint;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item__hint--link { color: $primary; }
 .item__arrow { flex-shrink: 0; font-size: 32rpx; color: #c8d0d3; line-height: 1; margin-left: 4rpx; }
@@ -348,15 +348,15 @@ export default {
 .fbtn--dim { background: #eef1f4; }
 .fbtn__text { font-size: 29rpx; font-weight: 600; }
 .fbtn__text--primary { color: #fff; }
-.fbtn__text--ghost { color: #566a71; }
-.fbtn__text--dim { color: #869aa1; }
+.fbtn__text--ghost { color: $text-dim; }
+.fbtn__text--dim { color: $text-faint; }
 
 .tip { padding: 60rpx 0; text-align: center; }
-.tip__text { font-size: 25rpx; color: #869aa1; }
+.tip__text { font-size: 25rpx; color: $text-faint; }
 .state { padding: 200rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
-.state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
-.state__btn--press { background: #e9eff0; }
+.state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 </style>

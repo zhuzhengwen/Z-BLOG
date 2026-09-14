@@ -199,7 +199,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+.page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .list { flex: 1; height: 0; }
 .list__inner { padding: 0; }
@@ -268,14 +268,14 @@ export default {
 }
 .headtail__sign {
   flex: 1; min-width: 0; text-align: left;
-  font-size: 25rpx; color: #566a71; line-height: 1.5;
+  font-size: 25rpx; color: $text-dim; line-height: 1.5;
   overflow: hidden;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
 .headtail__sign--empty { color: #aab6bc; }
 .cover__me-avatar {
   width: 140rpx; height: 140rpx; border-radius: 24rpx;
-  background: #e7edee; flex-shrink: 0;
+  background: $avatar-empty; flex-shrink: 0;
   border: 4rpx solid #fff;
   box-shadow: 0 4rpx 20rpx rgba(0,0,0,.15);
 }
@@ -294,16 +294,16 @@ export default {
 .card__head { display: flex; flex-direction: row; align-items: center; gap: 16rpx; }
 
 .footer { padding: 24rpx 0 8rpx; text-align: center; }
-.footer__text { font-size: 23rpx; color: #869aa1; }
+.footer__text { font-size: 23rpx; color: $text-faint; }
 
 .state { padding: 100rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
-.state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
-.state__btn--press { background: #e9eff0; }
+.state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
-.sk { position: relative; overflow: hidden; background: #e7edee; border-radius: 8rpx; }
+.sk { position: relative; overflow: hidden; background: $avatar-empty; border-radius: 8rpx; }
 .sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
   transform: translateX(-100%);
   background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);

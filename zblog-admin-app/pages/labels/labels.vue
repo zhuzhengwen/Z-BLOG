@@ -213,10 +213,10 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+.page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .topbar {
-  background: #fff; border-bottom: 1rpx solid #e2e9ea;
+  background: #fff; border-bottom: 1rpx solid $border;
   padding-left: 20rpx; padding-right: 20rpx; flex-shrink: 0;
 }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
@@ -224,33 +224,33 @@ export default {
   width: 68rpx; height: 68rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
 }
-.nav-btn--press { background: #e9eff0; }
-.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
+.nav-btn--press { background: $surface-2; }
+.nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
 .nav-btn__plus { font-size: 40rpx; color: $primary; line-height: 1; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
 .body { flex: 1; height: 0; }
 /* QQ 风：整宽白条，两边不留空 */
 .body__inner { padding: 0; }
-.hint { display: block; font-size: 22rpx; color: #869aa1; line-height: 1.6; margin: 20rpx 32rpx 16rpx; }
+.hint { display: block; font-size: 22rpx; color: $text-faint; line-height: 1.6; margin: 20rpx 32rpx 16rpx; }
 
 .card {
   background: #fff; border: none; border-radius: 0;
   padding: 26rpx 32rpx; margin-bottom: 8rpx;
   box-shadow: none;
 }
-.card--press { background: #f2f6f6; }
+.card--press { background: $surface-press; }
 .card__row { display: flex; flex-direction: row; align-items: center; gap: 14rpx; }
 .card__dot { width: 18rpx; height: 18rpx; border-radius: 50%; flex-shrink: 0; }
-.card__title { font-size: 30rpx; font-weight: 600; color: #16232b; flex: 1; }
-.card__count { font-size: 23rpx; color: #869aa1; }
-.card__desc { display: block; font-size: 24rpx; color: #566a71; margin-top: 10rpx; }
+.card__title { font-size: 30rpx; font-weight: 600; color: $ink; flex: 1; }
+.card__count { font-size: 23rpx; color: $text-faint; }
+.card__desc { display: block; font-size: 24rpx; color: $text-dim; margin-top: 10rpx; }
 
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
-.state__text { font-size: 27rpx; color: #869aa1; text-align: center; }
-.state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
-.state__btn--press { background: #e9eff0; }
+.state__text { font-size: 27rpx; color: $text-faint; text-align: center; }
+.state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
 /* ── 编辑面板 ─────────────────────────────────────────── */
@@ -264,19 +264,19 @@ export default {
 }
 .sheet__head {
   display: flex; flex-direction: row; align-items: center;
-  padding: 26rpx 30rpx; border-bottom: 1rpx solid #e9eff0;
+  padding: 26rpx 30rpx; border-bottom: 1rpx solid $surface-2;
 }
-.sheet__title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 600; color: #16232b; }
-.sheet__cancel { font-size: 27rpx; color: #566a71; }
+.sheet__title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 600; color: $ink; }
+.sheet__cancel { font-size: 27rpx; color: $text-dim; }
 .sheet__save { font-size: 27rpx; color: $primary; font-weight: 600; }
 .sheet__body { padding: 24rpx 30rpx; max-height: 66vh; }
 
-.label { display: block; font-size: 24rpx; color: #566a71; margin: 22rpx 0 10rpx; }
+.label { display: block; font-size: 24rpx; color: $text-dim; margin: 22rpx 0 10rpx; }
 .input {
-  background: #eef2f3; border: 1rpx solid #e2e9ea; border-radius: 16rpx;
-  height: 82rpx; padding: 0 22rpx; font-size: 28rpx; color: #16232b;
+  background: $bg; border: 1rpx solid $border; border-radius: 16rpx;
+  height: 82rpx; padding: 0 22rpx; font-size: 28rpx; color: $ink;
 }
-.ph { color: #869aa1; }
+.ph { color: $text-faint; }
 
 .swatches { display: flex; flex-direction: row; flex-wrap: wrap; gap: 16rpx; margin-top: 16rpx; }
 .swatch {

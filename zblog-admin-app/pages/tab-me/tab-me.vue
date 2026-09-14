@@ -312,25 +312,25 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+.page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 32rpx; flex-shrink: 0; }
+.topbar { background: #fff; border-bottom: 1rpx solid $border; padding: 0 32rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0 18rpx; }
-.topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #16232b; }
+.topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: $ink; }
 
 .body { flex: 1; height: 0; }
 .body__inner { padding: 24rpx; }
 
 .profile { display: flex; flex-direction: row; align-items: center; gap: 24rpx;
   background: #fff; border: 1rpx solid #e7eaf3; border-radius: 22rpx; padding: 30rpx 26rpx; }
-.profile--press { background: #f2f6f6; }
-.profile__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: #e7edee; flex-shrink: 0; }
+.profile--press { background: $surface-press; }
+.profile__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: $avatar-empty; flex-shrink: 0; }
 .profile__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .profile__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 .profile__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
-.profile__name { font-size: 34rpx; font-weight: 700; color: #16232b; }
-.profile__id { font-size: 24rpx; color: #869aa1; }
+.profile__name { font-size: 34rpx; font-weight: 700; color: $ink; }
+.profile__id { font-size: 24rpx; color: $text-faint; }
 .profile__blog { font-size: 23rpx; color: $primary; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile__arrow { font-size: 44rpx; color: #bcc8ca; }
 
@@ -352,7 +352,7 @@ export default {
 .fold__head--press { background: #f5f7fc; }
 .fold__head--flat  { padding: 26rpx 26rpx; }
 
-.fold__title { flex: 1; font-size: 28rpx; font-weight: 600; color: #16232b; }
+.fold__title { flex: 1; font-size: 28rpx; font-weight: 600; color: $ink; }
 .fold__title--wchip { margin-left: 4rpx; }
 
 .fold__count {
@@ -362,11 +362,11 @@ export default {
 }
 
 .fold__chev {
-  font-size: 40rpx; color: #b9c6c8; line-height: 1;
+  font-size: 40rpx; color: $text-mute; line-height: 1;
   transition: transform .2s ease;
 }
 .fold__chev--on { transform: rotate(90deg); color: $primary; }
-.fold__chev--go { color: #b9c6c8; }
+.fold__chev--go { color: $text-mute; }
 
 .fold__ic {
   width: 56rpx; height: 56rpx; border-radius: 16rpx;
@@ -417,13 +417,13 @@ export default {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .item__chip-img { width: 34rpx; height: 34rpx; }
-.item__title { flex: 1; font-size: 27rpx; color: #16232b; }
+.item__title { flex: 1; font-size: 27rpx; color: $ink; }
 .item__arrow { font-size: 38rpx; color: #bcc8ca; }
 
 .logout { height: 96rpx; border-radius: 20rpx; background: #fff; border: 1rpx solid rgba(220, 38, 38, .25);
   display: flex; align-items: center; justify-content: center; margin-top: 40rpx; }
 .logout--press { background: rgba(220, 38, 38, .06); }
-.logout__text { font-size: 29rpx; font-weight: 500; color: #dc2626; }
+.logout__text { font-size: 29rpx; font-weight: 500; color: $danger; }
 
 .tabbar-space { height: calc(120rpx + env(safe-area-inset-bottom)); }
 </style>

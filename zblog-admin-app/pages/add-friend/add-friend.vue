@@ -164,68 +164,68 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+.page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 20rpx 18rpx; flex-shrink: 0; }
+.topbar { background: #fff; border-bottom: 1rpx solid $border; padding: 0 20rpx 18rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #e9eff0; }
-.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
+.nav-btn--press { background: $surface-2; }
+.nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
 .search { display: flex; flex-direction: row; align-items: center; gap: 14rpx;
-  background: #e9eff0; border-radius: 18rpx; padding: 0 22rpx; height: 72rpx; margin: 0 12rpx; }
+  background: $surface-2; border-radius: 18rpx; padding: 0 22rpx; height: 72rpx; margin: 0 12rpx; }
 .search__icon-img { width: 34rpx; height: 34rpx; flex-shrink: 0; }
-.search__input { flex: 1; font-size: 28rpx; color: #16232b; }
-.search__clear { font-size: 26rpx; color: #869aa1; padding: 0 6rpx; }
-.ph { color: #869aa1; }
+.search__input { flex: 1; font-size: 28rpx; color: $ink; }
+.search__clear { font-size: 26rpx; color: $text-faint; padding: 0 6rpx; }
+.ph { color: $text-faint; }
 
 .body { flex: 1; height: 0; }
 .body__inner { padding: 20rpx 24rpx; }
 
-.group-label { display: block; font-size: 23rpx; color: #869aa1; margin: 20rpx 8rpx 14rpx; }
-.group { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx; overflow: hidden; }
+.group-label { display: block; font-size: 23rpx; color: $text-faint; margin: 20rpx 8rpx 14rpx; }
+.group { background: #fff; border: 1rpx solid $border; border-radius: 24rpx; overflow: hidden; }
 
-.avatar { width: 84rpx; height: 84rpx; border-radius: 18rpx; background: #e7edee; flex-shrink: 0; }
+.avatar { width: 84rpx; height: 84rpx; border-radius: 18rpx; background: $avatar-empty; flex-shrink: 0; }
 .avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .avatar__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
 
 .req { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  padding: 22rpx 24rpx; border-bottom: 1rpx solid #e9eff0; }
+  padding: 22rpx 24rpx; border-bottom: 1rpx solid $surface-2; }
 .req:last-child { border-bottom: none; }
 .req__mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.req__name { font-size: 28rpx; font-weight: 600; color: #16232b; }
-.req__hint { font-size: 22rpx; color: #869aa1; }
+.req__name { font-size: 28rpx; font-weight: 600; color: $ink; }
+.req__hint { font-size: 22rpx; color: $text-faint; }
 .req__btns { display: flex; flex-direction: row; gap: 12rpx; flex-shrink: 0; }
 
 .row { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  padding: 20rpx 24rpx; border-bottom: 1rpx solid #e9eff0; }
+  padding: 20rpx 24rpx; border-bottom: 1rpx solid $surface-2; }
 .row:last-child { border-bottom: none; }
-.row--press { background: #f2f6f6; }
+.row--press { background: $surface-press; }
 .row__mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.row__name { font-size: 28rpx; font-weight: 600; color: #16232b;
+.row__name { font-size: 28rpx; font-weight: 600; color: $ink;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row__login { font-size: 22rpx; color: #869aa1; }
+.row__login { font-size: 22rpx; color: $text-faint; }
 .row__action { flex-shrink: 0; }
 
 .btn { padding: 12rpx 28rpx; border-radius: 99rpx; display: flex; align-items: center; justify-content: center; }
 .btn--press { opacity: .8; }
 .btn--primary { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
   box-shadow: 0 6rpx 16rpx rgba(58, 72, 184, .28); }
-.btn--ghost { background: #e9eff0; border: 1rpx solid #e2e9ea; }
+.btn--ghost { background: $surface-2; border: 1rpx solid $border; }
 .btn__text { font-size: 24rpx; font-weight: 600; }
 .btn__text--primary { color: #fff; }
-.btn__text--ghost { color: #566a71; }
+.btn__text--ghost { color: $text-dim; }
 
 .tag { font-size: 23rpx; padding: 8rpx 20rpx; border-radius: 99rpx; }
-.tag--ok { color: #16a34a; background: rgba(22, 163, 74, .1); }
-.tag--dim { color: #869aa1; background: #e9eff0; }
+.tag--ok { color: $ok; background: rgba(22, 163, 74, .1); }
+.tag--dim { color: $text-faint; background: $surface-2; }
 
 .tip { padding: 40rpx 0; text-align: center; }
-.tip__text { font-size: 25rpx; color: #869aa1; }
+.tip__text { font-size: 25rpx; color: $text-faint; }
 
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
-.state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
+.state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
 </style>

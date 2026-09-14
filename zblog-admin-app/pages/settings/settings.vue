@@ -290,12 +290,12 @@ export default {
 .page {
   height: 100vh;
   display: flex; flex-direction: column;
-  background: #eef2f3;
+  background: $bg;
 }
 
 .topbar {
   background: #fff;
-  border-bottom: 1rpx solid #e2e9ea;
+  border-bottom: 1rpx solid $border;
   padding-left: 20rpx; padding-right: 20rpx;
   flex-shrink: 0;
 }
@@ -307,9 +307,9 @@ export default {
   width: 68rpx; height: 68rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
 }
-.nav-btn--press { background: #e9eff0; }
-.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
+.nav-btn--press { background: $surface-2; }
+.nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
 .body { flex: 1; height: 0; }
 /* QQ 风：分组整宽，两边不留空 */
@@ -318,7 +318,7 @@ export default {
 /* 账号卡 */
 .account {
   display: flex; flex-direction: row; align-items: center;
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 24rpx;
+  background: #fff; border: 1rpx solid $border; border-radius: 24rpx;
   padding: 30rpx 28rpx; gap: 22rpx;
 }
 .account__avatar {
@@ -329,9 +329,9 @@ export default {
 }
 .account__letter { font-size: 44rpx; font-weight: 700; color: #fff; }
 .account__info { flex: 1; display: flex; flex-direction: column; gap: 8rpx; min-width: 0; }
-.account__name { font-size: 32rpx; font-weight: 600; color: #16232b; }
+.account__name { font-size: 32rpx; font-weight: 600; color: $ink; }
 .account__server {
-  font-size: 23rpx; color: #869aa1;
+  font-size: 23rpx; color: $text-faint;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .account__status {
@@ -340,13 +340,13 @@ export default {
 .account__status--ok  { background: rgba(22, 163, 74, .12); }
 .account__status--bad { background: rgba(220, 38, 38, .1); }
 .account__status-text { font-size: 21rpx; }
-.account__status-text--ok  { color: #16a34a; }
-.account__status-text--bad { color: #dc2626; }
+.account__status-text--ok  { color: $ok; }
+.account__status-text--bad { color: $danger; }
 
 /* 分组 */
 .group-label {
   display: block;
-  font-size: 23rpx; color: #869aa1;
+  font-size: 23rpx; color: $text-faint;
   margin: 30rpx 32rpx 12rpx;
 }
 .group {
@@ -368,9 +368,9 @@ export default {
   flex-shrink: 0;
 }
 .theme-preview__meta { flex: 1; display: flex; flex-direction: column; gap: 6rpx; min-width: 0; }
-.theme-preview__label { font-size: 22rpx; color: #869aa1; }
+.theme-preview__label { font-size: 22rpx; color: $text-faint; }
 .theme-preview__hex   {
-  font-size: 30rpx; font-weight: 700; color: #16232b;
+  font-size: 30rpx; font-weight: 700; color: $ink;
   font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
   letter-spacing: 1rpx;
 }
@@ -403,7 +403,7 @@ export default {
   box-shadow: 0 4rpx 12rpx rgba(15, 23, 42, .18);
   pointer-events: none;
 }
-.hue__hint { font-size: 21rpx; color: #869aa1; }
+.hue__hint { font-size: 21rpx; color: $text-faint; }
 
 .swatches { display: flex; flex-direction: row; flex-wrap: wrap; gap: 22rpx 26rpx; }
 .swatch { display: flex; flex-direction: column; align-items: center; gap: 10rpx; width: 108rpx; }
@@ -418,27 +418,27 @@ export default {
 }
 .swatch--on .swatch__dot { outline-color: rgba(15, 23, 42, .18); }
 .swatch__check { color: #fff; font-size: 34rpx; font-weight: 700; line-height: 1; }
-.swatch__label { font-size: 22rpx; color: #566a71; }
-.swatch--on .swatch__label { color: #16232b; font-weight: 600; }
+.swatch__label { font-size: 22rpx; color: $text-dim; }
+.swatch--on .swatch__label { color: $ink; font-weight: 600; }
 .item {
   display: flex; flex-direction: row; align-items: center;
   padding: 28rpx 32rpx; border-bottom: 1rpx solid #f0f2f5;
   gap: 20rpx;
 }
 .item--last { border-bottom: none; }
-.item--press { background: #f2f6f6; }
-.item__title { font-size: 28rpx; color: #16232b; flex-shrink: 0; }
+.item--press { background: $surface-press; }
+.item__title { font-size: 28rpx; color: $ink; flex-shrink: 0; }
 .item__value {
   flex: 1; text-align: right; font-size: 25rpx; color: $primary;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.item__value--dim { color: #869aa1; }
+.item__value--dim { color: $text-faint; }
 .pending-dot { display: inline-block; margin-right: 12rpx; background: #ef4444; color: #fff;
   font-size: 19rpx; min-width: 30rpx; height: 30rpx; line-height: 30rpx; text-align: center;
   border-radius: 15rpx; padding: 0 8rpx; }
 .group-hint {
   display: block;
-  font-size: 22rpx; color: #869aa1; line-height: 1.6;
+  font-size: 22rpx; color: $text-faint; line-height: 1.6;
   margin: 14rpx 8rpx 0;
 }
 
@@ -450,5 +450,5 @@ export default {
   margin-top: 44rpx;
 }
 .logout--press { background: rgba(220, 38, 38, .06); }
-.logout__text { font-size: 29rpx; font-weight: 500; color: #dc2626; }
+.logout__text { font-size: 29rpx; font-weight: 500; color: $danger; }
 </style>

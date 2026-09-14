@@ -236,23 +236,23 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+.page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 16rpx; }
+  background: #fff; border-bottom: 1rpx solid $border; padding: 0 16rpx; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #e9eff0; }
-.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
+.nav-btn--press { background: $surface-2; }
+.nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
 .nav-btn__plus { font-size: 44rpx; color: $primary; line-height: 1; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
 .segment { display: flex; flex-direction: row; background: #eef2f7; border-radius: 14rpx; padding: 5rpx; margin: 4rpx 6rpx 12rpx; }
 .segment__item { flex: 1; height: 56rpx; border-radius: 10rpx; display: flex; align-items: center; justify-content: center; }
 .segment__item--on { background: #fff; box-shadow: 0 2rpx 8rpx rgba(15,23,42,.08); }
-.segment__text { font-size: 25rpx; color: #566a71; display: flex; flex-direction: row; align-items: center; }
-.segment__text--on { color: #16232b; font-weight: 600; }
+.segment__text { font-size: 25rpx; color: $text-dim; display: flex; flex-direction: row; align-items: center; }
+.segment__text--on { color: $ink; font-weight: 600; }
 .segment__dot { margin-left: 8rpx; background: #ef4444; color: #fff; font-size: 18rpx;
   min-width: 28rpx; height: 28rpx; border-radius: 14rpx; padding: 0 6rpx;
   display: flex; align-items: center; justify-content: center; }
@@ -261,43 +261,43 @@ export default {
 .body__inner { padding: 20rpx 24rpx; }
 
 .state { padding: 100rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 22rpx; }
-.state__text { font-size: 26rpx; color: #869aa1; text-align: center; }
-.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
-.state__btn--press { background: #e9eff0; }
+.state__text { font-size: 26rpx; color: $text-faint; text-align: center; }
+.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 25rpx; color: $primary; }
 
 .card { display: flex; flex-direction: row; gap: 20rpx; align-items: flex-start;
-  background: #fff; border: 1rpx solid #e2e9ea; border-radius: 22rpx; padding: 26rpx 24rpx; margin-bottom: 16rpx; }
-.card__avatar { width: 84rpx; height: 84rpx; border-radius: 18rpx; background: #e7edee; flex-shrink: 0; }
+  background: #fff; border: 1rpx solid $border; border-radius: 22rpx; padding: 26rpx 24rpx; margin-bottom: 16rpx; }
+.card__avatar { width: 84rpx; height: 84rpx; border-radius: 18rpx; background: $avatar-empty; flex-shrink: 0; }
 .card__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .card__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
 .card__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .card__top { display: flex; flex-direction: row; align-items: center; gap: 14rpx; }
-.card__name { font-size: 29rpx; font-weight: 600; color: #16232b; }
-.card__login { font-size: 23rpx; color: #869aa1; }
+.card__name { font-size: 29rpx; font-weight: 600; color: $ink; }
+.card__login { font-size: 23rpx; color: $text-faint; }
 .card__time { font-size: 21rpx; color: #adbabc; }
 
 .badge { padding: 4rpx 14rpx; border-radius: 99rpx; }
 .badge__text { font-size: 19rpx; }
 .badge--pending { background: rgba(245, 158, 11, .14); }
-.badge--pending .badge__text { color: #d97706; }
+.badge--pending .badge__text { color: $warn; }
 .badge--active { background: rgba(22, 163, 74, .14); }
-.badge--active .badge__text { color: #16a34a; }
+.badge--active .badge__text { color: $ok; }
 .badge--rejected { background: rgba(148, 163, 184, .18); }
-.badge--rejected .badge__text { color: #566a71; }
+.badge--rejected .badge__text { color: $text-dim; }
 
 .card__acts { display: flex; flex-direction: row; gap: 14rpx; margin-top: 14rpx; }
 .act { padding: 12rpx 34rpx; border-radius: 12rpx; }
 .act--press { opacity: .7; }
 .act--approve { background: rgba($primary, .1); }
-.act--reject { background: #e9eff0; }
+.act--reject { background: $surface-2; }
 .act__text { font-size: 24rpx; font-weight: 600; }
 .act__text--approve { color: $primary; }
-.act__text--reject { color: #566a71; }
+.act__text--reject { color: $text-dim; }
 
 .footer { padding: 20rpx 0; text-align: center; }
-.footer__text { font-size: 22rpx; color: #869aa1; }
+.footer__text { font-size: 22rpx; color: $text-faint; }
 
 /* 新建账号面板 */
 .mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.4); z-index: 200; }
@@ -306,14 +306,14 @@ export default {
   animation: sheetIn .25s ease both; }
 @keyframes sheetIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
 .sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 0 20rpx; }
-.sheet__cancel { font-size: 27rpx; color: #869aa1; }
-.sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: #16232b; }
+.sheet__cancel { font-size: 27rpx; color: $text-faint; }
+.sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: $ink; }
 .sheet__save { font-size: 27rpx; color: $primary; font-weight: 600; }
 .label { display: block; font-size: 23rpx; color: #5c6f76; margin: 18rpx 2rpx 10rpx; }
-.input { height: 88rpx; background: #f0f4f4; border-radius: 16rpx; padding: 0 24rpx; font-size: 27rpx; color: #16232b; }
+.input { height: 88rpx; background: #f0f4f4; border-radius: 16rpx; padding: 0 24rpx; font-size: 27rpx; color: $ink; }
 .ph { color: #a3b1b4; }
 .opt-row { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; }
 .opt-row__main { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
-.opt-row__title { font-size: 26rpx; font-weight: 600; color: #16232b; }
-.opt-row__sub { font-size: 21rpx; color: #869aa1; }
+.opt-row__title { font-size: 26rpx; font-weight: 600; color: $ink; }
+.opt-row__sub { font-size: 21rpx; color: $text-faint; }
 </style>

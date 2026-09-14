@@ -170,15 +170,15 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+.page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 16rpx 12rpx; }
+  background: #fff; border-bottom: 1rpx solid $border; padding: 0 16rpx 12rpx; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #e9eff0; }
-.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
+.nav-btn--press { background: $surface-2; }
+.nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 .save-btn { min-width: 96rpx; height: 62rpx; border-radius: 31rpx; padding: 0 24rpx;
   background: linear-gradient(180deg, #6b7cf0 0%, #3a48b8 100%);
   display: flex; align-items: center; justify-content: center; }
@@ -189,25 +189,25 @@ export default {
 .body__inner { padding: 20rpx 24rpx; }
 
 .state { padding: 120rpx 0; text-align: center; }
-.state__text { font-size: 26rpx; color: #869aa1; }
+.state__text { font-size: 26rpx; color: $text-faint; }
 
-.group-label { display: block; font-size: 23rpx; color: #869aa1; margin: 30rpx 8rpx 12rpx; }
-.group { background: #fff; border: 1rpx solid #e2e9ea; border-radius: 22rpx; overflow: hidden; }
+.group-label { display: block; font-size: 23rpx; color: $text-faint; margin: 30rpx 8rpx 12rpx; }
+.group { background: #fff; border: 1rpx solid $border; border-radius: 22rpx; overflow: hidden; }
 .group--pad { padding: 24rpx; }
 
 .item { display: flex; flex-direction: row; align-items: center; gap: 16rpx;
-  padding: 24rpx 26rpx; border-bottom: 1rpx solid #e9eff0; }
+  padding: 24rpx 26rpx; border-bottom: 1rpx solid $surface-2; }
 .item--last { border-bottom: none; }
 .item--col { flex-direction: column; align-items: stretch; gap: 14rpx; }
 .item__main { flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
-.item__title { font-size: 27rpx; font-weight: 600; color: #16232b; }
-.item__sub { font-size: 21rpx; color: #869aa1; }
+.item__title { font-size: 27rpx; font-weight: 600; color: $ink; }
+.item__sub { font-size: 21rpx; color: $text-faint; }
 
-.input { height: 84rpx; background: #f0f4f4; border-radius: 14rpx; padding: 0 22rpx; font-size: 26rpx; color: #16232b; }
-.ta { min-height: 96rpx; background: #f0f4f4; border-radius: 14rpx; padding: 18rpx 22rpx; font-size: 26rpx; color: #16232b; width: 100%; box-sizing: border-box; }
+.input { height: 84rpx; background: #f0f4f4; border-radius: 14rpx; padding: 0 22rpx; font-size: 26rpx; color: $ink; }
+.ta { min-height: 96rpx; background: #f0f4f4; border-radius: 14rpx; padding: 18rpx 22rpx; font-size: 26rpx; color: $ink; width: 100%; box-sizing: border-box; }
 .ph { color: #a3b1b4; }
 
-.cover-box { position: relative; width: 100%; height: 280rpx; border-radius: 18rpx; overflow: hidden; background: #e7edee; }
+.cover-box { position: relative; width: 100%; height: 280rpx; border-radius: 18rpx; overflow: hidden; background: $avatar-empty; }
 .cover-box--press { opacity: .9; }
 .cover-box__img { width: 100%; height: 100%; }
 .cover-box__empty { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
@@ -219,12 +219,12 @@ export default {
 
 .clear-row { margin-top: 14rpx; padding: 12rpx 0; }
 .clear-row--press { opacity: .6; }
-.clear-row__text { font-size: 23rpx; color: #dc2626; }
+.clear-row__text { font-size: 23rpx; color: $danger; }
 
 .slider-row { display: flex; flex-direction: row; align-items: center; gap: 16rpx; margin-top: 20rpx; }
 .slider-row__label { font-size: 24rpx; color: #465a61; flex-shrink: 0; }
 .slider { flex: 1; }
-.slider-row__val { font-size: 23rpx; color: #869aa1; width: 70rpx; text-align: right; }
+.slider-row__val { font-size: 23rpx; color: $text-faint; width: 70rpx; text-align: right; }
 
-.hint { display: block; font-size: 21rpx; color: #869aa1; line-height: 1.6; margin-top: 12rpx; }
+.hint { display: block; font-size: 21rpx; color: $text-faint; line-height: 1.6; margin-top: 12rpx; }
 </style>

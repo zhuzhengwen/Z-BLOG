@@ -207,19 +207,19 @@ export default {
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: #fff; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 20rpx; flex-shrink: 0; }
+.topbar { background: #fff; border-bottom: 1rpx solid $border; padding: 0 20rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #e9eff0; }
-.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
+.nav-btn--press { background: $surface-2; }
+.nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
 .body { flex: 1; height: 0; }
 /* 顶部多留 20rpx 给 topbar 呼吸；左右 32rpx 比正文更松一点，观感不再贴边 */
 .body__inner { padding: 48rpx 32rpx 60rpx; }
 
 .title {
-  display: block; font-size: 48rpx; font-weight: 800; color: #16232b;
+  display: block; font-size: 48rpx; font-weight: 800; color: $ink;
   line-height: 1.34; letter-spacing: -0.5rpx;
 }
 
@@ -228,7 +228,7 @@ export default {
   display: flex; flex-direction: row; align-items: center;
   gap: 18rpx; margin-top: 40rpx;
 }
-.meta__avatar { width: 68rpx; height: 68rpx; border-radius: 16rpx; background: #e7edee; }
+.meta__avatar { width: 68rpx; height: 68rpx; border-radius: 16rpx; background: $avatar-empty; }
 .meta__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .meta__letter { font-size: 28rpx; font-weight: 700; color: #fff; }
@@ -236,7 +236,7 @@ export default {
 .meta__author { font-size: 27rpx; color: $primary; font-weight: 600; }
 .meta__sub { display: flex; flex-direction: row; align-items: center; }
 .meta__gap { width: 2rpx; height: 20rpx; background: #d7dfe1; margin: 0 16rpx; }
-.meta__time, .meta__views { font-size: 22rpx; color: #869aa1; }
+.meta__time, .meta__views { font-size: 22rpx; color: $text-faint; }
 
 .tags {
   display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx;
@@ -244,13 +244,13 @@ export default {
 }
 .tag { font-size: 22rpx; padding: 8rpx 20rpx; border-radius: 99rpx; line-height: 1.4; }
 .tag--menu  { background: rgba($primary, .1); color: $primary; }
-.tag--label { background: #eef1f6; color: #566a71; }
+.tag--label { background: #eef1f6; color: $text-dim; }
 
 .divider { height: 1rpx; background: #eef0f4; margin: 44rpx 0 32rpx; }
 
 /* 正文：字号 33rpx，行高 1.85，比之前更透气；rich-text 顶层就是一个 div，宽度顶满 */
 .content {
-  font-size: 33rpx; color: #16232b; line-height: 1.85;
+  font-size: 33rpx; color: $ink; line-height: 1.85;
   word-break: break-word;
 }
 
@@ -258,28 +258,28 @@ export default {
 .likers { margin-top: 56rpx; padding-top: 36rpx; border-top: 1rpx solid #eef0f4; }
 .likers__head { display: flex; flex-direction: row; align-items: center; gap: 10rpx; margin-bottom: 22rpx; }
 .likers__ic { font-size: 26rpx; color: #ef4444; }
-.likers__title { font-size: 27rpx; font-weight: 700; color: #16232b; }
-.likers__count { font-size: 24rpx; color: #869aa1; }
+.likers__title { font-size: 27rpx; font-weight: 700; color: $ink; }
+.likers__count { font-size: 24rpx; color: $text-faint; }
 .likers__list { display: flex; flex-direction: row; flex-wrap: wrap; gap: 20rpx 28rpx; }
 .liker { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 .liker--press { opacity: .6; }
-.liker__avatar { width: 48rpx; height: 48rpx; border-radius: 50%; background: #e7edee; }
+.liker__avatar { width: 48rpx; height: 48rpx; border-radius: 50%; background: $avatar-empty; }
 .liker__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .liker__letter { font-size: 22rpx; font-weight: 700; color: #fff; }
-.liker__name { font-size: 25rpx; color: #566a71; }
+.liker__name { font-size: 25rpx; color: $text-dim; }
 
 /* ── 评论 ─────────────────────────────────────────────── */
 .comments { margin-top: 48rpx; padding-top: 36rpx; border-top: 1rpx solid #eef0f4; }
 .comments__head { display: flex; flex-direction: row; align-items: baseline; gap: 12rpx; margin-bottom: 24rpx; }
-.comments__title { font-size: 27rpx; font-weight: 700; color: #16232b; }
-.comments__count { font-size: 24rpx; color: #869aa1; }
+.comments__title { font-size: 27rpx; font-weight: 700; color: $ink; }
+.comments__count { font-size: 24rpx; color: $text-faint; }
 .comments__tip { padding: 30rpx 0; }
 .comments__tip-text { font-size: 25rpx; color: #a4b2b8; }
 
 .cmts { display: flex; flex-direction: column; gap: 32rpx; }
 .cmt { display: flex; flex-direction: row; gap: 18rpx; }
-.cmt__avatar { width: 60rpx; height: 60rpx; border-radius: 50%; background: #e7edee; flex-shrink: 0; }
+.cmt__avatar { width: 60rpx; height: 60rpx; border-radius: 50%; background: $avatar-empty; flex-shrink: 0; }
 .cmt__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .cmt__letter { font-size: 24rpx; font-weight: 700; color: #fff; }
@@ -299,16 +299,16 @@ export default {
 .reply + .reply { border-top: 1rpx solid #eceff1; }
 .reply__row { display: flex; flex-direction: row; align-items: center; gap: 10rpx; margin-bottom: 4rpx; }
 .reply__name { font-size: 24rpx; font-weight: 600; color: $primary; }
-.reply__to { font-size: 21rpx; color: #869aa1; }
+.reply__to { font-size: 21rpx; color: $text-faint; }
 .reply__body { display: block; font-size: 26rpx; color: #2b3a42; line-height: 1.65; word-break: break-word; }
 .reply__time { display: block; font-size: 20rpx; color: #a4b2b8; margin-top: 6rpx; }
 
 .tip { padding: 80rpx 0; text-align: center; }
-.tip__text { font-size: 25rpx; color: #869aa1; }
+.tip__text { font-size: 25rpx; color: $text-faint; }
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
-.state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
-.state__btn--press { background: #e9eff0; }
+.state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 </style>

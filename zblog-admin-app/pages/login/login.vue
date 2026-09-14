@@ -337,7 +337,7 @@ export default {
 .title {
   display: block;
   text-align: center;
-  color: #16232b;
+  color: $ink;
   font-size: 44rpx;
   font-weight: 800;
   letter-spacing: 2rpx;
@@ -481,7 +481,7 @@ export default {
 .field__input {
   flex: 1; height: 100rpx;
   padding-left: 24rpx;
-  font-size: 29rpx; color: #16232b;
+  font-size: 29rpx; color: $ink;
 }
 .ph { color: #a9b7bf; }
 .field__eye {
@@ -497,7 +497,7 @@ export default {
   padding: 6rpx 20rpx 0;
   display: flex; align-items: center;
 }
-.tipline__err  { font-size: 24rpx; color: #dc2626; }
+.tipline__err  { font-size: 24rpx; color: $danger; }
 .tipline__hint { font-size: 24rpx; color: #7a8891; }
 
 /* ── 主按钮：正蓝实心胶囊，白底页面上最抓眼的一块 ────── */
@@ -530,7 +530,7 @@ export default {
 .tip__row {
   display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 12rpx;
 }
-.tip__ver    { font-size: 22rpx; color: #b9c6c8; letter-spacing: 1rpx; }
+.tip__ver    { font-size: 22rpx; color: $text-mute; letter-spacing: 1rpx; }
 .tip__sep    { font-size: 22rpx; color: #d0d8de; }
 .tip__action { font-size: 22rpx; color: #7a8891; padding: 4rpx 4rpx; }
 .tip__action--press { color: $primary; }

@@ -125,38 +125,38 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+.page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 16rpx; }
+  background: #fff; border-bottom: 1rpx solid $border; padding: 0 16rpx; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #e9eff0; }
-.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
+.nav-btn--press { background: $surface-2; }
+.nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
 .body { flex: 1; height: 0; }
 /* QQ 风：整宽白条，两边不留空 */
 .body__inner { padding: 0; }
 
 .state { padding: 110rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 18rpx; }
-.state__text { font-size: 27rpx; color: #566a71; text-align: center; }
-.state__hint { font-size: 23rpx; color: #869aa1; text-align: center; line-height: 1.6; }
-.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
-.state__btn--press { background: #e9eff0; }
+.state__text { font-size: 27rpx; color: $text-dim; text-align: center; }
+.state__hint { font-size: 23rpx; color: $text-faint; text-align: center; line-height: 1.6; }
+.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 25rpx; color: $primary; }
 
 .lk { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
   background: #fff; border: none; border-radius: 0; padding: 22rpx 32rpx; margin-bottom: 8rpx; }
-.lk--press { background: #f2f6f6; }
+.lk--press { background: $surface-press; }
 .lk__ico { position: relative; width: 84rpx; height: 84rpx; border-radius: 20rpx; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .lk__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
 .lk__fav { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .lk__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.lk__name { font-size: 28rpx; font-weight: 600; color: #16232b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lk__host { font-size: 22rpx; color: #869aa1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk__name { font-size: 28rpx; font-weight: 600; color: $ink; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk__host { font-size: 22rpx; color: $text-faint; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk__arrow { font-size: 34rpx; color: #bcc8ca; flex-shrink: 0; }
 
-.footer { display: block; text-align: center; font-size: 22rpx; color: #869aa1; padding: 20rpx 0; }
+.footer { display: block; text-align: center; font-size: 22rpx; color: $text-faint; padding: 20rpx 0; }
 </style>

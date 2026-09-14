@@ -292,7 +292,7 @@ export default {
   animation: cardIn .4s ease both;
 }
 .card__body { padding: 26rpx 32rpx; }
-.card--press { background: #f2f6f6; }
+.card--press { background: $surface-press; }
 @keyframes cardIn {
   from { opacity: 0; transform: translateY(24rpx); }
   to   { opacity: 1; transform: translateY(0); }
@@ -306,16 +306,16 @@ export default {
 }
 .card__more--press { background: #eef1f4; }
 .card__more-dots { font-size: 44rpx; color: #9aa7ae; line-height: 1; }
-.card__avatar { width: 72rpx; height: 72rpx; border-radius: 16rpx; background: #e7edee; flex-shrink: 0; }
+.card__avatar { width: 72rpx; height: 72rpx; border-radius: 16rpx; background: $avatar-empty; flex-shrink: 0; }
 .card__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .card__letter { font-size: 34rpx; font-weight: 700; color: #fff; }
 .card__who { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
 .card__author { font-size: 27rpx; font-weight: 600; color: $primary; }
-.card__time { font-size: 21rpx; color: #869aa1; }
+.card__time { font-size: 21rpx; color: $text-faint; }
 
-.card__title { display: block; font-size: 38rpx; font-weight: 700; color: #16232b; line-height: 1.45; margin-top: 18rpx; }
-.card__excerpt { display: block; font-size: 28rpx; color: #566a71; line-height: 1.6; margin-top: 12rpx;
+.card__title { display: block; font-size: 38rpx; font-weight: 700; color: $ink; line-height: 1.45; margin-top: 18rpx; }
+.card__excerpt { display: block; font-size: 28rpx; color: $text-dim; line-height: 1.6; margin-top: 12rpx;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card__imgs { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 16rpx; }
 .card__img {
@@ -328,18 +328,18 @@ export default {
 .card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 16rpx; }
 .tag { font-size: 21rpx; padding: 5rpx 16rpx; border-radius: 99rpx; }
 .tag--menu { background: rgba($primary, .1); color: $primary; font-weight: 500; }
-.tag--label { background: #e9eff0; color: #566a71; }
+.tag--label { background: $surface-2; color: $text-dim; }
 
 /* 互动条 */
 .actions {
   display: flex; flex-direction: row; align-items: center; justify-content: flex-end;
-  padding: 14rpx 20rpx; border-top: 1rpx solid #e9eff0;
+  padding: 14rpx 20rpx; border-top: 1rpx solid $surface-2;
 }
 .actions__btn {
   display: flex; flex-direction: row; align-items: center; gap: 10rpx;
   padding: 10rpx 22rpx; border-radius: 99rpx;
 }
-.actions__btn--press { background: #e9eff0; }
+.actions__btn--press { background: $surface-2; }
 .actions__btn--on { background: rgba($primary, .10); }
 .actions__label--on { color: $primary; font-weight: 600; }
 .actions__ic { width: 38rpx; height: 38rpx; flex-shrink: 0; }
@@ -349,23 +349,23 @@ export default {
   55%  { transform: scale(1.28); }
   100% { transform: scale(1); }
 }
-.actions__label { font-size: 26rpx; color: #566a71; }
+.actions__label { font-size: 26rpx; color: $text-dim; }
 .actions__label--liked { color: #ef4444; font-weight: 600; }
-.actions__sep { width: 1rpx; height: 32rpx; background: #e9eff0; margin: 0 6rpx; }
+.actions__sep { width: 1rpx; height: 32rpx; background: $surface-2; margin: 0 6rpx; }
 
 /* ── 评论区（内联展开在卡片内）─────────────────────────── */
-.cpanel { background: #f6f9f9; border-top: 1rpx solid #e9eff0;
+.cpanel { background: #f6f9f9; border-top: 1rpx solid $surface-2;
   animation: cpanelIn .22s ease both; }
 @keyframes cpanelIn {
   from { opacity: 0; transform: translateY(-8rpx); }
   to   { opacity: 1; transform: translateY(0); }
 }
 .cpanel__tip { padding: 30rpx 28rpx; text-align: center; }
-.cpanel__tip-text { font-size: 23rpx; color: #869aa1; }
+.cpanel__tip-text { font-size: 23rpx; color: $text-faint; }
 
 .cmts { padding: 10rpx 28rpx 4rpx; }
 .cmt { display: flex; flex-direction: row; gap: 16rpx; padding: 16rpx 0; align-items: flex-start; }
-.cmt__avatar { width: 64rpx; height: 64rpx; border-radius: 12rpx; background: #e7edee; flex-shrink: 0; }
+.cmt__avatar { width: 64rpx; height: 64rpx; border-radius: 12rpx; background: $avatar-empty; flex-shrink: 0; }
 .cmt__avatar--empty {
   display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
@@ -374,8 +374,8 @@ export default {
 .cmt__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .cmt__top { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 .cmt__name { font-size: 25rpx; font-weight: 600; color: $primary; }
-.cmt__time { font-size: 20rpx; color: #869aa1; }
-.cmt__body { font-size: 26rpx; color: #16232b; line-height: 1.5; word-break: break-word; }
+.cmt__time { font-size: 20rpx; color: $text-faint; }
+.cmt__body { font-size: 26rpx; color: $ink; line-height: 1.5; word-break: break-word; }
 .cmt__act {
   align-self: flex-start;
   display: flex; flex-direction: row; align-items: center; gap: 6rpx;
@@ -383,7 +383,7 @@ export default {
 }
 .cmt__act--press { opacity: .55; }
 .cmt__act-ic { width: 24rpx; height: 24rpx; }
-.cmt__act-text { font-size: 22rpx; color: #869aa1; }
+.cmt__act-text { font-size: 22rpx; color: $text-faint; }
 
 .replies {
   margin-top: 12rpx; padding: 14rpx 20rpx;
@@ -394,13 +394,13 @@ export default {
 .reply--press { opacity: .6; }
 .reply__row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 8rpx; }
 .reply__name { font-size: 23rpx; font-weight: 600; color: $primary; }
-.reply__to { font-size: 22rpx; color: #566a71; }
-.reply__body { font-size: 24rpx; color: #16232b; line-height: 1.5; word-break: break-word; }
+.reply__to { font-size: 22rpx; color: $text-dim; }
+.reply__body { font-size: 24rpx; color: $ink; line-height: 1.5; word-break: break-word; }
 .reply__time { font-size: 19rpx; color: #b2bfc1; }
 
 .cpanel__compose {
   display: flex; flex-direction: column; gap: 10rpx;
-  padding: 16rpx 24rpx 18rpx; border-top: 1rpx solid #e9eff0;
+  padding: 16rpx 24rpx 18rpx; border-top: 1rpx solid $surface-2;
 }
 .cpanel__row { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 .reply-hint {
@@ -414,8 +414,8 @@ export default {
 }
 .cpanel__input {
   flex: 1; height: 68rpx; padding: 0 24rpx; border-radius: 34rpx;
-  background: #fff; font-size: 26rpx; color: #16232b;
-  border: 1rpx solid #e2e9ea;
+  background: #fff; font-size: 26rpx; color: $ink;
+  border: 1rpx solid $border;
 }
 .cpanel__send {
   padding: 0 28rpx; height: 68rpx; border-radius: 34rpx; background: #d6d6d6;
@@ -425,5 +425,5 @@ export default {
   box-shadow: 0 6rpx 16rpx rgba(58, 72, 184, .30); }
 .cpanel__send--press { opacity: .85; }
 .cpanel__send-text { font-size: 25rpx; color: #fff; font-weight: 600; }
-.ph { color: #869aa1; }
+.ph { color: $text-faint; }
 </style>

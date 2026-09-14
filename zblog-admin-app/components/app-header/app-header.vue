@@ -86,17 +86,17 @@ export default {
   padding: 2rpx; background: linear-gradient(135deg, $primary, $primary);
 }
 .appbar__ava-wrap--press { opacity: .8; }
-.appbar__ava { width: 100%; height: 100%; border-radius: 50%; background: #e7edee; display: block; border: 3rpx solid #fff; box-sizing: border-box; }
+.appbar__ava { width: 100%; height: 100%; border-radius: 50%; background: $avatar-empty; display: block; border: 3rpx solid #fff; box-sizing: border-box; }
 .appbar__ava--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .appbar__letter { font-size: 36rpx; font-weight: 700; color: #fff; }
 
 .appbar__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.appbar__name { font-size: 34rpx; font-weight: 700; color: #16232b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appbar__name { font-size: 34rpx; font-weight: 700; color: $ink; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .appbar__status { display: flex; flex-direction: row; align-items: center; gap: 10rpx; }
 .appbar__dot { width: 14rpx; height: 14rpx; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3rpx rgba(34,197,94,.18); }
-.appbar__dot--off { background: #b9c6c8; box-shadow: none; }
-.appbar__status-text { font-size: 23rpx; color: #869aa1; }
+.appbar__dot--off { background: $text-mute; box-shadow: none; }
+.appbar__status-text { font-size: 23rpx; color: $text-faint; }
 
 .appbar__actions { flex-shrink: 0; display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 

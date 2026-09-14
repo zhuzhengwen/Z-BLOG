@@ -234,16 +234,16 @@ export default {
   background: #fff; border: 1rpx solid #e7eaf3;
   border-radius: 24rpx; padding: 26rpx 22rpx;
 }
-.hero--press { background: #f2f6f6; }
+.hero--press { background: $surface-press; }
 .hero__row { display: flex; flex-direction: row; align-items: center; gap: 20rpx; }
-.hero__ava { width: 104rpx; height: 104rpx; border-radius: 50%; background: #e7edee; flex-shrink: 0; }
+.hero__ava { width: 104rpx; height: 104rpx; border-radius: 50%; background: $avatar-empty; flex-shrink: 0; }
 .hero__ava--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .hero__letter { font-size: 46rpx; font-weight: 700; color: #fff; }
 .hero__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.hero__name { font-size: 34rpx; font-weight: 800; color: #16232b;
+.hero__name { font-size: 34rpx; font-weight: 800; color: $ink;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hero__handle { font-size: 22rpx; color: #869aa1; }
+.hero__handle { font-size: 22rpx; color: $text-faint; }
 .hero__arrow { font-size: 40rpx; color: #bcc8ca; }
 .hero__bio { display: block; margin-top: 2rpx;
   font-size: 22rpx; color: #7a8891; line-height: 1.5;
@@ -289,5 +289,5 @@ export default {
 }
 .foot-btn--press { background: #eef1f4; }
 .foot-btn__ic { width: 32rpx; height: 32rpx; flex-shrink: 0; }
-.foot-btn__text { font-size: 26rpx; color: #566a71; font-weight: 500; }
+.foot-btn__text { font-size: 26rpx; color: $text-dim; font-weight: 500; }
 </style>

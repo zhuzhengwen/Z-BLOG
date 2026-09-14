@@ -360,56 +360,56 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #eef2f3; }
+.page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 16rpx; }
+  background: #fff; border-bottom: 1rpx solid $border; padding: 0 16rpx; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #e9eff0; }
-.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
+.nav-btn--press { background: $surface-2; }
+.nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
 .nav-btn__plus { font-size: 44rpx; color: $primary; line-height: 1; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
 .body { flex: 1; height: 0; }
 /* QQ 风：整宽白条，两边不留空 */
 .body__inner { padding: 0; }
-.hint { display: block; font-size: 22rpx; color: #869aa1; line-height: 1.6; margin: 20rpx 32rpx 16rpx; }
+.hint { display: block; font-size: 22rpx; color: $text-faint; line-height: 1.6; margin: 20rpx 32rpx 16rpx; }
 
 .state { padding: 90rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
-.state__text { font-size: 26rpx; color: #869aa1; text-align: center; }
-.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
-.state__btn--press { background: #e9eff0; }
+.state__text { font-size: 26rpx; color: $text-faint; text-align: center; }
+.state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 25rpx; color: $primary; }
 
 .card { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
   background: #fff; border: none; border-radius: 0; padding: 22rpx 32rpx; margin-bottom: 8rpx; }
-.card--press { background: #f2f6f6; }
+.card--press { background: $surface-press; }
 .card__tile { width: 80rpx; height: 80rpx; border-radius: 20rpx; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; }
 .card__icon { width: 42rpx; height: 42rpx; }
 .card__emoji { font-size: 40rpx; line-height: 1; }
 .card__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .card__top { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
-.card__title { font-size: 28rpx; font-weight: 600; color: #16232b; }
-.card__module { font-size: 22rpx; color: #869aa1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card__title { font-size: 28rpx; font-weight: 600; color: $ink; }
+.card__module { font-size: 22rpx; color: $text-faint; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .badge { padding: 3rpx 12rpx; border-radius: 99rpx; }
 .badge__text { font-size: 18rpx; }
 .badge--public { background: rgba(22,163,74,.12); }
-.badge--public .badge__text { color: #16a34a; }
+.badge--public .badge__text { color: $ok; }
 .badge--user { background: rgba($primary,.1); }
 .badge--user .badge__text { color: $primary; }
 .badge--owner { background: rgba(245,158,11,.14); }
-.badge--owner .badge__text { color: #d97706; }
+.badge--owner .badge__text { color: $warn; }
 .badge--off { background: rgba(148,163,184,.2); }
-.badge--off .badge__text { color: #566a71; }
+.badge--off .badge__text { color: $text-dim; }
 
 .card__order { display: flex; flex-direction: column; gap: 8rpx; flex-shrink: 0; }
-.ord { width: 56rpx; height: 44rpx; border-radius: 10rpx; background: #e9eff0;
+.ord { width: 56rpx; height: 44rpx; border-radius: 10rpx; background: $surface-2;
   display: flex; align-items: center; justify-content: center; }
 .ord--press { background: #dfe7e8; }
-.ord__t { font-size: 28rpx; color: #566a71; line-height: 1; }
+.ord__t { font-size: 28rpx; color: $text-dim; line-height: 1; }
 
 /* 编辑面板 */
 .mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.4); z-index: 200; }
@@ -417,9 +417,9 @@ export default {
   border-top-left-radius: 26rpx; border-top-right-radius: 26rpx; max-height: 84vh;
   display: flex; flex-direction: column; animation: sheetIn .25s ease both; }
 @keyframes sheetIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
-.sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 30rpx 18rpx; border-bottom: 1rpx solid #e9eff0; }
-.sheet__cancel { font-size: 27rpx; color: #869aa1; }
-.sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: #16232b; }
+.sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 30rpx 18rpx; border-bottom: 1rpx solid $surface-2; }
+.sheet__cancel { font-size: 27rpx; color: $text-faint; }
+.sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: $ink; }
 .sheet__save { font-size: 27rpx; color: $primary; font-weight: 600; }
 /* body 是 scroll-view：直接给它一个 max-height 作为可视高度（与 menus/labels
    同一套、已验证能滚的写法）。内容超过就滚，短就自适应。
@@ -428,8 +428,8 @@ export default {
 .sheet__body { max-height: 76vh; padding: 8rpx 30rpx calc(30rpx + env(safe-area-inset-bottom)); }
 
 .label { display: block; font-size: 23rpx; color: #5c6f76; margin: 22rpx 2rpx 10rpx; }
-.req { color: #dc2626; }
-.input { height: 84rpx; background: #f0f4f4; border-radius: 14rpx; padding: 0 22rpx; font-size: 26rpx; color: #16232b; box-sizing: border-box; width: 100%; }
+.req { color: $danger; }
+.input { height: 84rpx; background: #f0f4f4; border-radius: 14rpx; padding: 0 22rpx; font-size: 26rpx; color: $ink; box-sizing: border-box; width: 100%; }
 .ph { color: #a3b1b4; }
 
 .mods { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; }
@@ -451,13 +451,13 @@ export default {
 .icon-pick__custom { margin-top: 12rpx; }
 
 .color-wrap { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
-.color-dot { width: 44rpx; height: 44rpx; border-radius: 10rpx; flex-shrink: 0; border: 1rpx solid #e2e9ea; }
+.color-dot { width: 44rpx; height: 44rpx; border-radius: 10rpx; flex-shrink: 0; border: 1rpx solid $border; }
 .input--color { flex: 1; }
 
 .opt-row { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; }
-.opt-row__title { flex: 1; font-size: 27rpx; font-weight: 600; color: #16232b; }
+.opt-row__title { flex: 1; font-size: 27rpx; font-weight: 600; color: $ink; }
 
 .del-btn { margin-top: 34rpx; height: 88rpx; border-radius: 16rpx; display: flex; align-items: center; justify-content: center; }
 .del-btn--press { background: rgba(220,38,38,.06); }
-.del-btn__text { font-size: 26rpx; color: #dc2626; }
+.del-btn__text { font-size: 26rpx; color: $danger; }
 </style>

@@ -561,9 +561,9 @@ export default {
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: #e8e8e8; }
-.nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.nav-btn__more { font-size: 40rpx; color: #16232b; line-height: 1; margin-top: -12rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b;
+.nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
+.nav-btn__more { font-size: 40rpx; color: $ink; line-height: 1; margin-top: -12rpx; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── 消息区 ────────────────────────────────────────────── */
@@ -609,7 +609,7 @@ export default {
 .bubble--mine { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 /* 乐观发送：请求还没回来的那条先淡着，落地后自动变实 */
 .bubble--pending { opacity: .55; }
-.bubble__text { font-size: 29rpx; color: #16232b; line-height: 1.5; word-break: break-word; }
+.bubble__text { font-size: 29rpx; color: $ink; line-height: 1.5; word-break: break-word; }
 .bubble__text--mine { color: #ffffff; }
 
 .bubble--img { padding: 6rpx; border-radius: 16rpx; background: #fff; border: 1rpx solid #ececec; overflow: hidden; }
@@ -628,7 +628,7 @@ export default {
 .tool-btn__icon { font-size: 44rpx; line-height: 1; }
 
 .composer__input { flex: 1; height: 72rpx; padding: 0 20rpx; border-radius: 12rpx;
-  background: #fff; font-size: 29rpx; color: #16232b; }
+  background: #fff; font-size: 29rpx; color: $ink; }
 .ph { color: #b0b0b0; }
 .composer__send { padding: 0 28rpx; height: 72rpx; border-radius: 12rpx; background: #d6d6d6;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

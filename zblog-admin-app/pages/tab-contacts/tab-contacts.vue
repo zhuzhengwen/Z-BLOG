@@ -289,8 +289,8 @@ $brand-tint: rgba($primary, .10);
   height: 100vh; display: flex; flex-direction: column;
   /* 顶部一抹淡靛底，再过渡回页面浅灰，让顶栏和列表之间有渐进而非硬切 */
   background:
-    linear-gradient(180deg, #eef0fb 0, #eef2f3 240rpx),
-    #eef2f3;
+    linear-gradient(180deg, #eef0fb 0, $bg 240rpx),
+    $bg;
 }
 
 /* ── 顶栏：大标题 + 副标题 + 加号钮 ────────────────────── */
@@ -304,7 +304,7 @@ $brand-tint: rgba($primary, .10);
   padding: 24rpx 4rpx 18rpx;
 }
 .topbar__title-wrap { flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
-.topbar__title    { font-size: 46rpx; font-weight: 800; color: #16232b; letter-spacing: 1rpx; line-height: 1.1; }
+.topbar__title    { font-size: 46rpx; font-weight: 800; color: $ink; letter-spacing: 1rpx; line-height: 1.1; }
 .topbar__sub      { font-size: 23rpx; color: #7a8891; }
 
 .icon-btn {
@@ -328,8 +328,8 @@ $brand-tint: rgba($primary, .10);
 }
 .search--on { border-color: rgba($primary, .4); }
 .search__icon-img { width: 32rpx; height: 32rpx; flex-shrink: 0; }
-.search__input    { flex: 1; font-size: 27rpx; color: #16232b; height: 76rpx; }
-.search__clear    { font-size: 26rpx; color: #869aa1; padding: 0 6rpx; }
+.search__input    { flex: 1; font-size: 27rpx; color: $ink; height: 76rpx; }
+.search__clear    { font-size: 26rpx; color: $text-faint; padding: 0 6rpx; }
 .ph { color: #a9b3ba; }
 
 .list        { flex: 1; height: 0; }
@@ -368,12 +368,12 @@ $brand-tint: rgba($primary, .10);
 .quick__badge-text { font-size: 20rpx; color: #fff; font-weight: 700; line-height: 1; }
 
 .quick__mid  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
-.quick__title{ font-size: 30rpx; font-weight: 600; color: #16232b; }
-.quick__sub  { font-size: 23rpx; color: #869aa1;
+.quick__title{ font-size: 30rpx; font-weight: 600; color: $ink; }
+.quick__sub  { font-size: 23rpx; color: $text-faint;
                overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .quick__faces { display: flex; flex-direction: row; align-items: center; flex-shrink: 0; padding-right: 6rpx; }
-.quick__face  { width: 48rpx; height: 48rpx; border-radius: 50%; background: #e7edee;
+.quick__face  { width: 48rpx; height: 48rpx; border-radius: 50%; background: $avatar-empty;
                 border: 3rpx solid #fff; margin-left: -16rpx; }
 .quick__face--lead { margin-left: 0; }
 .quick__face--txt  { display: flex; align-items: center; justify-content: center; }
@@ -386,8 +386,8 @@ $brand-tint: rgba($primary, .10);
   display: flex; flex-direction: row; align-items: baseline; gap: 12rpx;
   padding: 18rpx 32rpx 12rpx;
 }
-.sec__label     { font-size: 27rpx; font-weight: 700; color: #16232b; }
-.sec__label-num { font-size: 23rpx; color: #869aa1; font-weight: 500; }
+.sec__label     { font-size: 27rpx; font-weight: 700; color: $ink; }
+.sec__label-num { font-size: 23rpx; color: $text-faint; font-weight: 500; }
 
 /* ── 分组 ─────────────────────────────────────────────── */
 .sec__head {
@@ -409,8 +409,8 @@ $brand-tint: rgba($primary, .10);
 .sec__chip-txt {
   font-size: 22rpx; font-weight: 700; color: $brand-deep; line-height: 1;
 }
-.sec__head-name  { flex: 1; font-size: 25rpx; font-weight: 600; color: #16232b; }
-.sec__head-count { font-size: 21rpx; color: #869aa1; }
+.sec__head-name  { flex: 1; font-size: 25rpx; font-weight: 600; color: $ink; }
+.sec__head-count { font-size: 21rpx; color: $text-faint; }
 
 .card {
   background: #fff; overflow: hidden;
@@ -435,7 +435,7 @@ $brand-tint: rgba($primary, .10);
 .row__ava { position: relative; flex-shrink: 0; width: 88rpx; height: 88rpx; }
 .avatar {
   width: 88rpx; height: 88rpx; border-radius: 22rpx;
-  background: #e7edee;
+  background: $avatar-empty;
 }
 .avatar--empty { display: flex; align-items: center; justify-content: center; }
 .avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }
@@ -454,7 +454,7 @@ $brand-tint: rgba($primary, .10);
 
 .row__mid  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .row__name {
-  font-size: 30rpx; font-weight: 600; color: #16232b;
+  font-size: 30rpx; font-weight: 600; color: $ink;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .row__hit  { color: $brand; background: $brand-tint; }
@@ -479,7 +479,7 @@ $brand-tint: rgba($primary, .10);
 }
 .index--on { background: #fff; }
 .index__item { width: 40rpx; display: flex; align-items: center; justify-content: center; }
-.index__text { font-size: 20rpx; font-weight: 600; color: #869aa1; line-height: 1; }
+.index__text { font-size: 20rpx; font-weight: 600; color: $text-faint; line-height: 1; }
 .index__text--on {
   color: #fff; background: $brand; width: 28rpx; height: 28rpx; border-radius: 14rpx;
   display: flex; align-items: center; justify-content: center; font-size: 18rpx;
@@ -497,13 +497,13 @@ $brand-tint: rgba($primary, .10);
 /* ── 状态 / 空态 / 骨架 ───────────────────────────────── */
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
-.state__text     { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; white-space: pre-line; }
-.state__btn      { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
-.state__btn--press { background: #e9eff0; }
+.state__text     { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; white-space: pre-line; }
+.state__btn      { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid $border; }
+.state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $brand; }
 
 .tip { padding: 90rpx 0; text-align: center; }
-.tip__text { font-size: 25rpx; color: #869aa1; }
+.tip__text { font-size: 25rpx; color: $text-faint; }
 
 .sk { position: relative; overflow: hidden; background: #eef1f4; border-radius: 8rpx; }
 .sk::after {

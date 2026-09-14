@@ -843,7 +843,7 @@ export default {
   display: flex; align-items: center; justify-content: center;
 }
 .btn-del--press { background: rgba(220, 38, 38, .06); }
-.btn-del__text { font-size: 26rpx; color: #dc2626; }
+.btn-del__text { font-size: 26rpx; color: $danger; }
 
 /* ── 预览 ─────────────────────────────────────────────── */
 .preview {
@@ -867,6 +867,6 @@ export default {
   font-size: 21rpx; color: #000000; background: rgba(99, 102, 241, .1);
   padding: 6rpx 18rpx; border-radius: 99rpx;
 }
-.preview__divider { height: 1rpx; background: #e9eff0; margin: 26rpx 0; }
+.preview__divider { height: 1rpx; background: $surface-2; margin: 26rpx 0; }
 .preview__empty { font-size: 26rpx; color: #8f9fa4; }
 </style>
