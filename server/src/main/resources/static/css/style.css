@@ -187,6 +187,7 @@ button { cursor: pointer; font-family: inherit; }
   display: flex; align-items: center; gap: 12px;
   height: 56px;
   padding: 0 10px 0 22px;
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 82%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -224,6 +225,7 @@ button { cursor: pointer; font-family: inherit; }
   text-decoration: none; transform: translateY(-1px);
 }
 .header__nav-item.active {
+  background: linear-gradient(135deg, var(--mint), var(--sky)); /* fallback for old browsers */
   background: linear-gradient(135deg, var(--mint), color-mix(in srgb, var(--mint) 70%, var(--sky)));
   color: #fff;
   box-shadow: var(--shadow-mint);
@@ -405,10 +407,12 @@ html[data-minimal="1"] .header__minimal-btn { display: none; }
 }
 .sidebar::-webkit-scrollbar { width: 6px; }
 .sidebar::-webkit-scrollbar-thumb {
+  background: var(--text-subtle); /* fallback for old browsers */
   background: color-mix(in srgb, var(--text-subtle) 35%, transparent);
   border-radius: 999px;
 }
 .sidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--text-subtle); /* fallback for old browsers */
   background: color-mix(in srgb, var(--text-subtle) 60%, transparent);
 }
 .sidebar::-webkit-scrollbar-track { background: transparent; }
@@ -492,6 +496,7 @@ html[data-minimal="1"] .header__minimal-btn { display: none; }
 }
 .cat-list__item.active .cat-list__count { background: var(--surface); color: var(--mint-deep); }
 .cat-list__item[data-tag].active {
+  background: var(--surface-2); /* fallback for old browsers */
   background: color-mix(in srgb, var(--tag-color, var(--mint)) 14%, transparent);
   color: var(--tag-color, var(--mint-deep));
 }
@@ -548,6 +553,7 @@ html:not([data-minimal="1"]) .moment-card.is-visible { opacity: 1; transform: tr
 .moment-card:hover {
   transform: translateY(-5px);
   box-shadow: var(--shadow-lg);
+  border-color: var(--border-light); /* fallback for old browsers */
   border-color: color-mix(in srgb, var(--mint) 40%, var(--border-light));
 }
 .moment-card:hover .moment-card__title { color: var(--mint-deep); }
@@ -618,6 +624,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__excerpt {
 .tag-pc {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 6px 14px; border-radius: var(--radius-pill); border: none;
+  background: var(--surface-2); /* fallback for old browsers */
   background: color-mix(in srgb, var(--tc, var(--mint)) 14%, transparent);
   color: var(--tc, var(--mint-deep));
   font-size: .82rem; font-weight: 600; cursor: pointer;
@@ -1767,6 +1774,7 @@ body::after {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  background-image: radial-gradient(var(--text) 1px, transparent 1.5px); /* fallback for old browsers */
   background-image: radial-gradient(color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1.5px);
   background-size: 26px 26px;
   -webkit-mask-image: radial-gradient(ellipse 95% 75% at 50% 0%, #000 25%, transparent 100%);
@@ -1774,6 +1782,7 @@ body::after {
 }
 
 ::selection {
+  background: var(--surface-2); /* fallback for old browsers */
   background: color-mix(in srgb, var(--primary) 24%, transparent);
   color: inherit;
 }
@@ -1813,6 +1822,7 @@ body::after {
   transition: background .3s ease, box-shadow .3s ease, border-color .3s ease, border-radius .3s ease;
 }
 .page-frame .header.is-scrolled {
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 78%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
@@ -1835,11 +1845,13 @@ body::after {
 
 .header__search {
   border-radius: var(--radius-pill);
+  background: var(--surface-2); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface-2) 80%, transparent);
   border: 1px solid var(--border-light);
   transition: border-color .25s ease, box-shadow .25s ease, background .25s ease;
 }
 .header__search:focus-within {
+  border-color: var(--border-light); /* fallback for old browsers */
   border-color: color-mix(in srgb, var(--primary) 55%, transparent);
   background: var(--surface);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
@@ -1866,6 +1878,7 @@ body::after {
 .footer::before {
   content: '';
   position: absolute; top: 0; left: 44px; right: 44px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-light), transparent); /* fallback for old browsers */
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 35%, var(--border-light)), transparent);
 }
 .footer a { transition: color .2s ease; }
@@ -1907,16 +1920,19 @@ body::after {
 }
 .hero__orb--1 {
   width: 560px; height: 560px; left: -150px; top: -180px;
+  background: var(--primary); /* fallback for old browsers */
   background: color-mix(in srgb, var(--primary) 55%, transparent);
   animation: orb-float 11s ease-in-out infinite alternate;
 }
 .hero__orb--2 {
   width: 480px; height: 480px; right: -120px; top: -100px;
+  background: var(--accent-2); /* fallback for old browsers */
   background: color-mix(in srgb, var(--accent-2) 50%, transparent);
   animation: orb-float 13s ease-in-out -4s infinite alternate-reverse;
 }
 .hero__orb--3 {
   width: 400px; height: 400px; left: 28%; bottom: -220px;
+  background: var(--accent-3); /* fallback for old browsers */
   background: color-mix(in srgb, var(--accent-3) 45%, transparent);
   animation: orb-float 15s ease-in-out -7s infinite alternate;
 }
@@ -1965,6 +1981,7 @@ body::after {
   border-radius: var(--radius-pill);
   font-size: .78rem; font-weight: 600; letter-spacing: .05em;
   color: var(--text-muted);
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 62%, transparent);
   border: 1px solid var(--border-light);
   -webkit-backdrop-filter: blur(10px);
@@ -2053,6 +2070,7 @@ body::after {
 .hero__btn--primary:active { transform: scale(.97); }
 .hero__btn--ghost {
   color: var(--text);
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 62%, transparent);
   border: 1px solid var(--border);
   -webkit-backdrop-filter: blur(10px);
@@ -2060,6 +2078,7 @@ body::after {
 }
 .hero__btn--ghost:hover {
   transform: translateY(-2px);
+  border-color: var(--border); /* fallback for old browsers */
   border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
   box-shadow: var(--shadow-md);
 }
@@ -2104,6 +2123,7 @@ body::after {
 
 /* ── 33.5 卡片：聚光 + 扫光 + 发光边框 ───────────────────── */
 .moment-card {
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
@@ -2118,6 +2138,7 @@ body::after {
 }
 .moment-card:hover {
   background: var(--surface);
+  border-color: var(--border-light); /* fallback for old browsers */
   border-color: color-mix(in srgb, var(--primary) 40%, var(--border-light));
   box-shadow:
     var(--shadow-lg),
@@ -2199,6 +2220,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
   align-self: center;
 }
 .section-header__sub {
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 70%, transparent);
   border: 1px solid var(--border-light);
   -webkit-backdrop-filter: blur(8px);
@@ -2213,17 +2235,20 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
 }
 .btn--primary:hover { background: var(--grad-primary); filter: brightness(1.06); }
 .btn--ghost {
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 75%, transparent);
   border: 1px solid var(--border-light);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 .btn--ghost:hover:not(:disabled) {
+  border-color: var(--border-light); /* fallback for old browsers */
   border-color: color-mix(in srgb, var(--primary) 40%, var(--border-light));
   color: var(--primary);
 }
 .btn:active:not(:disabled) { transform: scale(.96); }
 .back-btn {
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 75%, transparent);
   border: 1px solid var(--border-light);
   -webkit-backdrop-filter: blur(8px);
@@ -2255,6 +2280,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
 .cat-list__item { position: relative; border-radius: 10px; transition: background .2s ease, color .2s ease, transform .2s var(--bounce); }
 .cat-list__item:hover { transform: translateX(3px); }
 .cat-list__item.active {
+  background: var(--surface-2); /* fallback for old browsers */
   background: color-mix(in srgb, var(--primary) 10%, transparent);
   color: var(--mint-deep);
 }
@@ -2270,6 +2296,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
 
 /* ── 33.8 详情页 & Markdown ──────────────────────────────── */
 .post-detail {
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-light);
@@ -2281,6 +2308,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title {
 html[data-view="post"] .post-likers   { padding: 24px 64px; }
 html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
 .about-page {
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   border-radius: var(--radius-lg);
 }
@@ -2310,6 +2338,7 @@ html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
 .markdown-body blockquote {
   position: relative;
   border-left: 3px solid var(--primary);
+  background: var(--surface-2); /* fallback for old browsers */
   background: color-mix(in srgb, var(--primary) 6%, transparent);
   border-radius: 0 var(--radius) var(--radius) 0;
   padding: 1em 1.4em 1em 3.1em;
@@ -2355,6 +2384,7 @@ html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
 .tl-line { background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 30%, var(--border-light)), var(--border-light)); }
 .tl-body {
   position: relative;
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 85%, transparent);
   border-radius: var(--radius);
   overflow: hidden;
@@ -2380,6 +2410,7 @@ html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
 .lk {
   position: relative; overflow: hidden;
   border-radius: var(--radius);
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 85%, transparent);
   transition: border-color .22s ease, transform .25s var(--bounce), box-shadow .25s ease, background .22s ease;
 }
@@ -2439,6 +2470,7 @@ html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
   width: 48px; height: 48px;
   border-radius: 50%;
   border: 1px solid var(--border-light);
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 76%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
@@ -2454,6 +2486,7 @@ html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
 #backTop.show { opacity: 1; transform: none; pointer-events: auto; }
 #backTop:hover {
   color: var(--primary);
+  border-color: var(--border-light); /* fallback for old browsers */
   border-color: color-mix(in srgb, var(--primary) 40%, var(--border-light));
   transform: translateY(-4px);
   box-shadow: var(--shadow-lg);
@@ -2489,14 +2522,17 @@ html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
 
 /* ── 33.14 其他细节打磨 ──────────────────────────────────── */
 .toast {
+  background: var(--text); /* fallback for old browsers */
   background: color-mix(in srgb, var(--text) 92%, transparent);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
+  border: 1px solid var(--border-light); /* fallback for old browsers */
   border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
 }
 .token-modal__card { border-radius: var(--radius-lg); }
 .color-picker-popup { border-radius: var(--radius); }
 .mobile-nav-panel {
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   backdrop-filter: blur(24px) saturate(160%);
@@ -2731,6 +2767,7 @@ html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
 }
 .lk:hover .lk__arrow { opacity: 1; transform: none; }
 .lk:hover {
+  border-color: var(--border-light); /* fallback for old browsers */
   border-color: color-mix(in srgb, var(--lk-color, var(--primary)) 45%, var(--border-light));
   box-shadow:
     var(--shadow-md),
@@ -3117,10 +3154,12 @@ a.blk-me__meta-item:hover { color: var(--text-link); }
   padding: 4px 10px; border: none; border-radius: var(--radius-pill);
   font-family: inherit; font-size: .74rem; font-weight: 600;
   color: var(--tc, var(--primary));
+  background: var(--surface-2); /* fallback for old browsers */
   background: color-mix(in srgb, var(--tc, var(--primary)) 12%, transparent);
   transition: background .2s ease, transform .18s var(--bounce), box-shadow .2s ease;
 }
 .rail-tag:hover {
+  background: var(--surface-2); /* fallback for old browsers */
   background: color-mix(in srgb, var(--tc, var(--primary)) 22%, transparent);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--tc, var(--primary)) 80%, transparent);
@@ -3380,11 +3419,13 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 /* 顶栏下沿：不分宽度、不分滚没滚，一直在 */
 .blog-page .page-frame .header,
 .blog-page .page-frame .header.is-scrolled {
+  border-bottom: 1px solid var(--border); /* fallback for old browsers */
   border-bottom: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
 }
 
 /* 页脚上沿：同一条线。原来那条两端渐隐的 ::before 关掉，不然是两道 */
 .blog-page .footer {
+  border-top: 1px solid var(--border); /* fallback for old browsers */
   border-top: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
 }
 .blog-page .footer::before { display: none; }
@@ -3424,7 +3465,9 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 .blog-page .layout .sidebar-card {
   position: relative;
   overflow: hidden;
+  background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--border); /* fallback for old browsers */
   border: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
@@ -3438,6 +3481,7 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   /* 和列表卡片一样抬起来，光有描边和阴影少半截意思 */
   transform: translateY(-5px);
   background: var(--surface);
+  border-color: var(--border-light); /* fallback for old browsers */
   border-color: color-mix(in srgb, var(--primary) 40%, var(--border-light));
   box-shadow:
     var(--shadow-lg),
@@ -3594,6 +3638,7 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   padding: 4px 0 0;
   background: transparent;
   border: none;
+  border-top: 1px solid var(--border); /* fallback for old browsers */
   border-top: 1px solid color-mix(in srgb, var(--text-subtle) 20%, transparent);
   border-radius: 0;
   box-shadow: none;
@@ -3795,6 +3840,7 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
     box-shadow: var(--shadow-sm);
   }
   .blog-page .layout .sidebar-card:hover {
+    border-color: var(--border); /* fallback for old browsers */
     border-color: color-mix(in srgb, var(--text-subtle) 26%, transparent);
   }
   .moment-card:hover .moment-card__title { color: var(--text); }
@@ -3955,6 +4001,7 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   position: absolute;
   width: var(--sz, 2px); height: var(--sz, 2px);
   border-radius: 50%;
+  background: var(--primary); /* fallback for old browsers */
   background: color-mix(in srgb, var(--primary) 55%, transparent);
   box-shadow: 0 0 6px color-mix(in srgb, var(--primary) 35%, transparent);
   opacity: 0;
@@ -3982,4 +4029,49 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 @keyframes grid-drift {
   from { background-position: 0 0, 0 0; }
   to   { background-position: 46px 46px, 46px 46px; }
+}
+
+/* ── 35. 旧浏览器兼容兜底 ──────────────────────────────────────
+   color-mix() 需 Chrome 111+/Safari 16.2+/Firefox 113+。旧内核下：
+   1) 用 color-mix 派生的令牌（--accent-2/3 走 oklch、--sky、--*-soft、
+      --frame-* 等）在被 var() 代入时整条失效 → 主色按钮、玻璃画布外框、
+      激活态、渐变全变透明；
+   2) 组件里直接写的 color-mix 声明（毛玻璃面板等）也被丢弃 → 面板透明。
+   自定义属性的 color-mix 值在解析期合法、只在代入时失效，所以令牌兜底
+   不能靠「前一行兜底」技巧，必须整块用 @supports not 兜住；组件层的直接
+   声明则已在各处补了实色兜底行。此块只在不支持 color-mix 的内核生效，
+   现代浏览器完全跳过、渲染不受影响。 */
+@supports not (background: color-mix(in srgb, #000 50%, #fff)) {
+  :root {
+    --accent-2:     #565656;
+    --accent-3:     #7e7e7e;
+    --grad-primary: linear-gradient(135deg, var(--primary), var(--accent-2));
+    --grad-tri:     linear-gradient(90deg, var(--primary), var(--accent-2), var(--accent-3));
+    --sky:          #565656;
+    --sky-soft:     #ececf0;
+    --mint-soft:    #ededed;
+    --pink-soft:    #fce9f2;
+    --lav-soft:     #efeafd;
+    --amber-soft:   #fef2df;
+    --frame-bg:     var(--surface);
+    --frame-border: var(--border);
+    --shadow-mint:  0 6px 22px -6px rgba(26, 26, 26, .4);
+  }
+  :root[data-theme="dark"] {
+    --sky-soft:     #1c2033;
+    --mint-soft:    #23273a;
+    --frame-bg:     #12141f;
+    --frame-border: rgba(255, 255, 255, .07);
+    --shadow-mint:  0 6px 22px -6px rgba(0, 0, 0, .5);
+  }
+}
+@supports not (background: color-mix(in srgb, #000 50%, #fff)) {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --sky-soft:     #1c2033;
+      --mint-soft:    #23273a;
+      --frame-bg:     #12141f;
+      --frame-border: rgba(255, 255, 255, .07);
+    }
+  }
 }
