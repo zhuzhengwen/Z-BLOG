@@ -158,7 +158,7 @@ export default {
   },
   methods: {
     noop() {},
-    ic(name, color) { return iconUri(name, color || '#2563eb') },
+    ic(name, color) { return iconUri(name, color || '#1a1a1a') },
     close() { this.$emit('close') },
 
     onTile(t) {
@@ -184,7 +184,7 @@ export default {
       if (this.appIconMode(a) === 'img') return raw
       const def = { blog: 'note', photos: 'image', link: 'link' }[a.module] || 'grid'
       const name = raw && hasIcon(raw) ? raw : def
-      return iconUri(name, '#2563eb')
+      return iconUri(name, '#1a1a1a')
     },
     openApp(a) {
       const url = appEntry(a)
@@ -238,7 +238,7 @@ export default {
 .hero__row { display: flex; flex-direction: row; align-items: center; gap: 20rpx; }
 .hero__ava { width: 104rpx; height: 104rpx; border-radius: 50%; background: #e7edee; flex-shrink: 0; }
 .hero__ava--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); }
+  background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%); }
 .hero__letter { font-size: 46rpx; font-weight: 700; color: #fff; }
 .hero__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .hero__name { font-size: 34rpx; font-weight: 800; color: #16232b;

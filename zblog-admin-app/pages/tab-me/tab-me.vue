@@ -166,7 +166,7 @@ export default {
     if (!this.hasFreshCache()) this.load()
   },
   methods: {
-    ic(name) { return iconUri(name, '#2563eb') },
+    ic(name) { return iconUri(name, '#1a1a1a') },
 
     /** 分组是否收起：默认全收起，只有点开过的才是展开 */
     isCollapsed(key) { return !this.opened[key] },
@@ -274,7 +274,7 @@ export default {
       if (this.appIconMode(a) === 'img') return raw
       const def = { blog: 'note', photos: 'image', link: 'link' }[a.module] || 'grid'
       const name = raw && hasIcon(raw) ? raw : def
-      return iconUri(name, '#2563eb')
+      return iconUri(name, '#1a1a1a')
     },
     /** 站内绝对路径补上服务器地址；已经是整地址的原样返回 */
     absolute(url, base) {
@@ -326,12 +326,12 @@ export default {
 .profile--press { background: #f2f6f6; }
 .profile__avatar { width: 128rpx; height: 128rpx; border-radius: 28rpx; background: #e7edee; flex-shrink: 0; }
 .profile__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+  background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%); }
 .profile__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 .profile__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
 .profile__name { font-size: 34rpx; font-weight: 700; color: #16232b; }
 .profile__id { font-size: 24rpx; color: #869aa1; }
-.profile__blog { font-size: 23rpx; color: #2563eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile__blog { font-size: 23rpx; color: #1a1a1a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile__arrow { font-size: 44rpx; color: #bcc8ca; }
 
 /* ── 折叠分组：一张白卡，头部当点击区。收起时只有头部一行 ───── */
@@ -365,12 +365,12 @@ export default {
   font-size: 40rpx; color: #b9c6c8; line-height: 1;
   transition: transform .2s ease;
 }
-.fold__chev--on { transform: rotate(90deg); color: #2563eb; }
+.fold__chev--on { transform: rotate(90deg); color: #1a1a1a; }
 .fold__chev--go { color: #b9c6c8; }
 
 .fold__ic {
   width: 56rpx; height: 56rpx; border-radius: 16rpx;
-  background: rgba(37, 99, 235, .1);
+  background: rgba(26, 26, 26, .1);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .fold__ic-img { width: 32rpx; height: 32rpx; }
@@ -390,7 +390,7 @@ export default {
 .app__tile {
   position: relative; overflow: hidden;
   width: 92rpx; height: 92rpx; border-radius: 24rpx;
-  background: rgba(37, 99, 235, .1);
+  background: rgba(26, 26, 26, .1);
   display: flex; align-items: center; justify-content: center;
 }
 .app__icon { width: 46rpx; height: 46rpx; }
@@ -413,7 +413,7 @@ export default {
 .item--press { background: #f5f7fc; }
 .item__chip {
   width: 60rpx; height: 60rpx; border-radius: 16rpx;
-  background: rgba(37, 99, 235, .1);
+  background: rgba(26, 26, 26, .1);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .item__chip-img { width: 34rpx; height: 34rpx; }

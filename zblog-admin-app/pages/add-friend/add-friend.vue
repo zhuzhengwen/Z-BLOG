@@ -188,7 +188,7 @@ export default {
 
 .avatar { width: 84rpx; height: 84rpx; border-radius: 18rpx; background: #e7edee; flex-shrink: 0; }
 .avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
+  background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%); }
 .avatar__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
 
 .req { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
@@ -211,7 +211,7 @@ export default {
 
 .btn { padding: 12rpx 28rpx; border-radius: 99rpx; display: flex; align-items: center; justify-content: center; }
 .btn--press { opacity: .8; }
-.btn--primary { background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%);
+.btn--primary { background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
   box-shadow: 0 6rpx 16rpx rgba(58, 72, 184, .28); }
 .btn--ghost { background: #e9eff0; border: 1rpx solid #e2e9ea; }
 .btn__text { font-size: 24rpx; font-weight: 600; }

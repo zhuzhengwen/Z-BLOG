@@ -294,7 +294,7 @@ export default {
 }
 .nav-btn--press { background: #e9eff0; }
 .nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.nav-btn__plus { font-size: 40rpx; color: #4d5edb; line-height: 1; }
+.nav-btn__plus { font-size: 40rpx; color: #1a1a1a; line-height: 1; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .tabs { white-space: nowrap; padding: 8rpx 0 18rpx; }
@@ -303,9 +303,9 @@ export default {
   padding: 10rpx 28rpx; border-radius: 99rpx;
   background: #e9eff0; border: 1rpx solid transparent;
 }
-.tab--active { background: rgba(77, 94, 219, .1); border-color: rgba(77, 94, 219, .3); }
+.tab--active { background: rgba(26, 26, 26, .1); border-color: rgba(26, 26, 26, .3); }
 .tab__text { font-size: 25rpx; color: #566a71; }
-.tab__text--active { color: #4d5edb; font-weight: 600; }
+.tab__text--active { color: #1a1a1a; font-weight: 600; }
 
 .body { flex: 1; height: 0; }
 /* QQ 风：整宽相册九宫格，两边不留空，方格随屏宽自适应 */
@@ -347,7 +347,7 @@ export default {
 .state__text { font-size: 27rpx; color: #869aa1; text-align: center; }
 .state__btn { padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #4d5edb; }
+.state__btn-text { font-size: 26rpx; color: #1a1a1a; }
 
 /* ── 编辑面板 ─────────────────────────────────────────── */
 .mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(15, 23, 42, .45); z-index: 60; }
@@ -364,7 +364,7 @@ export default {
 }
 .sheet__title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 600; color: #16232b; }
 .sheet__cancel { font-size: 27rpx; color: #566a71; }
-.sheet__save { font-size: 27rpx; color: #4d5edb; font-weight: 600; }
+.sheet__save { font-size: 27rpx; color: #1a1a1a; font-weight: 600; }
 .sheet__body { padding: 24rpx 30rpx; max-height: 66vh; }
 
 .label { display: block; font-size: 24rpx; color: #566a71; margin: 22rpx 0 10rpx; }

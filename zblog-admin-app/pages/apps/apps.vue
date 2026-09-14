@@ -105,7 +105,7 @@
         <template v-for="f in fieldsFor(form.module)">
           <view :key="'f-' + f.key">
             <text class="label">{{ f.label }}<text v-if="f.required" class="req"> *</text></text>
-            <switch v-if="f.type === 'boolean'" :checked="!!form.cfg[f.key]" color="#4d5edb"
+            <switch v-if="f.type === 'boolean'" :checked="!!form.cfg[f.key]" color="#1a1a1a"
               @change="setCfg(f.key, $event.detail.value)" />
             <input v-else class="input" :type="f.type === 'number' ? 'number' : 'text'"
               :value="form.cfg[f.key]" @input="setCfg(f.key, $event.detail.value)"
@@ -123,7 +123,7 @@
 
         <view class="opt-row">
           <text class="opt-row__title">启用</text>
-          <switch :checked="form.enabled" color="#4d5edb" @change="form.enabled = $event.detail.value" />
+          <switch :checked="form.enabled" color="#1a1a1a" @change="form.enabled = $event.detail.value" />
         </view>
 
         <view v-if="form.id" class="del-btn" hover-class="del-btn--press" @click="remove">
@@ -225,7 +225,7 @@ export default {
       return iconUri(name, color)
     },
     /** 选择器格子的图标：选中态描蓝，未选描灰 */
-    cellIcon(n) { return iconUri(n, this.form.icon === n ? '#4d5edb' : '#586a70') },
+    cellIcon(n) { return iconUri(n, this.form.icon === n ? '#1a1a1a' : '#586a70') },
     pickIcon(n) { this.form.icon = n },
 
     async load() {
@@ -368,7 +368,7 @@ export default {
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: #e9eff0; }
 .nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.nav-btn__plus { font-size: 44rpx; color: #4d5edb; line-height: 1; }
+.nav-btn__plus { font-size: 44rpx; color: #1a1a1a; line-height: 1; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .body { flex: 1; height: 0; }
@@ -380,7 +380,7 @@ export default {
 .state__text { font-size: 26rpx; color: #869aa1; text-align: center; }
 .state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 25rpx; color: #4d5edb; }
+.state__btn-text { font-size: 25rpx; color: #1a1a1a; }
 
 .card { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
   background: #fff; border: none; border-radius: 0; padding: 22rpx 32rpx; margin-bottom: 8rpx; }
@@ -398,8 +398,8 @@ export default {
 .badge__text { font-size: 18rpx; }
 .badge--public { background: rgba(22,163,74,.12); }
 .badge--public .badge__text { color: #16a34a; }
-.badge--user { background: rgba(77, 94, 219,.1); }
-.badge--user .badge__text { color: #4d5edb; }
+.badge--user { background: rgba(26, 26, 26,.1); }
+.badge--user .badge__text { color: #1a1a1a; }
 .badge--owner { background: rgba(245,158,11,.14); }
 .badge--owner .badge__text { color: #d97706; }
 .badge--off { background: rgba(148,163,184,.2); }
@@ -420,7 +420,7 @@ export default {
 .sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 30rpx 18rpx; border-bottom: 1rpx solid #e9eff0; }
 .sheet__cancel { font-size: 27rpx; color: #869aa1; }
 .sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: #16232b; }
-.sheet__save { font-size: 27rpx; color: #4d5edb; font-weight: 600; }
+.sheet__save { font-size: 27rpx; color: #1a1a1a; font-weight: 600; }
 /* body 是 scroll-view：直接给它一个 max-height 作为可视高度（与 menus/labels
    同一套、已验证能滚的写法）。内容超过就滚，短就自适应。
    切忌写 flex:1（flex-basis:0% 会架空高度）或 overflow:hidden（等于叫
@@ -435,9 +435,9 @@ export default {
 .mods { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; }
 .mod { padding: 14rpx 30rpx; border-radius: 12rpx; background: #eef3f3; border: 1rpx solid transparent; }
 .mod--press { opacity: .7; }
-.mod--on { background: rgba(77, 94, 219,.1); border-color: rgba(77, 94, 219,.4); }
+.mod--on { background: rgba(26, 26, 26,.1); border-color: rgba(26, 26, 26,.4); }
 .mod__text { font-size: 25rpx; color: #586a70; }
-.mod__text--on { color: #4d5edb; font-weight: 600; }
+.mod__text--on { color: #1a1a1a; font-weight: 600; }
 
 /* 图标选择器：一格一格点选，末尾留一个自定义框 */
 .icon-pick { }
@@ -446,7 +446,7 @@ export default {
   width: 76rpx; height: 76rpx; margin: 6rpx; border-radius: 12rpx; background: #fff;
   border: 1rpx solid #e4ebec; box-sizing: border-box; vertical-align: top; }
 .icon-pick__cell--press { opacity: .6; }
-.icon-pick__cell--on { border-color: #4d5edb; background: rgba(77, 94, 219,.1); }
+.icon-pick__cell--on { border-color: #1a1a1a; background: rgba(26, 26, 26,.1); }
 .icon-pick__img { width: 40rpx; height: 40rpx; }
 .icon-pick__custom { margin-top: 12rpx; }
 

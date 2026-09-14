@@ -29,10 +29,10 @@
   --text: #1f2328;
   --text-muted: #59636e;
   --text-subtle: #818b98;
-  --text-link: #0969da;
+  --text-link: var(--primary);
 
-  --primary: #0969da;
-  --primary-hover: #0550ae;
+  --primary: #1A1A1A;        /* 统一品牌主色，以博客 PC 浅色为参考 */
+  --primary-hover: #000000;
 
   /* GitHub 的阴影很浅，几乎只是一道压边 */
   --shadow-sm: 0 1px 0 rgba(31, 35, 40, .04);
@@ -104,10 +104,10 @@
   --text: #f0f6fc;
   --text-muted: #9198a1;
   --text-subtle: #6e7681;
-  --text-link: #4493f8;
+  --text-link: var(--primary-hover);
 
-  --primary: #4493f8;
-  --primary-hover: #6cb6ff;
+  --primary: #6E9BF8;        /* 暗色下强调转蓝，与博客暗色一致 */
+  --primary-hover: #9DBEFF;
 
   --shadow-sm: 0 1px 0 rgba(1, 4, 9, .3);
   --shadow-md: 0 3px 6px rgba(1, 4, 9, .5);

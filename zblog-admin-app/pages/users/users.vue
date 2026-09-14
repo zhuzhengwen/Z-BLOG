@@ -99,7 +99,7 @@
           <text class="opt-row__title">建好即可用</text>
           <text class="opt-row__sub">开：状态直接 active；关：建成待审核</text>
         </view>
-        <switch :checked="form.active" color="#4d5edb" @change="form.active = $event.detail.value" />
+        <switch :checked="form.active" color="#1a1a1a" @change="form.active = $event.detail.value" />
       </view>
     </view>
 
@@ -245,7 +245,7 @@ export default {
   display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: #e9eff0; }
 .nav-btn__icon { font-size: 52rpx; color: #16232b; line-height: 1; margin-top: -6rpx; }
-.nav-btn__plus { font-size: 44rpx; color: #4d5edb; line-height: 1; }
+.nav-btn__plus { font-size: 44rpx; color: #1a1a1a; line-height: 1; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: #16232b; }
 
 .segment { display: flex; flex-direction: row; background: #eef2f7; border-radius: 14rpx; padding: 5rpx; margin: 4rpx 6rpx 12rpx; }
@@ -264,13 +264,13 @@ export default {
 .state__text { font-size: 26rpx; color: #869aa1; text-align: center; }
 .state__btn { padding: 14rpx 40rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 25rpx; color: #4d5edb; }
+.state__btn-text { font-size: 25rpx; color: #1a1a1a; }
 
 .card { display: flex; flex-direction: row; gap: 20rpx; align-items: flex-start;
   background: #fff; border: 1rpx solid #e2e9ea; border-radius: 22rpx; padding: 26rpx 24rpx; margin-bottom: 16rpx; }
 .card__avatar { width: 84rpx; height: 84rpx; border-radius: 18rpx; background: #e7edee; flex-shrink: 0; }
 .card__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
+  background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%); }
 .card__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
 .card__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .card__top { display: flex; flex-direction: row; align-items: center; gap: 14rpx; }
@@ -290,10 +290,10 @@ export default {
 .card__acts { display: flex; flex-direction: row; gap: 14rpx; margin-top: 14rpx; }
 .act { padding: 12rpx 34rpx; border-radius: 12rpx; }
 .act--press { opacity: .7; }
-.act--approve { background: rgba(77, 94, 219, .1); }
+.act--approve { background: rgba(26, 26, 26, .1); }
 .act--reject { background: #e9eff0; }
 .act__text { font-size: 24rpx; font-weight: 600; }
-.act__text--approve { color: #4d5edb; }
+.act__text--approve { color: #1a1a1a; }
 .act__text--reject { color: #566a71; }
 
 .footer { padding: 20rpx 0; text-align: center; }
@@ -308,7 +308,7 @@ export default {
 .sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 0 20rpx; }
 .sheet__cancel { font-size: 27rpx; color: #869aa1; }
 .sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: #16232b; }
-.sheet__save { font-size: 27rpx; color: #4d5edb; font-weight: 600; }
+.sheet__save { font-size: 27rpx; color: #1a1a1a; font-weight: 600; }
 .label { display: block; font-size: 23rpx; color: #5c6f76; margin: 18rpx 2rpx 10rpx; }
 .input { height: 88rpx; background: #f0f4f4; border-radius: 16rpx; padding: 0 24rpx; font-size: 27rpx; color: #16232b; }
 .ph { color: #a3b1b4; }

@@ -593,7 +593,7 @@ export default {
 
 .msg__avatar { width: 76rpx; height: 76rpx; border-radius: 12rpx; background: #ccc; flex-shrink: 0; }
 .msg__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
+  background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%); }
 .msg__avatar--me { background: linear-gradient(135deg, #6b7cf0 0%, #3a48b8 100%); }
 .msg__avatar-letter { font-size: 34rpx; font-weight: 700; color: #fff; }
 
@@ -606,7 +606,7 @@ export default {
 /* ── 气泡 ──────────────────────────────────────────────── */
 .bubble { padding: 18rpx 24rpx; border-radius: 16rpx; }
 .bubble--peer { background: #ffffff; border: 1rpx solid #ececec; }
-.bubble--mine { background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
+.bubble--mine { background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%); }
 /* 乐观发送：请求还没回来的那条先淡着，落地后自动变实 */
 .bubble--pending { opacity: .55; }
 .bubble__text { font-size: 29rpx; color: #16232b; line-height: 1.5; word-break: break-word; }
@@ -632,7 +632,7 @@ export default {
 .ph { color: #b0b0b0; }
 .composer__send { padding: 0 28rpx; height: 72rpx; border-radius: 12rpx; background: #d6d6d6;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.composer__send--on { background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%);
+.composer__send--on { background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
   box-shadow: 0 6rpx 16rpx rgba(58, 72, 184, .30); }
 .composer__send--press { opacity: .85; }
 .composer__send-text { font-size: 28rpx; color: #fff; font-weight: 600; }

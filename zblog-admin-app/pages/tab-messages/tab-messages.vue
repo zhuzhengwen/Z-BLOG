@@ -76,7 +76,7 @@ export default {
     return { convs: [], loading: false, refreshing: false, error: '', statusBarHeight: 20, drawerOpen: false }
   },
   computed: {
-    plusIcon() { return iconUri('plus', '#4d5edb') },
+    plusIcon() { return iconUri('plus', '#1a1a1a') },
   },
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() { startNotify(); this.load() },
@@ -122,7 +122,7 @@ export default {
 .topbar { background: #fff; border-bottom: 1rpx solid #e2e9ea; padding: 0 32rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0 18rpx; }
 .topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: #16232b; }
-.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(77, 94, 219, .1);
+.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(26, 26, 26, .1);
   display: flex; align-items: center; justify-content: center; }
 .icon-btn--press { opacity: .6; }
 .icon-btn__svg { width: 40rpx; height: 40rpx; }
@@ -137,7 +137,7 @@ export default {
 .avatar-wrap { position: relative; width: 92rpx; height: 92rpx; flex-shrink: 0; }
 .avatar { width: 92rpx; height: 92rpx; border-radius: 20rpx; background: #e7edee; }
 .avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #4d5edb 0%, #3a48b8 100%); }
+  background: linear-gradient(135deg, #1a1a1a 0%, #000000 100%); }
 .avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }
 .badge { position: absolute; top: -8rpx; right: -8rpx; min-width: 32rpx; height: 32rpx;
   padding: 0 8rpx; border-radius: 16rpx; background: #ef4444; border: 2rpx solid #fff;
@@ -157,7 +157,7 @@ export default {
 .state__text { font-size: 27rpx; color: #869aa1; text-align: center; line-height: 1.6; }
 .state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: 99rpx; background: #fff; border: 1rpx solid #e2e9ea; }
 .state__btn--press { background: #e9eff0; }
-.state__btn-text { font-size: 26rpx; color: #4d5edb; }
+.state__btn-text { font-size: 26rpx; color: #1a1a1a; }
 
 .sk { position: relative; overflow: hidden; background: #e7edee; border-radius: 8rpx; }
 .sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
