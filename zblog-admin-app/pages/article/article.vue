@@ -243,7 +243,7 @@ export default {
   margin-top: 32rpx;
 }
 .tag { font-size: 22rpx; padding: 8rpx 20rpx; border-radius: $radius-pill; line-height: 1.4; }
-.tag--menu  { background: rgba($primary, .1); color: $primary; }
+.tag--menu  { background: rgba(var(--c-primary-rgb, 26, 26, 26), .1); color: $primary; }
 .tag--label { background: #eef1f6; color: $text-dim; }
 
 .divider { height: 1rpx; background: #eef0f4; margin: 44rpx 0 32rpx; }

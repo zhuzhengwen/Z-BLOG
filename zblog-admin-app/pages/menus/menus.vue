@@ -311,7 +311,7 @@ export default {
 .card__desc { display: block; font-size: 23rpx; color: $text-faint; margin-top: 8rpx; }
 
 .badge { padding: 4rpx 14rpx; border-radius: $radius-pill; flex-shrink: 0; }
-.badge--label { background: rgba($primary, .1); }
+.badge--label { background: rgba(var(--c-primary-rgb, 26, 26, 26), .1); }
 .badge--link  { background: rgba(148, 163, 184, .18); }
 .badge--off   { background: rgba(148, 163, 184, .18); }
 .badge__text        { font-size: 21rpx; color: $text-dim; }
@@ -361,7 +361,7 @@ export default {
   background: $bg; border: 1rpx solid $border;
   display: flex; align-items: center; justify-content: center;
 }
-.seg__item--on { background: rgba($primary, .1); border-color: rgba($primary, .35); }
+.seg__item--on { background: rgba(var(--c-primary-rgb, 26, 26, 26), .1); border-color: rgba(var(--c-primary-rgb, 26, 26, 26), .35); }
 .seg__text { font-size: 27rpx; color: $text-dim; }
 .seg__text--on { color: $primary; font-weight: 600; }
 

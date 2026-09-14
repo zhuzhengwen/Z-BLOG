@@ -122,7 +122,7 @@ export default {
 .topbar { background: #fff; border-bottom: 1rpx solid $border; padding: 0 32rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0 18rpx; }
 .topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: $ink; }
-.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba($primary, .1);
+.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
   display: flex; align-items: center; justify-content: center; }
 .icon-btn--press { opacity: .6; }
 .icon-btn__svg { width: 40rpx; height: 40rpx; }

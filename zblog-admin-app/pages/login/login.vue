@@ -321,7 +321,7 @@ export default {
 }
 .bg__star {
   position: absolute;
-  color: rgba($primary, .10);
+  color: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
   font-size: 40rpx;
 }
 .bg__star--1 { top: 9%;  left: 10%; font-size: 46rpx; }
@@ -373,7 +373,7 @@ export default {
   background: #ffffff;
   border: 2rpx solid #eef1f7;
   border-radius: 40rpx;
-  box-shadow: 0 18rpx 40rpx rgba($primary, .12);
+  box-shadow: 0 18rpx 40rpx rgba(var(--c-primary-rgb, 26, 26, 26), .12);
   padding: 46rpx 46rpx 0;
   transform: rotate(-4deg);
 }
@@ -504,7 +504,7 @@ export default {
 .btn {
   height: 100rpx; border-radius: $radius-xl;
   background: linear-gradient(120deg, $primary 0%, $primary 100%);
-  box-shadow: 0 12rpx 24rpx rgba($primary, .32);
+  box-shadow: 0 12rpx 24rpx rgba(var(--c-primary-rgb, 26, 26, 26), .32);
   display: flex; align-items: center; justify-content: center;
   margin-top: 14rpx;
 }

@@ -370,7 +370,7 @@ export default {
 
 .fold__ic {
   width: 56rpx; height: 56rpx; border-radius: $radius-md;
-  background: rgba($primary, .1);
+  background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .fold__ic-img { width: 32rpx; height: 32rpx; }
@@ -390,7 +390,7 @@ export default {
 .app__tile {
   position: relative; overflow: hidden;
   width: 92rpx; height: 92rpx; border-radius: $radius-lg;
-  background: rgba($primary, .1);
+  background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
   display: flex; align-items: center; justify-content: center;
 }
 .app__icon { width: 46rpx; height: 46rpx; }
@@ -413,7 +413,7 @@ export default {
 .item--press { background: #f5f7fc; }
 .item__chip {
   width: 60rpx; height: 60rpx; border-radius: $radius-md;
-  background: rgba($primary, .1);
+  background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .item__chip-img { width: 34rpx; height: 34rpx; }

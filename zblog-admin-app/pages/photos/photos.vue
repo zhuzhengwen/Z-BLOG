@@ -303,7 +303,7 @@ export default {
   padding: 10rpx 28rpx; border-radius: $radius-pill;
   background: $surface-2; border: 1rpx solid transparent;
 }
-.tab--active { background: rgba($primary, .1); border-color: rgba($primary, .3); }
+.tab--active { background: rgba(var(--c-primary-rgb, 26, 26, 26), .1); border-color: rgba(var(--c-primary-rgb, 26, 26, 26), .3); }
 .tab__text { font-size: 25rpx; color: $text-dim; }
 .tab__text--active { color: $primary; font-weight: 600; }
 

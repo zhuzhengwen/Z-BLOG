@@ -383,8 +383,8 @@ export default {
   border: 1rpx solid transparent;
 }
 .tab--active {
-  background: rgba($primary, .1);
-  border-color: rgba($primary, .3);
+  background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
+  border-color: rgba(var(--c-primary-rgb, 26, 26, 26), .3);
 }
 .tab__text { font-size: 25rpx; color: $text-dim; }
 .tab__text--active { color: $primary; font-weight: 600; }
@@ -491,7 +491,7 @@ export default {
   height: 100rpx; border-radius: 50rpx;
   padding: 0 40rpx;
   background: linear-gradient(180deg, $primary 0%, $primary-deep 100%);
-  box-shadow: 0 10rpx 30rpx rgba($primary, .38);
+  box-shadow: 0 10rpx 30rpx rgba(var(--c-primary-rgb, 26, 26, 26), .38);
   display: flex; flex-direction: row; align-items: center; gap: 12rpx;
   z-index: 50;
 }

@@ -9,38 +9,40 @@
 // 新配色，页面色值按此表迁移；新代码请优先引用这里的变量。
 // ------------------------------------------------------------------
 
-// —— 品牌 / 交互色（墨黑，以博客 PC 浅色为参考）——
-// 三端统一主色为墨黑 #1A1A1A。各页面 <style> 已改为引用这些变量，
-// 「唯一事实来源」= 本文件：想换全站主色，只改下面这几行即可。
-// 注意：JS/模板里的开关、图标色（switch color / iconUri）不吃 SCSS，
-// 走 main.js 的 Vue.prototype.$ink 常量，换色时两处一起改。
-$primary:        #1a1a1a;   // 主色：链接、选中、按钮、图标
-$primary-deep:   #000000;   // 主色加深：渐变尾、按下态
-$primary-bright: #333333;   // 主色提亮：渐变头、点缀
-$primary-tint:   rgba(26, 26, 26, .10);  // 主色淡底：选中格、chip、图标底
+// —— 令牌 = CSS 变量指向（明/暗两套值在 App.vue 的 page 上定义）——
+// 每个 token 编译成 var(--c-x, 浅色兜底)：浅色值来自 App.vue，暗色由
+// @media(prefers-color-scheme:dark) 覆盖，故跟随系统深浅自动切换。
+// 兜底 = 浅色 hex：万一 app-plus 不支持 page 级变量继承，也回落到浅色、绝不崩。
+// 「唯一事实来源」= App.vue 的 :root 明/暗两块；换色改那里。
+// 注意：JS/模板里的 switch color / iconUri 图标色走 main.js 的 $ink 常量，
+// 是编译期外的常量，不随系统深色翻转（暗色下图标色为已知待办）。
+$primary:        var(--c-primary, #1a1a1a);      // 主色：链接、选中、按钮
+$primary-deep:   var(--c-primary-deep, #000000); // 主色加深：渐变尾、按下态
+$primary-bright: #333333;                        // 主色提亮：渐变头（少用）
+$primary-tint:   var(--c-primary-tint, rgba(26, 26, 26, .10));  // 主色淡底
 
 // 品牌渐变（头像占位、主按钮、启动图标底）
-$grad-brand:     linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+$grad-brand:     linear-gradient(135deg, $primary 0%, $primary-deep 100%);
 
-// —— 墨色文字阶梯（青调墨，比冷灰更沉、更暖）——
-$ink:            #16232b;   // 主文本 / 标题
-$text-dim:       #566a71;   // 次级文本
-$text-faint:     #869aa1;   // 三级文本 / 辅助标签 / 占位
-$text-mute:      #b9c6c8;   // 极弱：箭头、分隔文字
+// —— 文字阶梯 ——
+$ink:            var(--c-ink, #16232b);          // 主文本 / 标题
+$text-dim:       var(--c-text-dim, #566a71);     // 次级文本
+$text-faint:     var(--c-text-faint, #869aa1);   // 三级文本 / 辅助标签 / 占位
+$text-mute:      var(--c-text-mute, #b9c6c8);    // 极弱：箭头、分隔文字
 
 // —— 表面 / 分隔 ——
-$bg:             #eef2f3;   // 页面底：青调宣纸白
-$surface:        #ffffff;   // 卡片 / 栏面
-$surface-2:      #e9eff0;   // 次级面：chip、导轨、输入底
-$surface-press:  #f2f6f6;   // 按下 / hover 底
-$border:         #e2e9ea;   // 描边 / 分隔线
-$avatar-empty:   #e7edee;   // 头像空位底
+$bg:             var(--c-bg, #eef2f3);           // 页面底
+$surface:        var(--c-surface, #ffffff);      // 卡片 / 栏面
+$surface-2:      var(--c-surface-2, #e9eff0);    // 次级面：chip、导轨、输入底
+$surface-press:  var(--c-surface-press, #f2f6f6);// 按下 / hover 底
+$border:         var(--c-border, #e2e9ea);       // 描边 / 分隔线
+$avatar-empty:   var(--c-avatar-empty, #e7edee); // 头像空位底
 
 // —— 语义色 ——
-$ok:             #16a34a;   // 成功
-$warn:           #d97706;   // 提醒
-$danger:         #dc2626;   // 危险 / 删除
-$like:           #ef4444;   // 点赞红 / 未读红点（全站统一这一支）
+$ok:             var(--c-ok, #16a34a);           // 成功
+$warn:           var(--c-warn, #d97706);         // 提醒
+$danger:         var(--c-danger, #dc2626);       // 危险 / 删除
+$like:           var(--c-like, #ef4444);         // 点赞红 / 未读红点
 
 // —— 圆角阶梯（统一为 6 档，页面按此表引用，不再散写）——
 $radius-xs:      8rpx;    // 小 chip / 标签

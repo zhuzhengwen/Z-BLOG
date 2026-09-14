@@ -290,7 +290,7 @@ export default {
 .card__acts { display: flex; flex-direction: row; gap: 14rpx; margin-top: 14rpx; }
 .act { padding: 12rpx 34rpx; border-radius: $radius-sm; }
 .act--press { opacity: .7; }
-.act--approve { background: rgba($primary, .1); }
+.act--approve { background: rgba(var(--c-primary-rgb, 26, 26, 26), .1); }
 .act--reject { background: $surface-2; }
 .act__text { font-size: 24rpx; font-weight: 600; }
 .act__text--approve { color: $primary; }

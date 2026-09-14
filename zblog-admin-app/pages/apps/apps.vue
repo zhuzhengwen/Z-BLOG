@@ -398,7 +398,7 @@ export default {
 .badge__text { font-size: 18rpx; }
 .badge--public { background: rgba(22,163,74,.12); }
 .badge--public .badge__text { color: $ok; }
-.badge--user { background: rgba($primary,.1); }
+.badge--user { background: rgba(var(--c-primary-rgb, 26, 26, 26),.1); }
 .badge--user .badge__text { color: $primary; }
 .badge--owner { background: rgba(245,158,11,.14); }
 .badge--owner .badge__text { color: $warn; }
@@ -435,7 +435,7 @@ export default {
 .mods { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; }
 .mod { padding: 14rpx 30rpx; border-radius: $radius-sm; background: #eef3f3; border: 1rpx solid transparent; }
 .mod--press { opacity: .7; }
-.mod--on { background: rgba($primary,.1); border-color: rgba($primary,.4); }
+.mod--on { background: rgba(var(--c-primary-rgb, 26, 26, 26),.1); border-color: rgba(var(--c-primary-rgb, 26, 26, 26),.4); }
 .mod__text { font-size: 25rpx; color: #586a70; }
 .mod__text--on { color: $primary; font-weight: 600; }
 
@@ -446,7 +446,7 @@ export default {
   width: 76rpx; height: 76rpx; margin: 6rpx; border-radius: $radius-sm; background: #fff;
   border: 1rpx solid #e4ebec; box-sizing: border-box; vertical-align: top; }
 .icon-pick__cell--press { opacity: .6; }
-.icon-pick__cell--on { border-color: $primary; background: rgba($primary,.1); }
+.icon-pick__cell--on { border-color: $primary; background: rgba(var(--c-primary-rgb, 26, 26, 26),.1); }
 .icon-pick__img { width: 40rpx; height: 40rpx; }
 .icon-pick__custom { margin-top: 12rpx; }
 

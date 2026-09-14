@@ -327,7 +327,7 @@ export default {
 
 .card__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10rpx; margin-top: 16rpx; }
 .tag { font-size: 21rpx; padding: 5rpx 16rpx; border-radius: $radius-pill; }
-.tag--menu { background: rgba($primary, .1); color: $primary; font-weight: 500; }
+.tag--menu { background: rgba(var(--c-primary-rgb, 26, 26, 26), .1); color: $primary; font-weight: 500; }
 .tag--label { background: $surface-2; color: $text-dim; }
 
 /* 互动条 */
@@ -340,7 +340,7 @@ export default {
   padding: 10rpx 22rpx; border-radius: $radius-pill;
 }
 .actions__btn--press { background: $surface-2; }
-.actions__btn--on { background: rgba($primary, .10); }
+.actions__btn--on { background: rgba(var(--c-primary-rgb, 26, 26, 26), .10); }
 .actions__label--on { color: $primary; font-weight: 600; }
 .actions__ic { width: 38rpx; height: 38rpx; flex-shrink: 0; }
 .actions__ic--liked { animation: heartPop .35s ease; }
@@ -405,7 +405,7 @@ export default {
 .cpanel__row { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 .reply-hint {
   display: flex; flex-direction: row; align-items: center; justify-content: space-between;
-  background: rgba($primary, .08); border-radius: $radius-xs;
+  background: rgba(var(--c-primary-rgb, 26, 26, 26), .08); border-radius: $radius-xs;
   padding: 8rpx 16rpx;
 }
 .reply-hint__text { font-size: 22rpx; color: $primary; }
