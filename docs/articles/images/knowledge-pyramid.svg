@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+  <rect width="900" height="520" fill="#fbfbfd"/>
+  <text x="450" y="40" text-anchor="middle" font-size="23" font-weight="700" fill="#1a1a2e">计算机知识金字塔</text>
+  <text x="450" y="64" text-anchor="middle" font-size="13" fill="#6b7280">越靠下越不容易过时，越靠上越容易被替换</text>
+
+  <polygon points="450,92 560,168 340,168" fill="#ef4467"/>
+  <text x="450" y="146" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">框架 / 工具</text>
+  <text x="596" y="140" font-size="12" fill="#6b7280">Spring、React、K8s —— 半年一换</text>
+
+  <polygon points="335,174 565,174 615,250 285,250" fill="#f59e0b"/>
+  <text x="450" y="218" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">工程能力</text>
+  <text x="640" y="222" font-size="12" fill="#6b7280">测试、CI/CD、可观测、协作</text>
+
+  <polygon points="280,256 620,256 670,332 230,332" fill="#3fb984"/>
+  <text x="450" y="300" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">系统基础</text>
+  <text x="694" y="304" font-size="12" fill="#6b7280">OS、网络、编译、数据库</text>
+
+  <polygon points="225,338 675,338 725,414 175,414" fill="#4f7cff"/>
+  <text x="450" y="382" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">算法与数据结构</text>
+  <text x="742" y="386" font-size="12" fill="#6b7280">复杂度直觉</text>
+
+  <polygon points="170,420 730,420 780,496 120,496" fill="#374col"/>
+  <polygon points="170,420 730,420 780,496 120,496" fill="#3a4256"/>
+  <text x="450" y="464" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">数学与抽象能力</text>
+  <text x="796" y="468" font-size="12" fill="#6b7280">离散、线代、概率</text>
+
+  <path d="M70 470 L70 130" stroke="#c9cfdd" stroke-width="2" marker-end="url(#a)"/>
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c9cfdd"/></marker></defs>
+  <text x="56" y="300" font-size="12" fill="#8b93a7" transform="rotate(-90 56 300)" text-anchor="middle">保质期越来越短</text>
+</svg>

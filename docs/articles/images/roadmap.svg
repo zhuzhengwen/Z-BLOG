@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+  <rect width="960" height="380" fill="#fbfbfd"/>
+  <text x="480" y="44" text-anchor="middle" font-size="24" font-weight="700" fill="#1a1a2e">XXX 的五年成长路线图</text>
+  <text x="480" y="70" text-anchor="middle" font-size="13" fill="#6b7280">从写不出 Hello World，到能独立扛住一个系统</text>
+
+  <line x1="70" y1="200" x2="890" y2="200" stroke="#d8dbe3" stroke-width="4" stroke-linecap="round"/>
+
+  <g>
+    <circle cx="118" cy="200" r="16" fill="#4f7cff"/><text x="118" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">0</text>
+    <rect x="46" y="108" width="144" height="62" rx="10" fill="#eef2ff" stroke="#c7d2fe"/>
+    <text x="118" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#3b4ba8">入门期</text>
+    <text x="118" y="152" text-anchor="middle" font-size="12" fill="#5b6480">0–6 个月</text>
+    <text x="118" y="246" text-anchor="middle" font-size="12" fill="#4b5563">一门语言 + Linux</text>
+    <text x="118" y="264" text-anchor="middle" font-size="12" fill="#4b5563">Git / 命令行</text>
+  </g>
+  <g>
+    <circle cx="311" cy="200" r="16" fill="#3fb984"/><text x="311" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">1</text>
+    <rect x="239" y="108" width="144" height="62" rx="10" fill="#e8f8f0" stroke="#b6e7d0"/>
+    <text x="311" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#237a55">筑基期</text>
+    <text x="311" y="152" text-anchor="middle" font-size="12" fill="#5b6480">6–24 个月</text>
+    <text x="311" y="246" text-anchor="middle" font-size="12" fill="#4b5563">数据结构 / 算法</text>
+    <text x="311" y="264" text-anchor="middle" font-size="12" fill="#4b5563">CSAPP / OS / 网络 / DB</text>
+  </g>
+  <g>
+    <circle cx="504" cy="200" r="16" fill="#f59e0b"/><text x="504" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">2</text>
+    <rect x="432" y="108" width="144" height="62" rx="10" fill="#fff6e6" stroke="#fbdda0"/>
+    <text x="504" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#a56a08">工程期</text>
+    <text x="504" y="152" text-anchor="middle" font-size="12" fill="#5b6480">2–3 年</text>
+    <text x="504" y="246" text-anchor="middle" font-size="12" fill="#4b5563">全栈项目 / 测试 / CI</text>
+    <text x="504" y="264" text-anchor="middle" font-size="12" fill="#4b5563">线上运维与排障</text>
+  </g>
+  <g>
+    <circle cx="697" cy="200" r="16" fill="#8b5cf6"/><text x="697" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">3</text>
+    <rect x="625" y="108" width="144" height="62" rx="10" fill="#f3edff" stroke="#ddd0fb"/>
+    <text x="697" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#6d3fd4">深耕期</text>
+    <text x="697" y="152" text-anchor="middle" font-size="12" fill="#5b6480">3–5 年</text>
+    <text x="697" y="246" text-anchor="middle" font-size="12" fill="#4b5563">选一个方向做到很深</text>
+    <text x="697" y="264" text-anchor="middle" font-size="12" fill="#4b5563">读论文 / 读源码 / 造轮子</text>
+  </g>
+  <g>
+    <circle cx="866" cy="200" r="16" fill="#ef4467"/><text x="866" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">4</text>
+    <rect x="794" y="108" width="144" height="62" rx="10" fill="#ffecf0" stroke="#fcc6d2"/>
+    <text x="866" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#c22a4c">影响期</text>
+    <text x="866" y="152" text-anchor="middle" font-size="12" fill="#5b6480">5 年 +</text>
+    <text x="866" y="246" text-anchor="middle" font-size="12" fill="#4b5563">开源 / 写作 / 布道</text>
+    <text x="866" y="264" text-anchor="middle" font-size="12" fill="#4b5563">带人、定方向</text>
+  </g>
+
+  <text x="480" y="330" text-anchor="middle" font-size="13" fill="#8b93a7">每一阶段都以「能交付的东西」验收，而不是以「看完了多少视频」验收</text>
+</svg>

@@ -23,13 +23,21 @@
     const oy = getComputedStyle(m).overflowY;
     return (oy === 'auto' || oy === 'scroll') ? m : null;
   }
-  /* 瞬移到页顶：临时关掉全局 scroll-behavior:smooth，避免平滑滚动造成的跳动 */
+  /* 瞬移到页顶：临时关掉全局 scroll-behavior:smooth，避免平滑滚动造成的跳动。
+     三栏模式下 sidebar/rail 也是独立滚动容器，浏览器刷新时会恢复它们的
+     scrollTop —— 如果刷新前右栏滚过，刷新后第一张卡就顶进了 mask 淡出区，
+     看起来像"被导航栏挡住了"。一并重置。 */
   function jumpTop() {
     const html = document.documentElement;
     const prev = html.style.scrollBehavior;
     html.style.scrollBehavior = 'auto';
     const h = scrollHost();
     if (h) h.scrollTop = 0;
+    /* 左右两栏也归零 */
+    var sb = document.querySelector('.sidebar');
+    var rl = document.getElementById('rail');
+    if (sb) sb.scrollTop = 0;
+    if (rl) rl.scrollTop = 0;
     window.scrollTo(0, 0);
     html.style.scrollBehavior = prev;
   }
@@ -399,6 +407,10 @@
 
   /* ══ 6. 启动 ════════════════════════════════════════════ */
   function init() {
+    /* 浏览器刷新时会恢复所有可滚动容器的 scrollTop，三栏独立滚动的 sidebar/rail
+       如果没归零，第一张卡就会顶进 mask 淡出区被"挡住"。尽早重置一次。 */
+    jumpTop();
+
     buildHero();
     buildScrollUI();
     bindSpotlight();
@@ -414,6 +426,11 @@
       if (e.target && e.target.id === 'main') e.target.classList.remove('page-enter');
     });
   }
+
+  /* 博客是 SPA 哈希路由 + 三栏各自滚动，浏览器默认的滚动位置恢复只会捣乱：
+     刷新后把 sidebar/rail 恢复到之前的 scrollTop，第一张卡被 mask 淡出区吃掉。
+     告诉浏览器不要帮忙恢复。 */
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   patchApp();
   if (document.readyState === 'loading') {
