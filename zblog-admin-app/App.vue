@@ -92,4 +92,15 @@ page {
 
 /* 滚动条在移动端没有存在感，藏掉更干净 */
 ::-webkit-scrollbar { display: none; }
+
+/* ── 触控目标兜底：≥ 44px (WCAG 2.5.5 / Apple HIG / Material)
+   uni-app 里 button 默认高度会随 size 变，图标按钮/文字链常常只有 24-32rpx
+   高，手指按不准。这里给所有 button 和显式声明可点击的元素加一层最小高度。
+   密集列表里想收紧的行显式加 .compact 或写死高度即可覆盖。 */
+uni-button,
+button,
+.tap-min {
+  min-height: 44px;
+  min-width: 44px;
+}
 </style>

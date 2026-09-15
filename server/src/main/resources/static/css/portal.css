@@ -52,7 +52,7 @@
   --pv2-cover: linear-gradient(120deg,
                  color-mix(in srgb, var(--primary) 88%, #7c5cff),
                  color-mix(in srgb, var(--primary) 55%, #22d3ee));
-  --pv2-glass: rgba(255, 255, 255, .72);   /* 顶栏磨砂底 */
+  --pv2-glass: rgba(255, 255, 255, .82);   /* 顶栏磨砂底：不透明度加到 .82，避免长文滚过时文字对比度被穿透 */
   --pv2-nav-active: color-mix(in srgb, var(--primary) 12%, transparent);
   --pv2-shadow-card: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px -12px rgba(16, 24, 40, .12);
 
@@ -64,12 +64,12 @@
   /* 当前页签底下那条橙线 */
   --gh-underline: #fd8c73;
 
-  /* 贡献格子的五档。0 是空格子，1~4 由浅到深 */
+  /* 贡献格子的五档。0 是空格子，1~4 由浅到深；从 GitHub 绿归位到品牌墨色阶 */
   --contrib-0: #ebedf0;
-  --contrib-1: #9be9a8;
-  --contrib-2: #40c463;
-  --contrib-3: #30a14e;
-  --contrib-4: #216e39;
+  --contrib-1: #d0d4da;
+  --contrib-2: #8a8f97;
+  --contrib-3: #4a4d54;
+  --contrib-4: #1a1a1a;
   --contrib-line: rgba(27, 31, 35, .06);
 
   /* 站长设了背景图时，压在图上的那层底色有多厚 */
@@ -120,17 +120,17 @@
   --gh-underline: #f78166;
 
   --contrib-0: #151b23;
-  --contrib-1: #033a16;
-  --contrib-2: #196c2e;
-  --contrib-3: #2ea043;
-  --contrib-4: #56d364;
+  --contrib-1: #1f3054;
+  --contrib-2: #365586;
+  --contrib-3: #4f7fe0;
+  --contrib-4: #9dbeff;
   --contrib-line: rgba(255, 255, 255, .05);
 
   /* v2 门户暗色 */
   --pv2-card-bg: #12181f;
   --pv2-card-border: #232b35;
   --pv2-page-bg: #0a0d12;
-  --pv2-glass: rgba(13, 17, 23, .72);
+  --pv2-glass: rgba(13, 17, 23, .82);
   --pv2-nav-active: color-mix(in srgb, var(--primary) 22%, transparent);
   --pv2-shadow-card: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .6);
 }
@@ -1524,3 +1524,14 @@
     --pv2-nav-active: #1c2433;
   }
 }
+
+/* ── 键盘可达性：所有交互元素统一的键聚焦圈 ─────────────────
+   :focus-visible 只在键盘导航时出现（鼠标点击不干扰），品牌色 2px 环 + 2px 偏移，
+   在明暗两套底色上都清晰。原来只有搜索框和登录表单有 :focus，链接/按钮/tab 全裸奔。 */
+.portal-body :is(a, button, [role="button"], [tabindex]):focus-visible,
+.portal-body :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.portal-body :is(a, button):focus:not(:focus-visible) { outline: none; }
