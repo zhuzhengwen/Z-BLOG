@@ -235,6 +235,12 @@ class App {
     };
     document.documentElement.style.setProperty('--primary', hex);
     document.documentElement.style.setProperty('--primary-hover', darken(hex, 25));
+    // --primary-rgb 得跟着走：旧内核（Chrome < 111）没有 color-mix，
+    // 巨幕光球一类「主色带透明度」的兜底走的是 rgba(var(--primary-rgb), a)，
+    // 不同步的话换了主色，那几处还停在旧色上。
+    const n = parseInt(hex.replace('#', ''), 16);
+    document.documentElement.style.setProperty(
+      '--primary-rgb', [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff].join(', '));
     document.documentElement.style.setProperty('--text-link', hex);
     // 更新按钮环颜色（ring 本身用 CSS var，此处只需刷 active 态）
     document.querySelectorAll('.color-swatch').forEach(s => {

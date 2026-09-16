@@ -33,6 +33,7 @@
   --text:        #4D4D4D;
   --text-muted:  #999999;
   --text-subtle: #B3B3B3;
+  --text-subtle-rgb: 179, 179, 179;
   --text-link:   var(--mint);
 
   /* Semantic aliases (keep names for JS compat) */
@@ -105,6 +106,7 @@
     --text:        #D6D6D6;
     --text-muted:  #9A9A9A;
     --text-subtle: #6E6E6E;
+    --text-subtle-rgb: 110, 110, 110;
     --text-link:   var(--mint-deep);
 
     --shadow-sm:   0 1px 3px rgba(0,0,0,.4);
@@ -138,6 +140,7 @@
   --text:        #D6D6D6;
   --text-muted:  #9A9A9A;
   --text-subtle: #6E6E6E;
+  --text-subtle-rgb: 110, 110, 110;
   --text-link:   var(--mint-deep);
 
   --shadow-sm:   0 1px 3px rgba(0,0,0,.4);
@@ -417,12 +420,12 @@ html[data-minimal="1"] .header__minimal-btn { display: none; }
 }
 .sidebar::-webkit-scrollbar { width: 6px; }
 .sidebar::-webkit-scrollbar-thumb {
-  background: var(--text-subtle); /* fallback for old browsers */
+  background: rgba(var(--text-subtle-rgb), .35); /* fallback for old browsers */
   background: color-mix(in srgb, var(--text-subtle) 35%, transparent);
   border-radius: 999px;
 }
 .sidebar::-webkit-scrollbar-thumb:hover {
-  background: var(--text-subtle); /* fallback for old browsers */
+  background: rgba(var(--text-subtle-rgb), .6); /* fallback for old browsers */
   background: color-mix(in srgb, var(--text-subtle) 60%, transparent);
 }
 .sidebar::-webkit-scrollbar-track { background: transparent; }
@@ -1617,6 +1620,13 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
   /* 品牌色（JS 拾色器仍以内联 --primary 覆盖，一切派生自它） */
   --primary:       #1A1A1A;
   --primary-hover: #000000;
+  /* 主色的 rgb 三元组：给 rgba() 用。旧内核 color-mix 整条失效，靠它把
+     「主色带透明度」的兜底写准；JS 拾色器换色时会一并刷新（app.js#_applyColor）。 */
+  --primary-rgb:   26, 26, 26;
+  /* accent-2/3 在旧内核里被 @supports 块兜成固定灰（#565656 / #7E7E7E）；
+     巨幕光球的兜底要带透明度，所以这里同时给出它们的 rgb。 */
+  --accent-2-rgb:  86, 86, 86;
+  --accent-3-rgb:  126, 126, 126;
   /* 强调色由品牌色向中性灰过渡：黑色 → 灰阶极光；换成彩色时自动生成同色系单色光晕 */
   --accent-2:      color-mix(in oklch, var(--primary) 62%, #8A8A8A);
   --accent-3:      color-mix(in oklch, var(--primary) 46%, #B4B4B4);
@@ -1650,6 +1660,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
      都吃这一档，字号还只有 11.5–12.5px，达不到 WCAG AA 的 4.5:1。
      压到 #6B7280（4.83:1）——仍比 --text-muted 的 5.67:1 浅，三档层次还在。 */
   --text-subtle: #6B7280;
+  --text-subtle-rgb: 107, 114, 128;   /* 同上：分隔线要的是它的低透明度版本 */
   --text-link:   var(--primary);
 
   /* 玻璃画布 */
@@ -1696,6 +1707,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
   --text-muted:  #9BA3B8;
   /* 暗色同理：#616980 在深底上只有 3.3:1，提到 #868EA4（约 5.2:1） */
   --text-subtle: #868EA4;
+  --text-subtle-rgb: 134, 142, 164;
   --text-link:   var(--mint-deep);
 
   /* 暗色下的强调色：默认从 --primary-hover 派生的黑在深色底上看不见，
@@ -1729,6 +1741,7 @@ html:not([data-minimal="1"]) .moment-card:first-child .moment-card__title { font
     --text:        #E7E9F2;
     --text-muted:  #9BA3B8;
     --text-subtle: #868EA4;
+    --text-subtle-rgb: 134, 142, 164;
     --text-link:   var(--primary);
 
     --mint-soft:   color-mix(in srgb, var(--primary) 16%, transparent);
@@ -1930,19 +1943,19 @@ body::after {
 }
 .hero__orb--1 {
   width: 560px; height: 560px; left: -150px; top: -180px;
-  background: var(--primary); /* fallback for old browsers */
+  background: rgba(var(--primary-rgb), .55); /* fallback for old browsers */
   background: color-mix(in srgb, var(--primary) 55%, transparent);
   animation: orb-float 11s ease-in-out infinite alternate;
 }
 .hero__orb--2 {
   width: 480px; height: 480px; right: -120px; top: -100px;
-  background: var(--accent-2); /* fallback for old browsers */
+  background: rgba(var(--accent-2-rgb), .5); /* fallback for old browsers */
   background: color-mix(in srgb, var(--accent-2) 50%, transparent);
   animation: orb-float 13s ease-in-out -4s infinite alternate-reverse;
 }
 .hero__orb--3 {
   width: 400px; height: 400px; left: 28%; bottom: -220px;
-  background: var(--accent-3); /* fallback for old browsers */
+  background: rgba(var(--accent-3-rgb), .45); /* fallback for old browsers */
   background: color-mix(in srgb, var(--accent-3) 45%, transparent);
   animation: orb-float 15s ease-in-out -7s infinite alternate;
 }
@@ -3429,13 +3442,13 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
 /* 顶栏下沿：不分宽度、不分滚没滚，一直在 */
 .blog-page .page-frame .header,
 .blog-page .page-frame .header.is-scrolled {
-  border-bottom: 1px solid var(--border); /* fallback for old browsers */
+  border-bottom: 1px solid rgba(var(--text-subtle-rgb), .26); /* fallback for old browsers */
   border-bottom: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
 }
 
 /* 页脚上沿：同一条线。原来那条两端渐隐的 ::before 关掉，不然是两道 */
 .blog-page .footer {
-  border-top: 1px solid var(--border); /* fallback for old browsers */
+  border-top: 1px solid rgba(var(--text-subtle-rgb), .26); /* fallback for old browsers */
   border-top: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
 }
 .blog-page .footer::before { display: none; }
@@ -3477,7 +3490,7 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   overflow: hidden;
   background: var(--surface); /* fallback for old browsers */
   background: color-mix(in srgb, var(--surface) 88%, transparent);
-  border: 1px solid var(--border); /* fallback for old browsers */
+  border: 1px solid rgba(var(--text-subtle-rgb), .26); /* fallback for old browsers */
   border: 1px solid color-mix(in srgb, var(--text-subtle) 26%, transparent);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
@@ -3648,7 +3661,7 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   padding: 4px 0 0;
   background: transparent;
   border: none;
-  border-top: 1px solid var(--border); /* fallback for old browsers */
+  border-top: 1px solid rgba(var(--text-subtle-rgb), .2); /* fallback for old browsers */
   border-top: 1px solid color-mix(in srgb, var(--text-subtle) 20%, transparent);
   border-radius: 0;
   box-shadow: none;
@@ -3850,7 +3863,7 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
     box-shadow: var(--shadow-sm);
   }
   .blog-page .layout .sidebar-card:hover {
-    border-color: var(--border); /* fallback for old browsers */
+    border-color: rgba(var(--text-subtle-rgb), .26); /* fallback for old browsers */
     border-color: color-mix(in srgb, var(--text-subtle) 26%, transparent);
   }
   .moment-card:hover .moment-card__title { color: var(--text); }
@@ -4011,7 +4024,7 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   position: absolute;
   width: var(--sz, 2px); height: var(--sz, 2px);
   border-radius: 50%;
-  background: var(--primary); /* fallback for old browsers */
+  background: rgba(var(--primary-rgb), .55); /* fallback for old browsers */
   background: color-mix(in srgb, var(--primary) 55%, transparent);
   box-shadow: 0 0 6px color-mix(in srgb, var(--primary) 35%, transparent);
   opacity: 0;
