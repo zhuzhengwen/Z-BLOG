@@ -16,7 +16,7 @@
 
         <!-- 账号 -->
         <view class="account">
-          <view class="account__avatar"><text class="account__letter">{{ initial }}</text></view>
+          <view class="account__avatar" :style="{ background: avatarBg(login) }"><text class="account__letter">{{ initial }}</text></view>
           <view class="account__info">
             <text class="account__name">{{ login || '未登录' }}</text>
             <text class="account__server">{{ server || '未设置服务器' }}</text>
@@ -142,6 +142,7 @@ import { getServer, getLogin, logout } from '../../utils/auth.js'
 import { resetNotify } from '../../utils/notify.js'
 import { clearMe } from '../../utils/me.js'
 import { THEMES, getTheme, setTheme, setCustomTheme, hslToHex, isDark } from '../../utils/theme.js'
+import { avatarBg } from '../../utils/avatar.js'
 
 export default {
   data() {
@@ -194,6 +195,7 @@ export default {
     }).catch(() => {})
   },
   methods: {
+    avatarBg,
     back() { uni.navigateBack() },
 
     go(url) { uni.navigateTo({ url }) },
@@ -334,11 +336,10 @@ export default {
 }
 .account__avatar {
   width: 96rpx; height: 96rpx; border-radius: $radius-lg;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.account__letter { font-size: 44rpx; font-weight: 700; color: $on-primary; }
+.account__letter { font-size: 44rpx; font-weight: 700; color: #fff; }
 .account__info { flex: 1; display: flex; flex-direction: column; gap: 8rpx; min-width: 0; }
 .account__name { font-size: 32rpx; font-weight: 600; color: $ink; }
 .account__server {

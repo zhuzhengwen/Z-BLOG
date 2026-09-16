@@ -67,11 +67,11 @@ export default {
    高于这里的默认值 —— 换主题于是真的换全站，不再只换底 tab。
    :root 与 page 两个选择器都写：app-plus / H5 / 小程序三端命中其一即可。 */
 :root, page {
-  --c-bg: #eef2f3;          --c-surface: #ffffff;      --c-surface-2: #e9eff0;
+  --c-bg: #e9eff1;          --c-surface: #ffffff;      --c-surface-2: #e0e8ea;
   --c-surface-rgb: 255, 255, 255;  /* 半透明底栏/浮层要按面色调透明度，单独留一支 */
   --c-surface-elev: #ffffff;  /* 浮层/弹层：暗色下比 surface 亮一档，靠明度分层 */
-  --c-surface-press: #f2f6f6; --c-border: #e2e9ea;     --c-avatar-empty: #e7edee;
-  --c-hairline: #eef1f2;    /* 卡内分隔线：比 border 更轻，只在列表内部用 */
+  --c-surface-press: #f1f5f6; --c-border: #dce4e6;     --c-avatar-empty: #e3eaec;
+  --c-hairline: #e6ecec;    /* 卡内分隔线：比 border 轻一档，但白卡上必须看得见 */
   --c-ink: #16232b;         --c-text-dim: #566a71;     --c-text-faint: #869aa1;  --c-text-mute: #b9c6c8;
   --c-primary: #1a1a1a;     --c-primary-deep: #000000; --c-primary-rgb: 26, 26, 26;
   --c-primary-tint: rgba(26, 26, 26, .10);
@@ -102,7 +102,7 @@ export default {
     --c-surface-rgb: 22, 25, 31;
     --c-surface-elev: #1d2129;
     --c-surface-press: #262b34; --c-border: #2b303a;   --c-avatar-empty: #262b34;
-    --c-hairline: #23272f;
+    --c-hairline: #262b33;
     --c-ink: #e8eaee;       --c-text-dim: #9aa2ad;     --c-text-faint: #6f7883;  --c-text-mute: #4c545e;
     --c-primary: #6e9bf8;   --c-primary-deep: #4f7fe0; --c-primary-rgb: 110, 155, 248;
     --c-primary-tint: rgba(110, 155, 248, .14);

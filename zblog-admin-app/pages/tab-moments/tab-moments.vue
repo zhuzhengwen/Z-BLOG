@@ -32,7 +32,7 @@
             </view>
             <image v-if="me.avatarUrl" class="cover__me-avatar" hover-class="cover__me-avatar--press"
               :hover-stay-time="60" :src="fullUrl(me.avatarUrl)" mode="aspectFill" @click="openMe" />
-            <view v-else class="cover__me-avatar cover__me-avatar--empty" hover-class="cover__me-avatar--press"
+            <view v-else class="cover__me-avatar cover__me-avatar--empty" :style="{ background: avatarBg(me.login) }" hover-class="cover__me-avatar--press"
               :hover-stay-time="60" @click="openMe">
               <text class="cover__me-letter">{{ initial(me.name || me.login) }}</text>
             </view>
@@ -90,6 +90,7 @@ import api from '../../utils/request.js'
 import { getServer, getLogin } from '../../utils/auth.js'
 import { startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 const PER_PAGE = 20
 
@@ -112,6 +113,7 @@ export default {
     this.load()
   },
   methods: {
+    avatarBg,
     ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
@@ -281,10 +283,9 @@ export default {
 }
 .cover__me-avatar--empty {
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
 }
 .cover__me-avatar--press { opacity: .8; }
-.cover__me-letter { font-size: 56rpx; font-weight: 700; color: $on-primary; }
+.cover__me-letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 
 /* ── 骨架卡片（真卡片已抽成 moment-card 组件）──────────── */
 .card {

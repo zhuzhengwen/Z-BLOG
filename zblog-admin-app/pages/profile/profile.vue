@@ -19,7 +19,7 @@
         <!-- 头像 -->
         <view class="avatar-row">
           <image v-if="form.avatarUrl" class="avatar" :src="fullUrl(form.avatarUrl)" mode="aspectFill" />
-          <view v-else class="avatar avatar--empty"><text class="avatar__letter">{{ initial }}</text></view>
+          <view v-else class="avatar avatar--empty" :style="{ background: avatarBg(login) }"><text class="avatar__letter">{{ initial }}</text></view>
           <view class="avatar-row__info">
             <text class="avatar-row__login">{{ login }}</text>
             <view class="avatar-row__btn" hover-class="avatar-row__btn--press" @click="pickAvatar">
@@ -120,6 +120,7 @@
 <script>
 import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 export default {
   data() {
@@ -148,6 +149,7 @@ export default {
     api.whoami().then((w) => { this.owner = !!(w && w.user && w.user.owner) }).catch(() => {})
   },
   methods: {
+    avatarBg,
     back() { uni.navigateBack() },
 
     fullUrl(url) {
@@ -328,9 +330,8 @@ export default {
 .avatar { width: 120rpx; height: 120rpx; border-radius: 60rpx; background: $avatar-empty; flex-shrink: 0; }
 .avatar--empty {
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
 }
-.avatar__letter { font-size: 52rpx; font-weight: 700; color: $on-primary; }
+.avatar__letter { font-size: 52rpx; font-weight: 700; color: #fff; }
 .avatar-row__info { flex: 1; display: flex; flex-direction: column; gap: 16rpx; }
 .avatar-row__login { font-size: 30rpx; font-weight: 600; color: $ink; }
 .avatar-row__btn {

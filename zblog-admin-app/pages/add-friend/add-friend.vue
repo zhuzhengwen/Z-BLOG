@@ -26,7 +26,7 @@
           <view class="group">
             <view v-for="p in pending" :key="p.requestId" class="req">
               <image v-if="p.avatarUrl" class="avatar" :src="fullUrl(p.avatarUrl)" mode="aspectFill" />
-              <view v-else class="avatar avatar--empty"><text class="avatar__letter">{{ initial(p.name) }}</text></view>
+              <view v-else class="avatar avatar--empty" :style="{ background: avatarBg(p.login) }"><text class="avatar__letter">{{ initial(p.name) }}</text></view>
               <view class="req__mid">
                 <text class="req__name">{{ p.name }}</text>
                 <text class="req__hint">请求加你为好友</text>
@@ -47,7 +47,7 @@
           <view v-else class="group">
             <view v-for="u in results" :key="u.login" class="row" hover-class="row--press" :hover-stay-time="60" @click="openProfile(u)">
               <image v-if="u.avatarUrl" class="avatar" :src="fullUrl(u.avatarUrl)" mode="aspectFill" />
-              <view v-else class="avatar avatar--empty"><text class="avatar__letter">{{ initial(u.name) }}</text></view>
+              <view v-else class="avatar avatar--empty" :style="{ background: avatarBg(u.login) }"><text class="avatar__letter">{{ initial(u.name) }}</text></view>
               <view class="row__mid">
                 <text class="row__name">{{ u.name }}</text>
                 <text class="row__login">@{{ u.login }}</text>
@@ -79,6 +79,7 @@ import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
 import { setRequests } from '../../utils/store.js'
 import { iconUri } from '../../utils/icons.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 export default {
   data() {
@@ -87,6 +88,7 @@ export default {
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() { this.loadPending() },
   methods: {
+    avatarBg,
     ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
@@ -187,9 +189,8 @@ export default {
 .group { background: $surface; border: 1rpx solid $border; border-radius: $radius-lg; overflow: hidden; }
 
 .avatar { width: 84rpx; height: 84rpx; border-radius: $radius-md; background: $avatar-empty; flex-shrink: 0; }
-.avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.avatar__letter { font-size: 38rpx; font-weight: 700; color: $on-primary; }
+.avatar--empty { display: flex; align-items: center; justify-content: center; }
+.avatar__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
 
 .req { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
   padding: 22rpx 24rpx; border-bottom: 1rpx solid $surface-2; }

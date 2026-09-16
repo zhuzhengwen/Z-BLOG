@@ -30,7 +30,7 @@
           <view class="pcard">
             <view class="pcard__row">
               <image v-if="user.avatarUrl" class="pcard__ava" :src="fullUrl(user.avatarUrl)" mode="aspectFill" />
-              <view v-else class="pcard__ava pcard__ava--empty"><text class="pcard__letter">{{ initial(user.name) }}</text></view>
+              <view v-else class="pcard__ava pcard__ava--empty" :style="{ background: avatarBg(login) }"><text class="pcard__letter">{{ initial(user.name) }}</text></view>
               <view class="pcard__id">
                 <text class="pcard__name">{{ user.name }}</text>
                 <text class="pcard__sub">昵称：{{ user.name }}</text>
@@ -132,6 +132,7 @@
 import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
 import { iconUri } from '../../utils/icons.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 export default {
   data() {
@@ -161,6 +162,7 @@ export default {
     this.load()
   },
   methods: {
+    avatarBg,
     ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
@@ -293,9 +295,8 @@ export default {
   background: $avatar-empty; border: 5rpx solid $surface; box-shadow: 0 6rpx 18rpx rgba(15,23,42,.12);
   margin-top: -70rpx;   /* 头像上探到封面 */
 }
-.pcard__ava--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.pcard__letter { font-size: 58rpx; font-weight: 700; color: $on-primary; }
+.pcard__ava--empty { display: flex; align-items: center; justify-content: center; }
+.pcard__letter { font-size: 58rpx; font-weight: 700; color: #fff; }
 .pcard__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .pcard__name { font-size: 38rpx; font-weight: 800; color: $ink; }
 .pcard__sub { font-size: 23rpx; color: $text-faint; }

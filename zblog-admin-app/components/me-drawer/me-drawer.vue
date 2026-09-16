@@ -12,7 +12,7 @@
           <view class="hero" hover-class="hero--press" :hover-stay-time="60" @click="openMyProfile">
             <view class="hero__row">
               <image v-if="avatarUrl" class="hero__ava" :src="avatarUrl" mode="aspectFill" />
-              <view v-else class="hero__ava hero__ava--empty"><text class="hero__letter">{{ initial }}</text></view>
+              <view v-else class="hero__ava hero__ava--empty" :style="{ background: avatarBg(login) }"><text class="hero__letter">{{ initial }}</text></view>
               <view class="hero__id">
                 <text class="hero__name">{{ profile.name || login || '未登录' }}</text>
                 <text class="hero__handle">@{{ login }}</text>
@@ -99,6 +99,7 @@
 import { getServer, getLogin } from '../../utils/auth.js'
 import { iconUri, hasIcon } from '../../utils/icons.js'
 import { meState, loadMe, appEntry } from '../../utils/me.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 export default {
   name: 'MeDrawer',
@@ -157,6 +158,7 @@ export default {
     loadMe()
   },
   methods: {
+    avatarBg,
     noop() {},
     ic(name, color) { return iconUri(name, color || this.$ink) },
     close() { this.$emit('close') },
@@ -237,9 +239,8 @@ export default {
 .hero--press { background: $surface-press; }
 .hero__row { display: flex; flex-direction: row; align-items: center; gap: 20rpx; }
 .hero__ava { width: 104rpx; height: 104rpx; border-radius: 50%; background: $avatar-empty; flex-shrink: 0; }
-.hero__ava--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.hero__letter { font-size: 46rpx; font-weight: 700; color: $on-primary; }
+.hero__ava--empty { display: flex; align-items: center; justify-content: center; }
+.hero__letter { font-size: 46rpx; font-weight: 700; color: #fff; }
 .hero__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .hero__name { font-size: 34rpx; font-weight: 800; color: $ink;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -4,7 +4,7 @@
       <!-- 头像：点开左侧「我的」抽屉 -->
       <view class="appbar__ava-wrap" hover-class="appbar__ava-wrap--press" :hover-stay-time="60" @click="onAvatar">
         <image v-if="avatarUrl" class="appbar__ava" :src="avatarUrl" mode="aspectFill" />
-        <view v-else class="appbar__ava appbar__ava--empty"><text class="appbar__letter">{{ initial }}</text></view>
+        <view v-else class="appbar__ava appbar__ava--empty" :style="{ background: avatarBg(seed) }"><text class="appbar__letter">{{ initial }}</text></view>
       </view>
 
       <!-- 昵称 + 在线状态·网络 -->
@@ -25,6 +25,7 @@
 <script>
 import { getServer, getLogin } from '../../utils/auth.js'
 import { meState, loadMe } from '../../utils/me.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 const NET_LABEL = {
   wifi: 'WiFi', '2g': '2G', '3g': '3G', '4g': '4G', '5g': '5G',
@@ -43,6 +44,8 @@ export default {
   computed: {
     profile() { return meState.profile || {} },
     name() { return this.profile.name || getLogin() || '未登录' },
+    // 占位头像的身份色种子：用账号而不是昵称，改名了颜色也不会跟着变
+    seed() { return getLogin() || '' },
     initial() { return (this.profile.name || getLogin() || '?').charAt(0).toUpperCase() },
     avatarUrl() {
       const u = this.profile.avatarUrl
@@ -69,6 +72,7 @@ export default {
     if (this._onNet && uni.offNetworkStatusChange) uni.offNetworkStatusChange(this._onNet)
   },
   methods: {
+    avatarBg,
     onAvatar() { this.$emit('avatar') },
   },
 }
@@ -88,9 +92,8 @@ export default {
 }
 .appbar__ava-wrap--press { transform: scale(.94); }
 .appbar__ava { width: 100%; height: 100%; border-radius: 50%; background: $avatar-empty; display: block; border: 3rpx solid $surface; box-sizing: border-box; }
-.appbar__ava--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.appbar__letter { font-size: 36rpx; font-weight: 700; color: $on-primary; }
+.appbar__ava--empty { display: flex; align-items: center; justify-content: center; }
+.appbar__letter { font-size: 36rpx; font-weight: 700; color: #fff; }
 
 .appbar__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .appbar__name { font-size: 34rpx; font-weight: 700; color: $ink; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

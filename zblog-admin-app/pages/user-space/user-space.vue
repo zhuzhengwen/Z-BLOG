@@ -23,7 +23,7 @@
               <text v-if="user" class="cover__me-sub">{{ user.postCount }} 篇文章</text>
             </view>
             <image v-if="user && user.avatarUrl" class="cover__me-avatar" :src="fullUrl(user.avatarUrl)" mode="aspectFill" />
-            <view v-else class="cover__me-avatar cover__me-avatar--empty"><text class="cover__me-letter">{{ initial(headerName) }}</text></view>
+            <view v-else class="cover__me-avatar cover__me-avatar--empty" :style="{ background: avatarBg(login) }"><text class="cover__me-letter">{{ initial(headerName) }}</text></view>
           </view>
         </view>
 
@@ -58,6 +58,7 @@
 import api from '../../utils/request.js'
 import { getServer, getLogin } from '../../utils/auth.js'
 import { iconUri } from '../../utils/icons.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 export default {
   data() {
@@ -78,6 +79,7 @@ export default {
     this.loadMoments()
   },
   methods: {
+    avatarBg,
     ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     back() { uni.navigateBack() },
     initial(n) { return (n || '?').charAt(0).toUpperCase() },
@@ -152,9 +154,8 @@ export default {
 .cover__me-sub { font-size: 23rpx; color: rgba(255,255,255,.92); text-shadow: 0 1rpx 6rpx rgba(0,0,0,.3); }
 .cover__me-avatar { width: 140rpx; height: 140rpx; border-radius: $radius-lg; background: $avatar-empty; flex-shrink: 0;
   border: 4rpx solid $surface; box-shadow: 0 4rpx 20rpx rgba(0,0,0,.15); }
-.cover__me-avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.cover__me-letter { font-size: 56rpx; font-weight: 700; color: $on-primary; }
+.cover__me-avatar--empty { display: flex; align-items: center; justify-content: center; }
+.cover__me-letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 
 /* 头像下的白色续接面：左侧签名、右侧空出给上探头像，高度只够干净托住头像 */
 .headtail { background: $surface; min-height: 104rpx;

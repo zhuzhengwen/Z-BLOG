@@ -139,24 +139,11 @@
 <script>
 import api from '../../utils/request.js'
 import { getServer } from '../../utils/auth.js'
-import { relativeDate } from '../../utils/format.js'
 import { store, setRequests } from '../../utils/store.js'
 import { startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
-/**
- * 没头像时按 login 取一套固定配色：整屏同一个色看着太单调。
- * 以品牌青打头，配一组同饱和、同明度的「宝石色」——彼此和谐又各有辨识，
- * 头像墙看起来是精心挑过的，而不是随手撒的。
- */
-const PALETTE = [
-  'linear-gradient(135deg, #17919c 0%, #0f6b74 100%)',  // 青（品牌）
-  'linear-gradient(135deg, #3aa0e8 0%, #2472c7 100%)',  // 天蓝
-  'linear-gradient(135deg, #8b78e6 0%, #6a53c9 100%)',  // 紫罗兰
-  'linear-gradient(135deg, #f2ab3c 0%, #d9822b 100%)',  // 琥珀
-  'linear-gradient(135deg, #f2617a 0%, #dc4257 100%)',  // 玫瑰
-  'linear-gradient(135deg, #35b98a 0%, #1f9d6b 100%)',  // 翡翠
-]
 
 /** 中文顺序：能按拼音排就按拼音，排不出来（没 ICU 数据）就退回码点 */
 function cmpName(a, b) {
@@ -207,18 +194,14 @@ export default {
   onShow() { startNotify(); this.load() },
   methods: {
     ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
-    initial(name) { return (name || '?').charAt(0).toUpperCase() },
+    initial(name) { return initialOf(name) },
     fullUrl(u) {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
       return getServer().replace(/\/$/, '') + u
     },
-    colorOf(seed) {
-      let h = 0
-      const s = String(seed || '')
-      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100000
-      return PALETTE[h % PALETTE.length]
-    },
+    // 占位头像的身份色搬到了 utils/avatar.js，全站共用同一套规则
+    colorOf: avatarBg,
     match(f, q) {
       return (f.name || '').toLowerCase().indexOf(q) >= 0
         || (f.login || '').toLowerCase().indexOf(q) >= 0
@@ -243,12 +226,11 @@ export default {
      *   离线且 7 天内活跃过 → 「3 分钟前」（灰）
      *   从没上报 / 太久没来 → 空串（不显示，避免给僵尸账号扣「很久以前」帽子）
      */
+    /* 右侧只报「在线」。以前离线的人还挂一行「3 小时前」，结果整列灰字
+       排下来全是噪音，而这个信息在通讯录里几乎没人会用——真要看，点进
+       资料页有。留一支绿字，扫一眼就知道现在能找谁。 */
     statusText(f) {
-      if (f.online) return '在线'
-      if (!f.lastSeenAt) return ''
-      const diff = (Date.now() - new Date(f.lastSeenAt).getTime()) / 1000
-      if (isNaN(diff) || diff > 604800) return ''
-      return relativeDate(f.lastSeenAt)
+      return f.online ? '在线' : ''
     },
 
     async load() {
@@ -288,10 +270,7 @@ $brand-tint: $primary-tint;
 
 .page {
   height: 100vh; display: flex; flex-direction: column;
-  /* 顶部一抹淡靛底，再过渡回页面浅灰，让顶栏和列表之间有渐进而非硬切 */
-  background:
-    linear-gradient(180deg, $primary-tint 0, $bg 240rpx),
-    $bg;
+  background: $bg;
 }
 
 /* 顶栏动作按钮：与消息 tab 同一套（淡主色圆底 + 墨色图标），
@@ -309,12 +288,12 @@ $brand-tint: $primary-tint;
 .subbar { padding: 12rpx 28rpx 18rpx; flex-shrink: 0; }
 
 /* 搜索：一颗浅底胶囊，聚焦时描边跟主题色 */
+/* 搜索：浅填充胶囊（白底页上再放个白框等于没有框），聚焦时描边跟主题色 */
 .search {
   display: flex; flex-direction: row; align-items: center; gap: 14rpx;
-  background: $surface; border: 2rpx solid transparent;
-  border-radius: $radius-lg; padding: 0 22rpx; height: 76rpx; margin: 0 4rpx;
-  box-shadow: $shadow-sm;
-  transition: border-color .15s;
+  background: $surface-2; border: 2rpx solid transparent;
+  border-radius: $radius-pill; padding: 0 24rpx; height: 76rpx; margin: 0 4rpx;
+  transition: border-color $dur-fast;
 }
 .search--on { border-color: rgba(var(--c-primary-rgb, 26, 26, 26), .4); }
 .search__icon-img { width: 32rpx; height: 32rpx; flex-shrink: 0; }
@@ -416,7 +395,7 @@ $brand-tint: $primary-tint;
 }
 .row::after {
   content: ''; position: absolute; left: 142rpx; right: 0; bottom: 0;
-  height: 1rpx; background: $surface-2;
+  height: 1rpx; background: $hairline;
 }
 .row:last-child::after { display: none; }
 .row--press     { background: $surface-press; }
@@ -428,7 +407,7 @@ $brand-tint: $primary-tint;
   background: $avatar-empty;
 }
 .avatar--empty { display: flex; align-items: center; justify-content: center; }
-.avatar__letter { font-size: 40rpx; font-weight: 700; color: $on-primary; }
+.avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }
 
 /* 在线绿点：头像右下角，白描边跟 QQ 一致 */
 .dot {
@@ -439,7 +418,7 @@ $brand-tint: $primary-tint;
 
 /* 右侧网络状态 */
 .row__status { flex-shrink: 0; padding-left: 12rpx; }
-.row__status-text { font-size: 22rpx; color: $text-mute; }
+.row__status-text { font-size: $fs-caption; color: $text-mute; }
 .row__status--on .row__status-text { color: $online; font-weight: 600; }
 
 .row__mid  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }

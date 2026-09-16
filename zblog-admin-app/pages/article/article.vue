@@ -28,7 +28,7 @@
           <!-- 作者一行：头像 + 名字 + 副信息 -->
           <view class="meta">
             <image v-if="authorAvatar" class="meta__avatar" :src="fullUrl(authorAvatar)" mode="aspectFill" />
-            <view v-else class="meta__avatar meta__avatar--empty"><text class="meta__letter">{{ initial(authorName) }}</text></view>
+            <view v-else class="meta__avatar meta__avatar--empty" :style="{ background: avatarBg(authorLogin) }"><text class="meta__letter">{{ initial(authorName) }}</text></view>
             <view class="meta__col">
               <text class="meta__author">{{ authorName }}</text>
               <view class="meta__sub">
@@ -61,7 +61,7 @@
               <view v-for="u in likers" :key="'lk-' + u.login" class="liker"
                 hover-class="liker--press" :hover-stay-time="60" @click="openUser(u.login)">
                 <image v-if="u.avatarUrl" class="liker__avatar" :src="fullUrl(u.avatarUrl)" mode="aspectFill" />
-                <view v-else class="liker__avatar liker__avatar--empty"><text class="liker__letter">{{ initial(u.name) }}</text></view>
+                <view v-else class="liker__avatar liker__avatar--empty" :style="{ background: avatarBg(u.login) }"><text class="liker__letter">{{ initial(u.name) }}</text></view>
                 <text class="liker__name">{{ u.name || u.login }}</text>
               </view>
             </view>
@@ -81,7 +81,7 @@
               <view v-for="c in commentTree" :key="c.id" class="cmt">
                 <image v-if="c.author && c.author.avatarUrl" class="cmt__avatar"
                   :src="fullUrl(c.author.avatarUrl)" mode="aspectFill" @click="openUser(c.author.login)" />
-                <view v-else class="cmt__avatar cmt__avatar--empty" @click="openUser(c.author && c.author.login)">
+                <view v-else class="cmt__avatar cmt__avatar--empty" :style="{ background: avatarBg(c.author && c.author.login) }" @click="openUser(c.author && c.author.login)">
                   <text class="cmt__letter">{{ initial(c.author && c.author.name) }}</text>
                 </view>
                 <view class="cmt__main">
@@ -120,6 +120,7 @@ import { getServer } from '../../utils/auth.js'
 import { absoluteDate, relativeDate } from '../../utils/format.js'
 import { renderMarkdown } from '../../utils/markdown.js'
 import { iconUri } from '../../utils/icons.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 export default {
   data() {
@@ -130,6 +131,8 @@ export default {
   },
   computed: {
     authorName() { return (this.post && this.post.author && this.post.author.name) || '' },
+    // 占位头像的身份色按账号取，同一作者在哪一页都是同一支色
+    authorLogin() { return (this.post && this.post.author && this.post.author.login) || '' },
     authorAvatar() { return (this.post && this.post.author && this.post.author.avatarUrl) || '' },
     bodyHtml() {
       if (!this.post) return ''
@@ -160,6 +163,7 @@ export default {
     this.load()
   },
   methods: {
+    avatarBg,
     ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
@@ -229,9 +233,8 @@ export default {
   gap: 18rpx; margin-top: 40rpx;
 }
 .meta__avatar { width: 68rpx; height: 68rpx; border-radius: $radius-md; background: $avatar-empty; }
-.meta__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.meta__letter { font-size: 28rpx; font-weight: 700; color: $on-primary; }
+.meta__avatar--empty { display: flex; align-items: center; justify-content: center; }
+.meta__letter { font-size: 28rpx; font-weight: 700; color: #fff; }
 .meta__col { display: flex; flex-direction: column; gap: 4rpx; flex: 1; min-width: 0; }
 .meta__author { font-size: 27rpx; color: $primary; font-weight: 600; }
 .meta__sub { display: flex; flex-direction: row; align-items: center; }
@@ -264,9 +267,8 @@ export default {
 .liker { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 .liker--press { opacity: .6; }
 .liker__avatar { width: 48rpx; height: 48rpx; border-radius: 50%; background: $avatar-empty; }
-.liker__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.liker__letter { font-size: 22rpx; font-weight: 700; color: $on-primary; }
+.liker__avatar--empty { display: flex; align-items: center; justify-content: center; }
+.liker__letter { font-size: 22rpx; font-weight: 700; color: #fff; }
 .liker__name { font-size: 25rpx; color: $text-dim; }
 
 /* ── 评论 ─────────────────────────────────────────────── */
@@ -280,9 +282,8 @@ export default {
 .cmts { display: flex; flex-direction: column; gap: 32rpx; }
 .cmt { display: flex; flex-direction: row; gap: 18rpx; }
 .cmt__avatar { width: 60rpx; height: 60rpx; border-radius: 50%; background: $avatar-empty; flex-shrink: 0; }
-.cmt__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.cmt__letter { font-size: 24rpx; font-weight: 700; color: $on-primary; }
+.cmt__avatar--empty { display: flex; align-items: center; justify-content: center; }
+.cmt__letter { font-size: 24rpx; font-weight: 700; color: #fff; }
 .cmt__main { flex: 1; min-width: 0; }
 .cmt__top { display: flex; flex-direction: row; align-items: center; gap: 14rpx; margin-bottom: 6rpx; }
 .cmt__name { font-size: 25rpx; font-weight: 600; color: $primary; }

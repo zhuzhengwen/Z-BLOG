@@ -43,7 +43,7 @@
         <template v-else>
           <view v-for="u in users" :key="u.id" class="card">
             <image v-if="u.avatarUrl" class="card__avatar" :src="fullUrl(u.avatarUrl)" mode="aspectFill" />
-            <view v-else class="card__avatar card__avatar--empty"><text class="card__letter">{{ initial(u.name) }}</text></view>
+            <view v-else class="card__avatar card__avatar--empty" :style="{ background: avatarBg(u.login) }"><text class="card__letter">{{ initial(u.name) }}</text></view>
 
             <view class="card__main">
               <view class="card__top">
@@ -110,6 +110,7 @@
 import api from '../../utils/request.js'
 import { relativeDate } from '../../utils/format.js'
 import { getServer } from '../../utils/auth.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 const PER = 30
 
@@ -135,6 +136,7 @@ export default {
   },
   onReady() { this.measure() },
   methods: {
+    avatarBg,
     measure() {
       uni.createSelectorQuery().in(this).select('.topbar').boundingClientRect((r) => {
         if (r && r.height) this.topbarH = Math.ceil(r.height) + 12
@@ -269,9 +271,8 @@ export default {
 .card { display: flex; flex-direction: row; gap: 20rpx; align-items: flex-start;
   background: $surface; border: 1rpx solid $border; border-radius: $radius-lg; padding: 26rpx 24rpx; margin-bottom: 16rpx; }
 .card__avatar { width: 84rpx; height: 84rpx; border-radius: $radius-md; background: $avatar-empty; flex-shrink: 0; }
-.card__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.card__letter { font-size: 38rpx; font-weight: 700; color: $on-primary; }
+.card__avatar--empty { display: flex; align-items: center; justify-content: center; }
+.card__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
 .card__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .card__top { display: flex; flex-direction: row; align-items: center; gap: 14rpx; }
 .card__name { font-size: 29rpx; font-weight: 600; color: $ink; }

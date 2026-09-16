@@ -39,7 +39,7 @@
           <view v-for="c in convs" :key="c.login" class="row" hover-class="row--press" :hover-stay-time="60" @click="openChat(c)">
             <view class="avatar-wrap">
               <image v-if="c.avatarUrl" class="avatar" :src="fullUrl(c.avatarUrl)" mode="aspectFill" />
-              <view v-else class="avatar avatar--empty"><text class="avatar__letter">{{ initial(c.name) }}</text></view>
+              <view v-else class="avatar avatar--empty" :style="{ background: avatarBg(c.login) }"><text class="avatar__letter">{{ initial(c.name) }}</text></view>
               <view v-if="c.unread > 0" class="badge"><text class="badge__text">{{ c.unread > 99 ? '99+' : c.unread }}</text></view>
             </view>
             <view class="row__mid">
@@ -70,6 +70,7 @@ import { getServer } from '../../utils/auth.js'
 import { setUnread } from '../../utils/store.js'
 import { startNotify } from '../../utils/notify.js'
 import { iconUri } from '../../utils/icons.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 export default {
   data() {
@@ -83,7 +84,8 @@ export default {
   methods: {
     ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     relative(iso) { return relativeDate(iso) },
-    initial(name) { return (name || '?').charAt(0).toUpperCase() },
+    initial(name) { return initialOf(name) },
+    avatarBg,
     fullUrl(u) {
       if (!u) return ''
       if (/^https?:\/\//i.test(u)) return u
@@ -140,10 +142,11 @@ export default {
 .row--press { background: $surface-press; }
 
 .avatar-wrap { position: relative; width: 92rpx; height: 92rpx; flex-shrink: 0; }
-.avatar { width: 92rpx; height: 92rpx; border-radius: $radius-md; background: $avatar-empty; }
-.avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.avatar__letter { font-size: 40rpx; font-weight: 700; color: $on-primary; }
+.avatar { width: 92rpx; height: 92rpx; border-radius: $radius-lg; background: $avatar-empty; }
+/* 底色由 avatarBg(login) 内联给：同一个人永远同一支色，列表才认得出人；
+   这里只管居中，别再刷一层品牌色盖掉它。 */
+.avatar--empty { display: flex; align-items: center; justify-content: center; }
+.avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }
 .badge { position: absolute; top: -8rpx; right: -8rpx; min-width: 32rpx; height: 32rpx;
   padding: 0 8rpx; border-radius: $radius-md; background: $like; border: 2rpx solid $surface;
   display: flex; align-items: center; justify-content: center; }
@@ -170,7 +173,7 @@ export default {
   background: linear-gradient(90deg, transparent 0, $sheen 50%, transparent 100%);
   animation: skShimmer 1.4s ease-in-out infinite; }
 @keyframes skShimmer { to { transform: translateX(100%); } }
-.sk--avatar { width: 92rpx; height: 92rpx; border-radius: $radius-md; flex-shrink: 0; }
+.sk--avatar { width: 92rpx; height: 92rpx; border-radius: $radius-lg; flex-shrink: 0; }
 .sk--name { width: 40%; height: 28rpx; margin-bottom: 14rpx; }
 .sk--line { width: 70%; height: 22rpx; }
 

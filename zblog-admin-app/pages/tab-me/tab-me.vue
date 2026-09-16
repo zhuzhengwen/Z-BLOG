@@ -13,7 +13,7 @@
         <!-- 个人资料卡 -->
         <view class="profile" hover-class="profile--press" :hover-stay-time="60" @click="editProfile">
           <image v-if="profile.avatarUrl" class="profile__avatar" :src="fullUrl(profile.avatarUrl)" mode="aspectFill" />
-          <view v-else class="profile__avatar profile__avatar--empty"><text class="profile__letter">{{ initial }}</text></view>
+          <view v-else class="profile__avatar profile__avatar--empty" :style="{ background: avatarBg(login) }"><text class="profile__letter">{{ initial }}</text></view>
           <view class="profile__info">
             <text class="profile__name">{{ profile.name || login || '未登录' }}</text>
             <text class="profile__id">@{{ login }}</text>
@@ -130,6 +130,7 @@ import { resetNotify, startNotify } from '../../utils/notify.js'
 import { clearMe } from '../../utils/me.js'
 import { iconUri, hasIcon } from '../../utils/icons.js'
 import { onWall, onGrid, normalizeUrl } from '../../utils/links.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 /**
  * 模块级缓存：从「我的」离开再回来时不用再全部拉一遍网络，秒开。
@@ -166,6 +167,7 @@ export default {
     if (!this.hasFreshCache()) this.load()
   },
   methods: {
+    avatarBg,
     ic(name) { return iconUri(name, this.$ink) },
 
     /** 分组是否收起：默认全收起，只有点开过的才是展开 */
@@ -325,9 +327,8 @@ export default {
   background: $surface; border: 1rpx solid $border; border-radius: $radius-lg; padding: 30rpx 26rpx; }
 .profile--press { background: $surface-press; }
 .profile__avatar { width: 128rpx; height: 128rpx; border-radius: $radius-xl; background: $avatar-empty; flex-shrink: 0; }
-.profile__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.profile__letter { font-size: 56rpx; font-weight: 700; color: $on-primary; }
+.profile__avatar--empty { display: flex; align-items: center; justify-content: center; }
+.profile__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
 .profile__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
 .profile__name { font-size: 34rpx; font-weight: 700; color: $ink; }
 .profile__id { font-size: 24rpx; color: $text-faint; }

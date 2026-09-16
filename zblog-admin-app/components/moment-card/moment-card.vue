@@ -4,7 +4,7 @@
       <view class="card__head">
         <view class="card__head-main" @click.stop="$emit('open-author', m)">
           <image v-if="m.authorAvatar" class="card__avatar" :src="fullUrl(m.authorAvatar)" mode="aspectFill" />
-          <view v-else class="card__avatar card__avatar--empty"><text class="card__letter">{{ initial(m.authorName) }}</text></view>
+          <view v-else class="card__avatar card__avatar--empty" :style="{ background: avatarBg(m.authorLogin) }"><text class="card__letter">{{ initial(m.authorName) }}</text></view>
           <view class="card__who">
             <text class="card__author">{{ m.authorName }}</text>
             <text class="card__time">{{ relative(m.createdAt) }}</text>
@@ -65,7 +65,7 @@
         <view v-for="c in tree" :key="c.id" class="cmt">
           <image v-if="c.author && c.author.avatarUrl" class="cmt__avatar"
             :src="fullUrl(c.author.avatarUrl)" mode="aspectFill" />
-          <view v-else class="cmt__avatar cmt__avatar--empty">
+          <view v-else class="cmt__avatar cmt__avatar--empty" :style="{ background: avatarBg(c.author && c.author.login) }">
             <text class="cmt__letter">{{ initial(c.author && c.author.name) }}</text>
           </view>
           <view class="cmt__main">
@@ -124,6 +124,7 @@ import api from '../../utils/request.js'
 import { relativeDate } from '../../utils/format.js'
 import { getServer } from '../../utils/auth.js'
 import { iconUri } from '../../utils/icons.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 /**
  * 朋友圈文章卡片：作者头 + 标题/正文/配图/标签 + 点赞 + 内联评论。
@@ -147,6 +148,7 @@ export default {
     tree() { return this.buildTree(this.m.comments || []) },
   },
   methods: {
+    avatarBg,
     heartIcon(liked) {
       return liked ? iconUri('heart', this.$tone('like'), { filled: true }) : iconUri('heart', this.$tone('faint'))
     },
@@ -307,9 +309,8 @@ export default {
 .card__more--press { background: $surface-2; }
 .card__more-dots { font-size: 44rpx; color: $text-faint; line-height: 1; }
 .card__avatar { width: 72rpx; height: 72rpx; border-radius: $radius-md; background: $avatar-empty; flex-shrink: 0; }
-.card__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.card__letter { font-size: 34rpx; font-weight: 700; color: $on-primary; }
+.card__avatar--empty { display: flex; align-items: center; justify-content: center; }
+.card__letter { font-size: 34rpx; font-weight: 700; color: #fff; }
 .card__who { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
 .card__author { font-size: 27rpx; font-weight: 600; color: $primary; }
 .card__time { font-size: 21rpx; color: $text-faint; }
@@ -368,9 +369,8 @@ export default {
 .cmt__avatar { width: 64rpx; height: 64rpx; border-radius: $radius-sm; background: $avatar-empty; flex-shrink: 0; }
 .cmt__avatar--empty {
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
 }
-.cmt__letter { font-size: 28rpx; font-weight: 700; color: $on-primary; }
+.cmt__letter { font-size: 28rpx; font-weight: 700; color: #fff; }
 .cmt__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .cmt__top { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 .cmt__name { font-size: 25rpx; font-weight: 600; color: $primary; }

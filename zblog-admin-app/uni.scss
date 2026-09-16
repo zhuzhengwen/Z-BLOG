@@ -71,3 +71,21 @@ $ease-spring:    cubic-bezier(.34, 1.56, .64, 1);  // 选中 / 弹性回弹
 $dur-fast:       .16s;   // 按下反馈
 $dur-base:       .24s;   // 常规过渡
 $dur-slow:       .32s;   // 弹层 / 抽屉
+
+// —— 字号阶梯 ——
+// 之前 20~56rpx 之间有十几档、彼此差一两个 rpx，屏上看不出区别，只留下一堆
+// 「差不多但不一样」的字号。收敛成 8 档：每档之间差得足够大，层级才立得住。
+$fs-micro:   20rpx;   // 角标数字
+$fs-caption: 22rpx;   // 时间戳、极弱辅助
+$fs-foot:    24rpx;   // 分组标题、chip
+$fs-sub:     26rpx;   // 次级说明、列表副行
+$fs-body:    28rpx;   // 正文、列表项标题
+$fs-strong:  30rpx;   // 列表主标题（会话名等）
+$fs-title:   34rpx;   // 页面/卡片标题
+$fs-h2:      40rpx;   // 大标题
+$fs-h1:      48rpx;   // 巨幕标题
+
+// —— 间距阶梯（4 的倍数，屏上是整 px）——
+$sp-1:  8rpx;    $sp-2: 12rpx;   $sp-3: 16rpx;   $sp-4: 24rpx;
+$sp-5: 32rpx;    $sp-6: 40rpx;   $sp-7: 48rpx;   $sp-8: 64rpx;
+$gutter: 32rpx;  // 内容左右留白：全站一个值，卡内卡外都按它对齐

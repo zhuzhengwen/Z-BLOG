@@ -39,31 +39,33 @@
           </view>
 
           <!-- 普通消息 / 图片消息 -->
-          <view v-else :key="m.id" :id="'m-'+m.id" class="msg" :class="m.mine ? 'msg--mine' : 'msg--peer'">
+          <view v-else :key="m.id" :id="'m-'+m.id" class="msg"
+            :class="[m.mine ? 'msg--mine' : 'msg--peer', isCont(idx) ? 'msg--cont' : '', isTail(idx) ? 'msg--tail' : '']">
             <!-- 头像永远放第一个：自己的消息整行 row-reverse，头像自然翻到最右。
                  头像可点：点对方的进对方资料页，点自己的进自己的（和朋友圈一致）。
                  .stop 是必须的 —— 消息区整块挂着 @click="closeAllPanels"，
                  不拦住的话点头像会连带把面板收掉。 -->
-            <block v-if="!m.mine">
+            <!-- 同一个人连着发时只在第一条显示头像，后面留同宽占位：
+                 一串一模一样的头像是「看起来不像成品」的典型来源。 -->
+            <view v-if="isCont(idx)" class="msg__avatar msg__avatar--ghost"></view>
+            <block v-else-if="!m.mine">
               <image v-if="peerAvatar" class="msg__avatar" :src="fullUrl(peerAvatar)" mode="aspectFill"
                 @click.stop="goProfile" />
-              <view v-else class="msg__avatar msg__avatar--empty" @click.stop="goProfile">
+              <view v-else class="msg__avatar msg__avatar--empty" :style="{ background: avatarBg(peerLogin) }"
+                @click.stop="goProfile">
                 <text class="msg__avatar-letter">{{ initial(peerName) }}</text>
               </view>
             </block>
             <block v-else>
               <image v-if="myAvatar" class="msg__avatar" :src="fullUrl(myAvatar)" mode="aspectFill"
                 @click.stop="goMyProfile" />
-              <view v-else class="msg__avatar msg__avatar--empty msg__avatar--me" @click.stop="goMyProfile">
+              <view v-else class="msg__avatar msg__avatar--empty" :style="{ background: avatarBg(myLogin) }"
+                @click.stop="goMyProfile">
                 <text class="msg__avatar-letter">{{ initial(myName) }}</text>
               </view>
             </block>
 
             <view class="msg__body">
-              <!-- 昵称 -->
-              <text v-if="!m.mine" class="msg__nick">{{ peerName }}</text>
-              <text v-else class="msg__nick msg__nick--mine">{{ myName }}</text>
-
               <!-- 图片消息 -->
               <view v-if="isImage(m)" class="bubble bubble--img" :class="m.mine ? 'bubble--mine-img' : ''">
                 <image class="bubble__img" :src="imageThumb(m)" mode="widthFix" lazy-load
@@ -146,6 +148,7 @@ import api from '../../utils/request.js'
 import { getServer, getLogin } from '../../utils/auth.js'
 import { setCurrentChat } from '../../utils/store.js'
 import { chatTime, tapFeedback } from '../../utils/format.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 import { iconUri } from '../../utils/icons.js'
 
 const EMOJI_LIST = [
@@ -176,7 +179,7 @@ export default {
   data() {
     return {
       peerLogin: '', peerName: '', peerAvatar: '',
-      myName: '', myAvatar: '',
+      myName: '', myAvatar: '', myLogin: '',
       messages: [], draft: '', loading: false, sending: false,
       inputFocus: false,  // 绑到 <input :focus>，发送后用它把键盘留住
       firstUnreadId: 0,
@@ -206,6 +209,7 @@ export default {
     this.load()
   },
   onShow() {
+    this.myLogin = getLogin()
     setCurrentChat(this.peerLogin)
     this.startPoll()
     // 从后台/资料页回到聊天页时立刻补一次，别等下一个轮询周期
@@ -215,7 +219,7 @@ export default {
   onUnload() { setCurrentChat(''); this.stopPoll() },
   methods: {
     back() { uni.navigateBack() },
-    initial(name) { return (name || '?').charAt(0).toUpperCase() },
+    initial(name) { return initialOf(name) },
     /**
      * 追加一条消息，先按 id 去重。
      * 发送刚返回的这条和 4 秒轮询用旧游标拉回来的同一条可能撞车（refresh 不挡 sending），
@@ -266,6 +270,24 @@ export default {
 
     // ── 时间显示 ──────────────────────────────────────────
     formatTime(iso) { return chatTime(iso) },
+    /* ── 连发分组 ──────────────────────────────────────────
+       同一个人连着发的几条算「一组」：组内只在第一条挂头像、间距收紧，
+       组尾那条的气泡才带小尾巴。被时间分隔线、未读线、抖动这类
+       「非气泡」内容打断的，一律重新起一组。 */
+    breaks(idx) {
+      if (idx <= 0 || idx >= this.messages.length) return true
+      const cur = this.messages[idx], prev = this.messages[idx - 1]
+      if (!cur || !prev) return true
+      if (cur.mine !== prev.mine) return true
+      if (this.showTime(idx)) return true
+      if (cur.id === this.firstUnreadId) return true
+      return this.isShake(cur) || this.isShake(prev)
+    },
+    /** 接着上一条：不画头像，只留占位 */
+    isCont(idx) { return !this.breaks(idx) },
+    /** 本组最后一条：气泡带尾巴，后面留出组间距 */
+    isTail(idx) { return this.breaks(idx + 1) },
+    avatarBg,
     showTime(idx) {
       if (idx === 0) return true
       const cur = new Date(this.messages[idx].createdAt).getTime()
@@ -571,7 +593,7 @@ export default {
 
 /* ── 消息区 ────────────────────────────────────────────── */
 .msgs { flex: 1; height: 0; }
-.msgs__inner { padding: 28rpx 24rpx; display: flex; flex-direction: column; gap: 16rpx; }
+.msgs__inner { padding: 28rpx 24rpx 16rpx; display: flex; flex-direction: column; gap: 8rpx; }
 
 .loading, .hint { padding: 40rpx 0; text-align: center; }
 .loading__text, .hint__text { font-size: 24rpx; color: $text-faint; }
@@ -590,29 +612,33 @@ export default {
 .sys-msg { text-align: center; padding: 8rpx 0; }
 .sys-msg__text { font-size: 22rpx; color: $text-mute; }
 
-/* ── 消息行 ────────────────────────────────────────────── */
-.msg { display: flex; flex-direction: row; align-items: flex-start; gap: 16rpx; }
+/* ── 消息行 ──────────────────────────────────────────────
+   组内 8rpx、组间 28rpx：光靠间距就能看出「这几条是一口气说的」，
+   不用再给每条都贴个昵称。gap 在 .msgs__inner 上统一给组内的值，
+   组尾那条额外补下边距撑出组间距。 */
+.msg { display: flex; flex-direction: row; align-items: flex-end; gap: 16rpx; }
 .msg--mine { flex-direction: row-reverse; }
+.msg--tail { margin-bottom: 20rpx; }
 
-.msg__avatar { width: 76rpx; height: 76rpx; border-radius: $radius-sm; background: $avatar-empty; flex-shrink: 0; }
-.msg__avatar--empty { display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.msg__avatar--me { background: linear-gradient(135deg, #6b7cf0 0%, #3a48b8 100%); }
-.msg__avatar-letter { font-size: 34rpx; font-weight: 700; color: $on-primary; }
-/* 自己的头像底是一支固定靛蓝（用来和对方区分），不随主色翻转，
-   所以这里的字母要钉死白色，不能跟着 $on-primary 走。 */
-.msg__avatar--me .msg__avatar-letter { color: #fff; }
+.msg__avatar { width: 72rpx; height: 72rpx; border-radius: $radius-lg; background: $avatar-empty; flex-shrink: 0; }
+/* 连发时头像位只留白：气泡仍与本组首条对齐，不会一条条往边上跳。
+   必须写在 .msg__avatar 之后——同级选择器，后来者才盖得住那层底色。 */
+.msg__avatar--ghost { background: transparent; }
+.msg__avatar--empty { display: flex; align-items: center; justify-content: center; }
+/* 底色是 avatarBg() 给的宝石色（明暗两套都够深），字母固定白 */
+.msg__avatar-letter { font-size: 32rpx; font-weight: 700; color: #fff; }
 
 .msg__body { max-width: 68%; display: flex; flex-direction: column; }
 .msg--mine .msg__body { align-items: flex-end; }
 
-.msg__nick { font-size: 21rpx; color: $text-faint; margin-bottom: 4rpx; padding: 0 8rpx; }
-.msg__nick--mine { text-align: right; }
-
-/* ── 气泡 ──────────────────────────────────────────────── */
-.bubble { padding: 18rpx 24rpx; border-radius: $radius-md; }
+/* ── 气泡 ────────────────────────────────────────────────
+   圆角 32rpx 的「软」气泡，只有组尾那条把靠说话人一侧的下角收到 10rpx
+   —— 就是那只小尾巴。组内其余条保持四角全圆，一串下来是连贯的一列。 */
+.bubble { padding: 18rpx 26rpx; border-radius: 32rpx; }
 .bubble--peer { background: $surface-elev; border: 1rpx solid $border; }
-.bubble--mine { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
+.bubble--mine { background: $grad-brand; }
+.msg--peer.msg--tail .bubble { border-bottom-left-radius: 10rpx; }
+.msg--mine.msg--tail .bubble { border-bottom-right-radius: 10rpx; }
 /* 乐观发送：请求还没回来的那条先淡着，落地后自动变实 */
 .bubble--pending { opacity: .55; }
 .bubble__text { font-size: 29rpx; color: $ink; line-height: 1.5; word-break: break-word; }
