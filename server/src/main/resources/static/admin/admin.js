@@ -150,7 +150,7 @@ function bounceToPortal() {
  */
 const VIEWS = ['home', 'apps', 'appcats', 'blank', 'pages', 'list', 'edit',
                'menus', 'labels', 'photos', 'music', 'users', 'appearance', 'portalauth', 'beian', 'profile',
-               'status', 'account'];
+               'account'];
 
 /** 每个视图进来要做什么。集中在一处，省得每个入口各写一遍加载调用 */
 const VIEW_LOADERS = {
@@ -167,7 +167,6 @@ const VIEW_LOADERS = {
   portalauth: loadPortalAuth,
   appearance: loadAppearance,
   beian: loadBeian,
-  status: loadStatus,
   account: loadAccount,
 };
 
@@ -191,8 +190,6 @@ const SITE_ENTRIES = [
   { view: 'portalauth', icon: 'user', title: '登录与注册', hint: '开不开放注册、注册页提示语' },
   { view: 'beian',   icon: 'check',    title: '备案信息', hint: 'ICP 与公安备案号，显示在前台页脚' },
   { view: 'profile', icon: 'settings', title: '站点信息', hint: '站长资料，前台各处都在读它' },
-  // 运行状态放站点级：它说的是这台机器和这个进程，不隶属于任何一个应用
-  { view: 'status',  icon: 'cpu',      title: '运行状态', hint: 'CPU、内存、磁盘、数据库与服务运行时长' },
 ];
 
 /** 当前进到了哪个应用；null 表示在站点条目或总览里 */
@@ -3833,164 +3830,3 @@ $('appearance-form').addEventListener('submit', async (e) => {
     btn.disabled = false;
   }
 });
-
-// ── 运行状态 ──────────────────────────────────────────────
-//
-// 数据来自 /api/admin/status，是「进程内此刻」的快照：主机、JVM、数据库、磁盘。
-// 刻意不做历史曲线——要历史就得存时序数据，那是 Uptime Kuma 的活，这一页
-// 只回答「现在怎么样」。同理它也报不了宕机：服务挂了这一页根本打不开。
-//
-// 进这一页开始轮询，离开就停：后台常年开着标签，没人看还每 5 秒打一次接口
-// 是白费的。
-
-const STATUS_POLL_MS = 5000;
-let statusTimer = null;
-
-/** 字节 → 人能读的单位。null/undefined 一律显示 —，不要显示 "0 B" 骗人 */
-function fmtBytes(n) {
-  if (n === null || n === undefined) return '—';
-  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let v = Number(n), i = 0;
-  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
-  return (v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)) + ' ' + u[i];
-}
-
-/** 秒 → "3 天 4 小时"。运行时长看的是量级，不需要精确到秒 */
-function fmtDuration(sec) {
-  if (sec === null || sec === undefined) return '—';
-  const s = Number(sec);
-  const d = Math.floor(s / 86400);
-  const h = Math.floor((s % 86400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (d > 0) return d + ' 天 ' + h + ' 小时';
-  if (h > 0) return h + ' 小时 ' + m + ' 分';
-  return m + ' 分';
-}
-
-function fmtPercent(v) {
-  return (v === null || v === undefined) ? '—' : Number(v).toFixed(1) + '%';
-}
-
-/** 超过阈值就变色：绿 → 黄 → 红。没有数据时不着色 */
-function levelOf(percent, warn, bad) {
-  if (percent === null || percent === undefined) return '';
-  if (percent >= bad) return ' is-bad';
-  if (percent >= warn) return ' is-warn';
-  return ' is-ok';
-}
-
-function kpiHtml(label, value, sub, level) {
-  return `<div class="status-kpi${level || ''}">
-    <span class="status-kpi__label">${escapeHtml(label)}</span>
-    <span class="status-kpi__value">${escapeHtml(value)}</span>
-    <span class="status-kpi__sub">${escapeHtml(sub || '')}</span>
-  </div>`;
-}
-
-function rowsHtml(pairs) {
-  return pairs.map(([k, v]) =>
-    `<div class="status-row"><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(String(v))}</dd></div>`
-  ).join('');
-}
-
-function barHtml(d) {
-  const pct = d.usedPercent;
-  const level = levelOf(pct, 75, 90);
-  return `<div class="status-disk">
-    <div class="status-disk__head">
-      <span class="status-disk__label">${escapeHtml(d.label)}</span>
-      <span class="status-disk__num">${fmtBytes(d.totalBytes - d.freeBytes)} / ${fmtBytes(d.totalBytes)}（${fmtPercent(pct)}）</span>
-    </div>
-    <div class="status-bar"><span class="status-bar__fill${level}" style="width:${Math.max(0, Math.min(100, pct || 0))}%"></span></div>
-    <p class="status-disk__path">${escapeHtml(d.path)}　剩余 ${fmtBytes(d.freeBytes)}</p>
-  </div>`;
-}
-
-function renderStatus(s) {
-  const host = s.host || {}, jvm = s.jvm || {}, db = s.db || {}, disks = s.disk || [];
-
-  // 内存用掉多少：接口给的是「还能用多少」，换算成百分比更好判断
-  let memPct = null;
-  if (host.memTotalBytes && host.memAvailableBytes !== null && host.memAvailableBytes !== undefined) {
-    memPct = 100 * (host.memTotalBytes - host.memAvailableBytes) / host.memTotalBytes;
-  }
-  const rootDisk = disks.length ? disks[0] : null;
-
-  $('status-kpis').innerHTML = [
-    kpiHtml('CPU 占用', fmtPercent(host.cpuBusyPercent),
-            host.cpus ? host.cpus + ' 核 · 负载 ' + (host.load1 === null || host.load1 === undefined ? '—' : host.load1) : '',
-            levelOf(host.cpuBusyPercent, 70, 90)),
-    kpiHtml('内存', fmtPercent(memPct),
-            host.memTotalBytes ? fmtBytes(host.memTotalBytes - (host.memAvailableBytes || 0)) + ' / ' + fmtBytes(host.memTotalBytes) : '',
-            levelOf(memPct, 80, 92)),
-    kpiHtml('系统盘', rootDisk ? fmtPercent(rootDisk.usedPercent) : '—',
-            rootDisk ? '剩余 ' + fmtBytes(rootDisk.freeBytes) : '',
-            rootDisk ? levelOf(rootDisk.usedPercent, 75, 90) : ''),
-    kpiHtml('数据库', db.up ? '正常' : '不可用',
-            db.up ? '响应 ' + db.latencyMs + ' ms' : String(db.error || ''),
-            db.up ? levelOf(db.latencyMs, 200, 1000) : ' is-bad'),
-  ].join('');
-
-  $('status-host').innerHTML = rowsHtml([
-    ['系统', host.os || '—'],
-    ['架构', host.arch || '—'],
-    ['CPU 核数', host.cpus || '—'],
-    ['1 分钟负载', host.load1 === null || host.load1 === undefined ? '—（非 Linux 拿不到）' : host.load1],
-    ['内存', host.memTotalBytes ? fmtBytes(host.memTotalBytes - (host.memAvailableBytes || 0)) + ' / ' + fmtBytes(host.memTotalBytes) : '—'],
-    ['Swap', host.swap && host.swap.totalBytes ? fmtBytes(host.swap.totalBytes - (host.swap.freeBytes || 0)) + ' / ' + fmtBytes(host.swap.totalBytes) : '未启用'],
-    ['开机至今', fmtDuration(host.uptimeSeconds)],
-  ]);
-
-  $('status-app').innerHTML = rowsHtml([
-    ['版本', jvm.appVersion || '—'],
-    ['Java', jvm.javaVersion || '—'],
-    ['已运行', fmtDuration(jvm.uptimeSeconds)],
-    ['启动于', jvm.startedAt ? new Date(jvm.startedAt).toLocaleString('zh-CN') : '—'],
-    ['堆内存', fmtBytes(jvm.heapUsedBytes) + (jvm.heapMaxBytes ? ' / ' + fmtBytes(jvm.heapMaxBytes) : ' / 未限制')],
-    ['堆外内存', fmtBytes(jvm.nonHeapUsedBytes)],
-    ['线程', (jvm.threads || '—') + '（峰值 ' + (jvm.threadsPeak || '—') + '）'],
-  ]);
-
-  const counts = db.counts || {};
-  $('status-db').innerHTML = rowsHtml([
-    ['连接', db.up ? '正常' : '不可用'],
-    ['响应时间', db.up ? db.latencyMs + ' ms' : '—'],
-    ['版本', db.product || '—'],
-    ['文章', counts.posts === null || counts.posts === undefined ? '—' : counts.posts],
-    ['用户', counts.users === null || counts.users === undefined ? '—' : counts.users],
-    ['照片', counts.photos === null || counts.photos === undefined ? '—' : counts.photos],
-    ['评论', counts.comments === null || counts.comments === undefined ? '—' : counts.comments],
-  ]);
-
-  $('status-disk').innerHTML = disks.length ? disks.map(barHtml).join('')
-    : '<p class="section-hint">拿不到磁盘信息。</p>';
-}
-
-async function refreshStatus() {
-  const err = $('status-error');
-  try {
-    const s = await api('/status');
-    err.hidden = true;
-    renderStatus(s);
-  } catch (e) {
-    // 接口挂了也别把上一屏清空：留着旧数据 + 一行提示，比一片空白有用
-    err.hidden = false;
-    err.textContent = '取运行状态失败：' + (e && e.message ? e.message : e);
-  }
-}
-
-function loadStatus() {
-  refreshStatus();
-  stopStatusPolling();
-  statusTimer = setInterval(() => {
-    // 切到别的视图就停：后台标签常年开着，没人看还打接口是白费
-    if ($('status-view').hidden) { stopStatusPolling(); return; }
-    refreshStatus();
-  }, STATUS_POLL_MS);
-}
-
-function stopStatusPolling() {
-  if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
-}
-
-$('status-refresh').addEventListener('click', refreshStatus);

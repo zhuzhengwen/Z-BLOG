@@ -1,4 +1,4 @@
-package com.zblog.admin;
+package com.zblog.api;
 
 import com.zblog.domain.User;
 import com.zblog.repo.UserRepository;
@@ -15,11 +15,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** 运行状态：权限边界 + 各块字段齐不齐 */
+/** 存活探测：公开可读、真的连了数据库、不泄露内部信息 */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-class StatusControllerTest {
+class HealthControllerTest {
 
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
@@ -35,36 +35,6 @@ class StatusControllerTest {
             owner.setPasswordHash("$2a$10$notarealhash");
             users.save(owner);
         }
-    }
-
-    @Test
-    @DisplayName("主机指标不对外：未登录拿不到运行状态")
-    void anonymousBlocked() throws Exception {
-        mvc.perform(get("/api/admin/status")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    @DisplayName("站长可读：主机 / JVM / 数据库 / 磁盘四块都在")
-    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
-    void ownerReadsSnapshot() throws Exception {
-        mvc.perform(get("/api/admin/status"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.at").isNumber())
-                // 主机：CPU 核数任何平台都拿得到；负载/内存在非 Linux 上可以是 null
-                .andExpect(jsonPath("$.host.cpus").isNumber())
-                .andExpect(jsonPath("$.host.os").isString())
-                // JVM：这几个是 JDK 自带的，跨平台都有
-                .andExpect(jsonPath("$.jvm.javaVersion").isString())
-                .andExpect(jsonPath("$.jvm.uptimeSeconds").isNumber())
-                .andExpect(jsonPath("$.jvm.heapUsedBytes").isNumber())
-                .andExpect(jsonPath("$.jvm.threads").isNumber())
-                // 数据库：测试跑在 H2 上，照样该是通的
-                .andExpect(jsonPath("$.db.up").value(true))
-                .andExpect(jsonPath("$.db.latencyMs").isNumber())
-                .andExpect(jsonPath("$.db.counts.posts").isNumber())
-                // 磁盘：至少报出系统盘
-                .andExpect(jsonPath("$.disk[0].totalBytes").isNumber())
-                .andExpect(jsonPath("$.disk[0].usedPercent").isNumber());
     }
 
     @Test

@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%2318181b'/%3E%3Ctext%20x='16'%20y='23'%20font-size='19'%20font-weight='700'%20text-anchor='middle'%20fill='white'%20font-family='Georgia,serif'%3EZ%3C/text%3E%3C/svg%3E">
   <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
        写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
-  <link rel="stylesheet" href="/admin/admin.css?v=20260916a">
+  <link rel="stylesheet" href="/admin/admin.css?v=20260908b">
   <link rel="stylesheet" href="../css/vendor/hljs-github-dark.min.css">
 </head>
 <body>
@@ -576,59 +576,6 @@
     </form>
   </main>
 
-  <!-- ── 运行状态 ──────────────────────────────────────────────
-       进程内采到的「此刻」的数：主机、应用、数据库、磁盘。
-       历史曲线和宕机判定不在这儿 —— 那要靠机器上另跑的 Uptime Kuma，
-       因为这一页本身就跑在被监控的进程里，服务挂了它也打不开。 -->
-  <main id="status-view" class="container" hidden>
-    <div class="toolbar">
-      <div class="toolbar__text">
-        <h2 class="section-title">运行状态</h2>
-        <p class="section-hint">
-          服务器和博客此刻的运行情况，进这一页就开始每 5 秒刷一次。
-          CPU 占用要两次采样才算得出，所以第一次显示「—」，下一次刷新才有数。
-        </p>
-      </div>
-      <button class="btn" id="status-refresh" type="button">立即刷新</button>
-    </div>
-
-    <p class="status-note" id="status-error" hidden></p>
-
-    <!-- 四个关键数：一眼扫过去就知道有没有事 -->
-    <div class="status-kpis" id="status-kpis"></div>
-
-    <div class="status-cards">
-      <section class="card status-card">
-        <h3 class="status-card__title">主机</h3>
-        <dl class="status-list" id="status-host"></dl>
-      </section>
-
-      <section class="card status-card">
-        <h3 class="status-card__title">博客服务</h3>
-        <dl class="status-list" id="status-app"></dl>
-      </section>
-
-      <section class="card status-card">
-        <h3 class="status-card__title">数据库</h3>
-        <dl class="status-list" id="status-db"></dl>
-      </section>
-
-      <!-- 磁盘横跨整行：进度条窄了看不出比例，另外将来多挂一块盘也放得下 -->
-      <section class="card status-card status-card--wide">
-        <h3 class="status-card__title">磁盘</h3>
-        <div id="status-disk"></div>
-      </section>
-    </div>
-
-    <p class="status-foot">
-      这一页看的是「此刻」，而且它跑在博客进程里 ——
-      <b>服务真挂了这一页也打不开</b>，宕机判定得靠另一个独立进程。
-      历史在线率、宕机记录和证书到期提醒交给 Uptime Kuma，
-      装法和要加哪几条监控见仓库里的 <code>deploy/ubuntu/uptime-kuma.sh</code>；
-      它默认只绑在本机 3001 端口，对外地址取决于你怎么挂（子域名或 SSH 隧道）。
-    </p>
-  </main>
-
   <main id="beian-view" class="container" hidden>
     <div class="toolbar">
       <div class="toolbar__text">
@@ -884,6 +831,6 @@
 <script src="/js/icons.js?v=20260829e"></script>
 <!-- 模块注册表：门户和后台共用同一份，决定每个应用能配什么 -->
 <script src="/js/modules.js?v=20260913o"></script>
-<script src="/admin/admin.js?v=20260916a"></script>
+<script src="/admin/admin.js?v=20260908a"></script>
 </body>
 </html>

@@ -90,6 +90,8 @@ cat <<EOF
   3) 证书到期          上面两条打开 "Certificate Expiry Notification" 即可
   4) 数据库端口        TCP Port     127.0.0.1:5432              120s
   5) 博客进程端口      TCP Port     127.0.0.1:8080              60s
+  6) 监控服务本身      HTTP(s)      https://status.你的域名/ping  120s
+     └ 独立监控服务也会挂，挂了就没人报主机指标了，顺手盯一条。
 
 告警按需在 Settings → Notifications 里加（邮件/Webhook/Telegram 等），
 这一轮没配，Kuma 默认只在面板上标红。
