@@ -381,28 +381,9 @@
       }, 170);
     };
 
-    /* 5b. 主题切换：从按钮位置圆形扩散揭示新主题 */
-    const origToggle = App.prototype._toggleTheme;
-    App.prototype._toggleTheme = function () {
-      const btn = document.getElementById('themeToggle');
-      if (REDUCED || !document.startViewTransition || !btn) {
-        origToggle.call(this);
-        return;
-      }
-      const r = btn.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const maxR = Math.hypot(
-        Math.max(cx, window.innerWidth - cx),
-        Math.max(cy, window.innerHeight - cy));
-      const vt = document.startViewTransition(() => origToggle.call(this));
-      vt.ready.then(() => {
-        document.documentElement.animate(
-          { clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${maxR + 40}px at ${cx}px ${cy}px)`] },
-          { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' }
-        );
-      }).catch(() => {});
-    };
+    /* 5b. 主题切换不加过渡：明暗直接换。
+       原来从按钮位置做圆形扩散揭示（View Transitions），半秒多的动画每次切换
+       都要等，来回切更明显 —— 按需要去掉了，_toggleTheme 保持原样不包装。 */
   }
 
   /* ══ 6. 启动 ════════════════════════════════════════════ */

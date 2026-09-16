@@ -1125,7 +1125,12 @@
 
   function toggleTheme() {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
+    // 明暗直接换：切的这一帧掐掉全站过渡，免得颜色一条条淡过去（见 style.css 33.13）
+    const html = document.documentElement;
+    html.classList.add('theme-instant');
+    html.setAttribute('data-theme', next);
+    void html.offsetWidth;
+    html.classList.remove('theme-instant');
     // 和 blog.html 共用这个键，切一次到处生效
     try { localStorage.setItem('zblog-theme', next); } catch (e) { /* 隐私模式 */ }
     renderThemeBtn();

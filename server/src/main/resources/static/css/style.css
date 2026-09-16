@@ -2533,14 +2533,16 @@ html[data-view="post"] .post-comments { padding: 24px 64px 36px; }
 .backtop-arrow { font-size: 17px; font-weight: 800; line-height: 1; }
 
 
-/* ── 33.13 主题切换圆形揭示（View Transitions）───────────── */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+/* ── 33.13 切主题的那一帧不要任何过渡 ─────────────────────
+   hover 用的那批颜色过渡在换主题时会一起淡，页面底又是瞬间换的，
+   两者错开看着就像擦除动画。切换时给 <html> 挂上这个类、落地后摘掉，
+   过渡只在这一帧失效，hover 反馈不受影响。 */
+.theme-instant,
+.theme-instant *,
+.theme-instant *::before,
+.theme-instant *::after {
+  transition: none !important;
 }
-::view-transition-old(root) { z-index: 1; }
-::view-transition-new(root) { z-index: 2147483646; }
 
 
 /* ── 33.14 其他细节打磨 ──────────────────────────────────── */

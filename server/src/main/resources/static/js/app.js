@@ -163,6 +163,9 @@ class App {
 
   _applyTheme(theme) {
     const html = document.documentElement;
+    /* 明暗直接换，不要过渡：先掐掉全站过渡，改完强制一次重排把新色值落地，
+       再把类摘掉 —— 过渡只在这一帧失效，hover 反馈照常。 */
+    html.classList.add('theme-instant');
     const hljsLight = document.getElementById('hljsLight');
     const hljsDark  = document.getElementById('hljsDark');
     if (theme === 'dark') {
@@ -174,6 +177,8 @@ class App {
       if (hljsLight) hljsLight.disabled = false;
       if (hljsDark)  hljsDark.disabled  = true;
     }
+    void html.offsetWidth;          // 强制重排：新色值在"无过渡"状态下落地
+    html.classList.remove('theme-instant');
   }
 
   _toggleTheme() {
