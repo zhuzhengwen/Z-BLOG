@@ -86,7 +86,17 @@
             </view>
           </view>
         </view>
-        <text class="group-hint">改主题色会影响底部 tab 栏；部分页面的颜色写死在样式里，下个版本再统一。</text>
+        <text class="group-hint">主题色会贯穿全站：按钮、链接、选中态、底部 tab 都跟着变。深色模式下会自动提亮，保证在暗底上看得清。</text>
+
+        <!-- 外观：跟随系统，不给开关——多一个和系统打架的设置只会更糟 -->
+        <text class="group-label">外观</text>
+        <view class="group">
+          <view class="item item--last">
+            <text class="item__title">深浅模式</text>
+            <text class="item__value item__value--dim">{{ dark ? '深色（跟随系统）' : '浅色（跟随系统）' }}</text>
+          </view>
+        </view>
+        <text class="group-hint">跟随系统设置自动切换，在手机的「显示与亮度」里更改。</text>
 
         <!-- 连接 -->
         <text class="group-label">连接</text>
@@ -131,7 +141,7 @@ import api from '../../utils/request.js'
 import { getServer, getLogin, logout } from '../../utils/auth.js'
 import { resetNotify } from '../../utils/notify.js'
 import { clearMe } from '../../utils/me.js'
-import { THEMES, getTheme, setTheme, setCustomTheme, hslToHex } from '../../utils/theme.js'
+import { THEMES, getTheme, setTheme, setCustomTheme, hslToHex, isDark } from '../../utils/theme.js'
 
 export default {
   data() {
@@ -145,6 +155,7 @@ export default {
       statusBarHeight: 20,
       themes: THEMES,
       themeName: getTheme().name,
+      dark: isDark(),   // 只用来在「外观」里如实显示当前深浅，不做开关
       currentPrimary: getTheme().primary,   // 预览色，色相条拖动时实时刷新
       huePos: 0,      // 0~1，色相条上小圆点的位置（用比例存，屏宽不同也不用重算）
       hueBarLeft: 0,  // 色相条左端相对屏幕的 x（拖动时算相对位置）
@@ -271,7 +282,7 @@ export default {
         title: '退出登录',
         content: '退出后需要重新输入账号密码。',
         confirmText: '退出',
-        confirmColor: '#dc2626',
+        confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           // 清干净再走，别把上一位的资料/未读/轮询基线带给下一位登录者
@@ -294,9 +305,9 @@ export default {
 }
 
 .topbar {
-  background: #fff;
-  border-bottom: 1rpx solid $border;
-  padding-left: 20rpx; padding-right: 20rpx;
+  background: $surface;
+  border-bottom: 1rpx solid $hairline;
+  padding-left: 16rpx; padding-right: 16rpx;
   flex-shrink: 0;
 }
 .topbar__row {
@@ -318,7 +329,7 @@ export default {
 /* 账号卡 */
 .account {
   display: flex; flex-direction: row; align-items: center;
-  background: #fff; border: 1rpx solid $border; border-radius: $radius-lg;
+  background: $surface; border: 1rpx solid $border; border-radius: $radius-lg;
   padding: 30rpx 28rpx; gap: 22rpx;
 }
 .account__avatar {
@@ -327,7 +338,7 @@ export default {
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.account__letter { font-size: 44rpx; font-weight: 700; color: #fff; }
+.account__letter { font-size: 44rpx; font-weight: 700; color: $on-primary; }
 .account__info { flex: 1; display: flex; flex-direction: column; gap: 8rpx; min-width: 0; }
 .account__name { font-size: 32rpx; font-weight: 600; color: $ink; }
 .account__server {
@@ -350,7 +361,7 @@ export default {
   margin: 30rpx 32rpx 12rpx;
 }
 .group {
-  background: #fff; border: none; border-radius: 0;
+  background: $surface; border: none; border-radius: 0;
   overflow: hidden;
 }
 .group--pad { padding: 24rpx 32rpx; }
@@ -363,8 +374,8 @@ export default {
 }
 .theme-preview__swatch {
   width: 92rpx; height: 92rpx; border-radius: $radius-lg;
-  border: 4rpx solid #fff;
-  box-shadow: 0 8rpx 20rpx rgba(15, 23, 42, .12);
+  border: 4rpx solid $surface;
+  box-shadow: $shadow-md;
   flex-shrink: 0;
 }
 .theme-preview__meta { flex: 1; display: flex; flex-direction: column; gap: 6rpx; min-width: 0; }
@@ -399,7 +410,7 @@ export default {
   position: absolute; top: 50%;
   width: 52rpx; height: 52rpx; border-radius: 50%;
   transform: translate(-50%, -50%);
-  border: 4rpx solid #fff;
+  border: 4rpx solid $surface;
   box-shadow: 0 4rpx 12rpx rgba(15, 23, 42, .18);
   pointer-events: none;
 }
@@ -411,8 +422,8 @@ export default {
 .swatch__dot {
   width: 76rpx; height: 76rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 6rpx 16rpx rgba(15, 23, 42, .15);
-  border: 4rpx solid #fff;
+  box-shadow: $shadow-sm;
+  border: 4rpx solid $surface;
   outline: 2rpx solid transparent;
   transition: outline-color .15s;
 }
@@ -422,7 +433,7 @@ export default {
 .swatch--on .swatch__label { color: $ink; font-weight: 600; }
 .item {
   display: flex; flex-direction: row; align-items: center;
-  padding: 28rpx 32rpx; border-bottom: 1rpx solid #f0f2f5;
+  padding: 28rpx 32rpx; border-bottom: 1rpx solid $hairline;
   gap: 20rpx;
 }
 .item--last { border-bottom: none; }
@@ -433,7 +444,7 @@ export default {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .item__value--dim { color: $text-faint; }
-.pending-dot { display: inline-block; margin-right: 12rpx; background: #ef4444; color: #fff;
+.pending-dot { display: inline-block; margin-right: 12rpx; background: $like; color: #fff;
   font-size: 19rpx; min-width: 30rpx; height: 30rpx; line-height: 30rpx; text-align: center;
   border-radius: 15rpx; padding: 0 8rpx; }
 .group-hint {
@@ -445,7 +456,7 @@ export default {
 /* 退出 */
 .logout {
   height: 96rpx; border-radius: $radius-md;
-  background: #fff; border: 1rpx solid rgba(220, 38, 38, .25);
+  background: $surface; border: 1rpx solid rgba(220, 38, 38, .25);
   display: flex; align-items: center; justify-content: center;
   margin-top: 44rpx;
 }

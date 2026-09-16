@@ -145,7 +145,7 @@
 import api from '../../utils/request.js'
 import { getServer, getLogin } from '../../utils/auth.js'
 import { setCurrentChat } from '../../utils/store.js'
-import { chatTime } from '../../utils/format.js'
+import { chatTime, tapFeedback } from '../../utils/format.js'
 import { iconUri } from '../../utils/icons.js'
 
 const EMOJI_LIST = [
@@ -193,9 +193,9 @@ export default {
   },
   computed: {
     // 「＋」面板的简约线性图标（素净灰）
-    icAlbum()  { return iconUri('image', '#586a70') },
-    icCamera() { return iconUri('camera', '#586a70') },
-    icShake()  { return iconUri('zap', '#586a70') },
+    icAlbum()  { return iconUri('image', this.$tone('dim')) },
+    icCamera() { return iconUri('camera', this.$tone('dim')) },
+    icShake()  { return iconUri('zap', this.$tone('dim')) },
   },
   onLoad(query) {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
@@ -399,6 +399,7 @@ export default {
          所以连点两下第二下拿到的是空串，自然会返回；打字快的人也能一条接一条
          地发，不会因为上一条还在飞就被静悄悄吞掉。 */
       if (!body) return
+      tapFeedback()   // 发出去了给一下轻震，确认动作已生效
 
       const temp = {
         id: 'tmp-' + Date.now(),
@@ -539,7 +540,9 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #ededed; }
+/* 层级：页面底最暗 → 顶栏/输入栏是「面」 → 对方气泡再抬一档。
+   浅色下看着差别细微，暗色下正是靠这三档明度把界面分出前后关系。 */
+.page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 /* ── 窗口抖动动画 ─────────────────────────────────────── */
 @keyframes shake {
@@ -557,10 +560,10 @@ export default {
 .page--shake { animation: shake 0.5s ease-in-out; }
 
 /* ── 顶栏 ─────────────────────────────────────────────── */
-.topbar { background: #f7f7f7; border-bottom: 1rpx solid #dcdcdc; padding: 0 12rpx; flex-shrink: 0; }
+.topbar { background: $surface; border-bottom: 1rpx solid $hairline; padding: 0 16rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.nav-btn--press { background: #e8e8e8; }
+.nav-btn--press { background: $surface-2; }
 .nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
 .nav-btn__more { font-size: 40rpx; color: $ink; line-height: 1; margin-top: -12rpx; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink;
@@ -571,74 +574,80 @@ export default {
 .msgs__inner { padding: 28rpx 24rpx; display: flex; flex-direction: column; gap: 16rpx; }
 
 .loading, .hint { padding: 40rpx 0; text-align: center; }
-.loading__text, .hint__text { font-size: 24rpx; color: #9a9a9a; }
+.loading__text, .hint__text { font-size: 24rpx; color: $text-faint; }
 
 /* 时间分隔 */
 .time-sep { text-align: center; padding: 12rpx 0; }
-.time-sep__text { font-size: 22rpx; color: #b0b0b0; background: rgba(0,0,0,.04); padding: 4rpx 16rpx;
+.time-sep__text { font-size: 22rpx; color: $text-faint; background: $surface-2; padding: 4rpx 16rpx;
   border-radius: $radius-xs; }
 
 /* 「以下为新消息」分隔 */
 .unread-sep { display: flex; flex-direction: row; align-items: center; gap: 16rpx; padding: 8rpx 0; }
-.unread-sep::before, .unread-sep::after { content: ''; flex: 1; height: 1rpx; background: #d8d8d8; }
-.unread-sep__text { font-size: 21rpx; color: #a0a0a0; }
+.unread-sep::before, .unread-sep::after { content: ''; flex: 1; height: 1rpx; background: $border; }
+.unread-sep__text { font-size: 21rpx; color: $text-faint; }
 
 /* 系统消息（抖动提示） */
 .sys-msg { text-align: center; padding: 8rpx 0; }
-.sys-msg__text { font-size: 22rpx; color: #b0b0b0; }
+.sys-msg__text { font-size: 22rpx; color: $text-mute; }
 
 /* ── 消息行 ────────────────────────────────────────────── */
 .msg { display: flex; flex-direction: row; align-items: flex-start; gap: 16rpx; }
 .msg--mine { flex-direction: row-reverse; }
 
-.msg__avatar { width: 76rpx; height: 76rpx; border-radius: $radius-sm; background: #ccc; flex-shrink: 0; }
+.msg__avatar { width: 76rpx; height: 76rpx; border-radius: $radius-sm; background: $avatar-empty; flex-shrink: 0; }
 .msg__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 .msg__avatar--me { background: linear-gradient(135deg, #6b7cf0 0%, #3a48b8 100%); }
-.msg__avatar-letter { font-size: 34rpx; font-weight: 700; color: #fff; }
+.msg__avatar-letter { font-size: 34rpx; font-weight: 700; color: $on-primary; }
+/* 自己的头像底是一支固定靛蓝（用来和对方区分），不随主色翻转，
+   所以这里的字母要钉死白色，不能跟着 $on-primary 走。 */
+.msg__avatar--me .msg__avatar-letter { color: #fff; }
 
 .msg__body { max-width: 68%; display: flex; flex-direction: column; }
 .msg--mine .msg__body { align-items: flex-end; }
 
-.msg__nick { font-size: 21rpx; color: #999; margin-bottom: 4rpx; padding: 0 8rpx; }
+.msg__nick { font-size: 21rpx; color: $text-faint; margin-bottom: 4rpx; padding: 0 8rpx; }
 .msg__nick--mine { text-align: right; }
 
 /* ── 气泡 ──────────────────────────────────────────────── */
 .bubble { padding: 18rpx 24rpx; border-radius: $radius-md; }
-.bubble--peer { background: #ffffff; border: 1rpx solid #ececec; }
+.bubble--peer { background: $surface-elev; border: 1rpx solid $border; }
 .bubble--mine { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
 /* 乐观发送：请求还没回来的那条先淡着，落地后自动变实 */
 .bubble--pending { opacity: .55; }
 .bubble__text { font-size: 29rpx; color: $ink; line-height: 1.5; word-break: break-word; }
-.bubble__text--mine { color: #ffffff; }
+.bubble__text--mine { color: $on-primary; }
 
-.bubble--img { padding: 6rpx; border-radius: $radius-md; background: #fff; border: 1rpx solid #ececec; overflow: hidden; }
+.bubble--img { padding: 6rpx; border-radius: $radius-md; background: $surface-elev; border: 1rpx solid $border; overflow: hidden; }
 .bubble--mine-img { background: transparent; border: none; }
 .bubble__img { max-width: 400rpx; min-width: 120rpx; border-radius: $radius-sm; display: block; }
 
 .msg-end { height: 2rpx; }
 
 /* ── 输入栏 ────────────────────────────────────────────── */
-.composer { flex-shrink: 0; background: #f7f7f7; border-top: 1rpx solid #dcdcdc; padding: 16rpx 16rpx; }
+.composer { flex-shrink: 0; background: $surface; border-top: 1rpx solid $hairline; padding: 16rpx 16rpx; }
 .composer__row { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 
 .tool-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center;
   justify-content: center; flex-shrink: 0; }
-.tool-btn--press { background: #e8e8e8; }
+.tool-btn--press { background: $border; }
 .tool-btn__icon { font-size: 44rpx; line-height: 1; }
 
 .composer__input { flex: 1; height: 72rpx; padding: 0 20rpx; border-radius: $radius-sm;
-  background: #fff; font-size: 29rpx; color: $ink; }
-.ph { color: #b0b0b0; }
-.composer__send { padding: 0 28rpx; height: 72rpx; border-radius: $radius-sm; background: #d6d6d6;
+  background: $surface-2; font-size: 29rpx; color: $ink; }
+.ph { color: $text-mute; }
+.composer__send { padding: 0 28rpx; height: 72rpx; border-radius: $radius-sm; background: $surface-2;
+  transition: background $dur-base, transform $dur-fast $ease-out;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .composer__send--on { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
-  box-shadow: 0 6rpx 16rpx rgba(58, 72, 184, .30); }
-.composer__send--press { opacity: .85; }
-.composer__send-text { font-size: 28rpx; color: #fff; font-weight: 600; }
+  box-shadow: $shadow-key; }
+.composer__send--press { transform: scale(.94); }
+/* 未激活（输入为空）时按钮是浅灰底，白字会糊掉——弱化成静默字色 */
+.composer__send-text { font-size: 28rpx; color: $text-mute; font-weight: 600; }
+.composer__send--on .composer__send-text { color: $on-primary; }
 
 /* ── 表情面板 ──────────────────────────────────────────── */
-.panel { flex-shrink: 0; background: #f7f7f7; border-top: 1rpx solid #e8e8e8; }
+.panel { flex-shrink: 0; background: $surface; border-top: 1rpx solid $hairline; }
 .emoji-panel { height: 480rpx; }
 .emoji-scroll { height: 100%; }
 .emoji-grid { display: flex; flex-direction: row; flex-wrap: wrap; padding: 16rpx 8rpx; }
@@ -651,7 +660,7 @@ export default {
 .more-item { display: flex; flex-direction: column; align-items: center; gap: 12rpx; }
 .more-item--press { opacity: .7; }
 .more-item__icon-wrap { width: 110rpx; height: 110rpx; border-radius: $radius-lg;
-  background: #f2f3f7; display: flex; align-items: center; justify-content: center; }
+  background: $surface-press; display: flex; align-items: center; justify-content: center; }
 .more-item__ic { width: 46rpx; height: 46rpx; }
-.more-item__label { font-size: 22rpx; color: #666; }
+.more-item__label { font-size: 22rpx; color: $text-dim; }
 </style>

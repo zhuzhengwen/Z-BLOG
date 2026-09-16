@@ -10,7 +10,7 @@
         <view class="nav-btn"></view>
       </view>
       <view class="search">
-        <image class="search__icon-img" :src="ic('search', '#869aa1')" mode="widthFix" />
+        <image class="search__icon-img" :src="ic('search', $tone('faint'))" mode="widthFix" />
         <input class="search__input" v-model="keyword" placeholder="搜索用户名或昵称" placeholder-class="ph"
           confirm-type="search" @input="onKeyword" @confirm="doSearch" />
         <text v-if="keyword" class="search__clear" @click="clearKeyword">✕</text>
@@ -87,7 +87,7 @@ export default {
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() { this.loadPending() },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
@@ -166,7 +166,7 @@ export default {
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid $border; padding: 0 20rpx 18rpx; flex-shrink: 0; }
+.topbar { background: $surface; border-bottom: 1rpx solid $hairline; padding: 0 16rpx 18rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: $surface-2; }
@@ -184,12 +184,12 @@ export default {
 .body__inner { padding: 20rpx 24rpx; }
 
 .group-label { display: block; font-size: 23rpx; color: $text-faint; margin: 20rpx 8rpx 14rpx; }
-.group { background: #fff; border: 1rpx solid $border; border-radius: $radius-lg; overflow: hidden; }
+.group { background: $surface; border: 1rpx solid $border; border-radius: $radius-lg; overflow: hidden; }
 
 .avatar { width: 84rpx; height: 84rpx; border-radius: $radius-md; background: $avatar-empty; flex-shrink: 0; }
 .avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.avatar__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
+.avatar__letter { font-size: 38rpx; font-weight: 700; color: $on-primary; }
 
 .req { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
   padding: 22rpx 24rpx; border-bottom: 1rpx solid $surface-2; }
@@ -215,7 +215,7 @@ export default {
   box-shadow: 0 6rpx 16rpx rgba(58, 72, 184, .28); }
 .btn--ghost { background: $surface-2; border: 1rpx solid $border; }
 .btn__text { font-size: 24rpx; font-weight: 600; }
-.btn__text--primary { color: #fff; }
+.btn__text--primary { color: $on-primary; }
 .btn__text--ghost { color: $text-dim; }
 
 .tag { font-size: 23rpx; padding: 8rpx 20rpx; border-radius: $radius-pill; }

@@ -112,7 +112,7 @@ export default {
     this.load()
   },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
       if (!u) return ''
@@ -260,7 +260,7 @@ export default {
 /* 头像下的白色续接面：左侧放签名、右侧空出给上探的头像。
    高度只够干净托住头像，签名纵向居中，不留大片空白；封面到列表之间全程白底、不露灰。 */
 .headtail {
-  background: #fff;
+  background: $surface;
   min-height: 104rpx;
   display: flex; flex-direction: row; align-items: center;
   padding: 16rpx 200rpx 16rpx 40rpx; /* 右侧 200rpx 让位给上探的头像 */
@@ -272,11 +272,11 @@ export default {
   overflow: hidden;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
-.headtail__sign--empty { color: #aab6bc; }
+.headtail__sign--empty { color: $text-faint; }
 .cover__me-avatar {
   width: 140rpx; height: 140rpx; border-radius: $radius-lg;
   background: $avatar-empty; flex-shrink: 0;
-  border: 4rpx solid #fff;
+  border: 4rpx solid $surface;
   box-shadow: 0 4rpx 20rpx rgba(0,0,0,.15);
 }
 .cover__me-avatar--empty {
@@ -284,11 +284,11 @@ export default {
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
 }
 .cover__me-avatar--press { opacity: .8; }
-.cover__me-letter { font-size: 56rpx; font-weight: 700; color: #fff; }
+.cover__me-letter { font-size: 56rpx; font-weight: 700; color: $on-primary; }
 
 /* ── 骨架卡片（真卡片已抽成 moment-card 组件）──────────── */
 .card {
-  background: #fff; border: none; border-radius: 0;
+  background: $surface; border: none; border-radius: 0;
   margin: 0 0 8rpx; padding: 26rpx 32rpx; overflow: hidden;
 }
 .card__head { display: flex; flex-direction: row; align-items: center; gap: 16rpx; }
@@ -299,14 +299,14 @@ export default {
 .state { padding: 100rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: $surface; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
-.sk { position: relative; overflow: hidden; background: $avatar-empty; border-radius: $radius-xs; }
+.sk { position: relative; overflow: hidden; background: $skeleton; border-radius: $radius-xs; }
 .sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(90deg, transparent 0, $sheen 50%, transparent 100%);
   animation: skShimmer 1.4s ease-in-out infinite; }
 @keyframes skShimmer { to { transform: translateX(100%); } }
 .sk--avatar { width: 72rpx; height: 72rpx; border-radius: $radius-md; }

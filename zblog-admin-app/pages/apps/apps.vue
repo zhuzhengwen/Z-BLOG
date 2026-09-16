@@ -225,7 +225,7 @@ export default {
       return iconUri(name, color)
     },
     /** 选择器格子的图标：选中态描蓝，未选描灰 */
-    cellIcon(n) { return iconUri(n, this.form.icon === n ? this.$ink : '#586a70') },
+    cellIcon(n) { return iconUri(n, this.form.icon === n ? this.$ink : this.$tone('dim')) },
     pickIcon(n) { this.form.icon = n },
 
     async load() {
@@ -339,7 +339,7 @@ export default {
     remove() {
       uni.showModal({
         title: '删除应用', content: '确定删除「' + this.form.title + '」？删除后门户上就没有这个入口了。',
-        confirmText: '删除', confirmColor: '#dc2626',
+        confirmText: '删除', confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
@@ -363,7 +363,7 @@ export default {
 .page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: #fff; border-bottom: 1rpx solid $border; padding: 0 16rpx; }
+  background: $surface; border-bottom: 1rpx solid $hairline; padding: 0 16rpx; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: $surface-2; }
@@ -378,12 +378,12 @@ export default {
 
 .state { padding: 90rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
 .state__text { font-size: 26rpx; color: $text-faint; text-align: center; }
-.state__btn { padding: 14rpx 40rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
+.state__btn { padding: 14rpx 40rpx; border-radius: $radius-pill; background: $surface; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 25rpx; color: $primary; }
 
 .card { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  background: #fff; border: none; border-radius: 0; padding: 22rpx 32rpx; margin-bottom: 8rpx; }
+  background: $surface; border: none; border-radius: 0; padding: 22rpx 32rpx; margin-bottom: 8rpx; }
 .card--press { background: $surface-press; }
 .card__tile { width: 80rpx; height: 80rpx; border-radius: $radius-md; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; }
@@ -408,16 +408,16 @@ export default {
 .card__order { display: flex; flex-direction: column; gap: 8rpx; flex-shrink: 0; }
 .ord { width: 56rpx; height: 44rpx; border-radius: $radius-xs; background: $surface-2;
   display: flex; align-items: center; justify-content: center; }
-.ord--press { background: #dfe7e8; }
+.ord--press { background: $border; }
 .ord__t { font-size: 28rpx; color: $text-dim; line-height: 1; }
 
 /* 编辑面板 */
-.mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.4); z-index: 200; }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 201; background: #fff;
+.mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: $scrim; z-index: 200; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 201; background: $surface-elev;
   border-top-left-radius: 26rpx; border-top-right-radius: 26rpx; max-height: 84vh;
   display: flex; flex-direction: column; animation: sheetIn .25s ease both; }
 @keyframes sheetIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
-.sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 30rpx 18rpx; border-bottom: 1rpx solid $surface-2; }
+.sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 30rpx 18rpx; border-bottom: 1rpx solid $hairline; }
 .sheet__cancel { font-size: 27rpx; color: $text-faint; }
 .sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: $ink; }
 .sheet__save { font-size: 27rpx; color: $primary; font-weight: 600; }
@@ -427,24 +427,24 @@ export default {
    scroll-view 裁掉内容而非滚动）——那正是之前「拖不动、下半截够不到」的根因。 */
 .sheet__body { max-height: 76vh; padding: 8rpx 30rpx calc(30rpx + env(safe-area-inset-bottom)); }
 
-.label { display: block; font-size: 23rpx; color: #5c6f76; margin: 22rpx 2rpx 10rpx; }
+.label { display: block; font-size: 23rpx; color: $text-dim; margin: 22rpx 2rpx 10rpx; }
 .req { color: $danger; }
-.input { height: 84rpx; background: #f0f4f4; border-radius: $radius-sm; padding: 0 22rpx; font-size: 26rpx; color: $ink; box-sizing: border-box; width: 100%; }
-.ph { color: #a3b1b4; }
+.input { height: 84rpx; background: $surface-2; border-radius: $radius-sm; padding: 0 22rpx; font-size: 26rpx; color: $ink; box-sizing: border-box; width: 100%; }
+.ph { color: $text-faint; }
 
 .mods { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; }
-.mod { padding: 14rpx 30rpx; border-radius: $radius-sm; background: #eef3f3; border: 1rpx solid transparent; }
+.mod { padding: 14rpx 30rpx; border-radius: $radius-sm; background: $surface-2; border: 1rpx solid transparent; }
 .mod--press { opacity: .7; }
 .mod--on { background: rgba(var(--c-primary-rgb, 26, 26, 26),.1); border-color: rgba(var(--c-primary-rgb, 26, 26, 26),.4); }
-.mod__text { font-size: 25rpx; color: #586a70; }
+.mod__text { font-size: 25rpx; color: $text-dim; }
 .mod__text--on { color: $primary; font-weight: 600; }
 
 /* 图标选择器：一格一格点选，末尾留一个自定义框 */
 .icon-pick { }
-.icon-pick__grid { max-height: 300rpx; white-space: normal; background: #f0f4f4; border-radius: $radius-sm; padding: 12rpx; box-sizing: border-box; }
+.icon-pick__grid { max-height: 300rpx; white-space: normal; background: $surface-2; border-radius: $radius-sm; padding: 12rpx; box-sizing: border-box; }
 .icon-pick__cell { display: inline-flex; align-items: center; justify-content: center;
-  width: 76rpx; height: 76rpx; margin: 6rpx; border-radius: $radius-sm; background: #fff;
-  border: 1rpx solid #e4ebec; box-sizing: border-box; vertical-align: top; }
+  width: 76rpx; height: 76rpx; margin: 6rpx; border-radius: $radius-sm; background: $surface;
+  border: 1rpx solid $border; box-sizing: border-box; vertical-align: top; }
 .icon-pick__cell--press { opacity: .6; }
 .icon-pick__cell--on { border-color: $primary; background: rgba(var(--c-primary-rgb, 26, 26, 26),.1); }
 .icon-pick__img { width: 40rpx; height: 40rpx; }

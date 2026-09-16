@@ -160,7 +160,7 @@ export default {
     this.load()
   },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     absolute(iso) { return absoluteDate(iso) },
@@ -205,9 +205,9 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.page { height: 100vh; display: flex; flex-direction: column; background: #fff; }
+.page { height: 100vh; display: flex; flex-direction: column; background: $surface; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid $border; padding: 0 20rpx; flex-shrink: 0; }
+.topbar { background: $surface; border-bottom: 1rpx solid $hairline; padding: 0 16rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: $surface-2; }
@@ -231,11 +231,11 @@ export default {
 .meta__avatar { width: 68rpx; height: 68rpx; border-radius: $radius-md; background: $avatar-empty; }
 .meta__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.meta__letter { font-size: 28rpx; font-weight: 700; color: #fff; }
+.meta__letter { font-size: 28rpx; font-weight: 700; color: $on-primary; }
 .meta__col { display: flex; flex-direction: column; gap: 4rpx; flex: 1; min-width: 0; }
 .meta__author { font-size: 27rpx; color: $primary; font-weight: 600; }
 .meta__sub { display: flex; flex-direction: row; align-items: center; }
-.meta__gap { width: 2rpx; height: 20rpx; background: #d7dfe1; margin: 0 16rpx; }
+.meta__gap { width: 2rpx; height: 20rpx; background: $border; margin: 0 16rpx; }
 .meta__time, .meta__views { font-size: 22rpx; color: $text-faint; }
 
 .tags {
@@ -244,9 +244,9 @@ export default {
 }
 .tag { font-size: 22rpx; padding: 8rpx 20rpx; border-radius: $radius-pill; line-height: 1.4; }
 .tag--menu  { background: rgba(var(--c-primary-rgb, 26, 26, 26), .1); color: $primary; }
-.tag--label { background: #eef1f6; color: $text-dim; }
+.tag--label { background: $surface-2; color: $text-dim; }
 
-.divider { height: 1rpx; background: #eef0f4; margin: 44rpx 0 32rpx; }
+.divider { height: 1rpx; background: $surface-2; margin: 44rpx 0 32rpx; }
 
 /* 正文：字号 33rpx，行高 1.85，比之前更透气；rich-text 顶层就是一个 div，宽度顶满 */
 .content {
@@ -255,9 +255,9 @@ export default {
 }
 
 /* ── 点赞的人 ─────────────────────────────────────────── */
-.likers { margin-top: 56rpx; padding-top: 36rpx; border-top: 1rpx solid #eef0f4; }
+.likers { margin-top: 56rpx; padding-top: 36rpx; border-top: 1rpx solid $hairline; }
 .likers__head { display: flex; flex-direction: row; align-items: center; gap: 10rpx; margin-bottom: 22rpx; }
-.likers__ic { font-size: 26rpx; color: #ef4444; }
+.likers__ic { font-size: 26rpx; color: $like; }
 .likers__title { font-size: 27rpx; font-weight: 700; color: $ink; }
 .likers__count { font-size: 24rpx; color: $text-faint; }
 .likers__list { display: flex; flex-direction: row; flex-wrap: wrap; gap: 20rpx 28rpx; }
@@ -266,49 +266,49 @@ export default {
 .liker__avatar { width: 48rpx; height: 48rpx; border-radius: 50%; background: $avatar-empty; }
 .liker__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.liker__letter { font-size: 22rpx; font-weight: 700; color: #fff; }
+.liker__letter { font-size: 22rpx; font-weight: 700; color: $on-primary; }
 .liker__name { font-size: 25rpx; color: $text-dim; }
 
 /* ── 评论 ─────────────────────────────────────────────── */
-.comments { margin-top: 48rpx; padding-top: 36rpx; border-top: 1rpx solid #eef0f4; }
+.comments { margin-top: 48rpx; padding-top: 36rpx; border-top: 1rpx solid $hairline; }
 .comments__head { display: flex; flex-direction: row; align-items: baseline; gap: 12rpx; margin-bottom: 24rpx; }
 .comments__title { font-size: 27rpx; font-weight: 700; color: $ink; }
 .comments__count { font-size: 24rpx; color: $text-faint; }
 .comments__tip { padding: 30rpx 0; }
-.comments__tip-text { font-size: 25rpx; color: #a4b2b8; }
+.comments__tip-text { font-size: 25rpx; color: $text-faint; }
 
 .cmts { display: flex; flex-direction: column; gap: 32rpx; }
 .cmt { display: flex; flex-direction: row; gap: 18rpx; }
 .cmt__avatar { width: 60rpx; height: 60rpx; border-radius: 50%; background: $avatar-empty; flex-shrink: 0; }
 .cmt__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.cmt__letter { font-size: 24rpx; font-weight: 700; color: #fff; }
+.cmt__letter { font-size: 24rpx; font-weight: 700; color: $on-primary; }
 .cmt__main { flex: 1; min-width: 0; }
 .cmt__top { display: flex; flex-direction: row; align-items: center; gap: 14rpx; margin-bottom: 6rpx; }
 .cmt__name { font-size: 25rpx; font-weight: 600; color: $primary; }
-.cmt__time { font-size: 21rpx; color: #a4b2b8; }
-.cmt__body { display: block; font-size: 27rpx; color: #2b3a42; line-height: 1.7; word-break: break-word; }
+.cmt__time { font-size: 21rpx; color: $text-faint; }
+.cmt__body { display: block; font-size: 27rpx; color: $ink; line-height: 1.7; word-break: break-word; }
 
 /* 回复：整体缩进一块浅底 */
 .replies {
   margin-top: 16rpx; padding: 8rpx 18rpx;
-  background: #f6f8f9; border-radius: $radius-sm;
+  background: $surface-press; border-radius: $radius-sm;
   display: flex; flex-direction: column;
 }
 .reply { padding: 12rpx 0; }
-.reply + .reply { border-top: 1rpx solid #eceff1; }
+.reply + .reply { border-top: 1rpx solid $hairline; }
 .reply__row { display: flex; flex-direction: row; align-items: center; gap: 10rpx; margin-bottom: 4rpx; }
 .reply__name { font-size: 24rpx; font-weight: 600; color: $primary; }
 .reply__to { font-size: 21rpx; color: $text-faint; }
-.reply__body { display: block; font-size: 26rpx; color: #2b3a42; line-height: 1.65; word-break: break-word; }
-.reply__time { display: block; font-size: 20rpx; color: #a4b2b8; margin-top: 6rpx; }
+.reply__body { display: block; font-size: 26rpx; color: $ink; line-height: 1.65; word-break: break-word; }
+.reply__time { display: block; font-size: 20rpx; color: $text-faint; margin-top: 6rpx; }
 
 .tip { padding: 80rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: $text-faint; }
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: $surface; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 </style>

@@ -78,7 +78,7 @@ export default {
     this.loadMoments()
   },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     back() { uni.navigateBack() },
     initial(n) { return (n || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
@@ -151,24 +151,24 @@ export default {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .cover__me-sub { font-size: 23rpx; color: rgba(255,255,255,.92); text-shadow: 0 1rpx 6rpx rgba(0,0,0,.3); }
 .cover__me-avatar { width: 140rpx; height: 140rpx; border-radius: $radius-lg; background: $avatar-empty; flex-shrink: 0;
-  border: 4rpx solid #fff; box-shadow: 0 4rpx 20rpx rgba(0,0,0,.15); }
+  border: 4rpx solid $surface; box-shadow: 0 4rpx 20rpx rgba(0,0,0,.15); }
 .cover__me-avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.cover__me-letter { font-size: 56rpx; font-weight: 700; color: #fff; }
+.cover__me-letter { font-size: 56rpx; font-weight: 700; color: $on-primary; }
 
 /* 头像下的白色续接面：左侧签名、右侧空出给上探头像，高度只够干净托住头像 */
-.headtail { background: #fff; min-height: 104rpx;
+.headtail { background: $surface; min-height: 104rpx;
   display: flex; flex-direction: row; align-items: center;
   padding: 16rpx 200rpx 16rpx 40rpx; }
 .headtail__sign { flex: 1; min-width: 0; text-align: left;
   font-size: 25rpx; color: $text-dim; line-height: 1.5; overflow: hidden;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.headtail__sign--empty { color: #aab6bc; }
+.headtail__sign--empty { color: $text-faint; }
 
 /* ── 动态 ─────────────────────────────────────────────── */
 .feed-head { padding: 22rpx 32rpx 12rpx; }
 .feed-head__text { font-size: 27rpx; font-weight: 700; color: $ink; }
 
 .tip { padding: 50rpx 0; text-align: center; }
-.tip__text { font-size: 24rpx; color: #a4b2b8; }
+.tip__text { font-size: 24rpx; color: $text-faint; }
 </style>

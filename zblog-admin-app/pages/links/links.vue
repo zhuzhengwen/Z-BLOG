@@ -128,7 +128,7 @@ export default {
 .page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: #fff; border-bottom: 1rpx solid $border; padding: 0 16rpx; }
+  background: $surface; border-bottom: 1rpx solid $hairline; padding: 0 16rpx; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: $surface-2; }
@@ -142,21 +142,21 @@ export default {
 .state { padding: 110rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 18rpx; }
 .state__text { font-size: 27rpx; color: $text-dim; text-align: center; }
 .state__hint { font-size: 23rpx; color: $text-faint; text-align: center; line-height: 1.6; }
-.state__btn { padding: 14rpx 40rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
+.state__btn { padding: 14rpx 40rpx; border-radius: $radius-pill; background: $surface; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 25rpx; color: $primary; }
 
 .lk { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  background: #fff; border: none; border-radius: 0; padding: 22rpx 32rpx; margin-bottom: 8rpx; }
+  background: $surface; border: none; border-radius: 0; padding: 22rpx 32rpx; margin-bottom: 8rpx; }
 .lk--press { background: $surface-press; }
 .lk__ico { position: relative; width: 84rpx; height: 84rpx; border-radius: $radius-md; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.lk__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
+.lk__letter { font-size: 38rpx; font-weight: 700; color: $on-primary; }
 .lk__fav { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .lk__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .lk__name { font-size: 28rpx; font-weight: 600; color: $ink; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk__host { font-size: 22rpx; color: $text-faint; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lk__arrow { font-size: 34rpx; color: #bcc8ca; flex-shrink: 0; }
+.lk__arrow { font-size: 34rpx; color: $text-mute; flex-shrink: 0; }
 
 .footer { display: block; text-align: center; font-size: 22rpx; color: $text-faint; padding: 20rpx 0; }
 </style>

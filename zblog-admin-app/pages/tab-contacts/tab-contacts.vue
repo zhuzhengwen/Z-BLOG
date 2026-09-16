@@ -13,7 +13,7 @@
     <!-- 搜索：胶囊输入框，聚焦时描边跟主题色 -->
     <view class="subbar">
       <view class="search" :class="{ 'search--on': keyword }">
-        <image class="search__icon-img" :src="ic('search', keyword ? $ink : '#869aa1')" mode="widthFix" />
+        <image class="search__icon-img" :src="ic('search', keyword ? $ink : $tone('faint'))" mode="widthFix" />
         <input class="search__input" v-model="keyword" placeholder="搜索昵称、账号或简介"
           placeholder-class="ph" confirm-type="search" />
         <text v-if="keyword" class="search__clear" @click="clearKeyword">✕</text>
@@ -184,7 +184,7 @@ export default {
   },
   computed: {
     requests() { return store.requests },
-    plusIcon() { return iconUri('plus', '#ffffff') },
+    plusIcon() { return iconUri('plus', this.$ink) },
     /** 搜索词（小写），过滤和高亮都用它 */
     query() { return this.keyword.trim().toLowerCase() },
     pendingText() {
@@ -206,7 +206,7 @@ export default {
   },
   onShow() { startNotify(); this.load() },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
       if (!u) return ''
@@ -281,38 +281,28 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+// 本页沿用全站主色令牌（早前这里另起了一套本地别名，现已并回令牌）
 $brand:      $primary;
-$brand-deep: #000000;
-$brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
+$brand-deep: $primary-deep;
+$brand-tint: $primary-tint;
 
 .page {
   height: 100vh; display: flex; flex-direction: column;
   /* 顶部一抹淡靛底，再过渡回页面浅灰，让顶栏和列表之间有渐进而非硬切 */
   background:
-    linear-gradient(180deg, #eef0fb 0, $bg 240rpx),
+    linear-gradient(180deg, $primary-tint 0, $bg 240rpx),
     $bg;
 }
 
-/* ── 顶栏：大标题 + 副标题 + 加号钮 ────────────────────── */
-.topbar {
-  background: transparent;
-  padding: 0 28rpx 20rpx;
-  flex-shrink: 0;
-}
-.topbar__row {
-  display: flex; flex-direction: row; align-items: flex-end;
-  padding: 24rpx 4rpx 18rpx;
-}
-.topbar__title-wrap { flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
-.topbar__title    { font-size: 46rpx; font-weight: 800; color: $ink; letter-spacing: 1rpx; line-height: 1.1; }
-.topbar__sub      { font-size: 23rpx; color: #7a8891; }
-
+/* 顶栏动作按钮：与消息 tab 同一套（淡主色圆底 + 墨色图标），
+   两个 tab 的顶栏才像同一个 App 的两页。 */
 .icon-btn {
-  width: 76rpx; height: 76rpx; border-radius: $radius-lg;
-  background: $brand; box-shadow: 0 8rpx 18rpx rgba(var(--c-primary-rgb, 26, 26, 26), .35);
+  width: 72rpx; height: 72rpx; border-radius: 50%;
+  background: $primary-tint;
   display: flex; align-items: center; justify-content: center;
+  transition: transform $dur-fast $ease-out;
 }
-.icon-btn--press { opacity: .82; transform: scale(.96); }
+.icon-btn--press { transform: scale(.92); background: $surface-2; }
 .icon-btn__svg   { width: 40rpx; height: 40rpx; }
 
 /* 头像栏下的搜索条：白底头像栏 + 这条搜索，之间用页面浅底过渡 */
@@ -321,16 +311,16 @@ $brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
 /* 搜索：一颗浅底胶囊，聚焦时描边跟主题色 */
 .search {
   display: flex; flex-direction: row; align-items: center; gap: 14rpx;
-  background: #fff; border: 2rpx solid transparent;
+  background: $surface; border: 2rpx solid transparent;
   border-radius: $radius-lg; padding: 0 22rpx; height: 76rpx; margin: 0 4rpx;
-  box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, .05);
+  box-shadow: $shadow-sm;
   transition: border-color .15s;
 }
 .search--on { border-color: rgba(var(--c-primary-rgb, 26, 26, 26), .4); }
 .search__icon-img { width: 32rpx; height: 32rpx; flex-shrink: 0; }
 .search__input    { flex: 1; font-size: 27rpx; color: $ink; height: 76rpx; }
 .search__clear    { font-size: 26rpx; color: $text-faint; padding: 0 6rpx; }
-.ph { color: #a9b3ba; }
+.ph { color: $text-faint; }
 
 .list        { flex: 1; height: 0; }
 /* QQ 风：列表铺满整宽，白条之间靠浅底缝隙区隔 */
@@ -338,16 +328,16 @@ $brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
 
 /* ── 快捷入口：铺满整宽的白条（新的朋友 / 添加好友） ─────── */
 .quick {
-  background: #fff; overflow: hidden;
+  background: $surface; overflow: hidden;
   margin-bottom: 8rpx;
 }
 .quick__row {
   display: flex; flex-direction: row; align-items: center; gap: 20rpx;
   padding: 22rpx 28rpx 22rpx 32rpx;
-  border-bottom: 1rpx solid #f0f2f5;
+  border-bottom: 1rpx solid $hairline;
 }
 .quick__row--last  { border-bottom: none; }
-.quick__row--press { background: #f5f7fc; }
+.quick__row--press { background: $surface-press; }
 
 .quick__ic {
   position: relative; flex-shrink: 0;
@@ -362,7 +352,7 @@ $brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
 .quick__badge {
   position: absolute; top: -8rpx; right: -8rpx;
   min-width: 36rpx; height: 36rpx; padding: 0 10rpx; border-radius: $radius-md;
-  background: #ef4444; border: 3rpx solid #fff;
+  background: $like; border: 3rpx solid $surface;
   display: flex; align-items: center; justify-content: center;
 }
 .quick__badge-text { font-size: 20rpx; color: #fff; font-weight: 700; line-height: 1; }
@@ -374,12 +364,12 @@ $brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
 
 .quick__faces { display: flex; flex-direction: row; align-items: center; flex-shrink: 0; padding-right: 6rpx; }
 .quick__face  { width: 48rpx; height: 48rpx; border-radius: 50%; background: $avatar-empty;
-                border: 3rpx solid #fff; margin-left: -16rpx; }
+                border: 3rpx solid $surface; margin-left: -16rpx; }
 .quick__face--lead { margin-left: 0; }
 .quick__face--txt  { display: flex; align-items: center; justify-content: center; }
-.quick__face-l     { font-size: 22rpx; font-weight: 600; color: #fff; }
+.quick__face-l     { font-size: 22rpx; font-weight: 600; color: $on-primary; }
 
-.quick__arrow { font-size: 40rpx; color: #c8d0d3; margin-left: 4rpx; line-height: 1; }
+.quick__arrow { font-size: 40rpx; color: $text-mute; margin-left: 4rpx; line-height: 1; }
 
 /* ── 好友总数标签 ─────────────────────────────────────── */
 .sec__label-wrap {
@@ -413,7 +403,7 @@ $brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
 .sec__head-count { font-size: 21rpx; color: $text-faint; }
 
 .card {
-  background: #fff; overflow: hidden;
+  background: $surface; overflow: hidden;
   margin-bottom: 0;
 }
 .card--sk { padding: 6rpx 0; }
@@ -426,10 +416,10 @@ $brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
 }
 .row::after {
   content: ''; position: absolute; left: 142rpx; right: 0; bottom: 0;
-  height: 1rpx; background: #f0f2f5;
+  height: 1rpx; background: $surface-2;
 }
 .row:last-child::after { display: none; }
-.row--press     { background: #f5f7fc; }
+.row--press     { background: $surface-press; }
 
 /* 头像：圆角方形（不再是正圆） */
 .row__ava { position: relative; flex-shrink: 0; width: 88rpx; height: 88rpx; }
@@ -438,19 +428,19 @@ $brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
   background: $avatar-empty;
 }
 .avatar--empty { display: flex; align-items: center; justify-content: center; }
-.avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }
+.avatar__letter { font-size: 40rpx; font-weight: 700; color: $on-primary; }
 
 /* 在线绿点：头像右下角，白描边跟 QQ 一致 */
 .dot {
   position: absolute; right: -2rpx; bottom: -2rpx;
   width: 24rpx; height: 24rpx; border-radius: 50%;
-  background: #34c759; border: 4rpx solid #fff;
+  background: $online; border: 4rpx solid $surface;
 }
 
 /* 右侧网络状态 */
 .row__status { flex-shrink: 0; padding-left: 12rpx; }
-.row__status-text { font-size: 22rpx; color: #adbabc; }
-.row__status--on .row__status-text { color: #34c759; font-weight: 600; }
+.row__status-text { font-size: 22rpx; color: $text-mute; }
+.row__status--on .row__status-text { color: $online; font-weight: 600; }
 
 .row__mid  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .row__name {
@@ -466,7 +456,7 @@ $brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
   background: $brand-tint;
 }
 .row__count-num  { font-size: 24rpx; font-weight: 700; color: $brand-deep; line-height: 1; }
-.row__count-unit { font-size: 20rpx; color: #7a8891; line-height: 1; }
+.row__count-unit { font-size: 20rpx; color: $text-dim; line-height: 1; }
 
 /* ── 右侧 A-Z 索引条 ──────────────────────────────────── */
 .index {
@@ -474,10 +464,10 @@ $brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
   z-index: 20; display: flex; flex-direction: column; align-items: center;
   padding: 14rpx 6rpx; border-radius: $radius-lg;
   background: rgba(255, 255, 255, .78);
-  box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, .06);
+  box-shadow: $shadow-sm;
   transition: background .15s;
 }
-.index--on { background: #fff; }
+.index--on { background: $surface; }
 .index__item { width: 40rpx; display: flex; align-items: center; justify-content: center; }
 .index__text { font-size: 20rpx; font-weight: 600; color: $text-faint; line-height: 1; }
 .index__text--on {
@@ -498,17 +488,17 @@ $brand-tint: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text     { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; white-space: pre-line; }
-.state__btn      { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
+.state__btn      { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: $surface; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $brand; }
 
 .tip { padding: 90rpx 0; text-align: center; }
 .tip__text { font-size: 25rpx; color: $text-faint; }
 
-.sk { position: relative; overflow: hidden; background: #eef1f4; border-radius: $radius-xs; }
+.sk { position: relative; overflow: hidden; background: $skeleton; border-radius: $radius-xs; }
 .sk::after {
   content: ""; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(90deg, transparent 0, $sheen 50%, transparent 100%);
   animation: skShimmer 1.4s ease-in-out infinite;
 }
 @keyframes skShimmer { to { transform: translateX(100%); } }

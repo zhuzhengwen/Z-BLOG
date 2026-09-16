@@ -75,7 +75,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.appbar { background: #fff; flex-shrink: 0; }
+.appbar { background: $surface; flex-shrink: 0; border-bottom: 1rpx solid $hairline; }
 .appbar__row {
   display: flex; flex-direction: row; align-items: center;
   padding: 12rpx 28rpx 16rpx; gap: 20rpx;
@@ -83,18 +83,19 @@ export default {
 
 .appbar__ava-wrap {
   width: 84rpx; height: 84rpx; border-radius: 50%; flex-shrink: 0;
-  padding: 2rpx; background: linear-gradient(135deg, $primary, $primary);
+  padding: 2rpx; background: $grad-brand;
+  transition: transform $dur-fast $ease-out;
 }
-.appbar__ava-wrap--press { opacity: .8; }
-.appbar__ava { width: 100%; height: 100%; border-radius: 50%; background: $avatar-empty; display: block; border: 3rpx solid #fff; box-sizing: border-box; }
+.appbar__ava-wrap--press { transform: scale(.94); }
+.appbar__ava { width: 100%; height: 100%; border-radius: 50%; background: $avatar-empty; display: block; border: 3rpx solid $surface; box-sizing: border-box; }
 .appbar__ava--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.appbar__letter { font-size: 36rpx; font-weight: 700; color: #fff; }
+.appbar__letter { font-size: 36rpx; font-weight: 700; color: $on-primary; }
 
 .appbar__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .appbar__name { font-size: 34rpx; font-weight: 700; color: $ink; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .appbar__status { display: flex; flex-direction: row; align-items: center; gap: 10rpx; }
-.appbar__dot { width: 14rpx; height: 14rpx; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3rpx rgba(34,197,94,.18); }
+.appbar__dot { width: 14rpx; height: 14rpx; border-radius: 50%; background: $online; box-shadow: 0 0 0 3rpx rgba(var(--c-online-rgb, 34, 197, 94), .18); }
 .appbar__dot--off { background: $text-mute; box-shadow: none; }
 .appbar__status-text { font-size: 23rpx; color: $text-faint; }
 
@@ -105,6 +106,7 @@ export default {
 .appbar--floating {
   position: absolute; top: 0; left: 0; right: 0; z-index: 6;
   background: linear-gradient(180deg, rgba(0,0,0,.34) 0%, rgba(0,0,0,0) 100%);
+  border-bottom: 0;
 }
 .appbar--floating .appbar__name { color: #fff; text-shadow: 0 1rpx 6rpx rgba(0,0,0,.35); }
 .appbar--floating .appbar__status-text { color: rgba(255,255,255,.9); text-shadow: 0 1rpx 4rpx rgba(0,0,0,.3); }

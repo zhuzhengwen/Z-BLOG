@@ -9,39 +9,66 @@
     },
     {
       "path": "pages/tab-messages/tab-messages",
-      "style": { "navigationBarTitleText": "消息", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "消息",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/tab-contacts/tab-contacts",
-      "style": { "navigationBarTitleText": "通讯录", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "通讯录",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/tab-moments/tab-moments",
-      "style": { "navigationBarTitleText": "朋友圈", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "朋友圈",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/tab-me/tab-me",
-      "style": { "navigationBarTitleText": "我的", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "我的",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/chat/chat",
-      "style": { "navigationBarTitleText": "聊天", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "聊天",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/add-friend/add-friend",
-      "style": { "navigationBarTitleText": "添加好友", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "添加好友",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/user-profile/user-profile",
-      "style": { "navigationBarTitleText": "资料", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "资料",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/user-space/user-space",
-      "style": { "navigationBarTitleText": "空间", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "空间",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/article/article",
-      "style": { "navigationBarTitleText": "文章", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "文章",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/posts/posts",
@@ -104,31 +131,45 @@
       "path": "pages/webview/webview",
       "style": {
         "navigationBarTitleText": "",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black"
+        "navigationBarBackgroundColor": "@navBgColor",
+        "navigationBarTextStyle": "@navTxtStyle"
       }
     },
     {
       "path": "pages/users/users",
-      "style": { "navigationBarTitleText": "用户审核", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "用户审核",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/site-settings/site-settings",
-      "style": { "navigationBarTitleText": "站点设置", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "站点设置",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/apps/apps",
-      "style": { "navigationBarTitleText": "应用管理", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "应用管理",
+        "navigationStyle": "custom"
+      }
     },
     {
       "path": "pages/links/links",
-      "style": { "navigationBarTitleText": "收藏链接", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "收藏链接",
+        "navigationStyle": "custom"
+      }
     }
   ],
   "globalStyle": {
-    "navigationBarTextStyle": "black",
+    "navigationBarTextStyle": "@navTxtStyle",
     "navigationBarTitleText": "墨语",
-    "navigationBarBackgroundColor": "#ffffff",
-    "backgroundColor": "#f4f6f9"
-  }
+    "navigationBarBackgroundColor": "@navBgColor",
+    "backgroundColor": "@bgColor"
+  },
+  "darkmode": true,
+  "themeLocation": "theme.json"
 }

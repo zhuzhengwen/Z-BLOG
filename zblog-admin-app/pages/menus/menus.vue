@@ -142,7 +142,7 @@ export default {
     this.load()
   },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     blank() {
       return { id: null, title: '', icon: '', color: '64748b', kind: 'label', target: '', description: '', visible: true }
     },
@@ -258,7 +258,7 @@ export default {
         title: '删除菜单',
         content: `确定删除「${m.title}」？`,
         confirmText: '删除',
-        confirmColor: '#dc2626',
+        confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
@@ -279,8 +279,8 @@ export default {
 .page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .topbar {
-  background: #fff; border-bottom: 1rpx solid $border;
-  padding-left: 20rpx; padding-right: 20rpx; flex-shrink: 0;
+  background: $surface; border-bottom: 1rpx solid $hairline;
+  padding-left: 16rpx; padding-right: 16rpx; flex-shrink: 0;
 }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn {
@@ -298,7 +298,7 @@ export default {
 .hint { display: block; font-size: 22rpx; color: $text-faint; line-height: 1.6; margin: 20rpx 32rpx 16rpx; }
 
 .card {
-  background: #fff; border: none; border-radius: 0;
+  background: $surface; border: none; border-radius: 0;
   padding: 26rpx 32rpx; margin-bottom: 8rpx;
   box-shadow: none;
 }
@@ -322,15 +322,15 @@ export default {
 .state { padding: 120rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; }
-.state__btn { padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
+.state__btn { padding: 16rpx 44rpx; border-radius: $radius-pill; background: $surface; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
 /* ── 编辑面板 ─────────────────────────────────────────── */
-.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(15, 23, 42, .45); z-index: 60; }
+.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: $scrim; z-index: 60; }
 .sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
-  background: #fff;
+  background: $surface-elev;
   border-top-left-radius: 28rpx; border-top-right-radius: 28rpx;
   max-height: 82vh; display: flex; flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);

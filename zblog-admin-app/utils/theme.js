@@ -1,11 +1,16 @@
 /**
- * APP 主题色。
+ * APP 主题色 + 深色模式。
  *
- * 大部分页面的色值在样式里写死了（历史原因），这里做不到给整个 App 换皮。
- * 这个模块管的是「响应主题色的那批组件」——底部 tab 栏、以及后续新写的按主题色渲染的地方。
- * 用户在设置页选一个预设（或用色相拖条自定一个），写进本地存储；
- * App.vue 启动时读一次，之后组件通过 getTheme() 拿当前色，
- * 切换时全局广播事件让底 tab 立刻重绘。
+ * 用户在设置页选一个预设（或用色相拖条自定一个），写进本地存储。
+ * 取色走 getTheme()；真正「上色」走 applyThemeVars()——它把主色一族写成
+ * CSS 变量挂到根节点，样式里的 $primary/$primary-tint/$on-primary 全指向
+ * 这几个变量，所以换主题是整屏一起换，不是只换底 tab。
+ *
+ * app-plus 每个页面是独立 webview（各有各的 document），所以 main.js 里挂了
+ * 全局 mixin，每页 onLoad 都会再注入一次；切换主题时另有事件广播即时重绘。
+ *
+ * 深色由系统决定（prefers-color-scheme）：明暗两套色值在 App.vue，
+ * 主色则在这里按亮度自动提亮，免得「墨黑」放到暗底上直接消失。
  */
 
 // 老的键，只存预设名，兼容早前版本
@@ -58,6 +63,7 @@ export function setTheme(name) {
   const t = findByName(name)
   try { uni.setStorageSync(STORAGE_KEY_NAME, t.name) } catch (_) { /* 存储写失败当次会话仍可用 */ }
   try { uni.removeStorageSync(STORAGE_KEY_CUSTOM) } catch (_) { /* 没自定义就没得清 */ }
+  applyThemeVars(t)
   try { uni.$emit('theme:change', t) } catch (_) { /* 环境无事件总线也不炸 */ }
   return t
 }
@@ -74,6 +80,7 @@ export function setCustomTheme(hex) {
   const tint = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, .10)`
   const t = { name: 'custom', label: '自定义', primary, deep, tint }
   try { uni.setStorageSync(STORAGE_KEY_CUSTOM, { primary, deep, tint }) } catch (_) {}
+  applyThemeVars(t)
   try { uni.$emit('theme:change', t) } catch (_) {}
   return t
 }
@@ -131,4 +138,96 @@ export function hslToHex(h, s = 0.72, l = 0.5) {
   const g = hue2rgb(p, q, _h) * 255
   const b = hue2rgb(p, q, _h - 1 / 3) * 255
   return rgbToHex({ r, g, b })
+}
+
+// ── 深色模式 ────────────────────────────────────────────
+
+/**
+ * 当前系统是不是深色。
+ * 优先问 webview 自己的 matchMedia（App/H5 都在 webview 里跑，最准），
+ * 拿不到再退回 uni 的系统信息（osTheme/theme）。都拿不到当浅色。
+ */
+export function isDark() {
+  try {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches
+    }
+  } catch (_) { /* 无 window 的端走下面 */ }
+  try {
+    const info = uni.getSystemInfoSync()
+    return (info.osTheme || info.theme) === 'dark'
+  } catch (_) { return false }
+}
+
+// ── 运行时主题注入 ──────────────────────────────────────
+
+/**
+ * 把当前主题写成 CSS 变量挂到根节点上。
+ *
+ * 为什么需要：样式里的 $primary 编译成 var(--c-primary)，默认值在 App.vue，
+ * 是「墨黑/暗色蓝」这支固定色；用户在设置页挑的颜色以前只喂给了底 tab，
+ * 全站其实没变。这里把它写到 documentElement 的行内样式上——行内优先级
+ * 高于 App.vue 里的选择器，于是整屏（按钮、链接、选中态、淡底）一起跟着换。
+ *
+ * app-plus 里每个页面是独立 webview，各有各的 document，所以不能只在启动时
+ * 调一次：main.js 挂了个全局 mixin，每个页面 onLoad 都会再调一遍。
+ *
+ * 深色下会把主色提亮：墨黑这类深色直接放到暗背景上根本看不见。
+ */
+export function applyThemeVars(theme) {
+  const t = theme || getTheme()
+  if (!t || !t.primary) return
+  const dark = isDark()
+  const primary = dark ? forDark(t.primary) : t.primary
+  const rgb = hexToRgb(primary)
+  const deep = dark ? rgbToHex(darken(rgb, 0.16)) : (t.deep || rgbToHex(darken(rgb, 0.18)))
+  const vars = {
+    '--c-primary': primary,
+    '--c-primary-deep': deep,
+    '--c-primary-rgb': rgb.r + ', ' + rgb.g + ', ' + rgb.b,
+    '--c-primary-tint': 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', ' + (dark ? '.16' : '.10') + ')',
+    // 主色块上的前景：按主色亮度自动选黑或白，保证对比度够
+    '--c-on-primary': luminance(rgb) > 0.6 ? '#101418' : '#ffffff',
+  }
+  try {
+    const root = document.documentElement
+    Object.keys(vars).forEach(k => root.style.setProperty(k, vars[k]))
+  } catch (_) { /* 没有 DOM 的端（nvue/小程序）就退回 App.vue 的默认主色 */ }
+}
+
+/** 取当前生效的主色实际值（已按深色调整），给 JS 画图标用 */
+export function effectivePrimary() {
+  const t = getTheme()
+  return isDark() ? forDark(t.primary) : t.primary
+}
+
+/**
+ * 把一支颜色调整到「能放在暗背景上」：亮度不足就整体提亮到 L≈0.64，
+ * 纯黑/纯灰这种没有色相的，直接给回暗色默认蓝，免得提亮成一片死灰。
+ */
+function forDark(hex) {
+  const rgb = hexToRgb(normalizeHex(hex) || '#1a1a1a')
+  const { h, s, l } = rgbToHsl(rgb)
+  if (s < 0.12) return '#6e9bf8'          // 墨黑 / 石墨：暗色下换成暗色主题蓝
+  if (l >= 0.58) return normalizeHex(hex) // 本来就够亮，原样用
+  return hslToHex(h * 360, Math.max(s, 0.55), 0.64)
+}
+
+/** 相对亮度（粗算，够用来二选一挑前景色） */
+function luminance({ r, g, b }) {
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255
+}
+
+function rgbToHsl({ r, g, b }) {
+  const _r = r / 255, _g = g / 255, _b = b / 255
+  const max = Math.max(_r, _g, _b), min = Math.min(_r, _g, _b)
+  const l = (max + min) / 2
+  if (max === min) return { h: 0, s: 0, l }
+  const d = max - min
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  let h
+  if (max === _r) h = ((_g - _b) / d + (_g < _b ? 6 : 0)) / 6
+  else if (max === _g) h = ((_b - _r) / d + 2) / 6
+  else h = ((_r - _g) / d + 4) / 6
+  return { h, s, l }
 }

@@ -302,8 +302,8 @@ export default {
 .page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .topbar {
-  background: #fff; border-bottom: 1rpx solid $border;
-  padding-left: 20rpx; padding-right: 20rpx; flex-shrink: 0;
+  background: $surface; border-bottom: 1rpx solid $hairline;
+  padding-left: 16rpx; padding-right: 16rpx; flex-shrink: 0;
 }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn {
@@ -322,7 +322,7 @@ export default {
 
 .avatar-row {
   display: flex; flex-direction: row; align-items: center; gap: 24rpx;
-  background: #fff; border: none; border-radius: 0;
+  background: $surface; border: none; border-radius: 0;
   padding: 30rpx 32rpx;
 }
 .avatar { width: 120rpx; height: 120rpx; border-radius: 60rpx; background: $avatar-empty; flex-shrink: 0; }
@@ -330,7 +330,7 @@ export default {
   display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
 }
-.avatar__letter { font-size: 52rpx; font-weight: 700; color: #fff; }
+.avatar__letter { font-size: 52rpx; font-weight: 700; color: $on-primary; }
 .avatar-row__info { flex: 1; display: flex; flex-direction: column; gap: 16rpx; }
 .avatar-row__login { font-size: 30rpx; font-weight: 600; color: $ink; }
 .avatar-row__btn {
@@ -338,14 +338,14 @@ export default {
   padding: 12rpx 30rpx; border-radius: $radius-pill;
   background: $surface-2; border: 1rpx solid $border;
 }
-.avatar-row__btn--press { background: #e8edf4; }
+.avatar-row__btn--press { background: $surface-2; }
 .avatar-row__btn-text { font-size: 24rpx; color: $primary; }
 
 .group-label { display: block; font-size: 23rpx; color: $text-faint; margin: 28rpx 32rpx 12rpx; }
-.group { background: #fff; border: none; border-radius: 0; overflow: hidden; }
+.group { background: $surface; border: none; border-radius: 0; overflow: hidden; }
 .item {
   display: flex; flex-direction: row; align-items: center;
-  padding: 24rpx 32rpx; border-bottom: 1rpx solid #f0f2f5; gap: 20rpx;
+  padding: 24rpx 32rpx; border-bottom: 1rpx solid $hairline; gap: 20rpx;
 }
 .item--last { border-bottom: none; }
 .item__label { font-size: 27rpx; color: $ink; width: 150rpx; flex-shrink: 0; }
@@ -363,11 +363,11 @@ export default {
 
 /* 个人照片：方格网格，每行 4 个 */
 .photos { display: flex; flex-direction: row; flex-wrap: wrap; gap: 16rpx;
-  background: #fff; border: 1rpx solid $border; border-radius: $radius-lg; padding: 20rpx; }
+  background: $surface; border: 1rpx solid $border; border-radius: $radius-lg; padding: 20rpx; }
 .photos__cell { position: relative; width: calc((100% - 48rpx) / 4); aspect-ratio: 1 / 1; }
 .photos__img { width: 100%; height: 100%; border-radius: $radius-sm; background: $avatar-empty; }
 .photos__del { position: absolute; top: -10rpx; right: -10rpx; width: 36rpx; height: 36rpx;
-  border-radius: 50%; background: rgba(17, 24, 39, .78); border: 2rpx solid #fff;
+  border-radius: 50%; background: rgba(17, 24, 39, .78); border: 2rpx solid $surface;
   display: flex; align-items: center; justify-content: center; }
 .photos__del-x { font-size: 26rpx; color: #fff; line-height: 1; margin-top: -2rpx; }
 .photos__add { width: calc((100% - 48rpx) / 4); aspect-ratio: 1 / 1; border-radius: $radius-sm;
@@ -383,5 +383,5 @@ export default {
   display: flex; align-items: center; justify-content: center;
 }
 .save-btn--press { opacity: .88; }
-.save-btn__text { font-size: 30rpx; font-weight: 600; color: #fff; }
+.save-btn__text { font-size: 30rpx; font-weight: 600; color: $on-primary; }
 </style>

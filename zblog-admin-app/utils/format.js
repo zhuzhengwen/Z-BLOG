@@ -66,3 +66,13 @@ export function excerpt(markdown = '', maxLen = 60) {
 export function charCount(text = '') {
   return text.replace(/\s/g, '').length
 }
+
+/**
+ * 轻触反馈。
+ * 只用在「确实发生了状态切换」的动作上（切 tab、发出一条消息），
+ * 不要给普通列表点击加——每点一下都震会很烦。
+ * 系统关了震动或不支持时静默失败，不影响主流程。
+ */
+export function tapFeedback() {
+  try { uni.vibrateShort({ type: 'light' }) } catch (_) { /* 不支持就算了 */ }
+}

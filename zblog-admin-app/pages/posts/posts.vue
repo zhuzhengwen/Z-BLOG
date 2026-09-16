@@ -12,7 +12,7 @@
 
       <!-- 搜索 -->
       <view class="search">
-        <image class="search__icon-img" :src="ic('search', '#869aa1')" mode="widthFix" />
+        <image class="search__icon-img" :src="ic('search', $tone('faint'))" mode="widthFix" />
         <input
           class="search__input"
           v-model="keyword"
@@ -186,7 +186,7 @@ export default {
     this.reload()
   },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     relative(iso) { return relativeDate(iso) },
     excerptOf(post) { return excerpt(post.body || '', 50) },
 
@@ -316,7 +316,7 @@ export default {
         title: '删除文章',
         content: `确定删除《${post.title}》？\n此操作不可撤销，评论也会一并删除。`,
         confirmText: '删除',
-        confirmColor: '#dc2626',
+        confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           uni.showLoading({ title: '删除中…', mask: true })
@@ -347,9 +347,9 @@ export default {
 
 /* ── 顶栏 ─────────────────────────────────────────────── */
 .topbar {
-  background: #fff;
-  border-bottom: 1rpx solid $border;
-  padding-left: 32rpx; padding-right: 32rpx;
+  background: $surface;
+  border-bottom: 1rpx solid $hairline;
+  padding-left: 16rpx; padding-right: 16rpx;
   flex-shrink: 0;
 }
 .topbar__row {
@@ -395,7 +395,7 @@ export default {
 .list__inner { padding: 0; }
 
 .card {
-  background: #fff;
+  background: $surface;
   border: none;
   border-radius: 0;
   padding: 26rpx 32rpx;
@@ -453,12 +453,12 @@ export default {
 /* 骨架 */
 .sk {
   position: relative; overflow: hidden;
-  background: $avatar-empty; border-radius: $radius-xs; height: 26rpx;
+  background: $skeleton; border-radius: $radius-xs; height: 26rpx;
   margin-bottom: 16rpx;
 }
 .sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(90deg, transparent 0, $sheen 50%, transparent 100%);
   animation: skShimmer 1.4s ease-in-out infinite; }
 @keyframes skShimmer { to { transform: translateX(100%); } }
 .sk--title { width: 65%; height: 32rpx; }
@@ -475,7 +475,7 @@ export default {
 .state__btn {
   margin-top: 10rpx;
   padding: 16rpx 44rpx; border-radius: $radius-pill;
-  background: #fff; border: 1rpx solid $border;
+  background: $surface; border: 1rpx solid $border;
 }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
@@ -496,6 +496,6 @@ export default {
   z-index: 50;
 }
 .fab--press { opacity: .88; }
-.fab__icon { font-size: 32rpx; color: #fff; }
-.fab__text { font-size: 29rpx; font-weight: 600; color: #fff; }
+.fab__icon { font-size: 32rpx; color: $on-primary; }
+.fab__text { font-size: 29rpx; font-weight: 600; color: $on-primary; }
 </style>

@@ -146,7 +146,7 @@ export default {
     this.load()
   },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     back() { uni.navigateBack() },
     statusText(s) { return s === 'pending' ? '待审核' : s === 'rejected' ? '已驳回' : '' },
 
@@ -322,7 +322,7 @@ export default {
         title: '删除歌曲',
         content: '确定从歌单移除？文件本身还留在服务器上。',
         confirmText: '删除',
-        confirmColor: '#dc2626',
+        confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
@@ -349,7 +349,7 @@ export default {
 
     reject(t) {
       uni.showModal({
-        title: '驳回投稿', content: '驳回这条投稿？', confirmText: '驳回', confirmColor: '#dc2626',
+        title: '驳回投稿', content: '驳回这条投稿？', confirmText: '驳回', confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
@@ -369,7 +369,7 @@ export default {
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid $border; padding-left: 20rpx; padding-right: 20rpx; flex-shrink: 0; }
+.topbar { background: $surface; border-bottom: 1rpx solid $hairline; padding-left: 16rpx; padding-right: 16rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: $surface-2; }
@@ -383,7 +383,7 @@ export default {
 
 .switch-card {
   display: flex; flex-direction: row; align-items: center;
-  background: #fff; border: 1rpx solid $border; border-radius: $radius-md;
+  background: $surface; border: 1rpx solid $border; border-radius: $radius-md;
   padding: 22rpx 24rpx;
 }
 .switch-card__text { flex: 1; padding-right: 16rpx; }
@@ -396,11 +396,11 @@ export default {
 /* QQ 风：整宽白条，两边不留空；上下留 1rpx 线，pending 仍能用虚线表达 */
 .row {
   display: flex; flex-direction: row; align-items: center;
-  background: #fff; border: 1rpx solid #f0f2f5; border-left: none; border-right: none;
+  background: $surface; border: 1rpx solid $hairline; border-left: none; border-right: none;
   border-radius: 0; margin-bottom: 8rpx;
   padding: 18rpx 32rpx;
 }
-.row--pending { border-color: #c9d3d6; border-style: dashed; }
+.row--pending { border-color: $text-mute; border-style: dashed; }
 
 .ord { display: flex; flex-direction: column; align-items: center; width: 56rpx; flex-shrink: 0; }
 .ord__btn { width: 48rpx; height: 34rpx; display: flex; align-items: center; justify-content: center; }
@@ -422,14 +422,14 @@ export default {
 .info__artist { display: block; font-size: 23rpx; color: $text-faint; margin-top: 6rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .badge { font-size: 19rpx; padding: 3rpx 12rpx; border-radius: $radius-pill; margin-left: 12rpx; flex-shrink: 0; }
-.badge--pending { background: rgba(217, 119, 6, .12); color: #b45309; }
+.badge--pending { background: rgba(217, 119, 6, .12); color: $warn; }
 .badge--rejected { background: rgba(225, 29, 72, .1); color: #e11d48; }
 
-.row__more { padding: 0 6rpx 0 16rpx; font-size: 40rpx; color: #a7b4b9; line-height: 1; }
+.row__more { padding: 0 6rpx 0 16rpx; font-size: 40rpx; color: $text-faint; line-height: 1; }
 
 .review-head { display: flex; flex-direction: row; align-items: center; }
 .review-count {
-  font-size: 20rpx; color: #b45309; background: rgba(217, 119, 6, .12);
+  font-size: 20rpx; color: $warn; background: rgba(217, 119, 6, .12);
   border-radius: $radius-pill; padding: 2rpx 14rpx; margin: 30rpx 0 12rpx 12rpx;
 }
 
@@ -438,26 +438,26 @@ export default {
 .pill--ok { background: $primary; border-color: $primary; }
 .pill--press { opacity: .8; }
 .pill__text { font-size: 24rpx; }
-.pill__text--ok { color: #fff; }
+.pill__text--ok { color: $on-primary; }
 .pill__text--no { color: $text-dim; }
 
 .state { padding: 90rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
 .state--tight { padding: 44rpx 40rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; }
-.state__btn { padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
+.state__btn { padding: 16rpx 44rpx; border-radius: $radius-pill; background: $surface; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
 /* ── 编辑面板 ─────────────────────────────────────────── */
-.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(15, 23, 42, .45); z-index: 60; }
+.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: $scrim; z-index: 60; }
 .sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: #fff;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: $surface-elev;
   border-top-left-radius: 28rpx; border-top-right-radius: 28rpx;
   max-height: 82vh; display: flex; flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);
 }
-.sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 30rpx; border-bottom: 1rpx solid $surface-2; }
+.sheet__head { display: flex; flex-direction: row; align-items: center; padding: 26rpx 30rpx; border-bottom: 1rpx solid $hairline; }
 .sheet__title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 600; color: $ink; }
 .sheet__cancel { font-size: 27rpx; color: $text-dim; }
 .sheet__save { font-size: 27rpx; color: $primary; font-weight: 600; }

@@ -186,7 +186,7 @@ export default {
     reject(u) {
       uni.showModal({
         title: '拒绝账号', content: '拒绝后该用户无法登录，可稍后恢复。',
-        confirmText: '拒绝', confirmColor: '#dc2626',
+        confirmText: '拒绝', confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
@@ -239,7 +239,7 @@ export default {
 .page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: #fff; border-bottom: 1rpx solid $border; padding: 0 16rpx; }
+  background: $surface; border-bottom: 1rpx solid $hairline; padding: 0 16rpx; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; }
@@ -248,12 +248,12 @@ export default {
 .nav-btn__plus { font-size: 44rpx; color: $primary; line-height: 1; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
-.segment { display: flex; flex-direction: row; background: #eef2f7; border-radius: $radius-sm; padding: 5rpx; margin: 4rpx 6rpx 12rpx; }
+.segment { display: flex; flex-direction: row; background: $surface-2; border-radius: $radius-sm; padding: 5rpx; margin: 4rpx 6rpx 12rpx; }
 .segment__item { flex: 1; height: 56rpx; border-radius: $radius-xs; display: flex; align-items: center; justify-content: center; }
-.segment__item--on { background: #fff; box-shadow: 0 2rpx 8rpx rgba(15,23,42,.08); }
+.segment__item--on { background: $surface; box-shadow: 0 2rpx 8rpx rgba(15,23,42,.08); }
 .segment__text { font-size: 25rpx; color: $text-dim; display: flex; flex-direction: row; align-items: center; }
 .segment__text--on { color: $ink; font-weight: 600; }
-.segment__dot { margin-left: 8rpx; background: #ef4444; color: #fff; font-size: 18rpx;
+.segment__dot { margin-left: 8rpx; background: $like; color: #fff; font-size: 18rpx;
   min-width: 28rpx; height: 28rpx; border-radius: $radius-sm; padding: 0 6rpx;
   display: flex; align-items: center; justify-content: center; }
 
@@ -262,21 +262,21 @@ export default {
 
 .state { padding: 100rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 22rpx; }
 .state__text { font-size: 26rpx; color: $text-faint; text-align: center; }
-.state__btn { padding: 14rpx 40rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
+.state__btn { padding: 14rpx 40rpx; border-radius: $radius-pill; background: $surface; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 25rpx; color: $primary; }
 
 .card { display: flex; flex-direction: row; gap: 20rpx; align-items: flex-start;
-  background: #fff; border: 1rpx solid $border; border-radius: $radius-lg; padding: 26rpx 24rpx; margin-bottom: 16rpx; }
+  background: $surface; border: 1rpx solid $border; border-radius: $radius-lg; padding: 26rpx 24rpx; margin-bottom: 16rpx; }
 .card__avatar { width: 84rpx; height: 84rpx; border-radius: $radius-md; background: $avatar-empty; flex-shrink: 0; }
 .card__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.card__letter { font-size: 38rpx; font-weight: 700; color: #fff; }
+.card__letter { font-size: 38rpx; font-weight: 700; color: $on-primary; }
 .card__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .card__top { display: flex; flex-direction: row; align-items: center; gap: 14rpx; }
 .card__name { font-size: 29rpx; font-weight: 600; color: $ink; }
 .card__login { font-size: 23rpx; color: $text-faint; }
-.card__time { font-size: 21rpx; color: #adbabc; }
+.card__time { font-size: 21rpx; color: $text-mute; }
 
 .badge { padding: 4rpx 14rpx; border-radius: $radius-pill; }
 .badge__text { font-size: 19rpx; }
@@ -301,7 +301,7 @@ export default {
 
 /* 新建账号面板 */
 .mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.4); z-index: 200; }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 201; background: #fff;
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 201; background: $surface-elev;
   border-top-left-radius: 26rpx; border-top-right-radius: 26rpx; padding: 0 30rpx 30rpx;
   animation: sheetIn .25s ease both; }
 @keyframes sheetIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
@@ -309,9 +309,9 @@ export default {
 .sheet__cancel { font-size: 27rpx; color: $text-faint; }
 .sheet__title { flex: 1; text-align: center; font-size: 29rpx; font-weight: 600; color: $ink; }
 .sheet__save { font-size: 27rpx; color: $primary; font-weight: 600; }
-.label { display: block; font-size: 23rpx; color: #5c6f76; margin: 18rpx 2rpx 10rpx; }
-.input { height: 88rpx; background: #f0f4f4; border-radius: $radius-md; padding: 0 24rpx; font-size: 27rpx; color: $ink; }
-.ph { color: #a3b1b4; }
+.label { display: block; font-size: 23rpx; color: $text-dim; margin: 18rpx 2rpx 10rpx; }
+.input { height: 88rpx; background: $surface-2; border-radius: $radius-md; padding: 0 24rpx; font-size: 27rpx; color: $ink; }
+.ph { color: $text-faint; }
 .opt-row { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; }
 .opt-row__main { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
 .opt-row__title { font-size: 26rpx; font-weight: 600; color: $ink; }

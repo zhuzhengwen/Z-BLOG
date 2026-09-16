@@ -1,17 +1,14 @@
 <script>
 import { isLoggedIn } from './utils/auth.js'
 import { startNotify } from './utils/notify.js'
-import { getTheme } from './utils/theme.js'
+import { applyThemeVars } from './utils/theme.js'
 
 export default {
   onLaunch() {
     // Android 13+ 发通知要先要权限，best-effort 申请一次
     this.ensureNotifyPermission()
-    // 首次加载读一次存储里的主题色，广播给所有已挂载的组件（tab 栏等）
-    try {
-      const t = getTheme()
-      uni.$emit('theme:change', t)
-    } catch (_) { /* 环境不支持事件总线也不影响启动 */ }
+    // 读一次存储里的主题色，注入成 CSS 变量（各页 onLoad 还会各自再注一次）
+    applyThemeVars()
     // 首页固定是登录页；已经登录过就直接换成消息 tab（微信式首页）
     if (isLoggedIn()) {
       uni.reLaunch({ url: '/pages/tab-messages/tab-messages' })
@@ -62,16 +59,36 @@ export default {
 /* ── 全站配色令牌：明/暗两套，跟随系统深色自动切换 ──────────────
    uni.scss 里的 $ink/$bg/$surface… 都编译成 var(--c-x, 浅色兜底)，
    值在这里定义。改全站配色 = 改这两块。
-   暗色镜像 Web(博客/门户)暗色调，主色转蓝 #6e9bf8（与博客暗色一致）。
+   暗色镜像 Web(博客/门户)暗色调。
    兜底=浅色 hex：万一 app-plus 不继承 page 级变量，也只是回落浅色、不崩。
-   已知限制：JS 生成的图标色(iconUri/$ink 常量)不随系统深色翻转，待后续。 */
-page {
+
+   主色（--c-primary 一族）是唯一「会被运行时覆盖」的一组：用户在设置页挑的
+   主题色由 utils/theme.js#applyThemeVars() 写到 documentElement 上，优先级
+   高于这里的默认值 —— 换主题于是真的换全站，不再只换底 tab。
+   :root 与 page 两个选择器都写：app-plus / H5 / 小程序三端命中其一即可。 */
+:root, page {
   --c-bg: #eef2f3;          --c-surface: #ffffff;      --c-surface-2: #e9eff0;
+  --c-surface-rgb: 255, 255, 255;  /* 半透明底栏/浮层要按面色调透明度，单独留一支 */
+  --c-surface-elev: #ffffff;  /* 浮层/弹层：暗色下比 surface 亮一档，靠明度分层 */
   --c-surface-press: #f2f6f6; --c-border: #e2e9ea;     --c-avatar-empty: #e7edee;
+  --c-hairline: #eef1f2;    /* 卡内分隔线：比 border 更轻，只在列表内部用 */
   --c-ink: #16232b;         --c-text-dim: #566a71;     --c-text-faint: #869aa1;  --c-text-mute: #b9c6c8;
   --c-primary: #1a1a1a;     --c-primary-deep: #000000; --c-primary-rgb: 26, 26, 26;
   --c-primary-tint: rgba(26, 26, 26, .10);
+  --c-on-primary: #ffffff;  /* 主色块上的文字/图标；暗色下主色转亮，这里翻成深色 */
   --c-ok: #16a34a;          --c-warn: #d97706;         --c-danger: #dc2626;      --c-like: #ef4444;
+  --c-online: #22c55e;      --c-online-rgb: 34, 197, 94;  /* 在线绿：与 ok 语义不同，单列一支 */
+
+  /* 骨架屏：底色 + 扫光。暗色下白扫光要压到几乎不可见，否则整屏刺眼 */
+  --c-skeleton: #e7edee;    --c-sheen: rgba(255, 255, 255, .55);
+  /* 遮罩：抽屉 / 弹层背后压暗 */
+  --c-scrim: rgba(12, 22, 26, .42);
+
+  /* 高度阶梯：暗色里阴影几乎不可见，改用「更亮的面 + 描边」表达层级，
+     两套值因此不同；组件统一引 $shadow-sm/$shadow-md 就能自动适配 */
+  --e-1: 0 4rpx 18rpx rgba(15, 40, 45, .05);
+  --e-2: 0 10rpx 34rpx rgba(15, 40, 45, .10);
+  --e-up: 0 -4rpx 24rpx rgba(15, 23, 42, .05);
 
   background-color: var(--c-bg);
   color: var(--c-ink);
@@ -80,13 +97,25 @@ page {
 }
 
 @media (prefers-color-scheme: dark) {
-  page {
+  :root, page {
     --c-bg: #0e1013;        --c-surface: #16191f;      --c-surface-2: #1e222a;
+    --c-surface-rgb: 22, 25, 31;
+    --c-surface-elev: #1d2129;
     --c-surface-press: #262b34; --c-border: #2b303a;   --c-avatar-empty: #262b34;
+    --c-hairline: #23272f;
     --c-ink: #e8eaee;       --c-text-dim: #9aa2ad;     --c-text-faint: #6f7883;  --c-text-mute: #4c545e;
     --c-primary: #6e9bf8;   --c-primary-deep: #4f7fe0; --c-primary-rgb: 110, 155, 248;
     --c-primary-tint: rgba(110, 155, 248, .14);
+    --c-on-primary: #0e1013;
     --c-ok: #4ec78a;        --c-warn: #e0a45b;         --c-danger: #f0817f;      --c-like: #f56b6b;
+    --c-online: #4ec78a;    --c-online-rgb: 78, 199, 138;
+
+    --c-skeleton: #232831;  --c-sheen: rgba(255, 255, 255, .06);
+    --c-scrim: rgba(0, 0, 0, .62);
+
+    --e-1: 0 4rpx 18rpx rgba(0, 0, 0, .40);
+    --e-2: 0 10rpx 34rpx rgba(0, 0, 0, .55);
+    --e-up: 0 -4rpx 24rpx rgba(0, 0, 0, .45);
   }
 }
 

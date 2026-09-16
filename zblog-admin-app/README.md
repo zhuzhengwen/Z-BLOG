@@ -122,8 +122,30 @@ utils/auth.js     服务器地址 + 令牌的存取，登录/退出
 utils/request.js  带令牌的请求封装，401 自动踢回登录页；图片上传
 utils/me.js       「我的」共享状态：资料、是否站长、门户应用分组
 utils/markdown.js 预览用的极简 Markdown 渲染（正文一律转义，不执行 HTML）
-utils/format.js   相对时间、摘要、字数
+utils/format.js   相对时间、摘要、字数、轻触震动
+utils/theme.js    主题色 + 深色判断，把主色注入成 CSS 变量
+utils/icons.js    内联 SVG 图标 + 图标色阶（tone），深色自动翻转
 ```
+
+## 外观怎么改
+
+一句话：**颜色不要写死在页面里，改令牌**。
+
+```
+App.vue        明/暗两套色值（:root/page 两块）—— 换配色改这里
+uni.scss       令牌名 → CSS 变量的映射，页面里只写 $ink / $surface / $primary…
+theme.json     原生外壳（启动底色、系统导航栏）的明暗取值
+utils/theme.js 用户选的主题色 → 运行时写到根节点，覆盖 App.vue 的默认主色
+```
+
+- **深色跟随系统**，没有 App 内开关：再加一个和系统打架的设置只会更糟。
+- **主色一族是活的**：`$primary / $primary-deep / $primary-tint / $on-primary`
+  会被用户在设置页选的颜色覆盖，深色下还会自动提亮（墨黑放暗底上看不见）。
+  压在主色块上的文字一律用 `$on-primary`，它会按主色亮度自动黑白切换。
+- **脚本里取色走色阶**：`this.$tone('faint')` / `this.$icon('search', 'faint')`，
+  别在 JS 里写 hex —— 那批颜色 CSS 令牌够不到，写死就不会跟着深色翻转。
+- **固定色块上的白字例外**：红角标、彩色分类图标这些底色在明暗下都不变，
+  它们的前景就该老老实实写 `#fff`。
 
 ## 已知取舍
 

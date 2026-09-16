@@ -7,6 +7,9 @@
     "transformPx" : false,
     "app-plus" : {
         "usingComponents" : true,
+        "// darkmode" : "原生外壳跟随系统深色：状态栏文字、页面切换底色都按 theme.json 取值，暗色下不再闪白",
+        "darkmode" : true,
+        "themeLocation" : "theme.json",
         "splashscreen" : {
             "alwaysShowBeforeRender" : true,
             "waiting" : true,

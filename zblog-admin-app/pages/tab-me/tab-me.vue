@@ -295,7 +295,7 @@ export default {
       uni.showModal({
         title: '退出登录',
         content: '退出后需要重新输入账号密码。',
-        confirmText: '退出', confirmColor: '#dc2626',
+        confirmText: '退出', confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           // 缓存跟着账号走：换人前先抹掉，别把上一位的资料带过来
@@ -314,7 +314,7 @@ export default {
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid $border; padding: 0 32rpx; flex-shrink: 0; }
+.topbar { background: $surface; border-bottom: 1rpx solid $hairline; padding: 0 16rpx; flex-shrink: 0; }
 .topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0 18rpx; }
 .topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: $ink; }
 
@@ -322,22 +322,22 @@ export default {
 .body__inner { padding: 24rpx; }
 
 .profile { display: flex; flex-direction: row; align-items: center; gap: 24rpx;
-  background: #fff; border: 1rpx solid #e7eaf3; border-radius: $radius-lg; padding: 30rpx 26rpx; }
+  background: $surface; border: 1rpx solid $border; border-radius: $radius-lg; padding: 30rpx 26rpx; }
 .profile--press { background: $surface-press; }
 .profile__avatar { width: 128rpx; height: 128rpx; border-radius: $radius-xl; background: $avatar-empty; flex-shrink: 0; }
 .profile__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.profile__letter { font-size: 56rpx; font-weight: 700; color: #fff; }
+.profile__letter { font-size: 56rpx; font-weight: 700; color: $on-primary; }
 .profile__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
 .profile__name { font-size: 34rpx; font-weight: 700; color: $ink; }
 .profile__id { font-size: 24rpx; color: $text-faint; }
 .profile__blog { font-size: 23rpx; color: $primary; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.profile__arrow { font-size: 44rpx; color: #bcc8ca; }
+.profile__arrow { font-size: 44rpx; color: $text-mute; }
 
 /* ── 折叠分组：一张白卡，头部当点击区。收起时只有头部一行 ───── */
 .fold {
-  background: #fff;
-  border: 1rpx solid #e7eaf3;
+  background: $surface;
+  border: 1rpx solid $border;
   border-radius: $radius-lg;
   overflow: hidden;
   margin-top: 18rpx;
@@ -349,7 +349,7 @@ export default {
   padding: 26rpx 26rpx;
   gap: 14rpx;
 }
-.fold__head--press { background: #f5f7fc; }
+.fold__head--press { background: $surface-press; }
 .fold__head--flat  { padding: 26rpx 26rpx; }
 
 .fold__title { flex: 1; font-size: 28rpx; font-weight: 600; color: $ink; }
@@ -357,7 +357,7 @@ export default {
 
 .fold__count {
   min-width: 40rpx; height: 36rpx; padding: 0 12rpx; border-radius: $radius-md;
-  background: #f0f2f8; color: #7a8891;
+  background: $surface-press; color: $text-dim;
   font-size: 20rpx; font-weight: 600; line-height: 36rpx; text-align: center;
 }
 
@@ -379,7 +379,7 @@ export default {
 .apps {
   display: flex; flex-direction: row; flex-wrap: wrap;
   padding: 8rpx 12rpx 12rpx;
-  border-top: 1rpx solid #eef0f4;
+  border-top: 1rpx solid $hairline;
 }
 .app {
   width: 25%; box-sizing: border-box;
@@ -396,21 +396,21 @@ export default {
 .app__icon { width: 46rpx; height: 46rpx; }
 .app__emoji { font-size: 44rpx; line-height: 1; }
 .app__name {
-  font-size: 22rpx; color: #465a61; max-width: 100%;
+  font-size: 22rpx; color: $text-dim; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
 /* 内嵌在 fold 里的列表：去掉外框，靠 fold 卡承担边框 */
-.group { background: #fff; }
-.group--nested { border-top: 1rpx solid #eef0f4; }
+.group { background: $surface; }
+.group--nested { border-top: 1rpx solid $hairline; }
 
 .item {
   display: flex; flex-direction: row; align-items: center;
   padding: 22rpx 26rpx; gap: 20rpx;
-  border-bottom: 1rpx solid #f0f2f5;
+  border-bottom: 1rpx solid $hairline;
 }
 .item--last { border-bottom: none; }
-.item--press { background: #f5f7fc; }
+.item--press { background: $surface-press; }
 .item__chip {
   width: 60rpx; height: 60rpx; border-radius: $radius-md;
   background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
@@ -418,9 +418,9 @@ export default {
 }
 .item__chip-img { width: 34rpx; height: 34rpx; }
 .item__title { flex: 1; font-size: 27rpx; color: $ink; }
-.item__arrow { font-size: 38rpx; color: #bcc8ca; }
+.item__arrow { font-size: 38rpx; color: $text-mute; }
 
-.logout { height: 96rpx; border-radius: $radius-md; background: #fff; border: 1rpx solid rgba(220, 38, 38, .25);
+.logout { height: 96rpx; border-radius: $radius-md; background: $surface; border: 1rpx solid rgba(220, 38, 38, .25);
   display: flex; align-items: center; justify-content: center; margin-top: 40rpx; }
 .logout--press { background: rgba(220, 38, 38, .06); }
 .logout__text { font-size: 29rpx; font-weight: 500; color: $danger; }

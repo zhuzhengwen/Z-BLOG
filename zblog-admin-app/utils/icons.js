@@ -179,3 +179,42 @@ export function brandLogo({ tile = true } = {}) {
     '</svg>'
   return 'data:image/svg+xml,' + encodeURIComponent(svg)
 }
+
+// ── 图标色阶 ────────────────────────────────────────────
+// 图标是 JS 拼出来的 SVG，描边色得在脚本里定，CSS 令牌够不到。
+// 以前各页直接写 '#b9c6c8' / '#fff' 这类字面量，深色下一律不翻转——
+// 于是暗底上出现一排几乎看不见的浅灰图标。这里把图标色收敛成「色阶名」，
+// 名字与 uni.scss 的文字/语义令牌一一对应，明暗两套值在这里翻转。
+
+import { isDark, effectivePrimary } from './theme.js'
+
+const TONES = {
+  light: {
+    ink: '#16232b', dim: '#566a71', faint: '#869aa1', mute: '#b9c6c8',
+    onPrimary: '#ffffff',
+    ok: '#16a34a', warn: '#d97706', danger: '#dc2626', like: '#ef4444',
+  },
+  dark: {
+    ink: '#e8eaee', dim: '#9aa2ad', faint: '#6f7883', mute: '#4c545e',
+    onPrimary: '#0e1013',
+    ok: '#4ec78a', warn: '#e0a45b', danger: '#f0817f', like: '#f56b6b',
+  },
+}
+
+/**
+ * 色阶名 → 当前深浅下的实际色值。
+ * 认 'primary'（跟用户主题色，深色下已提亮）和上表里的名字；
+ * 传进来的要是已经是个 hex（老调用/特殊场景），原样放行。
+ */
+export function tone(name) {
+  if (!name) return TONES[isDark() ? 'dark' : 'light'].ink
+  if (String(name).charAt(0) === '#') return name
+  if (name === 'primary') return effectivePrimary()
+  const set = TONES[isDark() ? 'dark' : 'light']
+  return set[name] || set.ink
+}
+
+/** iconUri 的色阶版：icon('search', 'faint')，深色自动翻转 */
+export function icon(name, toneName) {
+  return iconUri(name, tone(toneName))
+}

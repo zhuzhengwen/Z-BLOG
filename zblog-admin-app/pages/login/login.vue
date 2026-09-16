@@ -208,10 +208,10 @@ export default {
   methods: {
     fieldIcon(key, name) {
       // 输入框图标：聚焦时高亮成登录按钮同一支蓝，非聚焦淡灰
-      return iconUri(name, this.focusField === key ? this.$ink : '#a9b7bf')
+      return iconUri(name, this.focusField === key ? this.$ink : this.$tone('faint'))
     },
     eyeIcon(on) {
-      return iconUri(on ? 'eye' : 'eye-off', '#a9b7bf')
+      return iconUri(on ? 'eye' : 'eye-off', this.$tone('faint'))
     },
 
     /** 清除本地存储 —— 登录不上、卡在旧账号时的兜底出口 */
@@ -219,7 +219,7 @@ export default {
       uni.showModal({
         title: '清除缓存',
         content: '会清掉本地保存的登录态、草稿和主题设置。清完需要重新登录。',
-        confirmText: '清除', confirmColor: '#dc2626',
+        confirmText: '清除', confirmColor: this.$tone('danger'),
         success: ({ confirm }) => {
           if (!confirm) return
           try { uni.clearStorageSync() } catch (_) { /* 清不了就当没这按钮 */ }
@@ -309,7 +309,7 @@ export default {
 .page {
   position: relative;
   min-height: 100vh;
-  background: #ffffff;
+  background: $surface;
   padding: 0 56rpx 60rpx;
   overflow: hidden;
 }
@@ -346,7 +346,7 @@ export default {
 .subtitle {
   display: block;
   text-align: center;
-  color: #7a8891;
+  color: $text-dim;
   font-size: 26rpx;
 }
 
@@ -370,8 +370,8 @@ export default {
   left: 50%; top: 50rpx;
   width: 340rpx; height: 236rpx;
   margin-left: -190rpx;
-  background: #ffffff;
-  border: 2rpx solid #eef1f7;
+  background: $surface;
+  border: 2rpx solid $surface-2;
   border-radius: 40rpx;
   box-shadow: 0 18rpx 40rpx rgba(var(--c-primary-rgb, 26, 26, 26), .12);
   padding: 46rpx 46rpx 0;
@@ -389,7 +389,7 @@ export default {
   position: absolute;
   left: 54rpx; bottom: -18rpx;
   width: 40rpx; height: 40rpx;
-  background: #ffffff;
+  background: $surface;
   border-radius: $radius-xs;
   transform: rotate(45deg);
   box-shadow: 8rpx 8rpx 16rpx rgba(0, 0, 0, .1);
@@ -407,7 +407,7 @@ export default {
   position: absolute; left: 40rpx; top: 14rpx;
   width: 170rpx; height: 34rpx;
   border-radius: $radius-md;
-  background: linear-gradient(90deg, $primary, #000000);
+  background: linear-gradient(90deg, $primary, $primary-deep);
   box-shadow: 0 8rpx 16rpx rgba(29, 78, 216, .28);
 }
 .pen__grip {
@@ -421,7 +421,7 @@ export default {
   width: 0; height: 0;
   border-top: 15rpx solid transparent;
   border-bottom: 15rpx solid transparent;
-  border-right: 34rpx solid #e6eef0;
+  border-right: 34rpx solid $surface-2;
 }
 
 /* 对话小气泡：呼应「聊天」 */
@@ -429,7 +429,7 @@ export default {
   position: absolute;
   left: 60rpx; top: 30rpx;
   width: 132rpx; height: 84rpx;
-  background: linear-gradient(135deg, $primary, #000000);
+  background: linear-gradient(135deg, $primary, $primary-deep);
   border-radius: $radius-lg;
   border-bottom-left-radius: 6rpx;
   display: flex; align-items: center; justify-content: center;
@@ -437,13 +437,13 @@ export default {
   box-shadow: 0 14rpx 26rpx rgba(29, 78, 216, .3);
   animation: chipFloat 3.2s ease-in-out infinite;
 }
-.chip__dot { width: 16rpx; height: 16rpx; border-radius: 50%; background: #ffffff; }
+.chip__dot { width: 16rpx; height: 16rpx; border-radius: 50%; background: $surface; }
 
 /* ── 表单字段：label 挂在 input 左上角，作小标签用，跟输入框合成一整块 ── */
 .field-group { margin-bottom: 26rpx; }
 .field-label {
   display: block;
-  font-size: 29rpx; font-weight: 500; color: #7a8891;
+  font-size: 29rpx; font-weight: 500; color: $text-dim;
   padding: 0 8rpx 10rpx;
   letter-spacing: 0.5rpx;
 }
@@ -454,14 +454,14 @@ export default {
 .field {
   display: flex; flex-direction: row; align-items: center;
   height: 100rpx;
-  background: #f4f6fa;
+  background: $surface-press;
   border: 2rpx solid transparent;
   border-radius: $radius-lg;
   padding: 0 12rpx 0 0;
   transition: border-color .2s, background .2s, transform .2s;
 }
 .field--on {
-  background: #ffffff;
+  background: $surface;
   border-color: $primary;
   transform: translateY(-2rpx);
 }
@@ -475,7 +475,7 @@ export default {
   content: '';
   position: absolute; right: 0; top: 28rpx; bottom: 28rpx;
   width: 2rpx;
-  background: #dfe5ee;
+  background: $border;
 }
 .field__icon { width: 38rpx; height: 38rpx; }
 .field__input {
@@ -483,7 +483,7 @@ export default {
   padding-left: 24rpx;
   font-size: 29rpx; color: $ink;
 }
-.ph { color: #a9b7bf; }
+.ph { color: $text-faint; }
 .field__eye {
   width: 72rpx; height: 100rpx;
   display: flex; align-items: center; justify-content: center;
@@ -498,7 +498,7 @@ export default {
   display: flex; align-items: center;
 }
 .tipline__err  { font-size: 24rpx; color: $danger; }
-.tipline__hint { font-size: 24rpx; color: #7a8891; }
+.tipline__hint { font-size: 24rpx; color: $text-dim; }
 
 /* ── 主按钮：正蓝实心胶囊，白底页面上最抓眼的一块 ────── */
 .btn {
@@ -519,7 +519,7 @@ export default {
   display: flex; flex-direction: row; align-items: center; justify-content: center;
   margin-top: 40rpx;
 }
-.switch-line__text { font-size: 26rpx; color: #7a8891; }
+.switch-line__text { font-size: 26rpx; color: $text-dim; }
 .switch-line__link { font-size: 26rpx; color: $primary; font-weight: 700; padding: 8rpx; }
 
 /* ── 版本号 ───────────────────────────────────────────── */
@@ -531,8 +531,8 @@ export default {
   display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 12rpx;
 }
 .tip__ver    { font-size: 22rpx; color: $text-mute; letter-spacing: 1rpx; }
-.tip__sep    { font-size: 22rpx; color: #d0d8de; }
-.tip__action { font-size: 22rpx; color: #7a8891; padding: 4rpx 4rpx; }
+.tip__sep    { font-size: 22rpx; color: $text-mute; }
+.tip__action { font-size: 22rpx; color: $text-dim; padding: 4rpx 4rpx; }
 .tip__action--press { color: $primary; }
 
 /* ── 关键帧 ───────────────────────────────────────────── */

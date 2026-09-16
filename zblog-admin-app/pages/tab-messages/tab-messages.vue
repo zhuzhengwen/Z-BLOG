@@ -81,7 +81,7 @@ export default {
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
   onShow() { startNotify(); this.load() },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     relative(iso) { return relativeDate(iso) },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
@@ -119,28 +119,33 @@ export default {
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
 
-.topbar { background: #fff; border-bottom: 1rpx solid $border; padding: 0 32rpx; flex-shrink: 0; }
-.topbar__row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0 18rpx; }
-.topbar__title { flex: 1; font-size: 38rpx; font-weight: 700; color: $ink; }
-.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
+/* 顶栏动作按钮：淡主色圆底 + 墨色图标。通讯录页用同一套，两个 tab 的顶栏
+   才像一个 App 的两页，而不是两个人各做各的。 */
+.icon-btn { width: 72rpx; height: 72rpx; border-radius: 50%; background: $primary-tint;
+  transition: transform $dur-fast $ease-out;
   display: flex; align-items: center; justify-content: center; }
-.icon-btn--press { opacity: .6; }
+.icon-btn--press { transform: scale(.92); background: $surface-2; }
 .icon-btn__svg { width: 40rpx; height: 40rpx; }
 
 .list { flex: 1; height: 0; }
 .list__inner { padding: 8rpx 0 0; }
 
-.row { display: flex; flex-direction: row; align-items: center; gap: 22rpx;
-  padding: 22rpx 32rpx; background: #fff; }
+/* 会话行：行与行之间一条内缩分隔线（缩到头像右侧，和微信一致）。
+   画在「后一行的顶边」上（.row + .row），所以首行上方、末行下方都不会多出
+   一条悬空的线；伪元素不占布局高度。 */
+.row { position: relative; display: flex; flex-direction: row; align-items: center; gap: 22rpx;
+  padding: 22rpx 32rpx; background: $surface; }
+.row + .row::before { content: ""; position: absolute; left: 146rpx; right: 0; top: 0;
+  height: 1rpx; background: $hairline; }
 .row--press { background: $surface-press; }
 
 .avatar-wrap { position: relative; width: 92rpx; height: 92rpx; flex-shrink: 0; }
 .avatar { width: 92rpx; height: 92rpx; border-radius: $radius-md; background: $avatar-empty; }
 .avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.avatar__letter { font-size: 40rpx; font-weight: 700; color: #fff; }
+.avatar__letter { font-size: 40rpx; font-weight: 700; color: $on-primary; }
 .badge { position: absolute; top: -8rpx; right: -8rpx; min-width: 32rpx; height: 32rpx;
-  padding: 0 8rpx; border-radius: $radius-md; background: #ef4444; border: 2rpx solid #fff;
+  padding: 0 8rpx; border-radius: $radius-md; background: $like; border: 2rpx solid $surface;
   display: flex; align-items: center; justify-content: center; }
 .badge__text { font-size: 20rpx; color: #fff; font-weight: 600; line-height: 1; }
 
@@ -155,14 +160,14 @@ export default {
 .state { padding: 140rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: $surface; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 
-.sk { position: relative; overflow: hidden; background: $avatar-empty; border-radius: $radius-xs; }
+.sk { position: relative; overflow: hidden; background: $skeleton; border-radius: $radius-xs; }
 .sk::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.55) 50%, rgba(255,255,255,0) 100%);
+  background: linear-gradient(90deg, transparent 0, $sheen 50%, transparent 100%);
   animation: skShimmer 1.4s ease-in-out infinite; }
 @keyframes skShimmer { to { transform: translateX(100%); } }
 .sk--avatar { width: 92rpx; height: 92rpx; border-radius: $radius-md; flex-shrink: 0; }

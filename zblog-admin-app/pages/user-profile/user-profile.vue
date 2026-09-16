@@ -161,7 +161,7 @@ export default {
     this.load()
   },
   methods: {
-    ic(name, color) { return iconUri(name, color || '#b9c6c8') },
+    ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     back() { uni.navigateBack() },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
     fullUrl(u) {
@@ -216,7 +216,7 @@ export default {
       uni.showModal({
         title: '删除好友',
         content: `确定删除好友「${this.user.name}」？聊天记录会保留，但删除后不能再互发消息。`,
-        confirmText: '删除', confirmColor: '#dc2626',
+        confirmText: '删除', confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
@@ -277,25 +277,25 @@ export default {
 .body__inner { padding: 0; }
 
 /* ── 封面墙 ────────────────────────────────────────────── */
-.cover { width: 100%; height: 440rpx; background: #dfe6e8; }
+.cover { width: 100%; height: 440rpx; background: $border; }
 .cover__img { width: 100%; height: 440rpx; }
 .cover__img--grad { background: linear-gradient(135deg, $primary 0%, #6b52c9 55%, #8b5cf6 100%); }
 
 /* ── 资料白卡：盖住封面底部一点 ─────────────────────────── */
 .pcard {
   position: relative; margin-top: -40rpx;
-  background: #fff; border-radius: $radius-xl $radius-xl 0 0;
+  background: $surface; border-radius: $radius-xl $radius-xl 0 0;
   padding: 34rpx 32rpx 26rpx;
 }
 .pcard__row { display: flex; flex-direction: row; align-items: center; gap: 24rpx; }
 .pcard__ava {
   width: 132rpx; height: 132rpx; border-radius: 50%; flex-shrink: 0;
-  background: $avatar-empty; border: 5rpx solid #fff; box-shadow: 0 6rpx 18rpx rgba(15,23,42,.12);
+  background: $avatar-empty; border: 5rpx solid $surface; box-shadow: 0 6rpx 18rpx rgba(15,23,42,.12);
   margin-top: -70rpx;   /* 头像上探到封面 */
 }
 .pcard__ava--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.pcard__letter { font-size: 58rpx; font-weight: 700; color: #fff; }
+.pcard__letter { font-size: 58rpx; font-weight: 700; color: $on-primary; }
 .pcard__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .pcard__name { font-size: 38rpx; font-weight: 800; color: $ink; }
 .pcard__sub { font-size: 23rpx; color: $text-faint; }
@@ -304,7 +304,7 @@ export default {
 .pcard__stat-label { font-size: 20rpx; color: $text-faint; margin-top: 2rpx; }
 
 /* 个性签名：签名一句话，稍强调 */
-.pcard__sign { display: block; margin-top: 20rpx; font-size: 26rpx; color: #2c3a42; line-height: 1.55; }
+.pcard__sign { display: block; margin-top: 20rpx; font-size: 26rpx; color: $ink; line-height: 1.55; }
 .pcard__tags { display: block; margin-top: 16rpx; font-size: 24rpx; color: $text-faint; line-height: 1.6; }
 
 /* ── 精选照片 ──────────────────────────────────────────── */
@@ -317,18 +317,18 @@ export default {
 .phshot { width: 200rpx; height: 200rpx; border-radius: $radius-md; background: $avatar-empty; flex-shrink: 0; }
 
 /* ── 入口组 ────────────────────────────────────────────── */
-.group { background: #fff; margin-top: 8rpx; overflow: hidden; }
+.group { background: $surface; margin-top: 8rpx; overflow: hidden; }
 .item { position: relative; display: flex; flex-direction: row; align-items: center;
   padding: 28rpx 32rpx; gap: 20rpx; }
-.item::after { content: ''; position: absolute; left: 92rpx; right: 0; bottom: 0; height: 1rpx; background: #f0f2f5; }
+.item::after { content: ''; position: absolute; left: 92rpx; right: 0; bottom: 0; height: 1rpx; background: $surface-2; }
 .item--last::after, .item:last-child::after { display: none; }
-.item--press { background: #f5f7fc; }
+.item--press { background: $surface-press; }
 .item__ic { width: 40rpx; height: 40rpx; flex-shrink: 0; }
 .item__label { font-size: 28rpx; color: $ink; flex-shrink: 0; }
 .item__hint { flex: 1; text-align: right; font-size: 23rpx; color: $text-faint;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item__hint--link { color: $primary; }
-.item__arrow { flex-shrink: 0; font-size: 32rpx; color: #c8d0d3; line-height: 1; margin-left: 4rpx; }
+.item__arrow { flex-shrink: 0; font-size: 32rpx; color: $text-mute; line-height: 1; margin-left: 4rpx; }
 
 /* ── 底部操作条 ────────────────────────────────────────── */
 .footer {
@@ -336,7 +336,7 @@ export default {
   display: flex; flex-direction: row; gap: 20rpx;
   padding: 16rpx 32rpx 20rpx;
   background: rgba(255,255,255,.94);
-  border-top: 1rpx solid #eef0f4;
+  border-top: 1rpx solid $hairline;
 }
 .fbtn { flex: 1; height: 88rpx; border-radius: 44rpx;
   display: flex; align-items: center; justify-content: center; }
@@ -344,8 +344,8 @@ export default {
 .fbtn--press { opacity: .85; }
 .fbtn--primary { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
   box-shadow: 0 8rpx 20rpx rgba(58, 72, 184, .28); }
-.fbtn--ghost { background: #eef1f4; }
-.fbtn--dim { background: #eef1f4; }
+.fbtn--ghost { background: $surface-2; }
+.fbtn--dim { background: $surface-2; }
 .fbtn__text { font-size: 29rpx; font-weight: 600; }
 .fbtn__text--primary { color: #fff; }
 .fbtn__text--ghost { color: $text-dim; }
@@ -356,7 +356,7 @@ export default {
 .state { padding: 200rpx 40rpx; display: flex; flex-direction: column; align-items: center; gap: 24rpx; }
 .state__icon-img { width: 96rpx; height: 96rpx; opacity: .9; }
 .state__text { font-size: 27rpx; color: $text-faint; text-align: center; line-height: 1.6; }
-.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: #fff; border: 1rpx solid $border; }
+.state__btn { margin-top: 10rpx; padding: 16rpx 44rpx; border-radius: $radius-pill; background: $surface; border: 1rpx solid $border; }
 .state__btn--press { background: $surface-2; }
 .state__btn-text { font-size: 26rpx; color: $primary; }
 </style>

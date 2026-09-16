@@ -210,7 +210,7 @@ export default {
 
 .drawer__mask {
   position: absolute; inset: 0;
-  background: rgba(15, 23, 42, .42);
+  background: $scrim;
   opacity: 0; transition: opacity .28s ease;
 }
 .drawer--open .drawer__mask { opacity: 1; }
@@ -218,8 +218,8 @@ export default {
 .drawer__panel {
   position: absolute; top: 0; left: 0; bottom: 0;
   width: 82%; max-width: 620rpx;
-  background: #f4f6f9;
-  box-shadow: 8rpx 0 40rpx rgba(15, 23, 42, .18);
+  background: $surface-press;
+  box-shadow: $shadow-md;
   transform: translateX(-100%);
   transition: transform .3s cubic-bezier(.22, .61, .36, 1);
   display: flex; flex-direction: column;
@@ -231,7 +231,7 @@ export default {
 
 /* 个人资料头：纯白资料卡（无背景图） */
 .hero {
-  background: #fff; border: 1rpx solid #e7eaf3;
+  background: $surface; border: 1rpx solid $border;
   border-radius: $radius-lg; padding: 26rpx 22rpx;
 }
 .hero--press { background: $surface-press; }
@@ -239,19 +239,19 @@ export default {
 .hero__ava { width: 104rpx; height: 104rpx; border-radius: 50%; background: $avatar-empty; flex-shrink: 0; }
 .hero__ava--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.hero__letter { font-size: 46rpx; font-weight: 700; color: #fff; }
+.hero__letter { font-size: 46rpx; font-weight: 700; color: $on-primary; }
 .hero__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .hero__name { font-size: 34rpx; font-weight: 800; color: $ink;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hero__handle { font-size: 22rpx; color: $text-faint; }
-.hero__arrow { font-size: 40rpx; color: #bcc8ca; }
+.hero__arrow { font-size: 40rpx; color: $text-mute; }
 .hero__bio { display: block; margin-top: 2rpx;
-  font-size: 22rpx; color: #7a8891; line-height: 1.5;
+  font-size: 22rpx; color: $text-dim; line-height: 1.5;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 /* 分区 */
 .sect { margin-top: 26rpx; }
-.sect__title { display: block; font-size: 23rpx; font-weight: 600; color: #8a97a0; margin: 0 6rpx 14rpx; }
+.sect__title { display: block; font-size: 23rpx; font-weight: 600; color: $text-faint; margin: 0 6rpx 14rpx; }
 
 /* 彩色图标启动器：每行 4 个 */
 .tiles { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -266,11 +266,11 @@ export default {
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 6rpx 16rpx rgba(30, 41, 59, .12);
 }
-.tile__ic--app { background: #fff; border: 1rpx solid #e7eaf3; box-shadow: none; }
+.tile__ic--app { background: $surface; border: 1rpx solid $border; box-shadow: none; }
 .tile__ic-img { width: 38rpx; height: 38rpx; }
 .tile__emoji { font-size: 38rpx; line-height: 1; }
 .tile__label {
-  font-size: 22rpx; color: #465a61; max-width: 100%;
+  font-size: 22rpx; color: $text-dim; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
@@ -279,15 +279,15 @@ export default {
   flex-shrink: 0;
   display: flex; flex-direction: row; align-items: center; gap: 16rpx;
   padding: 16rpx 24rpx 20rpx;
-  border-top: 1rpx solid #e7eaf3;
-  background: #f4f6f9;
+  border-top: 1rpx solid $border;
+  background: $surface-press;
 }
 .foot-btn {
   display: flex; flex-direction: row; align-items: center; gap: 10rpx;
   height: 72rpx; padding: 0 20rpx; border-radius: $radius-md;
   background: transparent; border: none;
 }
-.foot-btn--press { background: #eef1f4; }
+.foot-btn--press { background: $surface-2; }
 .foot-btn__ic { width: 32rpx; height: 32rpx; flex-shrink: 0; }
 .foot-btn__text { font-size: 26rpx; color: $text-dim; font-weight: 500; }
 </style>

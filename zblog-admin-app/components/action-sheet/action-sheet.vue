@@ -61,24 +61,24 @@ export default {
 .as { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 300; }
 .as__mask {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(15, 23, 42, .45);
-  animation: asFade .2s ease both;
+  background: $scrim;
+  animation: asFade $dur-base ease both;
 }
 @keyframes asFade { from { opacity: 0; } to { opacity: 1; } }
 
 .as__wrap {
   position: absolute; left: 0; right: 0; bottom: 0;
   padding: 0 20rpx;
-  animation: asUp .28s cubic-bezier(.22, 1, .36, 1) both;
+  animation: asUp $dur-slow $ease-out both;
 }
 @keyframes asUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 .as__group {
-  background: #fff; border-radius: $radius-lg; overflow: hidden;
-  box-shadow: 0 10rpx 40rpx rgba(15, 23, 42, .16);
+  background: $surface-elev; border-radius: $radius-lg; overflow: hidden;
+  box-shadow: $shadow-md;
 }
 .as__title {
-  padding: 26rpx 28rpx 22rpx; border-bottom: 1rpx solid #edf2f2;
+  padding: 26rpx 28rpx 22rpx; border-bottom: 1rpx solid $hairline;
   display: flex; align-items: center; justify-content: center;
 }
 .as__title-text { font-size: 23rpx; color: $text-faint; text-align: center; line-height: 1.5; }
@@ -86,18 +86,18 @@ export default {
 .as__item {
   height: 108rpx;
   display: flex; align-items: center; justify-content: center;
-  border-top: 1rpx solid #edf2f2;
+  border-top: 1rpx solid $hairline;
 }
 .as__item--top { border-top: none; }
-.as__item--press { background: #f2f4f8; }
+.as__item--press { background: $surface-press; }
 .as__item-text { font-size: 30rpx; color: $ink; }
-.as__item-text--danger { color: #ef4444; }
+.as__item-text--danger { color: $danger; }
 
 .as__cancel {
   margin-top: 16rpx; height: 112rpx;
-  background: #fff; border-radius: $radius-lg;
+  background: $surface-elev; border-radius: $radius-lg;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 10rpx 40rpx rgba(15, 23, 42, .12);
+  box-shadow: $shadow-md;
 }
 .as__cancel-text { font-size: 30rpx; font-weight: 600; color: $ink; }
 </style>

@@ -22,8 +22,9 @@
 
 <script>
 import { store } from '../../utils/store.js'
+import { tapFeedback } from '../../utils/format.js'
 import { iconUri } from '../../utils/icons.js'
-import { getPrimary } from '../../utils/theme.js'
+import { effectivePrimary } from '../../utils/theme.js'
 
 const ROUTES = {
   messages: '/pages/tab-messages/tab-messages',
@@ -46,7 +47,7 @@ export default {
         { key: 'moments',  label: '朋友圈' },
       ],
       // 选中态图标 / 文字色跟着用户在设置里挑的主题色走
-      primary: getPrimary(),
+      primary: effectivePrimary(),
     }
   },
   computed: {
@@ -55,7 +56,7 @@ export default {
   },
   mounted() {
     // 设置页改了主题就立刻广播过来，不用等页面重进
-    this._onThemeChange = (t) => { this.primary = t.primary }
+    this._onThemeChange = () => { this.primary = effectivePrimary() }
     uni.$on('theme:change', this._onThemeChange)
   },
   beforeDestroy() {
@@ -63,10 +64,11 @@ export default {
   },
   methods: {
     iconOf(key) {
-      return iconUri(ICON[key], this.active === key ? this.primary : '#8f9fa4')
+      return iconUri(ICON[key], this.active === key ? this.primary : this.$tone('faint'))
     },
     go(t) {
       if (t.key === this.active) return
+      tapFeedback()
       uni.reLaunch({ url: ROUTES[t.key] })
     },
   },
@@ -79,49 +81,56 @@ export default {
   left: 0; right: 0; bottom: 0;
   z-index: 100;
   display: flex; flex-direction: row;
-  background: rgba(255, 255, 255, .92);
-  /* #ifdef H5 */
-  backdrop-filter: saturate(180%) blur(20rpx);
-  /* #endif */
-  border-top: 1rpx solid #edf0f4;
-  box-shadow: 0 -4rpx 24rpx rgba(15, 23, 42, .05);
+  /* 半透明 + 模糊：内容从底下透出来一点，才像原生底栏而不是一块贴上去的白板。
+     不支持 backdrop-filter 的环境退回不透明面色，绝不会变成一层灰纱。 */
+  background: $surface;
+  border-top: 1rpx solid $hairline;
+  box-shadow: $shadow-up;
 }
+/* #ifdef H5 */
+.tabbar {
+  background: rgba(var(--c-surface-rgb, 255, 255, 255), .88);
+  backdrop-filter: saturate(180%) blur(20rpx);
+}
+/* #endif */
+
 .tabbar__item {
   flex: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 12rpx 0 12rpx;
-  gap: 6rpx;
+  padding: 10rpx 0 8rpx;
+  gap: 4rpx;
 }
-.tabbar__item--press { opacity: .7; }
+/* 按下只压一点点：整块变淡会让人以为点错了 */
+.tabbar__item--press .tabbar__icon-wrap { transform: scale(.9); }
 
 .tabbar__icon-wrap {
-  position: relative; width: 52rpx; height: 46rpx;
+  position: relative; width: 56rpx; height: 48rpx;
   display: flex; align-items: center; justify-content: center;
-  transition: transform .25s cubic-bezier(.34, 1.56, .64, 1);
+  transition: transform $dur-base $ease-spring;
 }
 /* 选中态：图标上浮 + 轻微放大，带一点弹性 */
-.tabbar__icon-wrap--on { transform: translateY(-4rpx) scale(1.12); }
+.tabbar__icon-wrap--on { transform: translateY(-2rpx) scale(1.1); }
 .tabbar__icon { width: 46rpx; height: 46rpx; }
 
-.tabbar__label { font-size: 21rpx; color: #8f9fa4; transition: color .2s; }
+.tabbar__label { font-size: 21rpx; color: $text-faint; transition: color $dur-base; }
 /* --on 只加粗；颜色由父组件按主题色内联注入，避免这里写死一支颜色 */
 .tabbar__label--on { font-weight: 600; }
 
-/* 未读数角标 */
+/* 未读数角标：药丸形，贴一圈面色描边把它从图标上「抬」起来 */
 .tabbar__badge {
-  position: absolute; top: -8rpx; right: -12rpx;
-  min-width: 32rpx; height: 32rpx; padding: 0 8rpx; border-radius: $radius-md;
-  background: #ef4444;
+  position: absolute; top: -6rpx; right: -14rpx;
+  min-width: 32rpx; height: 32rpx; padding: 0 9rpx; border-radius: $radius-pill;
+  background: $like;
   display: flex; align-items: center; justify-content: center;
-  border: 2rpx solid #fff;
-  box-shadow: 0 2rpx 8rpx rgba(244, 63, 94, .4);
+  border: 3rpx solid $surface;
+  box-sizing: border-box;
 }
-.tabbar__badge-text { font-size: 20rpx; color: #fff; font-weight: 600; line-height: 1; }
+.tabbar__badge-text { font-size: 20rpx; color: #fff; font-weight: 700; line-height: 1; }
 
 /* 小红点 */
 .tabbar__dot {
-  position: absolute; top: -2rpx; right: -4rpx;
+  position: absolute; top: 0; right: -4rpx;
   width: 16rpx; height: 16rpx; border-radius: 50%;
-  background: #ef4444; border: 2rpx solid #fff;
+  background: $like; border: 3rpx solid $surface; box-sizing: border-box;
 }
 </style>

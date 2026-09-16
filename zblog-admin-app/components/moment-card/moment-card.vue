@@ -140,15 +140,15 @@ export default {
     meLogin: { type: String, default: '' },
   },
   computed: {
-    commentIcon() { return iconUri('message-square', '#869aa1') },
+    commentIcon() { return iconUri('message-square', this.$tone('faint')) },
     commentIconOn() { return iconUri('message-square', this.$ink) },
-    replyIcon() { return iconUri('reply', '#869aa1') },
+    replyIcon() { return iconUri('reply', this.$tone('faint')) },
     isMine() { return !!this.m && this.m.authorLogin === this.meLogin },
     tree() { return this.buildTree(this.m.comments || []) },
   },
   methods: {
     heartIcon(liked) {
-      return liked ? iconUri('heart', '#ef4444', { filled: true }) : iconUri('heart', '#869aa1')
+      return liked ? iconUri('heart', this.$tone('like'), { filled: true }) : iconUri('heart', this.$tone('faint'))
     },
     relative(iso) { return relativeDate(iso) },
     initial(name) { return (name || '?').charAt(0).toUpperCase() },
@@ -181,7 +181,7 @@ export default {
       uni.showModal({
         title: '删除文章',
         content: '删除后不可恢复，确定删除《' + (this.m.title || '这篇文章') + '》吗？',
-        confirmText: '删除', confirmColor: '#dc2626',
+        confirmText: '删除', confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
@@ -286,7 +286,7 @@ export default {
 <style lang="scss" scoped>
 /* 卡片铺满整宽，两边不留空；卡与卡之间靠 8rpx 浅灰缝隙区隔（微信/QQ 信息流风） */
 .card {
-  background: #fff; border: none; border-radius: 0;
+  background: $surface; border: none; border-radius: 0;
   margin: 0 0 8rpx; overflow: hidden;
   box-shadow: none;
   animation: cardIn .4s ease both;
@@ -304,12 +304,12 @@ export default {
   width: 60rpx; height: 60rpx; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; margin-left: 8rpx;
 }
-.card__more--press { background: #eef1f4; }
-.card__more-dots { font-size: 44rpx; color: #9aa7ae; line-height: 1; }
+.card__more--press { background: $surface-2; }
+.card__more-dots { font-size: 44rpx; color: $text-faint; line-height: 1; }
 .card__avatar { width: 72rpx; height: 72rpx; border-radius: $radius-md; background: $avatar-empty; flex-shrink: 0; }
 .card__avatar--empty { display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%); }
-.card__letter { font-size: 34rpx; font-weight: 700; color: #fff; }
+.card__letter { font-size: 34rpx; font-weight: 700; color: $on-primary; }
 .card__who { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
 .card__author { font-size: 27rpx; font-weight: 600; color: $primary; }
 .card__time { font-size: 21rpx; color: $text-faint; }
@@ -320,7 +320,7 @@ export default {
 .card__imgs { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 16rpx; }
 .card__img {
   width: 32%; height: 210rpx; margin: 0 2% 2% 0;
-  border-radius: $radius-sm; background: #eef1f4;
+  border-radius: $radius-sm; background: $surface-2;
 }
 .card__img:nth-child(3n) { margin-right: 0; }
 .card__imgs--one .card__img { width: 62%; height: 340rpx; margin-right: 0; }
@@ -350,11 +350,11 @@ export default {
   100% { transform: scale(1); }
 }
 .actions__label { font-size: 26rpx; color: $text-dim; }
-.actions__label--liked { color: #ef4444; font-weight: 600; }
+.actions__label--liked { color: $like; font-weight: 600; }
 .actions__sep { width: 1rpx; height: 32rpx; background: $surface-2; margin: 0 6rpx; }
 
 /* ── 评论区（内联展开在卡片内）─────────────────────────── */
-.cpanel { background: #f6f9f9; border-top: 1rpx solid $surface-2;
+.cpanel { background: $surface-press; border-top: 1rpx solid $surface-2;
   animation: cpanelIn .22s ease both; }
 @keyframes cpanelIn {
   from { opacity: 0; transform: translateY(-8rpx); }
@@ -370,7 +370,7 @@ export default {
   display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
 }
-.cmt__letter { font-size: 28rpx; font-weight: 700; color: #fff; }
+.cmt__letter { font-size: 28rpx; font-weight: 700; color: $on-primary; }
 .cmt__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
 .cmt__top { display: flex; flex-direction: row; align-items: center; gap: 12rpx; }
 .cmt__name { font-size: 25rpx; font-weight: 600; color: $primary; }
@@ -387,7 +387,7 @@ export default {
 
 .replies {
   margin-top: 12rpx; padding: 14rpx 20rpx;
-  background: #f0f4f4; border-radius: $radius-sm;
+  background: $surface-2; border-radius: $radius-sm;
   display: flex; flex-direction: column; gap: 14rpx;
 }
 .reply { display: flex; flex-direction: column; gap: 4rpx; }
@@ -396,7 +396,7 @@ export default {
 .reply__name { font-size: 23rpx; font-weight: 600; color: $primary; }
 .reply__to { font-size: 22rpx; color: $text-dim; }
 .reply__body { font-size: 24rpx; color: $ink; line-height: 1.5; word-break: break-word; }
-.reply__time { font-size: 19rpx; color: #b2bfc1; }
+.reply__time { font-size: 19rpx; color: $text-mute; }
 
 .cpanel__compose {
   display: flex; flex-direction: column; gap: 10rpx;
@@ -414,16 +414,18 @@ export default {
 }
 .cpanel__input {
   flex: 1; height: 68rpx; padding: 0 24rpx; border-radius: 34rpx;
-  background: #fff; font-size: 26rpx; color: $ink;
+  background: $surface; font-size: 26rpx; color: $ink;
   border: 1rpx solid $border;
 }
 .cpanel__send {
-  padding: 0 28rpx; height: 68rpx; border-radius: 34rpx; background: #d6d6d6;
+  padding: 0 28rpx; height: 68rpx; border-radius: 34rpx; background: $surface-2;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: background $dur-base, transform $dur-fast $ease-out;
 }
-.cpanel__send--on { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
-  box-shadow: 0 6rpx 16rpx rgba(58, 72, 184, .30); }
-.cpanel__send--press { opacity: .85; }
-.cpanel__send-text { font-size: 25rpx; color: #fff; font-weight: 600; }
+.cpanel__send--on { background: $grad-brand; box-shadow: $shadow-key; }
+.cpanel__send--press { transform: scale(.94); }
+/* 没输入内容时按钮是浅底，白字会糊掉——弱化成静默字色，够用才亮起来 */
+.cpanel__send-text { font-size: 25rpx; color: $text-mute; font-weight: 600; }
+.cpanel__send--on .cpanel__send-text { color: $on-primary; }
 .ph { color: $text-faint; }
 </style>
