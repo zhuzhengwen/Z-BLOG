@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -99,4 +100,8 @@ public class PostController {
         return service.listLabels();
     }
 
+    @GetMapping("/health")
+    public Map<String, Object> health() {
+        return Collections.singletonMap("ok", (Object) Boolean.TRUE);
+    }
 }

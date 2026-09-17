@@ -12,8 +12,6 @@
 | `nginx.conf` | Nginx 反向代理 + HTTPS 模板 |
 | `backup.sh` | 数据库定时备份脚本（保留 14 天） |
 | `deploy.sh` | jar 更新 + 重启 + 健康检查脚本 |
-| `uptime-kuma.sh` | 可选：装 Uptime Kuma，看历史在线率和证书到期 |
-| `nginx-kuma.conf` | Uptime Kuma 的反代模板（子域名版） |
 
 ## 整体流程
 
@@ -133,30 +131,3 @@ sudo -u zblog bash -c 'cd /opt/zblog && ZBLOG_ADMIN_PASSWORD="新密码" java -j
 - **不要用 postgres 超级用户跑应用**（脚本已用独立 `zblog` 用户）
 - Java 8 已停公开维护，务必放在 Nginx 后只暴露 443；后续建议升级 JDK 17
 - `/etc/zblog.env` 含密码，权限是 600，别随意改宽
-
-## 监控
-
-监控**不放在博客里**：跑在博客进程里的监控报不了「博客已经死了」，
-而那正是唯一真正需要它的时刻。所以它是独立的服务、独立的页面。
-
-| 看什么 | 靠谁 | 怎么看 |
-|---|---|---|
-| 此刻的 CPU / 内存 / 磁盘 / 服务状态 / 博客是否可达 | `deploy/monitor`（独立进程） | 自己的页面，输网址直接看 |
-| 历史在线率、宕机记录、证书还有几天到期 | Uptime Kuma（独立进程，可选） | Kuma 自己的面板 |
-
-```bash
-sudo bash ../monitor/install.sh     # 独立监控服务，装完打印访问密钥
-sudo bash uptime-kuma.sh            # 可选：要历史曲线和在线率再装
-```
-
-细节见 [`../monitor/README.md`](../monitor/README.md)。
-
-博客这边只留了一个公开的 `/api/health`：它会**真的连一次数据库**，
-「进程还在、库挂了」时回 503。监控服务和 Kuma 都靠它判断博客健不健康 ——
-只探首页发现不了这种情况，页面照样 200。
-
-### 还没覆盖的
-
-**整台机器断电 / 断网 / 被停机**：上面两个都装在这台机器上，那种情况一起没了。
-要覆盖得把探针放到机器外面 —— 另一台 VPS，或 GitHub Actions 定时 curl
-`https://status.你的域名/ping`（这个路径不需要密钥，专为外部探针留的）。
