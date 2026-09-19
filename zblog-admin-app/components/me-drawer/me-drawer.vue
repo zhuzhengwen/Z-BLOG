@@ -30,7 +30,7 @@
             <view class="card">
               <view v-for="t in commonItems" :key="t.key"
                 class="row" hover-class="row--press" :hover-stay-time="60" @click="onItem(t)">
-                <view class="row__ic"><image class="row__ic-img" :src="ic(t.icon, accent)" mode="widthFix" /></view>
+                <view class="row__ic" :style="{ background: t.grad }"><image class="row__ic-img" :src="ic(t.icon, '#fff')" mode="widthFix" /></view>
                 <text class="row__label">{{ t.label }}</text>
                 <text class="row__arrow">›</text>
               </view>
@@ -43,7 +43,7 @@
             <view class="card">
               <view v-for="t in commonManageItems" :key="t.key"
                 class="row" hover-class="row--press" :hover-stay-time="60" @click="onItem(t)">
-                <view class="row__ic"><image class="row__ic-img" :src="ic(t.icon, accent)" mode="widthFix" /></view>
+                <view class="row__ic" :style="{ background: t.grad }"><image class="row__ic-img" :src="ic(t.icon, '#fff')" mode="widthFix" /></view>
                 <text class="row__label">{{ t.label }}</text>
                 <text class="row__arrow">›</text>
               </view>
@@ -56,7 +56,7 @@
             <view class="card">
               <view v-for="t in ownerManageItems" :key="t.key"
                 class="row" hover-class="row--press" :hover-stay-time="60" @click="onItem(t)">
-                <view class="row__ic"><image class="row__ic-img" :src="ic(t.icon, accent)" mode="widthFix" /></view>
+                <view class="row__ic" :style="{ background: t.grad }"><image class="row__ic-img" :src="ic(t.icon, '#fff')" mode="widthFix" /></view>
                 <text class="row__label">{{ t.label }}</text>
                 <text class="row__arrow">›</text>
               </view>
@@ -69,7 +69,7 @@
             <view class="card">
               <view v-for="a in g.apps" :key="a.appKey"
                 class="row" hover-class="row--press" :hover-stay-time="60" @click="openApp(a)">
-                <view class="row__ic">
+                <view class="row__ic row__ic--app">
                   <image v-if="appIconMode(a) !== 'emoji'" class="row__ic-img" :src="appIcon(a)" mode="widthFix" />
                   <text v-else class="row__emoji">{{ a.icon }}</text>
                 </view>
@@ -112,8 +112,6 @@ export default {
   },
   computed: {
     profile()   { return meState.profile || {} },
-    /** 行图标统一用主题主色（用户在设置里换了主题色，这里跟着变） */
-    accent()    { return this.$tone('primary') },
     owner()     { return meState.owner },
     appGroups() { return meState.appGroups || [] },
     hasLinks()  { return meState.hasLinks },
@@ -124,29 +122,27 @@ export default {
       if (/^https?:\/\//i.test(u)) return u
       return getServer().replace(/\/$/, '') + u
     },
-    // 这三组不再带 grad：原先每项各写死一套渐变（蓝橙粉紫青绿六种 hex），
-    // 和 App 的令牌体系不搭，用户在设置里换主题色也纹丝不动。现在统一由
-    // accent 上色，配色只有一处来源。
+    // grad 是每项自己的图标底色，一项一色，方便扫一眼认出要去哪。
     /** 常用：收藏链接（有才出现）。个人资料看上方资料卡，设置在左下角脚栏 */
     commonItems() {
       const t = []
-      if (this.hasLinks) t.push({ key: 'links', label: '收藏链接', icon: 'link', url: '/pages/links/links' })
+      if (this.hasLinks) t.push({ key: 'links', label: '收藏链接', icon: 'link', grad: 'linear-gradient(135deg,#06b6d4,#0891b2)', url: '/pages/links/links' })
       return t
     },
     /** 公共管理（任何登录用户）：自己的文章/标签/图片/音乐，站长则是全站 */
     commonManageItems() {
       return [
-        { key: 'posts',  label: '文章管理', icon: 'file-text', url: '/pages/posts/posts' },
-        { key: 'labels', label: '标签管理', icon: 'tag',       url: '/pages/labels/labels' },
-        { key: 'photos', label: '图片管理', icon: 'image',     url: '/pages/photos/photos' },
-        { key: 'music',  label: '音乐管理', icon: 'music',     url: '/pages/music/music' },
+        { key: 'posts',  label: '文章管理', icon: 'file-text', grad: 'linear-gradient(135deg,#3b82f6,#2563eb)', url: '/pages/posts/posts' },
+        { key: 'labels', label: '标签管理', icon: 'tag',       grad: 'linear-gradient(135deg,#f59e0b,#d97706)', url: '/pages/labels/labels' },
+        { key: 'photos', label: '图片管理', icon: 'image',     grad: 'linear-gradient(135deg,#ec4899,#db2777)', url: '/pages/photos/photos' },
+        { key: 'music',  label: '音乐管理', icon: 'music',     grad: 'linear-gradient(135deg,#a855f7,#7c3aed)', url: '/pages/music/music' },
       ]
     },
     /** 站长管理：导航菜单、应用管理（仅站长） */
     ownerManageItems() {
       return [
-        { key: 'menus', label: '导航菜单', icon: 'list', url: '/pages/menus/menus' },
-        { key: 'apps',  label: '应用管理', icon: 'grid', url: '/pages/apps/apps' },
+        { key: 'menus', label: '导航菜单', icon: 'list', grad: 'linear-gradient(135deg,#14b8a6,#0d9488)', url: '/pages/menus/menus' },
+        { key: 'apps',  label: '应用管理', icon: 'grid', grad: 'linear-gradient(135deg,#22c55e,#16a34a)', url: '/pages/apps/apps' },
       ]
     },
   },
@@ -192,8 +188,8 @@ export default {
       if (this.appIconMode(a) === 'img') return raw
       const def = { blog: 'note', photos: 'image', link: 'link' }[a.module] || 'grid'
       const name = raw && hasIcon(raw) ? raw : def
-      // 和管理项同色：应用行不再是另一套白底描边的视觉
-      return iconUri(name, this.accent)
+      // 应用图标是站长自己配的，没有固定色；放浅底块上用墨色画
+      return iconUri(name, this.$ink)
     },
     openApp(a) {
       const url = appEntry(a)
@@ -267,8 +263,9 @@ export default {
 .sect { margin-top: 24rpx; }
 .sect__title { display: block; font-size: 23rpx; font-weight: 600; color: $text-faint; margin: 0 8rpx 12rpx; }
 
+/* 白底圆角，不描边：分组靠底色和行距区分就够，四周再画一圈框反而碎 */
 .card {
-  background: $surface; border: 1rpx solid $border;
+  background: $surface;
   border-radius: $radius-md;
 }
 
@@ -283,12 +280,14 @@ export default {
 }
 .card .row:last-child { border-bottom: none; }
 .row--press { background: $surface-press; }
+/* 图标底色由每项的 grad 给（模板里内联），一项一色，扫一眼就知道是哪个入口 */
 .row__ic {
   width: 60rpx; height: 60rpx; border-radius: $radius-sm;
-  background: $surface-2;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; margin-right: 20rpx;
 }
+/* 门户应用的图标是站长自己配的，没有固定色：浅底块 + 墨色图标 */
+.row__ic--app { background: $surface-2; }
 .row__ic-img { width: 32rpx; height: 32rpx; }
 .row__emoji { font-size: 32rpx; line-height: 1; }
 .row__label {
