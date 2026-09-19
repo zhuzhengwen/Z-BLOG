@@ -5,22 +5,24 @@
 
     <!-- 左侧面板 -->
     <view class="drawer__panel" :style="{ paddingTop: statusBarHeight + 'px' }">
+
+      <!-- 个人资料头：抽屉自己的头部，不是浮在上面的卡片 —— 铺满面板宽度、
+           不描边不圆角，底下一条细线和列表区分开。点开进「个人资料」QQ 卡 -->
+      <view class="hero" hover-class="hero--press" :hover-stay-time="60" @click="openMyProfile">
+        <view class="hero__row">
+          <image v-if="avatarUrl" class="hero__ava" :src="avatarUrl" mode="aspectFill" />
+          <view v-else class="hero__ava hero__ava--empty" :style="{ background: avatarBg(login) }"><text class="hero__letter">{{ initial }}</text></view>
+          <view class="hero__id">
+            <text class="hero__name">{{ profile.name || login || '未登录' }}</text>
+            <text class="hero__handle">@{{ login }}</text>
+            <text v-if="profile.bio" class="hero__bio">{{ profile.bio }}</text>
+          </view>
+          <text class="hero__arrow">›</text>
+        </view>
+      </view>
+
       <scroll-view class="drawer__scroll" scroll-y>
         <view class="drawer__inner">
-
-          <!-- 个人资料头：纯白资料卡（不放背景图），点开进「个人资料」QQ 卡 -->
-          <view class="hero" hover-class="hero--press" :hover-stay-time="60" @click="openMyProfile">
-            <view class="hero__row">
-              <image v-if="avatarUrl" class="hero__ava" :src="avatarUrl" mode="aspectFill" />
-              <view v-else class="hero__ava hero__ava--empty" :style="{ background: avatarBg(login) }"><text class="hero__letter">{{ initial }}</text></view>
-              <view class="hero__id">
-                <text class="hero__name">{{ profile.name || login || '未登录' }}</text>
-                <text class="hero__handle">@{{ login }}</text>
-                <text v-if="profile.bio" class="hero__bio">{{ profile.bio }}</text>
-              </view>
-              <text class="hero__arrow">›</text>
-            </view>
-          </view>
 
           <!-- 常用（个人资料已在上方资料卡里，这里不再重复） -->
           <view v-if="commonItems.length" class="sect">
@@ -234,12 +236,18 @@ export default {
 .drawer--open .drawer__panel { transform: translateX(0); }
 
 .drawer__scroll { flex: 1; height: 0; }
-.drawer__inner { padding: 16rpx 24rpx 24rpx; }
+/* 头部已经自带下边线，列表区顶上不用再留一道空白 */
+.drawer__inner { padding: 4rpx 24rpx 24rpx; }
 
-/* 个人资料头：纯白资料卡（无背景图），圆角和下面的分组卡取齐 */
+/* 个人资料头：面板自己的头部（无背景图）。
+   之前是张白卡 —— 描边、圆角、四周留白，浮在抽屉底色上像贴上去的一块，
+   和面板边缘对不齐。现在铺满宽度、只用底部一条细线收口，它就是抽屉的
+   一部分：上头是它，中间滚列表，底下是设置。 */
 .hero {
-  background: $surface; border: 1rpx solid $border;
-  border-radius: $radius-md; padding: 24rpx 22rpx;
+  flex-shrink: 0;
+  background: $surface;
+  border-bottom: 1rpx solid $border;
+  padding: 24rpx 24rpx 22rpx;
 }
 .hero--press { background: $surface-press; }
 .hero__row { display: flex; flex-direction: row; align-items: center; gap: 20rpx; }
