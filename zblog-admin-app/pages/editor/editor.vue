@@ -45,7 +45,6 @@
 
       <!-- 写作纸：标题 + 分隔 + 工具条 + 正文，一整块像一张文稿 -->
       <view class="paper">
-        <view class="paper__accent"></view>
         <view class="paper__inner">
 
           <input
@@ -197,7 +196,6 @@
     <!-- ── 预览态 ───────────────────────────────────────── -->
     <view v-else class="body" :style="{ paddingTop: topbarH + 'px' }">
       <view class="preview">
-        <view class="preview__accent"></view>
         <view class="preview__inner">
           <text class="preview__title">{{ title || '（未填标题）' }}</text>
           <view class="preview__meta">
@@ -619,62 +617,64 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* 这一页和列表、图片管理、标签页是同一套：白面、细描边、墨色字。
+   写文章本来就该像一张纸，深色渐变顶栏、彩虹条、发光按钮那些装饰
+   跟正文抢注意力，也和 App 其它页对不上，一并去掉。 */
 .page {
   min-height: 100vh;
-  background: $surface-press;
+  background: $bg;
 }
 
-/* ── 顶栏：深靛蓝渐变，专业写作工具的质感 ─────────────── */
+/* ── 顶栏 ─────────────────────────────────────────────── */
 .topbar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 20;
-  background: linear-gradient(135deg, #1e1b4b 0%, #0a4a52 58%, #000000 100%);
+  background: $surface;
+  border-bottom: 1rpx solid $hairline;
   padding-left: 16rpx; padding-right: 16rpx;
-  box-shadow: 0 10rpx 34rpx rgba(30, 27, 75, .28);
 }
 .topbar__row {
   display: flex; flex-direction: row; align-items: center;
-  padding: 14rpx 0 8rpx;
+  padding: 12rpx 0 10rpx;
 }
 .nav-btn {
-  width: 64rpx; height: 64rpx; border-radius: $radius-md;
-  background: rgba(255, 255, 255, .12);
+  width: 68rpx; height: 68rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.nav-btn--press { background: rgba(255, 255, 255, .24); }
-.nav-btn__icon { font-size: 48rpx; color: #fff; line-height: 1; margin-top: -4rpx; }
+.nav-btn--press { background: $surface-press; }
+.nav-btn__icon { font-size: 46rpx; color: $ink; line-height: 1; margin-top: -4rpx; }
 
 .topbar__center { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.topbar__title { font-size: 30rpx; font-weight: 700; color: #fff; letter-spacing: 1rpx; }
-.topbar__sub   { font-size: 20rpx; color: #c7d2fe; margin-top: 5rpx; }
+.topbar__title { font-size: 30rpx; font-weight: 600; color: $ink; }
+.topbar__sub   { font-size: 21rpx; color: $text-faint; margin-top: 4rpx; }
 
 .save-btn {
-  min-width: 112rpx; height: 64rpx; border-radius: $radius-md;
-  background: $surface;
-  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, .2);
+  min-width: 112rpx; height: 62rpx; border-radius: $radius-pill;
+  background: $primary;
   display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; padding: 0 26rpx;
+  flex-shrink: 0; padding: 0 28rpx;
 }
-.save-btn--press { transform: scale(.96); }
-.save-btn--busy  { opacity: .55; }
-.save-btn__text { font-size: 26rpx; font-weight: 700; color: $primary; letter-spacing: 1rpx; }
+.save-btn--press { opacity: .8; }
+.save-btn--busy  { opacity: .5; }
+.save-btn__text { font-size: 26rpx; font-weight: 600; color: $on-primary; }
 
-/* 编辑/预览切换 */
+/* 编辑/预览切换：和列表页的状态筛选同形 —— 药丸 + 主色淡底 */
 .segment {
-  display: flex; flex-direction: row;
-  background: rgba(255, 255, 255, .14); border-radius: $radius-md;
-  padding: 5rpx; margin: 6rpx 2rpx 16rpx;
+  display: flex; flex-direction: row; gap: 16rpx;
+  padding: 2rpx 2rpx 16rpx;
 }
 .segment__item {
-  flex: 1; height: 58rpx; border-radius: $radius-sm;
+  padding: 10rpx 34rpx; border-radius: $radius-pill;
+  background: $surface-2;
+  border: 1rpx solid transparent;
   display: flex; align-items: center; justify-content: center;
 }
 .segment__item--on {
-  background: $surface;
-  box-shadow: 0 3rpx 10rpx rgba(0, 0, 0, .18);
+  background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
+  border-color: rgba(var(--c-primary-rgb, 26, 26, 26), .3);
 }
-.segment__text { font-size: 26rpx; color: rgba(255, 255, 255, .78); font-weight: 500; }
-.segment__text--on { color: #0a4a52; font-weight: 700; }
+.segment__text { font-size: 25rpx; color: $text-dim; }
+.segment__text--on { color: $primary; font-weight: 600; }
 
 /* ── 主体 ─────────────────────────────────────────────── */
 .state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 24rpx; }
@@ -686,95 +686,93 @@ export default {
 @keyframes spin { to { transform: rotate(360deg); } }
 .state__text { font-size: 26rpx; color: $text-faint; }
 
-.body { padding: 24rpx; box-sizing: border-box; }
+.body { padding: 20rpx; box-sizing: border-box; }
 
 /* ── 写作纸 ─────────────────────────────────────────────── */
 .paper {
-  background: $surface; border-radius: $radius-lg; overflow: hidden;
-  box-shadow: 0 12rpx 44rpx rgba(30, 27, 75, .07);
+  background: $surface;
+  border: 1rpx solid $border;
+  border-radius: $radius-md;
 }
-.paper__accent {
-  height: 8rpx;
-  background: linear-gradient(90deg, #4d5edb 0%, #2aa0aa 50%, #ec4899 100%);
-}
-.paper__inner { padding: 30rpx 30rpx 24rpx; }
+.paper__inner { padding: 28rpx 28rpx 22rpx; }
 
 .title-input {
   width: 100%;
-  padding: 8rpx 0 16rpx;
-  font-size: 44rpx; font-weight: 800; color: $ink; line-height: 1.3;
+  padding: 6rpx 0 14rpx;
+  font-size: 38rpx; font-weight: 600; color: $ink; line-height: 1.35;
   box-sizing: border-box;
 }
-.ph-title { color: $text-mute; font-weight: 800; }
-.ph { color: $text-mute; }
+.ph-title { color: $text-mute; font-weight: 600; }
+.ph { color: $text-faint; }
 
 .paper__divider {
-  height: 1rpx; margin: 4rpx 0 18rpx;
-  background: linear-gradient(90deg, transparent, $border 25%, $border 75%, transparent);
+  height: 1rpx; margin: 2rpx 0 16rpx;
+  background: $hairline;
 }
 
 /* 工具条 */
 .toolbar {
   display: flex; flex-direction: row; flex-wrap: wrap; align-items: center;
-  gap: 10rpx; margin-bottom: 18rpx;
+  gap: 10rpx; margin-bottom: 16rpx;
 }
 .tool {
-  min-width: 64rpx; height: 60rpx; border-radius: $radius-sm;
+  min-width: 62rpx; height: 58rpx; border-radius: $radius-sm;
   background: $surface-2;
   display: flex; align-items: center; justify-content: center;
-  padding: 0 18rpx;
+  padding: 0 16rpx;
 }
-.tool--press { background: $border; transform: scale(.94); }
-.tool__text { font-size: 26rpx; font-weight: 700; color: $text-dim; }
-.tool--img { margin-left: auto; background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
-  box-shadow: 0 6rpx 16rpx rgba(79, 70, 229, .3); }
-.tool__text--img { color: $on-primary; }
+.tool--press { background: $border; }
+.tool__text { font-size: 25rpx; font-weight: 600; color: $text-dim; }
+/* 插图按钮只靠主色文字区分，不再是渐变发光块 */
+.tool--img { margin-left: auto; }
+.tool__text--img { color: $primary; }
 
 .body-input {
   width: 100%;
   min-height: 600rpx;
-  font-size: 31rpx; line-height: 1.85; color: $ink;
+  font-size: 30rpx; line-height: 1.8; color: $ink;
   box-sizing: border-box;
 }
 
 .paper__meta {
   display: flex; flex-direction: row; align-items: center; justify-content: flex-end;
-  gap: 14rpx; margin-top: 18rpx; padding-top: 18rpx;
+  gap: 14rpx; margin-top: 16rpx; padding-top: 16rpx;
   border-top: 1rpx solid $hairline;
 }
 .meta__item { font-size: 21rpx; color: $text-faint; }
 .meta__dot { width: 6rpx; height: 6rpx; border-radius: 50%; background: $border; }
 
 /* ── 发布设置卡 ─────────────────────────────────────────── */
-/* 不能给 .settings 加 overflow:hidden —— app-plus 里 <input> 是原生控件浮在 WebView 上，
+/* 不能给 .settings 加 overflow:hidden —— app-plus 里 input 是原生控件浮在 WebView 上，
    祖先剪切会让原生输入框的焦点/光标被裁掉，点了没反应。改成给 head/body 自己包圆角。*/
 .settings {
-  margin-top: 22rpx;
-  background: $surface; border-radius: $radius-lg;
-  box-shadow: 0 12rpx 44rpx rgba(30, 27, 75, .07);
+  margin-top: 16rpx;
+  background: $surface;
+  border: 1rpx solid $border;
+  border-radius: $radius-md;
 }
 .settings__head {
   display: flex; flex-direction: row; align-items: center;
-  padding: 28rpx 30rpx; gap: 14rpx;
-  border-radius: $radius-lg;
+  padding: 26rpx 28rpx; gap: 14rpx;
+  border-radius: $radius-md;
 }
-.settings__head--press { background: $surface-press; border-radius: $radius-lg $radius-lg 0 0; }
-.settings__title { font-size: 28rpx; font-weight: 700; color: $ink; flex-shrink: 0; }
+.settings__head--press { background: $surface-press; border-radius: $radius-md $radius-md 0 0; }
+.settings__title { font-size: 28rpx; font-weight: 600; color: $ink; flex-shrink: 0; }
 .settings__summary {
   flex: 1; text-align: right; font-size: 22rpx; color: $text-faint;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .settings__chev {
-  font-size: 40rpx; color: $text-mute; line-height: 1; flex-shrink: 0;
-  transition: transform .22s ease;
+  font-size: 38rpx; color: $text-mute; line-height: 1; flex-shrink: 0;
+  transition: transform $dur-base $ease-out;
 }
 .settings__chev--open { transform: rotate(90deg); }
 
-.settings__body { padding: 0 30rpx 28rpx; }
+.settings__body { padding: 0 28rpx 26rpx; }
 
 .sub-label {
   display: block; font-size: 24rpx; font-weight: 600; color: $text-dim;
-  margin: 26rpx 2rpx 14rpx;
+  margin: 24rpx 2rpx 14rpx;
 }
 .sub-label--first { margin-top: 4rpx; }
 .sub-hint {
@@ -783,7 +781,7 @@ export default {
 }
 
 .field {
-  background: $surface-2; border-radius: $radius-md; padding: 0 22rpx;
+  background: $surface-2; border-radius: $radius-sm; padding: 0 22rpx;
 }
 /* 原生 input 需要显式高度+行高，不然 Android 下光标位置抖动甚至看不见 */
 .field-input {
@@ -796,10 +794,10 @@ export default {
 .tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-bottom: 16rpx; }
 .tag-token {
   display: flex; flex-direction: row; align-items: center; gap: 10rpx;
-  padding: 10rpx 12rpx 10rpx 20rpx; border-radius: $radius-sm;
-  background: $primary-tint; border: 1rpx solid rgba(var(--c-primary-rgb, 26, 26, 26), .28);
+  padding: 10rpx 12rpx 10rpx 20rpx; border-radius: $radius-pill;
+  background: $primary-tint;
 }
-.tag-token__text { font-size: 24rpx; color: $primary; font-weight: 600; }
+.tag-token__text { font-size: 24rpx; color: $primary; }
 .tag-token__x {
   width: 32rpx; height: 32rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
@@ -809,37 +807,39 @@ export default {
 .chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 14rpx; }
 .chip {
   display: flex; flex-direction: row; align-items: center; gap: 8rpx;
-  padding: 12rpx 24rpx; border-radius: $radius-sm;
+  padding: 10rpx 24rpx; border-radius: $radius-pill;
   background: $surface-2; border: 1rpx solid transparent;
 }
 .chip--press { opacity: .7; }
-.chip--on { background: $primary-tint; border-color: rgba(var(--c-primary-rgb, 26, 26, 26), .38); }
-.chip__dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: $text-mute; }
+.chip--on {
+  background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
+  border-color: rgba(var(--c-primary-rgb, 26, 26, 26), .3);
+}
+.chip__dot { width: 10rpx; height: 10rpx; border-radius: 50%; background: $text-mute; }
 .chip__dot--on { background: $primary; }
 .chip__text { font-size: 24rpx; color: $text-dim; }
 .chip__text--on { color: $primary; font-weight: 600; }
 
 .pin-row {
   display: flex; flex-direction: row; align-items: center;
-  margin-top: 26rpx; padding-top: 26rpx; border-top: 1rpx solid $hairline;
+  margin-top: 24rpx; padding-top: 24rpx; border-top: 1rpx solid $hairline;
 }
 .pin-row__main { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
 .pin-row__title { font-size: 27rpx; font-weight: 600; color: $ink; }
 .pin-row__sub { font-size: 22rpx; color: $text-faint; }
 
 /* ── 底部动作 ─────────────────────────────────────────── */
-.actions { margin-top: 26rpx; display: flex; flex-direction: column; gap: 14rpx; }
+.actions { margin-top: 20rpx; display: flex; flex-direction: column; gap: 12rpx; }
 .btn-draft {
-  height: 92rpx; border-radius: $radius-lg;
+  height: 88rpx; border-radius: $radius-md;
   background: $surface; border: 1rpx solid $border;
-  box-shadow: 0 6rpx 20rpx rgba(30, 27, 75, .05);
   display: flex; align-items: center; justify-content: center;
 }
-.btn-draft--press { background: $surface-2; }
-.btn-draft__text { font-size: 28rpx; font-weight: 600; color: $primary; }
+.btn-draft--press { background: $surface-press; }
+.btn-draft__text { font-size: 28rpx; font-weight: 600; color: $ink; }
 
 .btn-del {
-  height: 84rpx; border-radius: $radius-lg;
+  height: 84rpx; border-radius: $radius-md;
   display: flex; align-items: center; justify-content: center;
 }
 .btn-del--press { background: rgba(220, 38, 38, .06); }
@@ -847,26 +847,22 @@ export default {
 
 /* ── 预览 ─────────────────────────────────────────────── */
 .preview {
-  background: $surface; border-radius: $radius-lg; overflow: hidden;
-  box-shadow: 0 12rpx 44rpx rgba(30, 27, 75, .07);
+  background: $surface;
+  border: 1rpx solid $border;
+  border-radius: $radius-md;
 }
-.preview__accent {
-  height: 8rpx;
-  background: linear-gradient(90deg, #4d5edb 0%, #2aa0aa 50%, #ec4899 100%);
-}
-.preview__inner { padding: 36rpx 32rpx; }
+.preview__inner { padding: 32rpx 28rpx; }
+/* 标题不再用衬线体：正文是无衬线，标题换一套字只是装饰 */
 .preview__title {
-  display: block; font-size: 46rpx; font-weight: 800; color: $ink; line-height: 1.35;
-  /* 编辑排版味：阅读态标题用衬线 */
-  font-family: 'Georgia', 'Songti SC', 'STSong', serif;
+  display: block; font-size: 38rpx; font-weight: 600; color: $ink; line-height: 1.35;
 }
-.preview__meta { display: flex; flex-direction: row; align-items: center; gap: 14rpx; margin-top: 18rpx; }
+.preview__meta { display: flex; flex-direction: row; align-items: center; gap: 14rpx; margin-top: 16rpx; }
 .preview__meta-text { font-size: 22rpx; color: $text-faint; }
 .preview__tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
 .preview__tag {
   font-size: 21rpx; color: $primary; background: $primary-tint;
   padding: 6rpx 18rpx; border-radius: $radius-pill;
 }
-.preview__divider { height: 1rpx; background: $surface-2; margin: 26rpx 0; }
+.preview__divider { height: 1rpx; background: $hairline; margin: 24rpx 0; }
 .preview__empty { font-size: 26rpx; color: $text-faint; }
 </style>
