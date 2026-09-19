@@ -4,6 +4,10 @@
     <!-- ── 顶栏 ─────────────────────────────────────────── -->
     <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="topbar__row">
+        <!-- 返回键：这页是从侧边栏进来的二级页，没有它只能靠系统手势退回 -->
+        <view class="nav-btn" hover-class="nav-btn--press" :hover-stay-time="60" @click="back">
+          <text class="nav-btn__icon">‹</text>
+        </view>
         <view class="topbar__title-wrap">
           <text class="topbar__title">文章管理</text>
           <text class="topbar__sub">{{ subtitle }}</text>
@@ -102,8 +106,15 @@
             <text v-if="excerptOf(post)" class="card__excerpt">{{ excerptOf(post) }}</text>
 
             <view class="card__meta">
-              <text v-if="post.authorName" class="card__meta-text card__meta-author">✍ {{ post.authorName }}</text>
-              <text v-if="post.authorName" class="card__meta-text">·</text>
+              <!-- 作者头像顶掉原来那个 ✍：一眼看出是谁写的，比一个通用图标有用 -->
+              <template v-if="post.authorName">
+                <image v-if="post.authorAvatarUrl" class="card__ava" :src="fullUrl(post.authorAvatarUrl)" mode="aspectFill" />
+                <view v-else class="card__ava card__ava--empty" :style="{ background: avatarBg(post.authorLogin) }">
+                  <text class="card__ava-letter">{{ initial(post.authorName) }}</text>
+                </view>
+                <text class="card__meta-text card__meta-author">{{ post.authorName }}</text>
+                <text class="card__meta-text">·</text>
+              </template>
               <text class="card__meta-text">{{ relative(post.createdAt) }}</text>
               <text class="card__meta-text">·</text>
               <text class="card__meta-text">{{ post.views }} 阅读</text>
@@ -135,8 +146,10 @@
 
 <script>
 import api from '../../utils/request.js'
+import { getServer } from '../../utils/auth.js'
 import { relativeDate, excerpt } from '../../utils/format.js'
 import { iconUri } from '../../utils/icons.js'
+import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 const PER_PAGE = 20
 
@@ -186,9 +199,19 @@ export default {
     this.reload()
   },
   methods: {
+    avatarBg,
     ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     relative(iso) { return relativeDate(iso) },
     excerptOf(post) { return excerpt(post.body || '', 50) },
+    initial(name) { return initialOf(name) },
+    back() { uni.navigateBack() },
+
+    /** 头像存的是 /uploads/… 相对地址，App 里要补上服务器前缀 */
+    fullUrl(u) {
+      if (!u) return ''
+      if (/^https?:\/\//i.test(u)) return u
+      return getServer().replace(/\/$/, '') + u
+    },
 
     async load(append = false) {
       if (append) this.loadingMore = true
@@ -356,6 +379,14 @@ export default {
   display: flex; flex-direction: row; align-items: center;
   padding: 20rpx 0 16rpx;
 }
+.nav-btn {
+  width: 68rpx; height: 68rpx; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-right: 4rpx;
+}
+.nav-btn--press { background: $surface-2; }
+.nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
+
 .topbar__title-wrap { flex: 1; display: flex; flex-direction: column; }
 .topbar__title { font-size: 38rpx; font-weight: 700; color: $ink; }
 .topbar__sub   { font-size: 23rpx; color: $text-faint; margin-top: 6rpx; }
@@ -449,6 +480,14 @@ export default {
 }
 .card__meta-text { font-size: 22rpx; color: $text-faint; }
 .card__meta-author { color: $primary; font-weight: 500; }
+
+/* 作者头像：没设头像的回落成首字母色块（同 avatar.js 的一套底色） */
+.card__ava {
+  width: 32rpx; height: 32rpx; border-radius: 50%;
+  background: $avatar-empty; flex-shrink: 0;
+}
+.card__ava--empty { display: flex; align-items: center; justify-content: center; }
+.card__ava-letter { font-size: 18rpx; font-weight: 600; color: #fff; line-height: 1; }
 
 /* 骨架 */
 .sk {

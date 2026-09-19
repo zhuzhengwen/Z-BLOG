@@ -31,6 +31,8 @@ public class AdminPostDto {
     private final String authorName;
     /** 作者登录名，保留一份稳定 id，前端要跳作者主页时用 */
     private final String authorLogin;
+    /** 作者头像地址；没设头像就是空串，前端回落到首字母色块 */
+    private final String authorAvatarUrl;
     private final String createdAt;
     private final String updatedAt;
 }

@@ -402,6 +402,7 @@ public class AdminService {
         String authorName = author == null
                 ? "已注销"
                 : (author.getName() != null && !author.getName().isEmpty() ? author.getName() : author.getLogin());
+        String authorAvatarUrl = author == null || author.getAvatarUrl() == null ? "" : author.getAvatarUrl();
 
         return new AdminPostDto(
                 post.getNumber(),
@@ -417,6 +418,7 @@ public class AdminService {
                 sortedMenus.stream().map(Menu::getTitle).collect(Collectors.toList()),
                 authorName,
                 authorLogin,
+                authorAvatarUrl,
                 post.getCreatedAt().toString(),
                 post.getUpdatedAt().toString());
     }

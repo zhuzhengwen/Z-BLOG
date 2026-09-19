@@ -540,6 +540,22 @@ class AdminSiteControllerTest {
 
     @Test
     @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("文章列表带上作者头像；没设头像给空串（前端回落到首字母块）")
+    void postListCarriesAuthorAvatar() throws Exception {
+        mvc.perform(get("/api/admin/posts"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].authorAvatarUrl").value(""));
+
+        com.zblog.domain.User owner = users.findByLogin("zhuzhengwen").orElseThrow(AssertionError::new);
+        owner.setAvatarUrl("/uploads/ava.png");
+        users.save(owner);
+
+        mvc.perform(get("/api/admin/posts"))
+                .andExpect(jsonPath("$.items[0].authorAvatarUrl").value("/uploads/ava.png"));
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("编辑器上传且开着同步：拿原始文件名当标题，不是「未命名」")
     void editorUploadTitlesPhotoByFileName() throws Exception {
         MockMultipartFile png = new MockMultipartFile(
