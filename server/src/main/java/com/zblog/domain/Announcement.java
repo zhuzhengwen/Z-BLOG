@@ -33,6 +33,15 @@ public class Announcement {
     @Column(nullable = false)
     private Boolean active = true;
 
+    /**
+     * 到这个时刻之后不再显示；NULL = 不设期限，挂到手动下架为止。
+     *
+     * 到期只是「前台不显示」，不动 active、也不删记录 —— 站长回头看得到
+     * 这条公告挂过、什么时候到的期，想续期把时间往后改就行。
+     */
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
     /** 发布人。作者被注销时置空（ON DELETE SET NULL），公告本身留着 */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "author_id")

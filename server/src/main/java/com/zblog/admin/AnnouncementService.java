@@ -3,6 +3,7 @@ package com.zblog.admin;
 import com.zblog.domain.Announcement;
 import com.zblog.domain.User;
 import com.zblog.repo.AnnouncementRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +11,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -40,11 +42,13 @@ public class AnnouncementService {
                 .collect(Collectors.toList());
     }
 
-    /** 前台要的那一条；一条都没有（或全下架了）时返回 null，前台就不显示 */
+    /**
+     * 前台要的那一条：还挂着、且没过期的里面最新的一条。
+     * 没有（全下架、全过期、一条都没发过）时返回 null，前台就不显示。
+     */
     public AnnouncementDto latest() {
-        return announcements.findFirstByActiveTrueOrderByCreatedAtDescIdDesc()
-                .map(AnnouncementDto::of)
-                .orElse(null);
+        List<Announcement> live = announcements.findLive(Instant.now(), PageRequest.of(0, 1));
+        return live.isEmpty() ? null : AnnouncementDto.of(live.get(0));
     }
 
     @Transactional
@@ -78,7 +82,20 @@ public class AnnouncementService {
         a.setBody(trimTo(req.getBody(), BODY_MAX));
         // 不传当作挂着：App 那边只发标题和正文，发出来就是要给人看的
         a.setActive(!Boolean.FALSE.equals(req.getActive()));
+        applyExpiry(a, req.getExpiresInDays());
         a.setUpdatedAt(Instant.now());
+    }
+
+    /**
+     * 显示时长 → 到期时刻。三种取值分得很清：
+     *   不传（null）—— 不动现有的期限。编辑时只改标题正文，别把期限顺手清了；
+     *                   新建时字段本来就是空的，等于不限期。
+     *   0 或负数   —— 明确设成不限期（站长把下拉拨回「不限期」）。
+     *   N          —— 从【现在】起 N 天。续期就是重新选一次天数。
+     */
+    private static void applyExpiry(Announcement a, Integer days) {
+        if (days == null) return;
+        a.setExpiresAt(days <= 0 ? null : Instant.now().plus(days, ChronoUnit.DAYS));
     }
 
     private Announcement mustFind(Long id) {

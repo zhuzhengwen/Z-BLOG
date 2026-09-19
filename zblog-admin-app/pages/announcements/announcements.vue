@@ -45,7 +45,7 @@
               <text class="card__state" :class="stateClass(a, i)">{{ stateText(a, i) }}</text>
             </view>
             <text v-if="a.body" class="card__desc">{{ a.body }}</text>
-            <text class="card__time">{{ (a.createdAt || '').slice(0, 10) }}</text>
+            <text class="card__time">{{ (a.createdAt || '').slice(0, 10) }} · {{ untilText(a) }}</text>
           </view>
         </template>
 
@@ -70,6 +70,17 @@
         <text class="label">内容</text>
         <textarea class="textarea" v-model="form.body" placeholder="一两句话说清楚就行"
           placeholder-class="ph" :maxlength="2000" :cursor-spacing="24" />
+
+        <text class="label">显示多久</text>
+        <view class="chips">
+          <view v-for="d in durations" :key="d.value"
+            class="chip" :class="{ 'chip--on': form.expiresInDays === d.value }"
+            hover-class="chip--press" :hover-stay-time="60"
+            @click="form.expiresInDays = d.value">
+            <text class="chip__text" :class="{ 'chip__text--on': form.expiresInDays === d.value }">{{ d.label }}</text>
+          </view>
+        </view>
+        <text class="sub-hint">到点自动不再显示，不用回来手动下架；记录仍旧留着。</text>
 
         <view class="switch-row">
           <view class="switch-row__main">
@@ -102,21 +113,42 @@ export default {
       error: '',
       editing: false,
       statusBarHeight: 20,
-      form: { id: null, title: '', body: '', active: true },
+      form: { id: null, title: '', body: '', active: true, expiresInDays: 7 },
     }
   },
   onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
     this.load()
   },
+  computed: {
+    /** 显示时长的选项；-1 是编辑时的「保持不变」，提交时不发这个字段 */
+    durations() {
+      const base = [
+        { value: 1, label: '1 天' },
+        { value: 3, label: '3 天' },
+        { value: 7, label: '7 天' },
+        { value: 14, label: '14 天' },
+        { value: 30, label: '30 天' },
+        { value: 0, label: '不限期' },
+      ]
+      // 只想改个错字的时候，不该顺手把期限重置掉，所以编辑时默认「保持不变」
+      return this.form.id ? [{ value: -1, label: '保持不变' }].concat(base) : base
+    },
+  },
   methods: {
     ic(name, color) { return iconUri(name, color || this.$tone('mute')) },
     back() { uni.navigateBack() },
 
     /** 列表按时间倒序，所以第一条 active 的就是前台正在显示的那条 */
-    isLive(a, i) { return a.active && this.items.findIndex((x) => x.active) === i },
-    stateText(a, i) { return a.active ? (this.isLive(a, i) ? '显示中' : '挂着') : '已下架' },
-    stateClass(a, i) { return this.isLive(a, i) ? 'card__state--live' : (a.active ? '' : 'card__state--off') },
+    isLive(a, i) { return a.live && this.items.findIndex((x) => x.live) === i },
+    stateText(a, i) {
+      if (!a.active) return '已下架'
+      if (!a.live) return '已过期'
+      return this.isLive(a, i) ? '显示中' : '挂着'
+    },
+    /** 列表上那行小字：不限期 / 到某天为止 */
+    untilText(a) { return a.expiresAt ? ('有效期至 ' + a.expiresAt.slice(0, 10)) : '不限期' },
+    stateClass(a, i) { return this.isLive(a, i) ? 'card__state--live' : (a.active && a.live ? '' : 'card__state--off') },
 
     async load() {
       this.loading = true
@@ -136,12 +168,12 @@ export default {
     },
 
     openNew() {
-      this.form = { id: null, title: '', body: '', active: true }
+      this.form = { id: null, title: '', body: '', active: true, expiresInDays: 7 }
       this.editing = true
     },
 
     openEdit(a) {
-      this.form = { id: a.id, title: a.title, body: a.body || '', active: !!a.active }
+      this.form = { id: a.id, title: a.title, body: a.body || '', active: !!a.active, expiresInDays: -1 }
       this.editing = true
     },
 
@@ -157,6 +189,8 @@ export default {
       if (!title) return uni.showToast({ title: '标题不能为空', icon: 'none' })
 
       const payload = { title, body: (this.form.body || '').trim(), active: this.form.active }
+      // -1 是「保持不变」：整个字段不发，后端就不会动现有期限
+      if (this.form.expiresInDays !== -1) payload.expiresInDays = this.form.expiresInDays
 
       this.saving = true
       try {
@@ -287,6 +321,21 @@ export default {
   min-height: 200rpx; padding: 18rpx 22rpx; font-size: 28rpx; color: $ink; line-height: 1.6;
 }
 .ph { color: $text-faint; }
+
+/* 显示时长：一排药丸，点一个就行，不用弹日期选择器 */
+.chips { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; margin-top: 4rpx; }
+.chip {
+  padding: 12rpx 26rpx; border-radius: $radius-pill;
+  background: $surface-2; border: 1rpx solid transparent;
+}
+.chip--press { opacity: .7; }
+.chip--on {
+  background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
+  border-color: rgba(var(--c-primary-rgb, 26, 26, 26), .3);
+}
+.chip__text { font-size: 25rpx; color: $text-dim; }
+.chip__text--on { color: $primary; font-weight: 600; }
+.sub-hint { display: block; font-size: 22rpx; color: $text-faint; line-height: 1.6; margin: 12rpx 2rpx 0; }
 
 .switch-row {
   display: flex; flex-direction: row; align-items: center;

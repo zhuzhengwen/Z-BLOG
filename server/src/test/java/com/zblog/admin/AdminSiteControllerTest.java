@@ -185,6 +185,69 @@ class AdminSiteControllerTest {
     }
 
     @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("公告到期后前台不再显示，后台仍看得到这条记录")
+    void expiredAnnouncementDropsOffFront() throws Exception {
+        mvc.perform(post("/api/admin/announcements").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "限时通知", "body", "三天后自动撤", "expiresInDays", 3))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.live").value(true));
+
+        mvc.perform(get("/api/site/announcement"))
+                .andExpect(jsonPath("$.announcement.title").value("限时通知"));
+
+        // 把到期时间拨到过去：等同于「三天过去了」
+        com.zblog.domain.Announcement a = announcements.findAll().get(0);
+        a.setExpiresAt(Instant.now().minusSeconds(60));
+        announcements.save(a);
+
+        mvc.perform(get("/api/site/announcement"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.announcement").doesNotExist());
+
+        // 记录还在，后台标成不再显示（active 仍是 true，是期限到了而不是被下架）
+        mvc.perform(get("/api/admin/announcements"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].active").value(true))
+                .andExpect(jsonPath("$[0].live").value(false));
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("不设期限的公告一直挂着；编辑时不传期限不会把它清掉")
+    void openEndedAnnouncementStays() throws Exception {
+        String created = mvc.perform(post("/api/admin/announcements").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "长期公告", "body", "一直挂着"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.expiresAt").value(""))
+                .andReturn().getResponse().getContentAsString();
+        Long id = json.readTree(created).get("id").asLong();
+
+        // 先设 7 天，再只改文字（不传 expiresInDays）——期限必须留着
+        mvc.perform(put("/api/admin/announcements/" + id).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "长期公告", "body", "改成七天", "expiresInDays", 7))))
+                .andExpect(jsonPath("$.expiresAt").value(org.hamcrest.Matchers.not("")));
+
+        mvc.perform(put("/api/admin/announcements/" + id).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "长期公告", "body", "只改了正文"))))
+                .andExpect(jsonPath("$.expiresAt").value(org.hamcrest.Matchers.not("")))
+                .andExpect(jsonPath("$.live").value(true));
+
+        // 明确传 0 才是「改回不限期」
+        mvc.perform(put("/api/admin/announcements/" + id).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "长期公告", "body", "不限期", "expiresInDays", 0))))
+                .andExpect(jsonPath("$.expiresAt").value(""));
+
+        mvc.perform(get("/api/site/announcement"))
+                .andExpect(jsonPath("$.announcement.title").value("长期公告"));
+    }
+
+    @Test
     @DisplayName("公告的写接口只认站长：没登录一律 401")
     void announcementWriteNeedsOwner() throws Exception {
         mvc.perform(post("/api/admin/announcements").with(csrf())

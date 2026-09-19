@@ -12,6 +12,10 @@ public class AnnouncementDto {
     private final String title;
     private final String body;
     private final boolean active;
+    /** 到期时刻；不限期时空串。前台不看它（后端已经过滤过），后台列表要显示 */
+    private final String expiresAt;
+    /** 现在还显示得出来吗：挂着 + 没过期。后台列表直接用它标状态 */
+    private final boolean live;
     /** 发布人昵称（没设昵称回落到 login）；作者被注销时空串 */
     private final String authorName;
     private final String createdAt;
@@ -23,11 +27,16 @@ public class AnnouncementDto {
                 ? ""
                 : (author.getName() != null && !author.getName().isEmpty() ? author.getName() : author.getLogin());
 
+        boolean active = Boolean.TRUE.equals(a.getActive());
+        boolean expired = a.getExpiresAt() != null && !a.getExpiresAt().isAfter(java.time.Instant.now());
+
         return new AnnouncementDto(
                 a.getId(),
                 a.getTitle() == null ? "" : a.getTitle(),
                 a.getBody() == null ? "" : a.getBody(),
-                Boolean.TRUE.equals(a.getActive()),
+                active,
+                a.getExpiresAt() == null ? "" : a.getExpiresAt().toString(),
+                active && !expired,
                 authorName,
                 a.getCreatedAt().toString(),
                 a.getUpdatedAt().toString());

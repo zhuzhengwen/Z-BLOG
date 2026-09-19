@@ -1796,29 +1796,36 @@ let announceList = [];
 
 async function loadAnnouncements() {
   const tbody = $('announce-rows');
-  tbody.innerHTML = `<tr><td colspan="5"><span class="sk" style="width:40%"></span></td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="6"><span class="sk" style="width:40%"></span></td></tr>`;
 
   try {
     announceList = await api('/announcements');
     tbody.innerHTML = announceList.length
       ? announceList.map(announceRowHtml).join('')
-      : `<tr><td colspan="5" class="empty">还没有公告，点右上角发一条</td></tr>`;
+      : `<tr><td colspan="6" class="empty">还没有公告，点右上角发一条</td></tr>`;
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="5" class="empty">${escapeHtml(e.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(e.message)}</td></tr>`;
   }
 }
 
 function announceRowHtml(a, i) {
-  // 只有最上面那条 active 的会真的显示在前台，标出来省得站长以为下面那些也在挂着
-  const live = a.active && announceList.findIndex((x) => x.active) === i;
-  const state = a.active
-    ? `<span class="pill pill--ok">${live ? '显示中' : '挂着'}</span>`
-    : `<span class="pill">已下架</span>`;
+  // live 是后端算的「现在还显示得出来吗」（挂着 + 没过期）。
+  // 前台只显示最上面那条 live 的，所以这里再挑出第一条标「显示中」——
+  // 不标的话，站长会以为下面那些挂着的也在前台露面。
+  const showing = a.live && announceList.findIndex((x) => x.live) === i;
+  const state = !a.active ? `<span class="pill">已下架</span>`
+              : !a.live   ? `<span class="pill pill--muted">已过期</span>`
+              : showing   ? `<span class="pill pill--ok">显示中</span>`
+                          : `<span class="pill pill--ok">挂着</span>`;
+  const until = a.expiresAt
+    ? `<span class="mono-sm">至 ${escapeHtml(a.expiresAt.slice(0, 10))}</span>`
+    : '<span class="pill pill--muted">不限期</span>';
   return `
   <tr data-id="${a.id}">
     <td class="cell-title" data-act="edit">${escapeHtml(a.title)}</td>
     <td><span class="truncate" title="${escapeHtml(a.body)}">${escapeHtml(a.body || '—')}</span></td>
     <td>${state}</td>
+    <td>${until}</td>
     <td>${escapeHtml((a.createdAt || '').slice(0, 10))}</td>
     <td class="col-act">
       <button class="btn--link" data-act="edit">编辑</button>
@@ -1828,20 +1835,44 @@ function announceRowHtml(a, i) {
   </tr>`;
 }
 
+/** 显示时长的选项。0 = 不限期；-1 是编辑时的「保持不变」，提交时不发这个字段 */
+const ANNOUNCE_DURATIONS = [
+  { value: '1', label: '1 天' },
+  { value: '3', label: '3 天' },
+  { value: '7', label: '7 天' },
+  { value: '14', label: '14 天' },
+  { value: '30', label: '30 天' },
+  { value: '0', label: '不限期（挂到手动下架）' },
+];
+
 function openAnnounceModal(item) {
   const isNew = !item;
-  const a = item || { title: '', body: '', active: true };
+  const a = item || { title: '', body: '', active: true, expiresAt: '' };
+
+  // 编辑时默认「保持不变」：只想改个错字的时候，不该顺手把期限重置成 7 天
+  const durations = isNew
+    ? ANNOUNCE_DURATIONS
+    : [{ value: '-1', label: a.expiresAt ? `保持不变（至 ${a.expiresAt.slice(0, 10)}）` : '保持不变（不限期）' }]
+        .concat(ANNOUNCE_DURATIONS);
+
   const fields = [
     { key: 'title', label: '标题', value: a.title, placeholder: '比如：周六凌晨维护' },
     { key: 'body', label: '内容', type: 'textarea', value: a.body, placeholder: '一两句话说清楚就行，纯文本' },
+    { key: 'expiresInDays', label: '显示多久', type: 'select', value: isNew ? '7' : '-1', options: durations,
+      hint: '到点自动不再显示，不用回来手动下架；记录仍旧留着。' },
     { key: 'active', label: '挂出来', type: 'switch', value: a.active,
       hint: '关掉就是下架：前台不再显示，记录留着。' },
   ];
 
   openModal(isNew ? '发公告' : '编辑公告', fields, async () => {
+    const payload = readModal(fields);
+    // -1 是「保持不变」：整个字段不发，后端就不会动现有期限
+    if (payload.expiresInDays === '-1') delete payload.expiresInDays;
+    else payload.expiresInDays = Number(payload.expiresInDays);
+
     await api(isNew ? '/announcements' : '/announcements/' + a.id, {
       method: isNew ? 'POST' : 'PUT',
-      body: JSON.stringify(readModal(fields)),
+      body: JSON.stringify(payload),
     });
     toast(isNew ? '已发布' : '已保存');
     loadAnnouncements();

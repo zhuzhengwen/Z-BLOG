@@ -15,4 +15,10 @@ public class AnnouncementRequest {
 
     /** 挂着 / 下架；不传当作挂着 */
     private Boolean active;
+
+    /**
+     * 显示多少天。不传 = 不动现有期限（编辑时只改文字的常见情形），
+     * 0 = 不限期，N = 从现在起 N 天后自动不再显示。
+     */
+    private Integer expiresInDays;
 }
