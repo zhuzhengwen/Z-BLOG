@@ -85,13 +85,15 @@ export default {
   padding: 12rpx 28rpx 16rpx; gap: 20rpx;
 }
 
+/* 头像外面不套环：原先是「品牌渐变垫底 + 头像自己一圈白边」，而品牌色是墨黑，
+   在浅色界面上看就是头像被一道黑边框住，像加了个描边贴纸。头像本身就是圆的，
+   不需要外框来交代形状。浮层版另说（见下面），那里压在封面大图上才需要分离。 */
 .appbar__ava-wrap {
   width: 84rpx; height: 84rpx; border-radius: 50%; flex-shrink: 0;
-  padding: 2rpx; background: $grad-brand;
   transition: transform $dur-fast $ease-out;
 }
 .appbar__ava-wrap--press { transform: scale(.94); }
-.appbar__ava { width: 100%; height: 100%; border-radius: 50%; background: $avatar-empty; display: block; border: 3rpx solid $surface; box-sizing: border-box; }
+.appbar__ava { width: 100%; height: 100%; border-radius: 50%; background: $avatar-empty; display: block; box-sizing: border-box; }
 .appbar__ava--empty { display: flex; align-items: center; justify-content: center; }
 .appbar__letter { font-size: 36rpx; font-weight: 700; color: #fff; }
 
@@ -113,6 +115,8 @@ export default {
 }
 .appbar--floating .appbar__name { color: #fff; text-shadow: 0 1rpx 6rpx rgba(0,0,0,.35); }
 .appbar--floating .appbar__status-text { color: rgba(255,255,255,.9); text-shadow: 0 1rpx 4rpx rgba(0,0,0,.3); }
-.appbar--floating .appbar__ava-wrap { background: rgba(255,255,255,.75); }
+/* 浮层版压在封面照片上：头像和背景可能撞色，给一圈半透明白环把它托出来。
+   白的，不是品牌黑 —— 深色环在照片上只会糊成一团。 */
+.appbar--floating .appbar__ava-wrap { padding: 2rpx; background: rgba(255,255,255,.75); }
 .appbar--floating .appbar__dot { box-shadow: 0 0 0 3rpx rgba(255,255,255,.25); }
 </style>

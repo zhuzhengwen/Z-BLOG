@@ -14,125 +14,166 @@
     <scroll-view class="body" scroll-y>
       <view class="body__inner">
 
-        <!-- 账号 -->
-        <view class="account">
-          <view class="account__avatar" :style="{ background: avatarBg(login) }"><text class="account__letter">{{ initial }}</text></view>
-          <view class="account__info">
-            <text class="account__name">{{ login || '未登录' }}</text>
-            <text class="account__server">{{ server || '未设置服务器' }}</text>
+        <!-- 账号头：铺满面板的一段，不是浮着的卡片（同侧边栏的资料头）。
+             整块可点，进个人资料 -->
+        <view class="hero" hover-class="hero--press" :hover-stay-time="60" @click="go('/pages/profile/profile')">
+          <view class="hero__ava" :style="{ background: avatarBg(login) }">
+            <text class="hero__letter">{{ initial }}</text>
           </view>
-          <view class="account__status" :class="statusClass">
-            <text class="account__status-text" :class="statusTextClass">{{ statusLabel }}</text>
+          <view class="hero__id">
+            <text class="hero__name">{{ login || '未登录' }}</text>
+            <text class="hero__sub">{{ server || '未设置服务器' }}</text>
           </view>
+          <view class="pill" :class="statusClass"><text class="pill__text" :class="statusTextClass">{{ statusLabel }}</text></view>
+          <text class="hero__arrow">›</text>
         </view>
 
-        <!-- 站点设置（仅站长）：对接 PC 后台的站点级配置。
-             内容管理（菜单/标签/相册/应用）在「我的」页那一栏，这里放站点级的。 -->
+        <!-- 站点管理（仅站长）：站点级的事，内容管理在「我的」抽屉里 -->
         <block v-if="owner">
-          <text class="group-label">站点设置</text>
-          <view class="group">
-            <view class="item" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/users/users')">
-              <text class="item__title">用户审核</text>
-              <text class="item__value">
-                <text v-if="pending > 0" class="pending-dot">{{ pending }}</text>管理 ›
-              </text>
+          <text class="group-label">站点管理</text>
+          <view class="card">
+            <view class="row" hover-class="row--press" :hover-stay-time="60" @click="go('/pages/users/users')">
+              <view class="row__ic"><image class="row__ic-img" :src="ic('users', accent)" mode="widthFix" /></view>
+              <view class="row__main">
+                <text class="row__title">用户审核</text>
+                <text class="row__sub">注册账号的通过与停用</text>
+              </view>
+              <text v-if="pending > 0" class="badge">{{ pending }}</text>
+              <text class="row__arrow">›</text>
             </view>
-            <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/site-settings/site-settings')">
-              <text class="item__title">注册 · 备案 · 门户背景</text>
-              <text class="item__value">设置 ›</text>
+            <view class="row" hover-class="row--press" :hover-stay-time="60" @click="go('/pages/announcements/announcements')">
+              <view class="row__ic"><image class="row__ic-img" :src="ic('bell', accent)" mode="widthFix" /></view>
+              <view class="row__main">
+                <text class="row__title">公告</text>
+                <text class="row__sub">挂在博客顶部和朋友圈顶部的通知</text>
+              </view>
+              <text class="row__arrow">›</text>
+            </view>
+            <view class="row" hover-class="row--press" :hover-stay-time="60" @click="go('/pages/site-settings/site-settings')">
+              <view class="row__ic"><image class="row__ic-img" :src="ic('globe', accent)" mode="widthFix" /></view>
+              <view class="row__main">
+                <text class="row__title">站点设置</text>
+                <text class="row__sub">注册开关 · 备案信息 · 门户背景</text>
+              </view>
+              <text class="row__arrow">›</text>
             </view>
           </view>
         </block>
 
-        <text class="group-label">账号</text>
-        <view class="group">
-          <view class="item item--last" hover-class="item--press" :hover-stay-time="60" @click="go('/pages/profile/profile')">
-            <text class="item__title">个人信息</text>
-            <text class="item__value">编辑 ›</text>
+        <!-- 偏好 -->
+        <text class="group-label">偏好</text>
+        <view class="card">
+          <view class="row" hover-class="row--press" :hover-stay-time="60" @click="themeOpen = true">
+            <view class="row__ic"><image class="row__ic-img" :src="ic('palette', accent)" mode="widthFix" /></view>
+            <view class="row__main">
+              <text class="row__title">主题色</text>
+              <text class="row__sub">按钮、链接、选中态都跟着变</text>
+            </view>
+            <view class="row__swatch" :style="{ background: currentPrimary }"></view>
+            <text class="row__arrow">›</text>
+          </view>
+          <!-- 深浅跟随系统，不给开关：多一个和系统打架的设置只会更糟 -->
+          <view class="row row--static">
+            <view class="row__ic"><image class="row__ic-img" :src="ic(dark ? 'moon' : 'sun', accent)" mode="widthFix" /></view>
+            <view class="row__main">
+              <text class="row__title">深浅模式</text>
+              <text class="row__sub">在手机的「显示与亮度」里更改</text>
+            </view>
+            <text class="row__value">{{ dark ? '深色' : '浅色' }} · 跟随系统</text>
           </view>
         </view>
-
-        <!-- 主题色：色相条 + 常用预设。拖条自定义，或点预设一键切 -->
-        <text class="group-label">主题色</text>
-        <view class="group group--pad">
-          <!-- 当前色预览 + hex -->
-          <view class="theme-preview">
-            <view class="theme-preview__swatch" :style="{ background: currentPrimary }"></view>
-            <view class="theme-preview__meta">
-              <text class="theme-preview__label">当前主题色</text>
-              <text class="theme-preview__hex">{{ currentPrimary.toUpperCase() }}</text>
-            </view>
-          </view>
-
-          <!-- 色相条：一根彩虹渐变的横条，按住拖动挑颜色 -->
-          <view class="hue">
-            <view class="hue__bar" @touchstart="onHueTouch" @touchmove.stop.prevent="onHueTouch">
-              <view class="hue__thumb"
-                :style="{ left: (huePos * 100) + '%', background: currentPrimary }"></view>
-            </view>
-            <text class="hue__hint">按住小圆点左右拖动，即时预览</text>
-          </view>
-
-          <!-- 常用预设：直接点也能切 -->
-          <view class="swatches">
-            <view v-for="t in themes" :key="t.name"
-              class="swatch" :class="{ 'swatch--on': t.name === themeName }"
-              hover-class="swatch--press" :hover-stay-time="60"
-              @click="pickTheme(t)">
-              <view class="swatch__dot" :style="{ background: t.primary }">
-                <text v-if="t.name === themeName" class="swatch__check">✓</text>
-              </view>
-              <text class="swatch__label">{{ t.label }}</text>
-            </view>
-          </view>
-        </view>
-        <text class="group-hint">主题色会贯穿全站：按钮、链接、选中态、底部 tab 都跟着变。深色模式下会自动提亮，保证在暗底上看得清。</text>
-
-        <!-- 外观：跟随系统，不给开关——多一个和系统打架的设置只会更糟 -->
-        <text class="group-label">外观</text>
-        <view class="group">
-          <view class="item item--last">
-            <text class="item__title">深浅模式</text>
-            <text class="item__value item__value--dim">{{ dark ? '深色（跟随系统）' : '浅色（跟随系统）' }}</text>
-          </view>
-        </view>
-        <text class="group-hint">跟随系统设置自动切换，在手机的「显示与亮度」里更改。</text>
 
         <!-- 连接 -->
         <text class="group-label">连接</text>
-        <view class="group">
-          <view class="item" hover-class="item--press" :hover-stay-time="60" @click="checkConnection">
-            <text class="item__title">测试连接</text>
-            <text class="item__value">{{ checking ? '检测中…' : '点击检测' }}</text>
+        <view class="card">
+          <view class="row" hover-class="row--press" :hover-stay-time="60" @click="checkConnection">
+            <view class="row__ic"><image class="row__ic-img" :src="ic('zap', accent)" mode="widthFix" /></view>
+            <view class="row__main">
+              <text class="row__title">测试连接</text>
+              <text class="row__sub">看看这台手机能不能连上服务器</text>
+            </view>
+            <text class="row__value">{{ checking ? '检测中…' : (online === null ? '点一下' : (online ? '正常' : '连不上')) }}</text>
           </view>
-          <view class="item item--last">
-            <text class="item__title">服务器地址</text>
-            <text class="item__value item__value--dim">{{ server || '—' }}</text>
+          <view class="row row--static">
+            <view class="row__ic"><image class="row__ic-img" :src="ic('server', accent)" mode="widthFix" /></view>
+            <view class="row__main">
+              <text class="row__title">服务器地址</text>
+              <text class="row__sub">随版本固定，换地址要更新 App</text>
+            </view>
+            <text class="row__value row__value--mono">{{ server || '—' }}</text>
           </view>
         </view>
-        <text class="group-hint">服务器地址已随版本固定，如需更换请更新到新版本 App。</text>
 
         <!-- 关于 -->
         <text class="group-label">关于</text>
-        <view class="group">
-          <view class="item">
-            <text class="item__title">应用</text>
-            <text class="item__value item__value--dim">墨语 v1.0.0</text>
+        <view class="card">
+          <view class="row row--static">
+            <view class="row__ic"><image class="row__ic-img" :src="ic('feather', accent)" mode="widthFix" /></view>
+            <view class="row__main"><text class="row__title">墨语</text></view>
+            <text class="row__value">v1.0.0</text>
           </view>
-          <view class="item item--last">
-            <text class="item__title">登录有效期</text>
-            <text class="item__value item__value--dim">90 天，到期需重新登录</text>
+          <view class="row row--static">
+            <view class="row__ic"><image class="row__ic-img" :src="ic('clock', accent)" mode="widthFix" /></view>
+            <view class="row__main"><text class="row__title">登录有效期</text></view>
+            <text class="row__value">90 天</text>
           </view>
         </view>
 
         <!-- 退出 -->
-        <view class="logout" hover-class="logout--press" :hover-stay-time="60" @click="confirmLogout">
-          <text class="logout__text">退出登录</text>
+        <view class="card card--danger" hover-class="row--press" :hover-stay-time="60" @click="confirmLogout">
+          <view class="row row--center">
+            <text class="row__danger">退出登录</text>
+          </view>
         </view>
 
         <view style="height: 60rpx"></view>
       </view>
     </scroll-view>
+
+    <!-- ── 主题色面板 ───────────────────────────────────
+         调色的家伙什全收进这张底部面板：设置页上只留一行「主题色 + 当前色点」。
+         色相条和十几个预设摊在设置页里，会把真正常用的那几项挤到屏幕外面去。 -->
+    <view v-if="themeOpen" class="mask" @click="themeOpen = false"></view>
+    <view v-if="themeOpen" class="sheet">
+      <view class="sheet__head">
+        <text class="sheet__cancel" @click="themeOpen = false">关闭</text>
+        <text class="sheet__title">主题色</text>
+        <text class="sheet__save" @click="themeOpen = false">完成</text>
+      </view>
+
+      <scroll-view class="sheet__body" scroll-y>
+        <view class="preview">
+          <view class="preview__swatch" :style="{ background: currentPrimary }"></view>
+          <view class="preview__meta">
+            <text class="preview__label">当前主题色</text>
+            <text class="preview__hex">{{ currentPrimary.toUpperCase() }}</text>
+          </view>
+        </view>
+
+        <view class="hue">
+          <view class="hue__bar" @touchstart="onHueTouch" @touchmove.stop.prevent="onHueTouch">
+            <view class="hue__thumb" :style="{ left: (huePos * 100) + '%', background: currentPrimary }"></view>
+          </view>
+          <text class="hue__hint">按住小圆点左右拖动，即时预览</text>
+        </view>
+
+        <text class="sheet__label">预设</text>
+        <view class="swatches">
+          <view v-for="t in themes" :key="t.name"
+            class="swatch" :class="{ 'swatch--on': t.name === themeName }"
+            hover-class="swatch--press" :hover-stay-time="60"
+            @click="pickTheme(t)">
+            <view class="swatch__dot" :style="{ background: t.primary }">
+              <text v-if="t.name === themeName" class="swatch__check">✓</text>
+            </view>
+            <text class="swatch__label">{{ t.label }}</text>
+          </view>
+        </view>
+
+        <text class="sheet__hint">深色模式下会自动提亮，保证在暗底上看得清。</text>
+        <view style="height: 40rpx"></view>
+      </scroll-view>
+    </view>
   </view>
 </template>
 
@@ -143,20 +184,22 @@ import { resetNotify } from '../../utils/notify.js'
 import { clearMe } from '../../utils/me.js'
 import { THEMES, getTheme, setTheme, setCustomTheme, hslToHex, isDark } from '../../utils/theme.js'
 import { avatarBg } from '../../utils/avatar.js'
+import { iconUri } from '../../utils/icons.js'
 
 export default {
   data() {
     return {
       server: '',
       login:  '',
-      owner:  false,         // 决定「站点设置」组是否显示
-      pending: 0,            // 待审核用户数，给「用户审核」入口挂角标
+      owner:  false,         // 决定「站点管理」组是否显示
+      pending: 0,            // 待审核用户数，给「用户审核」挂角标
       checking: false,
       online: null,          // null = 还没测，true/false = 测过
       statusBarHeight: 20,
+      themeOpen: false,      // 主题色面板
       themes: THEMES,
       themeName: getTheme().name,
-      dark: isDark(),   // 只用来在「外观」里如实显示当前深浅，不做开关
+      dark: isDark(),   // 只用来如实显示当前深浅，不做开关
       currentPrimary: getTheme().primary,   // 预览色，色相条拖动时实时刷新
       huePos: 0,      // 0~1，色相条上小圆点的位置（用比例存，屏宽不同也不用重算）
       hueBarLeft: 0,  // 色相条左端相对屏幕的 x（拖动时算相对位置）
@@ -165,6 +208,8 @@ export default {
   },
   computed: {
     initial() { return (this.login || '?').charAt(0).toUpperCase() },
+    /** 行图标统一用主题主色，换了主题色这一页跟着变 */
+    accent() { return this.$tone('primary') },
     statusLabel() {
       if (this.checking) return '检测中'
       if (this.online === true)  return '已连接'
@@ -172,10 +217,10 @@ export default {
       return '已登录'
     },
     statusClass() {
-      return this.online === false ? 'account__status--bad' : 'account__status--ok'
+      return this.online === false ? 'pill--bad' : 'pill--ok'
     },
     statusTextClass() {
-      return this.online === false ? 'account__status-text--bad' : 'account__status-text--ok'
+      return this.online === false ? 'pill__text--bad' : 'pill__text--ok'
     },
   },
   onLoad() {
@@ -184,7 +229,7 @@ export default {
     this.login  = getLogin()
     // 打开设置时把色相条圆点摆到当前主色对应的位置
     this.huePos = this._hexToHuePos(this.currentPrimary)
-    // 拉一次身份，站长才显示「站点设置」入口；顺带取一次待审核数
+    // 拉一次身份，站长才显示「站点管理」入口；顺带取一次待审核数
     api.whoami().then((w) => {
       this.owner = !!(w && w.user && w.user.owner)
       if (this.owner) {
@@ -196,8 +241,8 @@ export default {
   },
   methods: {
     avatarBg,
+    ic(name, color) { return iconUri(name, color || this.$tone('dim')) },
     back() { uni.navigateBack() },
-
     go(url) { uni.navigateTo({ url }) },
 
     /** 挑一个预设主题色：即时应用（tab 栏会广播刷新），下次开 App 沿用 */
@@ -300,6 +345,9 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+/* 这一页和「我的」抽屉、文章/图片管理是同一套：白面、细描边、墨色字。
+   每一项都是「图标 + 标题 + 一句说明 + 右侧值」的行，可点的带箭头、
+   只读的不带 —— 以前一水儿的纯文字行，哪些点得动全靠猜。 */
 .page {
   height: 100vh;
   display: flex; flex-direction: column;
@@ -312,10 +360,7 @@ export default {
   padding-left: 16rpx; padding-right: 16rpx;
   flex-shrink: 0;
 }
-.topbar__row {
-  display: flex; flex-direction: row; align-items: center;
-  padding: 12rpx 0;
-}
+.topbar__row { display: flex; flex-direction: row; align-items: center; padding: 12rpx 0; }
 .nav-btn {
   width: 68rpx; height: 68rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
@@ -325,73 +370,123 @@ export default {
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
 .body { flex: 1; height: 0; }
-/* QQ 风：分组整宽，两边不留空 */
-.body__inner { padding: 0 0 24rpx; }
+.body__inner { padding: 0 24rpx 24rpx; }
 
-/* 账号卡 */
-.account {
+/* ── 账号头 ─────────────────────────────────────────── */
+.hero {
   display: flex; flex-direction: row; align-items: center;
-  background: $surface; border: 1rpx solid $border; border-radius: $radius-lg;
-  padding: 30rpx 28rpx; gap: 22rpx;
+  background: $surface;
+  margin: 0 -24rpx;           /* 顶到屏幕两边，和顶栏连成一片 */
+  padding: 28rpx 24rpx;
+  border-bottom: 1rpx solid $border;
 }
-.account__avatar {
-  width: 96rpx; height: 96rpx; border-radius: $radius-lg;
+.hero--press { background: $surface-press; }
+.hero__ava {
+  width: 96rpx; height: 96rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
+  flex-shrink: 0; margin-right: 20rpx;
 }
-.account__letter { font-size: 44rpx; font-weight: 700; color: #fff; }
-.account__info { flex: 1; display: flex; flex-direction: column; gap: 8rpx; min-width: 0; }
-.account__name { font-size: 32rpx; font-weight: 600; color: $ink; }
-.account__server {
-  font-size: 23rpx; color: $text-faint;
+.hero__letter { font-size: 42rpx; font-weight: 700; color: #fff; }
+.hero__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
+.hero__name { font-size: 32rpx; font-weight: 600; color: $ink; }
+.hero__sub {
+  font-size: 22rpx; color: $text-faint;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.account__status {
-  padding: 6rpx 18rpx; border-radius: $radius-pill; flex-shrink: 0;
-}
-.account__status--ok  { background: rgba(22, 163, 74, .12); }
-.account__status--bad { background: rgba(220, 38, 38, .1); }
-.account__status-text { font-size: 21rpx; }
-.account__status-text--ok  { color: $ok; }
-.account__status-text--bad { color: $danger; }
+.hero__arrow { font-size: 38rpx; color: $text-mute; margin-left: 10rpx; }
 
-/* 分组 */
+.pill { padding: 6rpx 18rpx; border-radius: $radius-pill; flex-shrink: 0; }
+.pill--ok  { background: rgba(22, 163, 74, .12); }
+.pill--bad { background: rgba(220, 38, 38, .1); }
+.pill__text { font-size: 21rpx; }
+.pill__text--ok  { color: $ok; }
+.pill__text--bad { color: $danger; }
+
+/* ── 分组 ───────────────────────────────────────────── */
 .group-label {
-  display: block;
-  font-size: 23rpx; color: $text-faint;
-  margin: 30rpx 32rpx 12rpx;
+  display: block; font-size: 23rpx; font-weight: 600; color: $text-faint;
+  margin: 28rpx 8rpx 12rpx;
 }
-.group {
-  background: $surface; border: none; border-radius: 0;
-  overflow: hidden;
+.card {
+  background: $surface;
+  border-radius: $radius-md;
 }
-.group--pad { padding: 24rpx 32rpx; }
+.card--danger { margin-top: 36rpx; }
 
-/* 主题色板：一行胶囊，色块 + 名字。选中的加勾 + 边框 */
-/* ── 当前色预览：大色块 + hex 文本 ────────────────────── */
-.theme-preview {
-  display: flex; flex-direction: row; align-items: center; gap: 20rpx;
-  margin-bottom: 22rpx;
+.row {
+  display: flex; flex-direction: row; align-items: center;
+  padding: 22rpx 22rpx;
+  border-bottom: 1rpx solid $hairline;
 }
-.theme-preview__swatch {
-  width: 92rpx; height: 92rpx; border-radius: $radius-lg;
-  border: 4rpx solid $surface;
-  box-shadow: $shadow-md;
+.card .row:last-child { border-bottom: none; }
+.row--press { background: $surface-press; }
+/* 只读行（.row--static）不带箭头也不给按下反馈：点不动就别装成点得动 */
+.row--center { justify-content: center; padding: 26rpx 22rpx; }
+
+.row__ic {
+  width: 60rpx; height: 60rpx; border-radius: $radius-sm;
+  background: $surface-2;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-right: 20rpx;
+}
+.row__ic-img { width: 32rpx; height: 32rpx; }
+.row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
+.row__title { font-size: 28rpx; color: $ink; }
+.row__sub { font-size: 21rpx; color: $text-faint; line-height: 1.4; }
+.row__value {
+  flex-shrink: 0; max-width: 300rpx; margin-left: 12rpx;
+  font-size: 23rpx; color: $text-faint; text-align: right;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.row__value--mono { font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace; }
+.row__swatch {
+  width: 40rpx; height: 40rpx; border-radius: 50%;
+  flex-shrink: 0; margin-left: 12rpx;
+}
+.row__arrow { font-size: 34rpx; color: $text-mute; line-height: 1; flex-shrink: 0; margin-left: 10rpx; }
+.row__danger { font-size: 29rpx; color: $danger; }
+
+.badge {
+  flex-shrink: 0; margin-left: 12rpx;
+  background: $like; color: #fff;
+  font-size: 19rpx; min-width: 32rpx; height: 32rpx; line-height: 32rpx;
+  text-align: center; border-radius: 16rpx; padding: 0 10rpx;
+}
+
+/* ── 主题色面板 ─────────────────────────────────────── */
+.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: $scrim; z-index: 60; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
+  background: $surface-elev;
+  border-top-left-radius: 28rpx; border-top-right-radius: 28rpx;
+  max-height: 82vh; display: flex; flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sheet__head {
+  display: flex; flex-direction: row; align-items: center;
+  padding: 26rpx 30rpx; border-bottom: 1rpx solid $surface-2;
+}
+.sheet__title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 600; color: $ink; }
+.sheet__cancel { font-size: 27rpx; color: $text-dim; }
+.sheet__save { font-size: 27rpx; color: $primary; font-weight: 600; }
+.sheet__body { padding: 24rpx 30rpx; max-height: 66vh; }
+.sheet__label { display: block; font-size: 24rpx; color: $text-dim; margin: 26rpx 0 14rpx; }
+.sheet__hint { display: block; font-size: 22rpx; color: $text-faint; line-height: 1.6; margin-top: 20rpx; }
+
+.preview { display: flex; flex-direction: row; align-items: center; gap: 20rpx; margin-bottom: 24rpx; }
+.preview__swatch {
+  width: 88rpx; height: 88rpx; border-radius: $radius-md;
   flex-shrink: 0;
 }
-.theme-preview__meta { flex: 1; display: flex; flex-direction: column; gap: 6rpx; min-width: 0; }
-.theme-preview__label { font-size: 22rpx; color: $text-faint; }
-.theme-preview__hex   {
+.preview__meta { flex: 1; display: flex; flex-direction: column; gap: 6rpx; min-width: 0; }
+.preview__label { font-size: 22rpx; color: $text-faint; }
+.preview__hex {
   font-size: 30rpx; font-weight: 700; color: $ink;
   font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
   letter-spacing: 1rpx;
 }
 
-/* ── 色相条：彩虹渐变的横条 + 可拖动的圆点 ──────────── */
-.hue {
-  display: flex; flex-direction: column; gap: 12rpx;
-  margin-bottom: 26rpx;
-}
+.hue { display: flex; flex-direction: column; gap: 12rpx; }
 .hue__bar {
   position: relative;
   height: 40rpx; border-radius: $radius-lg;
@@ -405,7 +500,6 @@ export default {
     hsl(300, 72%, 50%) 83.3%,
     hsl(360, 72%, 50%) 100%
   );
-  box-shadow: inset 0 2rpx 6rpx rgba(15, 23, 42, .08);
 }
 .hue__thumb {
   position: absolute; top: 50%;
@@ -423,7 +517,6 @@ export default {
 .swatch__dot {
   width: 76rpx; height: 76rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: $shadow-sm;
   border: 4rpx solid $surface;
   outline: 2rpx solid transparent;
   transition: outline-color .15s;
@@ -432,35 +525,4 @@ export default {
 .swatch__check { color: #fff; font-size: 34rpx; font-weight: 700; line-height: 1; }
 .swatch__label { font-size: 22rpx; color: $text-dim; }
 .swatch--on .swatch__label { color: $ink; font-weight: 600; }
-.item {
-  display: flex; flex-direction: row; align-items: center;
-  padding: 28rpx 32rpx; border-bottom: 1rpx solid $hairline;
-  gap: 20rpx;
-}
-.item--last { border-bottom: none; }
-.item--press { background: $surface-press; }
-.item__title { font-size: 28rpx; color: $ink; flex-shrink: 0; }
-.item__value {
-  flex: 1; text-align: right; font-size: 25rpx; color: $primary;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.item__value--dim { color: $text-faint; }
-.pending-dot { display: inline-block; margin-right: 12rpx; background: $like; color: #fff;
-  font-size: 19rpx; min-width: 30rpx; height: 30rpx; line-height: 30rpx; text-align: center;
-  border-radius: 15rpx; padding: 0 8rpx; }
-.group-hint {
-  display: block;
-  font-size: 22rpx; color: $text-faint; line-height: 1.6;
-  margin: 14rpx 8rpx 0;
-}
-
-/* 退出 */
-.logout {
-  height: 96rpx; border-radius: $radius-md;
-  background: $surface; border: 1rpx solid rgba(220, 38, 38, .25);
-  display: flex; align-items: center; justify-content: center;
-  margin-top: 44rpx;
-}
-.logout--press { background: rgba(220, 38, 38, .06); }
-.logout__text { font-size: 29rpx; font-weight: 500; color: $danger; }
 </style>
