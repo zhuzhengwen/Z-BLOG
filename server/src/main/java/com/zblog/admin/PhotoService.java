@@ -298,6 +298,63 @@ public class PhotoService {
     }
 
     /**
+     * 文章保存时把正文里的站内图片补进相册记录（「图片同步到相册」开着时）。
+     *
+     * 开关的状态原本是在【上传那一刻】读的：编辑器插图时把 addToAlbum 跟着开关一起
+     * 发给后端，开着才建 photos 记录。于是先插图、后打开开关（新文章默认关），那张图
+     * 就永远没有记录 —— 前台照片墙从正文实时提取，照样看得到它；图片管理读的是
+     * photos 表，什么也没有。同一张图一边在墙上、一边不在管理里，就是这么来的。
+     *
+     * 这里在保存时按开关的【当前】状态补齐，和 cleanupArticlePhotos 正好一对：
+     * 关掉就清、打开就补，以保存那一刻为准，不再取决于插图和拨开关的先后顺序。
+     *
+     * 几条界限：
+     *  1. 只补站内上传的图（/uploads/...）。外链不是本站的文件，管理不了也删不掉，
+     *     它在照片墙上由正文提取那一路负责显示。
+     *  2. 已经有记录的 URL 不重复建 —— 谁名下的都算。
+     *  3. 作者的资料图（头像/背景墙/个人照片）不补：那些本来就被展示层滤掉。
+     *
+     * 副作用是明确的：同步开着时在图片管理里删掉文章配图，下次保存这篇文章又会补
+     * 回来。这是对的 —— 只要同步开着，这张图就还挂在照片墙上，记录不该缺席；真要
+     * 让它消失，关掉这篇文章的同步开关。
+     *
+     * @return 新建的记录数
+     */
+    @Transactional
+    public int backfillArticlePhotos(String body, User author, boolean privileged) {
+        if (!StringUtils.hasText(body)) return 0;
+
+        Set<String> urls = new LinkedHashSet<>();
+        for (String url : extractImageUrls(body)) {
+            if (url.startsWith("/uploads/")) urls.add(url);
+        }
+        if (urls.isEmpty()) return 0;
+
+        for (Photo existing : photos.findByUrlIn(urls)) {
+            if (existing.getUrl() != null) urls.remove(existing.getUrl().trim());
+        }
+
+        Set<String> profileUrls = new HashSet<>();
+        collectProfileUrls(author, profileUrls);
+        urls.removeAll(profileUrls);
+        if (urls.isEmpty()) return 0;
+
+        // 站长路径沿用 /api/admin/upload 的归属口径：无主 = 站点公共内容。
+        User owner = Boolean.TRUE.equals(privileged) ? null : author;
+
+        int added = 0;
+        for (String url : urls) {
+            Photo photo = new Photo();
+            photo.setCreatedAt(Instant.now());
+            photo.setUrl(url);
+            photo.setOwner(owner);
+            photos.save(photo);
+            added++;
+        }
+        return added;
+    }
+
+    /**
      * 从 Markdown 正文里提取图片 URL，和前台照片墙（js/render.js 的
      * extractImages）同一套规则：认 ![](…) 和 <img src="…"> 两种写法，
      * 站内相对路径（/uploads/…）和外链都算。去重、去空白。

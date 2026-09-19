@@ -196,7 +196,7 @@ public class AdminService {
         // 立刻 flush，让撞号在【这里】就以 DataIntegrityViolationException 抛出来，
         // 而不是拖到事务提交时 —— 那时候已经出了 catch 的范围，重试接不住
         Post saved = posts.saveAndFlush(post);
-        cleanupPhotosWhenSyncingOff(saved, privileged);
+        syncPhotosWithSwitch(saved, privileged);
         return toDto(saved);
     }
 
@@ -208,7 +208,7 @@ public class AdminService {
         apply(post, req, true);
 
         Post saved = posts.save(post);
-        cleanupPhotosWhenSyncingOff(saved, true);
+        syncPhotosWithSwitch(saved, true);
         return toDto(saved);
     }
 
@@ -291,16 +291,18 @@ public class AdminService {
     }
 
     /**
-     * 文章保存后，如果它的「图片同步到相册」被关掉了，就把当初编辑器上传时
-     * 入库的照片记录清掉（细节见 PhotoService#cleanupArticlePhotos）。
+     * 文章保存后，按「图片同步到相册」开关的当前状态把相册记录对齐：
+     * 关掉的清掉（cleanupArticlePhotos），开着的补上（backfillArticlePhotos）。
      *
-     * 开关本来就是「这篇文章的图片不再出现在相册里」的语义 —— 之前只挡了
-     * 前台从正文实时提取的那一路，编辑器上传时落库的那条照片记录没人动，
-     * 关掉开关图照样在墙上。两张来源、两种路径，关掉开关就得两边都消失。
+     * 开关的语义是「这篇文章的图片出现/不出现在相册里」，而相册有两条来源：
+     * 前台从正文实时提取的那一路，和编辑器上传时落库的 photos 记录。只管一边
+     * 都等于开关没拨动 —— 关掉图还在墙上，或者打开了图片管理里找不到它。
      */
-    private void cleanupPhotosWhenSyncingOff(Post saved, boolean privileged) {
+    private void syncPhotosWithSwitch(Post saved, boolean privileged) {
         if (Boolean.FALSE.equals(saved.getSyncPhotos())) {
             photos.cleanupArticlePhotos(saved.getBody(), saved.getId(), saved.getAuthor(), privileged);
+        } else {
+            photos.backfillArticlePhotos(saved.getBody(), saved.getAuthor(), privileged);
         }
     }
 
@@ -371,7 +373,7 @@ public class AdminService {
         Post post = mustOwn(number, authorLogin);
         apply(post, req, false);
         Post saved = posts.save(post);
-        cleanupPhotosWhenSyncingOff(saved, false);
+        syncPhotosWithSwitch(saved, false);
         return toDto(saved);
     }
 

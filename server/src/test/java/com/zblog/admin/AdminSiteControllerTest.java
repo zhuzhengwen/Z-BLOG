@@ -509,6 +509,52 @@ class AdminSiteControllerTest {
 
     @Test
     @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("开着同步保存文章，正文里没入过库的站内图会补上照片记录")
+    void syncingOnBackfillsPhotos() throws Exception {
+        // 上传时开关是关的（或者当初上传过又在图片管理里删掉了）：photos 表里没有这张图
+        assertThat(photos.count()).isZero();
+
+        mvc.perform(put("/api/admin/posts/7").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "一篇文章",
+                                "body", "![](/uploads/补上.png)",
+                                "state", "open", "syncPhotos", true,
+                                "labels", Arrays.asList("article")))))
+                .andExpect(status().isOk());
+
+        assertThat(photos.count()).isEqualTo(1);
+        mvc.perform(get("/api/admin/photos"))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].url").value("/uploads/补上.png"));
+
+        // 再保存一次不会重复建记录
+        mvc.perform(put("/api/admin/posts/7").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "一篇文章",
+                                "body", "![](/uploads/补上.png)",
+                                "state", "open", "syncPhotos", true,
+                                "labels", Arrays.asList("article")))))
+                .andExpect(status().isOk());
+        assertThat(photos.count()).isEqualTo(1);
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("回填只管站内上传的图，外链不进图片管理")
+    void backfillSkipsExternalImages() throws Exception {
+        mvc.perform(put("/api/admin/posts/7").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "一篇文章",
+                                "body", "![](https://example.com/外链.png)",
+                                "state", "open", "syncPhotos", true,
+                                "labels", Arrays.asList("article")))))
+                .andExpect(status().isOk());
+
+        assertThat(photos.count()).isZero();
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("拍摄日期接受 yyyy-MM-dd，乱填则 400")
     void photoTakenAtParsing() throws Exception {
         mvc.perform(post("/api/admin/photos").with(csrf())
