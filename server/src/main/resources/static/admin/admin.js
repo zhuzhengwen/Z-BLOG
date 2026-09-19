@@ -1812,18 +1812,21 @@ function renderAlbumFilter(selected) {
 
 function photoCardHtml(p) {
   const when = (p.takenAt || p.createdAt || '').slice(0, 10);
+  // 没标题的文章配图拿文章名顶上：正文里只有 UUID 地址，取不到文件名。
+  // 这时下面那行就只留作者，不然同一个文章名在卡片上写两遍。
+  const usesArticleTitle = !p.title && !!p.articleTitle;
   return `
   <div class="photo-card" data-id="${p.id}">
     <img class="photo-card__img" src="${escapeHtml(p.thumbUrl || p.url)}" alt="${escapeHtml(p.title)}" loading="lazy">
     <div class="photo-card__body">
-      <div class="photo-card__title truncate" title="${escapeHtml(p.title)}">${escapeHtml(p.title || '未命名')}</div>
+      <div class="photo-card__title truncate" title="${escapeHtml(p.title || p.articleTitle || '')}">${escapeHtml(p.title || p.articleTitle || '未命名')}</div>
       <div class="photo-card__meta">
         <span class="truncate">${escapeHtml(p.album || '未分组')}</span>
         <span>·</span>
         <span>${escapeHtml(when)}</span>
       </div>
       ${p.articleNumber
-        ? `<div class="photo-card__owner truncate" title="来自文章《${escapeHtml(p.articleTitle || '')}》 · ${escapeHtml(p.articleAuthorName || '')}">📄 ${escapeHtml(p.articleTitle || '文章')} · ${escapeHtml(p.articleAuthorName || '')}</div>`
+        ? `<div class="photo-card__owner truncate" title="来自文章《${escapeHtml(p.articleTitle || '')}》 · ${escapeHtml(p.articleAuthorName || '')}">📄 ${usesArticleTitle ? '' : escapeHtml(p.articleTitle || '文章') + ' · '}${escapeHtml(p.articleAuthorName || '')}</div>`
         : `<div class="photo-card__owner truncate" title="${escapeHtml(p.ownerLogin || '')}">✍ ${escapeHtml(p.ownerName || '—')}</div>`}
       <div class="photo-card__act">
         <button class="btn--link" data-act="edit">编辑</button>

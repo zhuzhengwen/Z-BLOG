@@ -125,6 +125,9 @@ public class AdminController {
         if (addToAlbum) {
             PhotoRequest req = new PhotoRequest();
             req.setUrl(url);
+            // 原始文件名去扩展名当标题，和相册上传一个口径：存盘名是 UUID，
+            // 不给标题的话图片管理里就是一片「未命名」
+            req.setTitle(PhotoService.titleOrFileName(null, file.getOriginalFilename()));
             photos.create(req);
         }
 

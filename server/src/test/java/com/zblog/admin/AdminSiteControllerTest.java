@@ -540,6 +540,22 @@ class AdminSiteControllerTest {
 
     @Test
     @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("编辑器上传且开着同步：拿原始文件名当标题，不是「未命名」")
+    void editorUploadTitlesPhotoByFileName() throws Exception {
+        MockMultipartFile png = new MockMultipartFile(
+                "file", "海边的下午.png", "image/png", new byte[]{(byte) 0x89, 'P', 'N', 'G'});
+
+        mvc.perform(multipart("/api/admin/upload").file(png).with(csrf())
+                        .param("addToAlbum", "true"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/admin/photos"))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].title").value("海边的下午"));
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("同步开关关掉再打开，照片记录还是一条，不会多出一张一样的")
     void togglingSyncOffAndOnKeepsOneRecord() throws Exception {
         String article = body(map("title", "一篇文章",

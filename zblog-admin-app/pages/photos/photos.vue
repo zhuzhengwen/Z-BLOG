@@ -54,9 +54,11 @@
             @longpress="showActions(p)">
             <image class="cell__img" :src="fullUrl(p.thumbUrl || p.url)" mode="aspectFill" lazy-load />
             <view class="cell__bar">
-              <text class="cell__title">{{ p.title || '未命名' }}</text>
+              <!-- 没标题的文章配图用文章名顶上：正文里只有 UUID 地址，没有文件名可取 -->
+              <text class="cell__title">{{ p.title || p.articleTitle || '未命名' }}</text>
               <!-- 来自文章的配图：标出文章名 + 作者 -->
-              <text v-if="p.articleNumber" class="cell__article">📄 {{ p.articleTitle || '文章' }} · {{ p.articleAuthorName }}</text>
+              <!-- 标题已经用了文章名就只留作者，同一个名字不在卡片上写两遍 -->
+              <text v-if="p.articleNumber" class="cell__article">📄 <text v-if="p.title">{{ p.articleTitle || '文章' }} · </text>{{ p.articleAuthorName }}</text>
               <text v-else-if="p.ownerName" class="cell__owner">✍ {{ p.ownerName }}</text>
             </view>
           </view>
