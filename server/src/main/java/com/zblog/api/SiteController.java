@@ -61,14 +61,17 @@ public class SiteController {
     private final PostRepository posts;
     private final PhotoRepository photoRepo;
     private final LabelRepository labelRepo;
+    private final com.zblog.admin.AnnouncementService announcements;
 
     public SiteController(AppService apps, com.zblog.admin.AppCategoryService appCategories, MenuService menus, PhotoService photos,
                           com.zblog.admin.MusicService music,
                           ProfileService profile, PageService pages,
                           AccountService accounts, PortalSettings portal, UserRepository users,
                           ContributionService contributions,
-                          PostRepository posts, PhotoRepository photoRepo, LabelRepository labelRepo) {
+                          PostRepository posts, PhotoRepository photoRepo, LabelRepository labelRepo,
+                          com.zblog.admin.AnnouncementService announcements) {
         this.apps = apps;
+        this.announcements = announcements;
         this.appCategories = appCategories;
         this.menus = menus;
         this.photos = photos;
@@ -130,6 +133,17 @@ public class SiteController {
     @GetMapping("/menus")
     public List<MenuDto> menus() {
         return menus.listVisible();
+    }
+
+    /**
+     * 站点公告：还挂着的那条最新的。一条都没有时返回 {"announcement": null} ——
+     * 给 null 而不是 404，前台「有就显示、没有就当无事发生」一个分支就够了。
+     */
+    @GetMapping("/announcement")
+    public Map<String, Object> announcement() {
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("announcement", announcements.latest());
+        return body;
     }
 
     /**

@@ -43,11 +43,13 @@ class AdminSiteControllerTest {
     @Autowired LabelRepository labels;
     @Autowired UserRepository users;
     @Autowired CommentRepository comments;
+    @Autowired com.zblog.repo.AnnouncementRepository announcements;
     @Autowired PasswordEncoder encoder;
     @Autowired ObjectMapper json;
 
     @BeforeEach
     void seed() {
+        announcements.deleteAll();
         photos.deleteAll();
         menus.deleteAll();
         comments.deleteAll();
@@ -129,6 +131,80 @@ class AdminSiteControllerTest {
 
         assertThat(res).doesNotContain("password");
         assertThat(res).doesNotContain("$2a$");
+    }
+
+    // ── 公告 ──────────────────────────────────────────────
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("站长发公告，前台公开接口拿到最新的那条")
+    void latestAnnouncementIsPublic() throws Exception {
+        mvc.perform(post("/api/admin/announcements").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "旧公告", "body", "上个月的事"))))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/admin/announcements").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "服务器迁移", "body", "周六凌晨停机一小时"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.active").value(true))
+                .andExpect(jsonPath("$.authorName").value("Z"));
+
+        // 前台只要一条：还挂着的里面最新的
+        mvc.perform(get("/api/site/announcement"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.announcement.title").value("服务器迁移"))
+                .andExpect(jsonPath("$.announcement.body").value("周六凌晨停机一小时"));
+
+        mvc.perform(get("/api/admin/announcements"))
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("公告下架后前台就没有了，记录还在后台留着")
+    void inactiveAnnouncementDisappearsFromFront() throws Exception {
+        String created = mvc.perform(post("/api/admin/announcements").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "临时通知", "body", "内容"))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long id = json.readTree(created).get("id").asLong();
+
+        mvc.perform(put("/api/admin/announcements/" + id).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "临时通知", "body", "内容", "active", false))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+
+        // 全下架了：给 null 而不是 404，前台一个分支处理「没有公告」
+        mvc.perform(get("/api/site/announcement"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.announcement").doesNotExist());
+        assertThat(announcements.count()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("公告的写接口只认站长：没登录一律 401")
+    void announcementWriteNeedsOwner() throws Exception {
+        mvc.perform(post("/api/admin/announcements").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "偷发的", "body", "x"))))
+                .andExpect(status().isUnauthorized());
+        assertThat(announcements.count()).isZero();
+
+        // 读是公开的
+        mvc.perform(get("/api/site/announcement")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("公告标题为空：400")
+    void announcementTitleRequired() throws Exception {
+        mvc.perform(post("/api/admin/announcements").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "  ", "body", "正文"))))
+                .andExpect(status().isBadRequest());
     }
 
     // ── 菜单 ──────────────────────────────────────────────
