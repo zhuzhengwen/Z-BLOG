@@ -138,9 +138,10 @@ export default {
         { key: 'music',  label: '音乐管理', icon: 'music',     grad: 'linear-gradient(135deg,#a855f7,#7c3aed)', url: '/pages/music/music' },
       ]
     },
-    /** 站长管理：导航菜单、应用管理（仅站长） */
+    /** 站长管理：公告、导航菜单、应用管理（仅站长） */
     ownerManageItems() {
       return [
+        { key: 'announce', label: '公告', icon: 'bell', grad: 'linear-gradient(135deg,#f97316,#ea580c)', url: '/pages/announcements/announcements' },
         { key: 'menus', label: '导航菜单', icon: 'list', grad: 'linear-gradient(135deg,#14b8a6,#0d9488)', url: '/pages/menus/menus' },
         { key: 'apps',  label: '应用管理', icon: 'grid', grad: 'linear-gradient(135deg,#22c55e,#16a34a)', url: '/pages/apps/apps' },
       ]

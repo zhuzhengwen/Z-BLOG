@@ -423,6 +423,32 @@
     </div>
   </main>
 
+  <!-- 公告 -->
+  <main id="announce-view" class="container" hidden>
+    <div class="toolbar">
+      <div class="toolbar__text">
+        <h2 class="section-title">公告</h2>
+        <p class="section-hint">挂着的公告里最新的那条，会显示在博客顶部和 App 朋友圈顶部。下架不会删掉记录。</p>
+      </div>
+      <button class="btn btn--primary" id="new-announce-btn">＋ 发公告</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>标题</th>
+          <th>内容</th>
+          <th class="col-state">状态</th>
+          <th class="col-date">发布时间</th>
+          <th class="col-act"></th>
+        </tr>
+        </thead>
+        <tbody id="announce-rows"></tbody>
+      </table>
+    </div>
+  </main>
+
   <!-- 标签 -->
   <main id="labels-view" class="container" hidden>
     <div class="toolbar">

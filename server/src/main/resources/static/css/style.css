@@ -4160,3 +4160,43 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   }
   .hero__char { opacity: 1; animation: none; }
 }
+
+
+/* ── 33.46 站点公告横幅 ──────────────────────────────────────
+   顶栏和正文之间的一条，显示挂着的最新一条公告；右边一个 × 关掉它
+   （关掉的记在 localStorage，按公告 id 记，站长发新的还会再出现）。
+
+   用主色淡底而不是黄底警告色：这是「顺路看一眼」的通知，不是错误。
+   在整站的版心里对齐，手机上跟着版心一起收窄。 */
+.announce {
+  margin: 14px 30px 0;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.announce__inner {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 11px 12px 11px 14px;
+}
+.announce__ico { flex: 0 0 auto; margin-top: 2px; color: var(--primary); }
+.announce__text { flex: 1; min-width: 0; font-size: .88rem; line-height: 1.6; }
+.announce__title { font-weight: 700; color: var(--text); }
+.announce__body { color: var(--text-muted); }
+/* 标题和正文同一行流排，正文接在标题后面；窄屏放不下自然折行 */
+.announce__title + .announce__body::before { content: "　"; }
+.announce__close {
+  flex: 0 0 auto;
+  width: 26px; height: 26px; padding: 0;
+  border: 0; border-radius: 50%;
+  background: transparent; color: var(--text-subtle);
+  font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.announce__close:hover { background: var(--surface-2); color: var(--text); }
+
+@media (max-width: 768px) {
+  /* 版心在手机上是 12px（33.44 节），公告跟着对齐 */
+  .announce { margin: 10px 12px 0; }
+  .announce__inner { padding: 10px 10px 10px 12px; }
+  .announce__text { font-size: .84rem; }
+}

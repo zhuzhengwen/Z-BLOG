@@ -149,7 +149,7 @@ function bounceToPortal() {
  * 和门户共用同一份定义，这里不写死任何模块名。
  */
 const VIEWS = ['home', 'apps', 'appcats', 'blank', 'pages', 'list', 'edit',
-               'menus', 'labels', 'photos', 'music', 'users', 'appearance', 'portalauth', 'beian', 'profile',
+               'menus', 'labels', 'photos', 'music', 'users', 'announce', 'appearance', 'portalauth', 'beian', 'profile',
                'account'];
 
 /** 每个视图进来要做什么。集中在一处，省得每个入口各写一遍加载调用 */
@@ -161,6 +161,7 @@ const VIEW_LOADERS = {
   photos: loadPhotos,
   music: loadMusic,
   users: loadUsers,
+  announce: loadAnnouncements,
   profile: loadProfile,
   apps: loadApps,
   appcats: loadAppCats,
@@ -178,6 +179,8 @@ const VIEW_LOADERS = {
  */
 const SITE_ENTRIES = [
   { view: 'users',   icon: 'users',    title: '用户',     hint: '注册账号的审核与停用' },
+  // 公告是站点级的：一条挂出去，博客顶部和 App 朋友圈顶部都能看见
+  { view: 'announce', icon: 'bell',   title: '公告',     hint: '挂在博客顶部和 App 朋友圈顶部的通知' },
   // 音乐是站点级的：站长管自己的歌单，另有一个队列审核所有注册用户的投稿。
   { view: 'music',   icon: 'music',    title: '音乐',     hint: '上传、排序歌单，审核用户投稿；控制是否打开即自动播放' },
   // 页面是站点级的内容库：home 那一页接管前台首页，「关于我」挂在博客导航上，
@@ -1780,6 +1783,100 @@ $('label-rows').addEventListener('click', async (e) => {
     await contentApi('/labels/' + id + (label.posts > 0 ? '?force=true' : ''), { method: 'DELETE' });
     toast('已删除');
     loadLabels();
+  } catch (err) { toast(err.message, true); }
+});
+
+// ── 公告 ──────────────────────────────────────────────────
+//
+// 站长发一条，博客顶部横幅和 App 朋友圈顶部卡片各显示【挂着的最新一条】。
+// 下架（active=false）不删记录：过期的留着有据可查，想重新挂出来把开关拨回去。
+// 接口固定走 /api/admin/announcements —— 公告是站点级的，注册用户没有这一项。
+
+let announceList = [];
+
+async function loadAnnouncements() {
+  const tbody = $('announce-rows');
+  tbody.innerHTML = `<tr><td colspan="5"><span class="sk" style="width:40%"></span></td></tr>`;
+
+  try {
+    announceList = await api('/announcements');
+    tbody.innerHTML = announceList.length
+      ? announceList.map(announceRowHtml).join('')
+      : `<tr><td colspan="5" class="empty">还没有公告，点右上角发一条</td></tr>`;
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="5" class="empty">${escapeHtml(e.message)}</td></tr>`;
+  }
+}
+
+function announceRowHtml(a, i) {
+  // 只有最上面那条 active 的会真的显示在前台，标出来省得站长以为下面那些也在挂着
+  const live = a.active && announceList.findIndex((x) => x.active) === i;
+  const state = a.active
+    ? `<span class="pill pill--ok">${live ? '显示中' : '挂着'}</span>`
+    : `<span class="pill">已下架</span>`;
+  return `
+  <tr data-id="${a.id}">
+    <td class="cell-title" data-act="edit">${escapeHtml(a.title)}</td>
+    <td><span class="truncate" title="${escapeHtml(a.body)}">${escapeHtml(a.body || '—')}</span></td>
+    <td>${state}</td>
+    <td>${escapeHtml((a.createdAt || '').slice(0, 10))}</td>
+    <td class="col-act">
+      <button class="btn--link" data-act="edit">编辑</button>
+      <button class="btn--link" data-act="toggle">${a.active ? '下架' : '重新挂出'}</button>
+      <button class="btn--link is-danger" data-act="delete">删除</button>
+    </td>
+  </tr>`;
+}
+
+function openAnnounceModal(item) {
+  const isNew = !item;
+  const a = item || { title: '', body: '', active: true };
+  const fields = [
+    { key: 'title', label: '标题', value: a.title, placeholder: '比如：周六凌晨维护' },
+    { key: 'body', label: '内容', type: 'textarea', value: a.body, placeholder: '一两句话说清楚就行，纯文本' },
+    { key: 'active', label: '挂出来', type: 'switch', value: a.active,
+      hint: '关掉就是下架：前台不再显示，记录留着。' },
+  ];
+
+  openModal(isNew ? '发公告' : '编辑公告', fields, async () => {
+    await api(isNew ? '/announcements' : '/announcements/' + a.id, {
+      method: isNew ? 'POST' : 'PUT',
+      body: JSON.stringify(readModal(fields)),
+    });
+    toast(isNew ? '已发布' : '已保存');
+    loadAnnouncements();
+  });
+}
+
+$('new-announce-btn').addEventListener('click', () => openAnnounceModal(null));
+
+$('announce-rows').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+
+  const id = Number(e.target.closest('tr').dataset.id);
+  const item = announceList.find((a) => a.id === id);
+  if (!item) return;
+
+  if (btn.dataset.act === 'edit') { openAnnounceModal(item); return; }
+
+  if (btn.dataset.act === 'toggle') {
+    try {
+      await api('/announcements/' + id, {
+        method: 'PUT',
+        body: JSON.stringify({ title: item.title, body: item.body, active: !item.active }),
+      });
+      toast(item.active ? '已下架' : '已重新挂出');
+      loadAnnouncements();
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
+
+  if (!confirm(`确定删除公告「${item.title}」？`)) return;
+  try {
+    await api('/announcements/' + id, { method: 'DELETE' });
+    toast('已删除');
+    loadAnnouncements();
   } catch (err) { toast(err.message, true); }
 });
 

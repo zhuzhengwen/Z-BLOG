@@ -107,6 +107,13 @@
       }
     },
     {
+      "path": "pages/announcements/announcements",
+      "style": {
+        "navigationBarTitleText": "公告",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/photos/photos",
       "style": {
         "navigationBarTitleText": "相册",

@@ -45,6 +45,17 @@
           <text class="headtail__sign" :class="{ 'headtail__sign--empty': !me.bio }">{{ me.bio || '这个人很懒，什么签名都没留下~' }}</text>
         </view>
 
+        <!-- 站点公告：挂着的最新一条，站长发、所有人看得见。
+             关掉的按 id 记在本地，站长发新的一条还会再出现 -->
+        <view v-if="announce" class="announce">
+          <image class="announce__ico" :src="ic('bell', $tone('primary'))" mode="widthFix" />
+          <view class="announce__main">
+            <text class="announce__title">{{ announce.title }}</text>
+            <text v-if="announce.body" class="announce__body">{{ announce.body }}</text>
+          </view>
+          <text class="announce__x" @click="dismissAnnounce">×</text>
+        </view>
+
         <!-- ── 骨架 / 空态 / 错态 ─────────────────────────── -->
         <template v-if="loading && !moments.length">
           <view v-for="i in 4" :key="'sk'+i" class="card">
@@ -93,6 +104,8 @@ import { iconUri } from '../../utils/icons.js'
 import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 const PER_PAGE = 20
+/** 读者关掉的那条公告 id 记在这儿，站长发新的一条会再显示 */
+const ANNOUNCE_KEY = 'zblog.announce.dismissed'
 
 export default {
   data() {
@@ -102,6 +115,7 @@ export default {
       moments: [], page: 1, hasMore: true,
       loading: false, loadingMore: false, refreshing: false, error: '', statusBarHeight: 20,
       uploadingCover: false,
+      announce: null,
     }
   },
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20 },
@@ -110,6 +124,7 @@ export default {
     // 先同步拿到登录名，isMine 立刻可判（三个点不用等资料接口回来）
     if (!this.me.login) this.me.login = getLogin()
     this.fetchMe()
+    this.fetchAnnounce()
     this.load()
   },
   methods: {
@@ -125,6 +140,28 @@ export default {
     /** moment-card 删除成功后回调：从列表里就地抹掉，不必整页刷新 */
     onDeleted(m) {
       this.moments = this.moments.filter((x) => !(x.authorLogin === m.authorLogin && x.number === m.number))
+    },
+
+    // ── 站点公告 ────────────────────────────────────────
+    //
+    // 拿挂着的最新一条。关掉的按 id 记在本地 —— 记「关过哪一条」而不是
+    // 「关过」，站长发了新的还会再出现，同一条关掉就不再烦人。
+    // 请求失败 / 没有公告 / 这条关过，三种情况都是不显示，不打扰也不报错。
+    async fetchAnnounce() {
+      try {
+        const data = await api.latestAnnouncement()
+        const a = data && data.announcement
+        if (!a || !a.title) { this.announce = null; return }
+        this.announce = String(uni.getStorageSync(ANNOUNCE_KEY) || '') === String(a.id) ? null : a
+      } catch (e) {
+        this.announce = null
+      }
+    },
+    dismissAnnounce() {
+      if (this.announce) {
+        try { uni.setStorageSync(ANNOUNCE_KEY, String(this.announce.id)) } catch (e) {}
+      }
+      this.announce = null
     },
 
     // ── 自己的资料（背景墙 + 头像）──────────────────────
@@ -275,6 +312,30 @@ export default {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
 .headtail__sign--empty { color: $text-faint; }
+
+/* ── 站点公告卡 ─────────────────────────────────────────
+   夹在签名条和第一张动态之间：顺路看见，不挡操作。左侧一道主色竖条把它
+   和下面那些动态卡区分开 —— 它不是谁发的动态，是站点的通知。 */
+.announce {
+  background: $surface;
+  display: flex; flex-direction: row; align-items: flex-start;
+  padding: 22rpx 24rpx 22rpx 28rpx;
+  margin-bottom: 8rpx;
+  border-left: 6rpx solid $primary;
+}
+.announce__ico { width: 32rpx; height: 32rpx; flex-shrink: 0; margin: 2rpx 16rpx 0 0; }
+.announce__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.announce__title { font-size: 27rpx; font-weight: 600; color: $ink; }
+.announce__body {
+  font-size: 24rpx; color: $text-dim; line-height: 1.55;
+  overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+}
+.announce__x {
+  flex-shrink: 0; width: 48rpx; height: 48rpx; margin: -6rpx -8rpx 0 8rpx;
+  text-align: center; line-height: 48rpx;
+  font-size: 34rpx; color: $text-mute;
+}
 .cover__me-avatar {
   width: 140rpx; height: 140rpx; border-radius: $radius-lg;
   background: $avatar-empty; flex-shrink: 0;

@@ -54,6 +54,59 @@ class App {
     this._route();
     // 右侧信息栏不参与首屏，晾在后面慢慢填
     this._loadRail();
+    // 公告同理：有就挂一条横幅，没有就当无事发生，都不该拖住首屏
+    this._loadAnnouncement();
+  }
+
+  /**
+   * 站点公告：顶栏下面一条可关闭的横幅，显示挂着的最新一条。
+   *
+   * 关掉的记在 localStorage 里，按公告 id 记 —— 记「关过」而不是「关过一次」，
+   * 站长发了新的一条，读者还是会看见；同一条关掉就不再烦人。
+   * 请求失败、没有公告、这条已经关过，三种情况都是「不渲染」，不报错。
+   */
+  async _loadAnnouncement() {
+    const bar = document.getElementById('announceBar');
+    if (!bar || !CONFIG.apiBase) return;
+
+    let a = null;
+    try {
+      const base = CONFIG.apiBase.replace(/\/$/, '');
+      const res = await fetch(`${base}/api/site/announcement`);
+      if (!res.ok) return;
+      a = (await res.json()).announcement;
+    } catch (e) { return; }
+
+    if (!a || !a.title) return;
+    if (this._announceDismissed(a.id)) return;
+
+    bar.innerHTML = `
+      <div class="announce__inner">
+        <svg class="announce__ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <div class="announce__text">
+          <span class="announce__title">${escapeHtml(a.title)}</span>
+          ${a.body ? `<span class="announce__body">${escapeHtml(a.body)}</span>` : ''}
+        </div>
+        <button class="announce__close" type="button" aria-label="关闭公告">×</button>
+      </div>`;
+    bar.hidden = false;
+
+    bar.querySelector('.announce__close').addEventListener('click', () => {
+      bar.hidden = true;
+      this._dismissAnnounce(a.id);
+    });
+  }
+
+  /** localStorage 不可用（隐私模式、禁了站点数据）时当作「没关过」，照常显示 */
+  _announceDismissed(id) {
+    try {
+      return localStorage.getItem('zblog.announce.dismissed') === String(id);
+    } catch (e) { return false; }
+  }
+  _dismissAnnounce(id) {
+    try {
+      localStorage.setItem('zblog.announce.dismissed', String(id));
+    } catch (e) { /* 存不了就下次再显示一遍，不是什么大事 */ }
   }
 
   /**

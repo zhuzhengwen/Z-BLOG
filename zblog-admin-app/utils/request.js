@@ -251,6 +251,28 @@ export default {
     return request('/api/me/labels/' + id + (force ? '?force=true' : ''), { method: 'DELETE' })
   },
 
+  // ── 公告 ─────────────────────────────────────────────────
+  //
+  // 写只有站长能做（/api/admin/announcements）；读走公开接口，
+  // 任何人打开朋友圈都能看见顶部那张卡。
+
+  listAnnouncements() {
+    return request('/api/admin/announcements')
+  },
+  createAnnouncement(payload) {
+    return request('/api/admin/announcements', { method: 'POST', data: payload })
+  },
+  updateAnnouncement(id, payload) {
+    return request('/api/admin/announcements/' + id, { method: 'PUT', data: payload })
+  },
+  deleteAnnouncement(id) {
+    return request('/api/admin/announcements/' + id, { method: 'DELETE' })
+  },
+  /** 公开：挂着的最新一条，没有时 announcement 为 null */
+  latestAnnouncement() {
+    return request('/api/site/announcement')
+  },
+
   // ── 相册 ─────────────────────────────────────────────────
 
   /** 站长视角：全站所有照片 */
