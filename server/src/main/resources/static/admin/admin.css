@@ -2540,61 +2540,19 @@ body {
 .crumb__item.is-current { color: var(--primary); }
 
 /* ═══════════════════════════════════════════════════════════
-   顶栏横向菜单（替代原左侧栏）
-   桌面：#topnav 横排，应用/站点是带下拉的入口；
-   手机：横排隐藏，改用汉堡 → #nav-panel 竖排面板。
+   顶栏与手机菜单面板
+   桌面：菜单在左侧竖栏（.sidenav），顶栏只剩面包屑和用户菜单；
+   手机：顶栏汉堡 → #nav-panel 竖排面板铺开整棵树。
    ═══════════════════════════════════════════════════════════ */
 
 .admin-main { position: relative; }
 
 .topbar__left { flex: 1; min-width: 0; }
-.topnav { display: flex; align-items: center; gap: 2px; min-width: 0; }
-
-.topbar__navtoggle { display: none; }
-
-.topnav__item {
-  display: inline-flex; align-items: center; gap: 7px;
-  height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-sm);
-  background: transparent; color: var(--text-dim);
-  font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap;
-  transition: background .12s, color .12s;
-}
-.topnav__item:hover { background: var(--hover); color: var(--text); }
-.topnav__item.is-active { background: var(--primary-soft); color: var(--primary); }
-
-.topnav__group { position: relative; }
-.topnav__group.has-active > .topnav__item { color: var(--primary); }
-.topnav__group.is-open > .topnav__item { background: var(--hover); color: var(--text); }
-
-.topnav__caret {
-  width: 0; height: 0; margin-left: 2px;
-  border-left: 4px solid transparent; border-right: 4px solid transparent;
-  border-top: 4px solid currentColor; opacity: .55; transition: transform .15s;
-}
-.topnav__group.is-open .topnav__caret { transform: rotate(180deg); }
-
-.topnav__ic { display: inline-flex; width: 16px; height: 16px; }
-.topnav__off { font-size: 11px; color: var(--warn); font-weight: 600; }
+/* 图标列：左侧菜单树、手机面板共用（.topnav 那套横排菜单已删） */
 .nav-ic { display: inline-flex; width: 16px; height: 16px; color: currentColor; }
 .nav-ic--dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .38; margin: 0 5px; }
 
-.topnav__menu {
-  position: absolute; top: calc(100% + 6px); left: 0; z-index: 40;
-  min-width: 208px; padding: 6px; display: none;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 12px; box-shadow: var(--shadow-lg);
-}
-.topnav__group.is-open .topnav__menu { display: block; }
-.topnav__mitem {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 8px 10px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--text); font-size: 13.5px; cursor: pointer;
-  text-align: left; white-space: nowrap;
-}
-.topnav__mitem:hover { background: var(--hover); }
-.topnav__mitem.is-active { background: var(--primary-soft); color: var(--primary); }
-.topnav__mtext { flex: 1; }
-.topnav__item .tab__badge, .topnav__mitem .tab__badge { margin-left: auto; }
+.topbar__navtoggle { display: none; }
 
 /* 手机竖排面板 */
 .nav-panel { display: none; }
@@ -2604,7 +2562,6 @@ body {
 }
 
 @media (max-width: 768px) {
-  .topnav { display: none; }
   .topbar__navtoggle {
     display: inline-flex; align-items: center; justify-content: center;
     width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 9px;
@@ -2741,4 +2698,32 @@ body {
 @media (max-width: 768px) {
   .music-row { flex-wrap: wrap; gap: 10px; }
   .music-row__audio { width: 100%; max-width: none; order: 5; }
+}
+
+
+/* ══════════════════════════════════════════════════════════
+   菜单归位：桌面走左侧竖栏，手机仍走顶栏汉堡下拉
+   ──────────────────────────────────────────────────────────
+   菜单以前是顶栏一条横的（.topnav，已连同 DOM 一起删掉），应用和「站点」
+   都收在下拉里 —— 站点那组九项，改个设置得先点开下拉再找；应用多几个，
+   横条还会把顶栏挤满。现在桌面用左边那一列（.sidenav/.snav-*，样式本来
+   就在 33 节里，这次把结构接回去），分组标题常驻、子项直接铺开。
+
+   手机不用这一列：宽度本来就紧张，仍旧点汉堡拉下 .nav-panel。这里必须
+   写 display:none —— 上面手机段给 .sidenav 备的抽屉态（position:fixed +
+   translateX）会被后面「外观层」里那条 .sidenav{position:relative} 盖掉，
+   留着它在手机上就是一块挤在内容左边的死区。
+   本块放在文件最末，是为了排在外观层之后，谁也盖不住它。 */
+@media (max-width: 768px) {
+  .sidenav { display: none; }
+}
+
+/* 面包屑回到顶栏：菜单搬走之后，顶栏左边空出来的位置正好交代「现在在哪」。
+   flex:1 是必须的 —— .crumb 自己 min-width:0，在 .topbar__left 里会被右边的
+   用户菜单一路压到 0 宽，字一个都不剩（实测宽度就是 0）。 */
+.topbar__left .crumb { flex: 1; min-width: 0; overflow: hidden; }
+@media (max-width: 768px) {
+  /* 手机顶栏就 375 宽，放下 logo、汉堡和用户菜单已经满了，面包屑不去挤：
+     当前在哪一页，看下面那排标签页和汉堡面板里的高亮就够了。 */
+  .topbar__left .crumb { display: none; }
 }
