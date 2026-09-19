@@ -48,13 +48,7 @@ export function chatTime(iso) {
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + time
 }
 
-/**
- * 正文摘要：抹掉 Markdown 记号、截断，换行保留。
- *
- * 原先连 \n 一起压成空格，作者分好的段到了卡片上全挤成一行。空行压成一个
- * 换行（摘要就几十个字，留空行是浪费），横向空白照旧压成一个空格。
- * 和后端 SocialService#excerpt 同一套规则。
- */
+/** 正文摘要：抹掉 Markdown 记号，压成一行 */
 export function excerpt(markdown = '', maxLen = 60) {
   const text = markdown
     .replace(/```[\s\S]*?```/g, ' ')
@@ -62,8 +56,7 @@ export function excerpt(markdown = '', maxLen = 60) {
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/[*_`>~\-]/g, '')
-    .replace(/[^\S\n]+/g, ' ')
-    .replace(/(?:[^\S\n]*\n[^\S\n]*)+/g, '\n')
+    .replace(/\s+/g, ' ')
     .trim()
 
   return text.length > maxLen ? text.slice(0, maxLen) + '…' : text

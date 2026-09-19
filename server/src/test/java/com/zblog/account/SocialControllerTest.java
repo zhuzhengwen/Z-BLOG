@@ -223,22 +223,6 @@ class SocialControllerTest {
     }
 
     @Test
-    @DisplayName("朋友圈摘要保留正文的换行，不压成一行")
-    void momentExcerptKeepsLineBreaks() throws Exception {
-        friendMe("alice", "bob");
-
-        Post p = posts.findByNumber(101).orElseThrow(AssertionError::new);
-        p.setBody("第一行文字\n第二行文字\n\n\n空行之后的第三行");
-        posts.save(p);
-
-        mvc.perform(get(BASE + "/moments").with(user("alice")))
-                .andExpect(status().isOk())
-                // 换行留着，连着的空行压成一个换行
-                .andExpect(jsonPath("$[?(@.authorLogin=='bob')].excerpt")
-                        .value("第一行文字\n第二行文字\n空行之后的第三行"));
-    }
-
-    @Test
     @DisplayName("站长的朋友圈能看到所有人的文章，无需互为好友")
     void ownerSeesEveryoneMoments() throws Exception {
         User dave = seedUser("dave", "Dave");

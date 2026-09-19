@@ -157,10 +157,7 @@ function extractExcerpt(markdown, maxLen = 120) {
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
-    // 换行保留：连 \n 一起压成空格的话，作者分好的段在卡片上全挤成一行。
-    // 空行压成一个换行，横向空白压成一个空格；卡片那边限了行数，长的仍会截住。
-    .replace(/[^\S\n]+/g, ' ')
-    .replace(/(?:[^\S\n]*\n[^\S\n]*)+/g, '\n')
+    .replace(/\s+/g, ' ')
     .trim();
   return text.length > maxLen ? text.slice(0, maxLen) + '…' : text;
 }

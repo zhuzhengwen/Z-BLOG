@@ -316,10 +316,7 @@ export default {
 .card__time { font-size: 21rpx; color: $text-faint; }
 
 .card__title { display: block; font-size: 38rpx; font-weight: 700; color: $ink; line-height: 1.45; margin-top: 18rpx; }
-/* 摘要保留了正文的换行（后端 SocialService#excerpt），这里按它断行；
-   行数上限仍由 line-clamp 管，长的照样截住 */
 .card__excerpt { display: block; font-size: 28rpx; color: $text-dim; line-height: 1.6; margin-top: 12rpx;
-  white-space: pre-line;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card__imgs { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 16rpx; }
 .card__img {

@@ -506,14 +506,7 @@ public class SocialService {
         return other;
     }
 
-    /**
-     * 抹掉 Markdown 记号、截断，和前端 utils/format.js#excerpt 逻辑一致。
-     *
-     * 换行【保留】：原先连 \n 一起压成空格，作者在正文里分的段到了朋友圈
-     * 卡片上全挤成一行，「一句一行」的短文读起来完全变了样。空行（连着的
-     * 换行）压成一个换行——摘要就这么几十个字，留空行是浪费。横向空白照旧
-     * 压成一个空格。卡片那边限了行数，多出来的仍然会被截住。
-     */
+    /** 抹掉 Markdown 记号压成一行，和前端 utils/format.js#excerpt 逻辑一致 */
     private static String excerpt(String markdown, int maxLen) {
         if (markdown == null) return "";
         String text = markdown
@@ -522,8 +515,7 @@ public class SocialService {
                 .replaceAll("\\[([^\\]]+)\\]\\([^)]*\\)", "$1")
                 .replaceAll("(?m)^#{1,6}\\s+", "")
                 .replaceAll("[*_`>~\\-]", "")
-                .replaceAll("[^\\S\\n]+", " ")
-                .replaceAll("(?:[^\\S\\n]*\\n[^\\S\\n]*)+", "\n")
+                .replaceAll("\\s+", " ")
                 .trim();
         return text.length() > maxLen ? text.substring(0, maxLen) + "…" : text;
     }
