@@ -583,6 +583,9 @@ html:not([data-minimal="1"]) .moment-card.is-visible { opacity: 1; transform: tr
 }
 .moment-card__excerpt {
   font-size: .87rem; color: var(--text-muted); line-height: 1.65; margin-top: 8px;
+  /* 摘要里保留了正文的换行（render.js#extractExcerpt），这里得按它断行；
+     行数上限照旧由 line-clamp 管，多出来的还是截住 */
+  white-space: pre-line;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .moment-card__footer {
