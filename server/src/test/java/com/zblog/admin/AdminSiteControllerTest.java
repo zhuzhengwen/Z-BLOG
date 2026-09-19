@@ -540,6 +540,35 @@ class AdminSiteControllerTest {
 
     @Test
     @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("同步开关关掉再打开，照片记录还是一条，不会多出一张一样的")
+    void togglingSyncOffAndOnKeepsOneRecord() throws Exception {
+        String article = body(map("title", "一篇文章",
+                "body", "![](/uploads/反复.png)",
+                "state", "open", "syncPhotos", true,
+                "labels", Arrays.asList("article")));
+        String articleOff = body(map("title", "一篇文章",
+                "body", "![](/uploads/反复.png)",
+                "state", "open", "syncPhotos", false,
+                "labels", Arrays.asList("article")));
+
+        mvc.perform(put("/api/admin/posts/7").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(article))
+                .andExpect(status().isOk());
+        assertThat(photos.count()).isEqualTo(1);
+
+        mvc.perform(put("/api/admin/posts/7").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(articleOff))
+                .andExpect(status().isOk());
+        assertThat(photos.count()).isZero();
+
+        mvc.perform(put("/api/admin/posts/7").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(article))
+                .andExpect(status().isOk());
+        assertThat(photos.count()).isEqualTo(1);
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("回填只管站内上传的图，外链不进图片管理")
     void backfillSkipsExternalImages() throws Exception {
         mvc.perform(put("/api/admin/posts/7").with(csrf())

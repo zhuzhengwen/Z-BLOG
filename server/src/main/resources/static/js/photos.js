@@ -113,8 +113,9 @@ async function loadAllPhotos() {
       });
     });
 
-    // 后台相册里直接上传的照片，与文章里提取的合并
-    (await loadAlbumPhotos()).forEach(p => allPhotos.push(p));
+    // 后台相册里直接上传的照片，与文章里提取的合并；两边都有的那张图
+    // 只留一条（细节见 api.js 的 mergePhotoSources）
+    allPhotos = mergePhotoSources(allPhotos, await loadAlbumPhotos());
     allPhotos.sort((a, b) => b.ts - a.ts);
 
     if (!allPhotos.length) {

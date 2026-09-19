@@ -222,6 +222,40 @@ class ZApi {
 }
 
 /**
+ * 合并照片墙的两个来源，同一张图只留一条。
+ *
+ * 一张文章配图在开着「图片同步到相册」时两边都有它：正文里提取得到一条，
+ * photos 表里的记录又是一条 —— 直接拼起来墙上就是两张一模一样的图。
+ *
+ * 留 photos 表那一条：它带缩略图、相册名、拍摄时间，还带着来源文章的标题和
+ * 编号（后端查好的），信息是正文提取那条的超集，点开照样能跳回原文。
+ *
+ * 比对时把同源的绝对地址（https://本站/uploads/x.png）折成相对路径，
+ * 正文里两种写法都有人用，不折等于没去重。
+ */
+function mergePhotoSources(fromPosts, fromAlbum) {
+  const key = (src) => String(src || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+
+  const out = [];
+  const at = new Map();   // key → out 里的下标
+
+  (fromPosts || []).forEach((p) => {
+    const k = key(p.src);
+    if (at.has(k)) return;
+    at.set(k, out.length);
+    out.push(p);
+  });
+
+  (fromAlbum || []).forEach((p) => {
+    const k = key(p.src);
+    if (at.has(k)) out[at.get(k)] = p;
+    else { at.set(k, out.length); out.push(p); }
+  });
+
+  return out;
+}
+
+/**
  * 读取后台相册里直接上传的照片。
  *
  * 照片墙的两个来源之一：另一个是文章正文里的图。形状对齐照片墙已有的字段。

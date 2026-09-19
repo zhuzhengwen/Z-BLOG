@@ -986,8 +986,9 @@ class App {
         });
       });
 
-      // 后台相册里直接上传的照片，和文章正文里提取的合并到同一面墙
-      (await loadAlbumPhotos()).forEach(p => this._allPhotos.push(p));
+      // 后台相册里直接上传的照片，和文章正文里提取的合并到同一面墙；
+      // 两边都有的那张图只留一条（细节见 api.js 的 mergePhotoSources）
+      this._allPhotos = mergePhotoSources(this._allPhotos, await loadAlbumPhotos());
       this._allPhotos.sort((a, b) => b.ts - a.ts);
 
       this._filteredPhotos = [...this._allPhotos];
