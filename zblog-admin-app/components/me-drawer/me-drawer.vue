@@ -23,15 +23,14 @@
           </view>
 
           <!-- 常用（个人资料已在上方资料卡里，这里不再重复） -->
-          <view v-if="commonTiles.length" class="sect">
+          <view v-if="commonItems.length" class="sect">
             <text class="sect__title">常用</text>
-            <view class="tiles">
-              <view v-for="t in commonTiles" :key="t.key"
-                class="tile" hover-class="tile--press" :hover-stay-time="60" @click="onTile(t)">
-                <view class="tile__ic" :style="{ background: t.grad }">
-                  <image class="tile__ic-img" :src="ic(t.icon, '#fff')" mode="widthFix" />
-                </view>
-                <text class="tile__label">{{ t.label }}</text>
+            <view class="card">
+              <view v-for="t in commonItems" :key="t.key"
+                class="row" hover-class="row--press" :hover-stay-time="60" @click="onItem(t)">
+                <view class="row__ic"><image class="row__ic-img" :src="ic(t.icon, accent)" mode="widthFix" /></view>
+                <text class="row__label">{{ t.label }}</text>
+                <text class="row__arrow">›</text>
               </view>
             </view>
           </view>
@@ -39,13 +38,12 @@
           <!-- 公共管理：任何登录用户都能管自己的内容（站长则是全站） -->
           <view class="sect">
             <text class="sect__title">公共管理</text>
-            <view class="tiles">
-              <view v-for="t in commonManageTiles" :key="t.key"
-                class="tile" hover-class="tile--press" :hover-stay-time="60" @click="onTile(t)">
-                <view class="tile__ic" :style="{ background: t.grad }">
-                  <image class="tile__ic-img" :src="ic(t.icon, '#fff')" mode="widthFix" />
-                </view>
-                <text class="tile__label">{{ t.label }}</text>
+            <view class="card">
+              <view v-for="t in commonManageItems" :key="t.key"
+                class="row" hover-class="row--press" :hover-stay-time="60" @click="onItem(t)">
+                <view class="row__ic"><image class="row__ic-img" :src="ic(t.icon, accent)" mode="widthFix" /></view>
+                <text class="row__label">{{ t.label }}</text>
+                <text class="row__arrow">›</text>
               </view>
             </view>
           </view>
@@ -53,13 +51,12 @@
           <!-- 站长管理：导航菜单、应用管理（仅站长） -->
           <view v-if="owner" class="sect">
             <text class="sect__title">站长管理</text>
-            <view class="tiles">
-              <view v-for="t in ownerManageTiles" :key="t.key"
-                class="tile" hover-class="tile--press" :hover-stay-time="60" @click="onTile(t)">
-                <view class="tile__ic" :style="{ background: t.grad }">
-                  <image class="tile__ic-img" :src="ic(t.icon, '#fff')" mode="widthFix" />
-                </view>
-                <text class="tile__label">{{ t.label }}</text>
+            <view class="card">
+              <view v-for="t in ownerManageItems" :key="t.key"
+                class="row" hover-class="row--press" :hover-stay-time="60" @click="onItem(t)">
+                <view class="row__ic"><image class="row__ic-img" :src="ic(t.icon, accent)" mode="widthFix" /></view>
+                <text class="row__label">{{ t.label }}</text>
+                <text class="row__arrow">›</text>
               </view>
             </view>
           </view>
@@ -67,14 +64,15 @@
           <!-- 门户应用：按类型分组 -->
           <view v-for="(g, gi) in appGroups" :key="'g' + gi" class="sect">
             <text class="sect__title">{{ g.title || '门户应用' }}</text>
-            <view class="tiles">
+            <view class="card">
               <view v-for="a in g.apps" :key="a.appKey"
-                class="tile" hover-class="tile--press" :hover-stay-time="60" @click="openApp(a)">
-                <view class="tile__ic tile__ic--app">
-                  <image v-if="appIconMode(a) !== 'emoji'" class="tile__ic-img" :src="appIcon(a)" mode="widthFix" />
-                  <text v-else class="tile__emoji">{{ a.icon }}</text>
+                class="row" hover-class="row--press" :hover-stay-time="60" @click="openApp(a)">
+                <view class="row__ic">
+                  <image v-if="appIconMode(a) !== 'emoji'" class="row__ic-img" :src="appIcon(a)" mode="widthFix" />
+                  <text v-else class="row__emoji">{{ a.icon }}</text>
                 </view>
-                <text class="tile__label">{{ a.title }}</text>
+                <text class="row__label">{{ a.title }}</text>
+                <text class="row__arrow">›</text>
               </view>
             </view>
           </view>
@@ -87,7 +85,8 @@
       <view class="drawer__foot" :style="{ paddingBottom: 'calc(20rpx + env(safe-area-inset-bottom))' }">
         <view class="foot-btn" hover-class="foot-btn--press" :hover-stay-time="60"
           @click="go('/pages/settings/settings')">
-          <image class="foot-btn__ic" :src="ic('settings', '#566a71')" mode="widthFix" />
+          <!-- 写死的浅色 hex 在暗色下几乎看不见，改走色阶 -->
+          <image class="foot-btn__ic" :src="ic('settings', $tone('dim'))" mode="widthFix" />
           <text class="foot-btn__text">设置</text>
         </view>
       </view>
@@ -111,6 +110,8 @@ export default {
   },
   computed: {
     profile()   { return meState.profile || {} },
+    /** 行图标统一用主题主色（用户在设置里换了主题色，这里跟着变） */
+    accent()    { return this.$tone('primary') },
     owner()     { return meState.owner },
     appGroups() { return meState.appGroups || [] },
     hasLinks()  { return meState.hasLinks },
@@ -121,26 +122,29 @@ export default {
       if (/^https?:\/\//i.test(u)) return u
       return getServer().replace(/\/$/, '') + u
     },
+    // 这三组不再带 grad：原先每项各写死一套渐变（蓝橙粉紫青绿六种 hex），
+    // 和 App 的令牌体系不搭，用户在设置里换主题色也纹丝不动。现在统一由
+    // accent 上色，配色只有一处来源。
     /** 常用：收藏链接（有才出现）。个人资料看上方资料卡，设置在左下角脚栏 */
-    commonTiles() {
+    commonItems() {
       const t = []
-      if (this.hasLinks) t.push({ key: 'links', label: '收藏链接', icon: 'link', grad: 'linear-gradient(135deg,#06b6d4,#0891b2)', url: '/pages/links/links' })
+      if (this.hasLinks) t.push({ key: 'links', label: '收藏链接', icon: 'link', url: '/pages/links/links' })
       return t
     },
     /** 公共管理（任何登录用户）：自己的文章/标签/图片/音乐，站长则是全站 */
-    commonManageTiles() {
+    commonManageItems() {
       return [
-        { key: 'posts',  label: '文章管理', icon: 'file-text', grad: 'linear-gradient(135deg,#3b82f6,#2563eb)', url: '/pages/posts/posts' },
-        { key: 'labels', label: '标签管理', icon: 'tag',       grad: 'linear-gradient(135deg,#f59e0b,#d97706)', url: '/pages/labels/labels' },
-        { key: 'photos', label: '图片管理', icon: 'image',     grad: 'linear-gradient(135deg,#ec4899,#db2777)', url: '/pages/photos/photos' },
-        { key: 'music',  label: '音乐管理', icon: 'music',     grad: 'linear-gradient(135deg,#a855f7,#7c3aed)', url: '/pages/music/music' },
+        { key: 'posts',  label: '文章管理', icon: 'file-text', url: '/pages/posts/posts' },
+        { key: 'labels', label: '标签管理', icon: 'tag',       url: '/pages/labels/labels' },
+        { key: 'photos', label: '图片管理', icon: 'image',     url: '/pages/photos/photos' },
+        { key: 'music',  label: '音乐管理', icon: 'music',     url: '/pages/music/music' },
       ]
     },
     /** 站长管理：导航菜单、应用管理（仅站长） */
-    ownerManageTiles() {
+    ownerManageItems() {
       return [
-        { key: 'menus', label: '导航菜单', icon: 'list', grad: 'linear-gradient(135deg,#14b8a6,#0d9488)', url: '/pages/menus/menus' },
-        { key: 'apps',  label: '应用管理', icon: 'grid', grad: 'linear-gradient(135deg,#22c55e,#16a34a)', url: '/pages/apps/apps' },
+        { key: 'menus', label: '导航菜单', icon: 'list', url: '/pages/menus/menus' },
+        { key: 'apps',  label: '应用管理', icon: 'grid', url: '/pages/apps/apps' },
       ]
     },
   },
@@ -163,7 +167,7 @@ export default {
     ic(name, color) { return iconUri(name, color || this.$ink) },
     close() { this.$emit('close') },
 
-    onTile(t) {
+    onItem(t) {
       if (t.url) this.go(t.url)
     },
     go(url) { this.close(); uni.navigateTo({ url }) },
@@ -186,7 +190,8 @@ export default {
       if (this.appIconMode(a) === 'img') return raw
       const def = { blog: 'note', photos: 'image', link: 'link' }[a.module] || 'grid'
       const name = raw && hasIcon(raw) ? raw : def
-      return iconUri(name, this.$ink)
+      // 和管理项同色：应用行不再是另一套白底描边的视觉
+      return iconUri(name, this.accent)
     },
     openApp(a) {
       const url = appEntry(a)
@@ -231,10 +236,10 @@ export default {
 .drawer__scroll { flex: 1; height: 0; }
 .drawer__inner { padding: 16rpx 24rpx 24rpx; }
 
-/* 个人资料头：纯白资料卡（无背景图） */
+/* 个人资料头：纯白资料卡（无背景图），圆角和下面的分组卡取齐 */
 .hero {
   background: $surface; border: 1rpx solid $border;
-  border-radius: $radius-lg; padding: 26rpx 22rpx;
+  border-radius: $radius-md; padding: 24rpx 22rpx;
 }
 .hero--press { background: $surface-press; }
 .hero__row { display: flex; flex-direction: row; align-items: center; gap: 20rpx; }
@@ -250,30 +255,40 @@ export default {
   font-size: 22rpx; color: $text-dim; line-height: 1.5;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
-/* 分区 */
-.sect { margin-top: 26rpx; }
-.sect__title { display: block; font-size: 23rpx; font-weight: 600; color: $text-faint; margin: 0 6rpx 14rpx; }
+/* 分区：小标题在卡外，条目收进一张白卡 */
+.sect { margin-top: 24rpx; }
+.sect__title { display: block; font-size: 23rpx; font-weight: 600; color: $text-faint; margin: 0 8rpx 12rpx; }
 
-/* 彩色图标启动器：每行 4 个 */
-.tiles { display: flex; flex-direction: row; flex-wrap: wrap; }
-.tile {
-  width: 25%; box-sizing: border-box;
-  display: flex; flex-direction: column; align-items: center; gap: 12rpx;
-  padding: 6rpx 0 18rpx;
+.card {
+  background: $surface; border: 1rpx solid $border;
+  border-radius: $radius-md;
 }
-.tile--press { opacity: .6; }
-.tile__ic {
-  width: 78rpx; height: 78rpx; border-radius: $radius-lg;
+
+/* 列表行：图标 + 名称 + 箭头。
+   原先是每行 4 个的彩色九宫格 —— 名称挤在 22rpx 里、四个字就要截断，
+   六种写死的渐变又和其它页对不上。行式布局命中区大、名称写得开，
+   和文章/图片管理那些页是同一套观感。 */
+.row {
+  display: flex; flex-direction: row; align-items: center;
+  padding: 22rpx 22rpx;
+  border-bottom: 1rpx solid $hairline;
+}
+.card .row:last-child { border-bottom: none; }
+.row--press { background: $surface-press; }
+.row__ic {
+  width: 60rpx; height: 60rpx; border-radius: $radius-sm;
+  background: $surface-2;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 6rpx 16rpx rgba(30, 41, 59, .12);
+  flex-shrink: 0; margin-right: 20rpx;
 }
-.tile__ic--app { background: $surface; border: 1rpx solid $border; box-shadow: none; }
-.tile__ic-img { width: 38rpx; height: 38rpx; }
-.tile__emoji { font-size: 38rpx; line-height: 1; }
-.tile__label {
-  font-size: 22rpx; color: $text-dim; max-width: 100%;
+.row__ic-img { width: 32rpx; height: 32rpx; }
+.row__emoji { font-size: 32rpx; line-height: 1; }
+.row__label {
+  flex: 1; min-width: 0;
+  font-size: 28rpx; color: $ink;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.row__arrow { font-size: 34rpx; color: $text-mute; line-height: 1; flex-shrink: 0; margin-left: 12rpx; }
 
 /* 底部脚栏：设置，靠左下角（无边框） */
 .drawer__foot {
