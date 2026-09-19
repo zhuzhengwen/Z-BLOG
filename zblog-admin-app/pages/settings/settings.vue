@@ -243,7 +243,13 @@ export default {
     avatarBg,
     ic(name, color) { return iconUri(name, color || this.$tone('dim')) },
     back() { uni.navigateBack() },
-    go(url) { uni.navigateTo({ url }) },
+    /** 带 fail：目标页不在当前包里时 navigateTo 是静默失败的，点了像按钮坏了 */
+    go(url) {
+      uni.navigateTo({
+        url,
+        fail: () => uni.showToast({ title: '这一页在当前版本里还没有，更新 App 后再试', icon: 'none', duration: 2600 }),
+      })
+    },
 
     /** 挑一个预设主题色：即时应用（tab 栏会广播刷新），下次开 App 沿用 */
     pickTheme(t) {

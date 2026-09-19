@@ -292,7 +292,13 @@ export default {
     },
 
     editProfile() { uni.navigateTo({ url: '/pages/profile/profile' }) },
-    go(url) { uni.navigateTo({ url }) },
+    /** 带 fail：目标页不在当前包里时 navigateTo 是静默失败的，点了像按钮坏了 */
+    go(url) {
+      uni.navigateTo({
+        url,
+        fail: () => uni.showToast({ title: '这一页在当前版本里还没有，更新 App 后再试', icon: 'none', duration: 2600 }),
+      })
+    },
     confirmLogout() {
       uni.showModal({
         title: '退出登录',

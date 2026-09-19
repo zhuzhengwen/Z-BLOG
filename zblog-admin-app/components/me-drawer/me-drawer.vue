@@ -169,7 +169,18 @@ export default {
     onItem(t) {
       if (t.url) this.go(t.url)
     },
-    go(url) { this.close(); uni.navigateTo({ url }) },
+    /**
+     * 跳转一定要带 fail：navigateTo 失败是【静默】的 —— 目标页不在当前这个包里
+     * （新版加的页，手机上装的还是旧包）点了就是毫无反应，看着像按钮坏了。
+     * 宁可弹一句话，也别让人对着没反应的按钮猜。
+     */
+    go(url) {
+      this.close()
+      uni.navigateTo({
+        url,
+        fail: () => uni.showToast({ title: '这一页在当前版本里还没有，更新 App 后再试', icon: 'none', duration: 2600 }),
+      })
+    },
 
     /** 打开「我的资料」：走仿 QQ 资料卡（relation=self），卡里有「编辑资料」入口 */
     openMyProfile() {
