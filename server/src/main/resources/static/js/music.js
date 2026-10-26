@@ -194,7 +194,7 @@ function initPlayer() {
           <div class="mp-disc" id="mpDisc">
             <div class="mp-disc-inner">
               <img id="mpCover" src="" alt="" style="display:none">
-              <span class="mp-note" id="mpNote">♪</span>
+              <span class="mp-note" id="mpNote" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
             </div>
           </div>
           <div class="mp-info">
@@ -202,11 +202,10 @@ function initPlayer() {
             <span class="mp-artist" id="mpArtist">-</span>
           </div>
           <div class="mp-progress-wrap">
-            <div class="mp-progress" id="mpProgress">
+            <div class="mp-progress" id="mpProgress" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
               <div class="mp-progress-fill" id="mpFill"></div>
             </div>
-            <!-- 播放时间。顶栏胶囊和手机抽屉里放不下，默认 display:none，
-                 只有博客侧栏那张卡片（网易云外链那种版式）把它显出来 -->
+            <!-- 时间在侧栏卡片和手机抽屉里显示，顶栏胶囊保持紧凑。 -->
             <div class="mp-times">
               <span id="mpCur">00:00</span>
               <span id="mpDur">00:00</span>
@@ -258,11 +257,23 @@ function initPlayer() {
       resizeTimer = setTimeout(onBreakpoint, 150)
     })
 
-    // 进度条点击跳转
-    document.getElementById('mpProgress').addEventListener('click', function (e) {
-      if (!audio.duration) return
+    // 点击 / 键盘定位；放大的透明热区也可能落在细条两端外，需夹紧比例。
+    const progress = document.getElementById('mpProgress')
+    progress.addEventListener('click', function (e) {
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return
       const r = this.getBoundingClientRect()
-      audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration
+      if (!r.width) return
+      audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration
+      updateProgress()
+    })
+    progress.addEventListener('keydown', function (e) {
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+      e.preventDefault()
+      const nextTime = e.key === 'Home' ? 0 : e.key === 'End' ? audio.duration
+        : audio.currentTime + (e.key === 'ArrowRight' ? 5 : -5)
+      audio.currentTime = Math.max(0, Math.min(audio.duration, nextTime))
+      updateProgress()
     })
 
     // 顶栏胶囊：点击非按钮/非进度条区域 → 展开/收起歌单
@@ -291,6 +302,8 @@ function initPlayer() {
     const note  = document.getElementById('mpNote')
     if (title)  title.textContent  = track.title  || '未知歌曲'
     if (artist) artist.textContent = track.artist || '未知歌手'
+    if (title) title.title = track.title || '未知歌曲'
+    if (artist) artist.title = track.artist || '未知歌手'
     if (cover && note) {
       if (track.cover) { cover.src = track.cover; cover.style.display = 'block'; note.style.display = 'none' }
       else             { cover.style.display = 'none'; note.style.display = 'block' }
@@ -308,9 +321,9 @@ function initPlayer() {
           : String(i + 1)
       }
     })
-    // 自动滚动到当前歌曲
+    // 只在歌单展开时滚动，避免切歌把手机菜单一起拖动。
     const activeEl = document.getElementById(`mpItem${currentIdx}`)
-    if (activeEl) activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    if (activeEl && isExpanded) activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
 
   function updatePlayBtn() {
@@ -318,6 +331,12 @@ function initPlayer() {
     const disc     = document.getElementById('mpDisc')
     const cdDisc   = document.getElementById('mpCdDisc')
     const cdDot    = document.getElementById('mpCdDot')
+    const root     = document.getElementById('music-player')
+    if (root) root.classList.toggle('mp--playing', isPlaying)
+    if (btn) {
+      btn.setAttribute('aria-label', isPlaying ? '暂停' : '播放')
+      btn.title = isPlaying ? '暂停' : '播放'
+    }
     if (btn)    btn.innerHTML = isPlaying
       ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
       : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
@@ -363,8 +382,13 @@ function initPlayer() {
 
   function updateProgress() {
     const fill = document.getElementById('mpFill')
-    if (fill && audio.duration) {
-      fill.style.width = (audio.currentTime / audio.duration * 100) + '%'
+    const percent = Number.isFinite(audio.duration) && audio.duration > 0
+      ? Math.max(0, Math.min(100, audio.currentTime / audio.duration * 100)) : 0
+    if (fill) fill.style.width = percent + '%'
+    const progress = document.getElementById('mpProgress')
+    if (progress) {
+      progress.setAttribute('aria-valuenow', String(Math.round(percent)))
+      progress.setAttribute('aria-valuetext', fmtTime(audio.currentTime) + ' / ' + fmtTime(audio.duration))
     }
     const cur = document.getElementById('mpCur')
     const dur = document.getElementById('mpDur')
@@ -383,6 +407,7 @@ function initPlayer() {
     const btn  = document.getElementById('mpListBtn')
     if (list) list.style.display = isExpanded ? 'block' : 'none'
     if (btn)  btn.classList.toggle('mp-btn--active', isExpanded)
+    if (btn) btn.setAttribute('aria-expanded', String(isExpanded))
   }
 
   // ── 样式 ─────────────────────────────────────────────────────
@@ -602,20 +627,62 @@ function initPlayer() {
 #mobileMusicMount .mp-cd { display: none !important; }
 #mobileMusicMount .mp-expanded { width: 100%; }
 #mobileMusicMount .mp-bar {
-  background: var(--surface-2); border: 1.5px solid var(--border-light);
-  border-radius: 14px; box-shadow: none;
-  padding: 8px 10px 14px;
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) 44px;
+  grid-template-areas: 'cover info list' 'progress progress progress' 'controls controls controls';
+  align-items: center; column-gap: 12px; row-gap: 0;
+  background: var(--surface); border: 1px solid var(--border-light);
+  border-radius: 18px; box-shadow: 0 5px 18px rgba(16, 24, 40, .055);
+  padding: 14px 15px 12px;
 }
-#mobileMusicMount .mp-disc { width: 34px; height: 34px; }
-#mobileMusicMount #mpCover { width: 34px; height: 34px; }
-#mobileMusicMount .mp-title  { font-size: 12px; color: var(--text); }
-#mobileMusicMount .mp-artist { font-size: 10.5px; color: var(--text-subtle); }
-#mobileMusicMount .mp-btn { color: var(--text-muted); }
-#mobileMusicMount .mp-btn--main { background: linear-gradient(135deg, var(--mint), var(--sky)); }
+#mobileMusicMount .mp-disc {
+  grid-area: cover; width: 48px; height: 48px; border-radius: 12px;
+  border: 0; box-shadow: none; background: var(--surface-3);
+}
+#mobileMusicMount .mp-disc--spin { animation: none; }
+#mobileMusicMount #mpCover { width: 48px; height: 48px; border-radius: 12px; }
+#mobileMusicMount .mp-note { display: flex; color: var(--primary); text-shadow: none; }
+#mobileMusicMount .mp-info { grid-area: info; display: flex; flex-direction: column; gap: 3px; }
+#mobileMusicMount .mp-title-wrap { text-overflow: ellipsis; white-space: nowrap; }
+#mobileMusicMount .mp-title { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: var(--text); }
+#mobileMusicMount .mp-artist { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: var(--text-muted); }
+#mobileMusicMount .mp-progress-wrap {
+  grid-area: progress; position: static; display: flex; flex-direction: column;
+  margin-top: 16px; gap: 7px; min-width: 0;
+}
+#mobileMusicMount .mp-progress {
+  position: relative; inset: auto; width: 100%; height: 4px;
+  border-radius: 999px; background: var(--surface-3);
+  outline-offset: 5px; touch-action: none;
+}
+#mobileMusicMount .mp-progress::after { content: ''; position: absolute; inset: -9px 0; }
+#mobileMusicMount .mp-progress-fill { border-radius: 999px; }
+#mobileMusicMount .mp-progress:focus-visible { outline: 2px solid var(--primary); }
+#mobileMusicMount .mp-times {
+  display: flex; justify-content: space-between; font-size: 10px;
+  font-variant-numeric: tabular-nums; color: var(--text-muted);
+}
+#mobileMusicMount .mp-controls {
+  grid-area: controls; width: 100%; justify-content: center;
+  gap: 22px; margin-top: 3px;
+}
+#mobileMusicMount .mp-btn {
+  flex: 0 0 44px; width: 44px; height: 44px; color: var(--text-muted);
+}
+#mobileMusicMount .mp-btn--main {
+  width: 44px; height: 44px; background: var(--primary); color: #fff;
+  box-shadow: none;
+}
+#mobileMusicMount .mp-btn--main:hover { color: #fff; background: var(--primary-hover, var(--primary)); }
+#mobileMusicMount .mp-btn--list {
+  position: absolute; top: 16px; right: 13px; width: 40px; height: 40px;
+  color: var(--text-muted); background: var(--surface-2);
+}
+#mobileMusicMount .mp-btn--list.mp-btn--active { color: var(--primary) !important; background: var(--surface-3); }
 /* 歌单在抽屉里直接顺排展开，跟着抽屉一起滚 */
 #mobileMusicMount .mp-list {
-  position: static; width: 100%; margin-top: 8px; max-height: 46vh;
-  background: var(--surface-2); border: 1.5px solid var(--border-light); box-shadow: none;
+  position: static; width: 100%; margin-top: 8px; max-height: 38vh;
+  background: var(--surface); border: 1px solid var(--border-light);
+  border-radius: 16px; box-shadow: none;
 }
 #mobileMusicMount .mp-list-title  { color: var(--text); }
 #mobileMusicMount .mp-list-artist { color: var(--text-subtle); }
