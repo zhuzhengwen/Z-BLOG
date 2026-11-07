@@ -1029,6 +1029,7 @@ class App {
 
   // ── 显示收藏链接页（含主题标签） ──────────────────────
   async _showLinks() {
+    const routeHash = location.hash;
     document.title = `${this.categories.find(c => c.label === 'link')?.name || '链接'} - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = `
@@ -1036,33 +1037,32 @@ class App {
         <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg> 收藏链接</h1>
         <span class="section-header__sub" id="linkCount"></span>
       </div>
-      <div id="linksList" class="links-grid-pc">${renderSkeletons(3)}</div>
-      <div id="tagsSection" style="margin-top:28px"></div>`;
+      <div id="linksList" class="plain-links"><p class="plain-status" role="status">正在加载链接…</p></div>
+      <div id="tagsSection" class="plain-link-topics"></div>`;
 
     // ── 收藏链接 ──
-    // 和门户首页那块墙同一份数据、同一套卡片：都走 modules.js 的
-    // blogLinks / linkCardsHtml，blog.html 为此也载了 modules.js。
+    // 沿用门户的链接数据筛选规则，博客用独立的文字目录排版。
     try {
       let apps = [];
-      try {
-        const base = CONFIG.apiBase.replace(/\/$/, '');
-        const res = await fetch(`${base}/api/site/apps`);
-        if (res.ok) apps = await res.json();
-      } catch (e) { apps = []; }
+      const base = CONFIG.apiBase.replace(/\/$/, '');
+      const res = await fetch(`${base}/api/site/apps`);
+      if (!res.ok) throw new Error('接口错误：' + res.status);
+      apps = await res.json();
 
-      const items = window.ZModules.blogLinks(apps);
+      if (location.hash !== routeHash) return;
+      const items = window.ZModules.blogLinks(apps).filter(item => plainWebsiteUrl(item.url));
       const el = document.getElementById('linksList');
 
       if (!items.length) {
-        // 说清楚内容从哪来：到应用管理建个「网址」应用，显示位置选「收藏链接墙」
-        el.innerHTML = renderEmpty('还没有收藏链接。到后台「应用管理」新建一个「网址」应用，把「显示位置」选成「收藏链接墙」，就会显示在这里。');
+        el.innerHTML = '<p class="plain-status">还没有收藏链接。</p>';
       } else {
         document.getElementById('linkCount').textContent = `共 ${items.length} 个`;
-        el.innerHTML = window.ZModules.linkCardsHtml(items);
+        el.innerHTML = renderPlainLinks(items);
       }
     } catch (e) {
+      if (location.hash !== routeHash) return;
       const el = document.getElementById('linksList');
-      if (el) el.innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
+      if (el) el.innerHTML = '<p class="plain-status" role="alert">链接加载失败，请稍后重试。</p>';
     }
 
     // ── 主题标签（从已有 repoTags 取，不重复请求）──
@@ -1108,13 +1108,16 @@ class App {
   // 爱好/照片，谁在 App「我的资料」里改了这里立刻变。只有取不到资料时
   // （网络失败）才退回站长那张搭建页或 about 文章兜底。
   async _routeAbout() {
+    const routeHash = location.hash;
     try {
       const prof = await this.api.getProfile();
+      if (location.hash !== routeHash) return;
       if (prof && prof.login) {
         this._showProfileAbout(prof);
         return;
       }
     } catch (e) { /* 取不到资料就退回兜底 */ }
+    if (location.hash !== routeHash) return;
     if ((this.pages || []).some(p => p.slug === 'about')) {
       this._showBuiltPage('about');
       this._setActiveNav(this._navKeyForPage('about'));
@@ -1123,7 +1126,7 @@ class App {
     }
   }
 
-  /** 注册用户空间的关于我：由 TA 的资料拼出一张卡片 */
+  /** 当前空间的关于页：按资料字段排成文字介绍。 */
   _showProfileAbout(profile) {
     document.documentElement.setAttribute('data-view', 'post');
     // 那条菜单是 page 型，data-cat 是它自己的标题（「关于我」）而不是
@@ -1134,7 +1137,7 @@ class App {
       <div class="section-header">
         <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> 关于我</h1>
       </div>
-      <div id="postContent">${renderProfileAbout(profile)}</div>`;
+      <div id="postContent">${renderPlainProfileAbout(profile)}</div>`;
     document.title = `关于 ${profile.name || profile.login} - ${this._siteTitle()}`;
   }
 
