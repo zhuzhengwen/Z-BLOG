@@ -746,6 +746,39 @@ function renderSkeletons(count = 5) {
 }
 
 // ── 分页 ─────────────────────────────────────────────────────
+/** Text-only blog index; other consumers keep their existing card renderer. */
+function renderPlainPosts(posts, categories) {
+  let lastYear = null;
+  return posts.map(post => {
+    const date = new Date(post.createdAt);
+    const validDate = !isNaN(date.getTime());
+    const year = validDate ? String(date.getFullYear()) : '未注明日期';
+    const dateLabel = validDate
+      ? String(date.getMonth() + 1).padStart(2, '0') + ' / ' + String(date.getDate()).padStart(2, '0') : '';
+    const yearHeading = year !== lastYear ? '<h2 class="plain-year">' + year + '</h2>' : '';
+    lastYear = year;
+    const category = getCategoryFromLabels(post.labels, categories);
+    const tags = getTagsFromLabels(post.labels, categories);
+    const metadata = [
+      category ? '<a href="#/category/' + encodeURIComponent(category.label) + '">' + escapeHtml(category.name) + '</a>' : '',
+      ...tags.map(tag => '<a href="#/tag/' + encodeURIComponent(tag.name) + '">' + escapeHtml(tag.name) + '</a>'),
+    ].filter(Boolean).join('<span aria-hidden="true"> · </span>');
+    return yearHeading + '<article class="plain-post">'
+      + '<div class="plain-post-heading"><h3><a href="#/post/' + encodeURIComponent(post.number) + '">'
+      + escapeHtml(post.title) + '</a></h3>'
+      + (validDate ? '<time datetime="' + escapeHtml(post.createdAt) + '" title="' + formatISODate(post.createdAt) + '">' + dateLabel + '</time>' : '')
+      + '</div><p class="plain-excerpt">' + escapeHtml(extractExcerpt(post.body || '', 150)) + '</p>'
+      + (metadata ? '<div class="plain-post-meta">' + metadata + '</div>' : '') + '</article>';
+  }).join('');
+}
+
+function renderPlainPagination(page, hasNext, totalCount) {
+  return '<nav class="plain-pagination" aria-label="文章分页">'
+    + '<div>' + (page > 1 ? '<button onclick="app.prevPage()">← 较新的文章</button>' : '')
+    + (hasNext ? '<button onclick="app.nextPage()">更早的文章 →</button>' : '') + '</div>'
+    + '<span>第 ' + page + ' 页' + (totalCount != null ? ' · 共 ' + totalCount + ' 篇' : '') + '</span></nav>';
+}
+
 function renderPagination(page, hasNext, totalCount) {
   const totalHtml = totalCount != null
     ? `<span class="pagination__total">共 ${totalCount} 篇</span>`
@@ -801,3 +834,4 @@ document.addEventListener('click', e => {
   if (cell.tagName === 'A') e.preventDefault();
   openLightbox(cell.dataset.lbSrc);
 });
+
