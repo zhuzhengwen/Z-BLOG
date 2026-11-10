@@ -13,6 +13,7 @@
 
     <scroll-view class="body" scroll-y @scrolltolower="onReachBottom">
       <view v-if="loading && !membership" class="center">正在载入家庭物品…</view>
+      <view v-else-if="serverUnsupported" class="content setup"><text class="headline">服务端尚未更新</text><text class="hint">当前服务器还没有家庭物品接口。更新并重启服务端后，返回此页即可使用。</text></view>
       <view v-else-if="!membership" class="content setup">
         <text class="eyebrow">从这里开始记录家里的东西</text><text class="headline">创建我们的家</text>
         <text class="hint">创建后可以邀请另一位成年人，并为孩子建立物品档案。</text>
@@ -109,7 +110,7 @@ const newItem = () => ({ name: '', categoryId: null, ownerMemberId: null, locati
 export default {
   data() {
     return { statusBarHeight: 20, loading: true, saving: false, view: 'home', mainTabs, tabs,
-      membership: null, members: [], categories: [], reports: {}, items: [], purchases: [], photoPaths: {},
+      membership: null, members: [], categories: [], reports: {}, items: [], purchases: [], photoPaths: {}, serverUnsupported: false,
       selectedItem: null, householdName: '我们的家', inviteLogin: '', childName: '', keyword: '',
       filterCategoryId: null, filterOwnerId: null, showDeleted: false, page: 1, hasMore: false, approvalTab: 'pending',
       approvalTabs: [{ key: 'pending', label: '待我审批' }, { key: 'receiving', label: '待入库' }, { key: 'all', label: '全部' }],
@@ -135,12 +136,13 @@ export default {
     totalCost() { return (this.reports.monthlyCost || []).reduce((n, r) => n + Number(r.cost || 0), 0) },
   },
   onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20; this.refresh() },
-  onShow() { if (this.membership && this.membership.status === 'active') this.refresh(false) },
+  onShow() { if (this.serverUnsupported || (this.membership && this.membership.status === 'active')) this.refresh(false) },
   methods: {
     async refresh(showLoading = true) {
       if (showLoading) this.loading = true
       try {
         const data = await family.overview()
+        this.serverUnsupported = false
         this.membership = data.membership || null
         this.members = data.members || []
         this.categories = data.categories || []
@@ -148,13 +150,13 @@ export default {
         if (this.membership && this.membership.status === 'active') {
           await Promise.all([this.loadItems(false), this.loadPurchases()])
         }
-      } catch (e) { this.toast(e.message) }
+      } catch (e) { if (e.code === 'FAMILY_UNAVAILABLE') this.serverUnsupported = true; else this.toast(e.message) }
       finally { this.loading = false }
     },
     toast(message) { uni.showToast({ title: message, icon: 'none', duration: 2400 }) },
     back() { if (this.view === 'detail') this.view = 'items'; else if (this.view === 'request') this.view = 'approval'; else if (mainTabs.indexOf(this.view) < 0) this.view = 'home'; else uni.navigateBack() },
     switchTab(tab) { this.view = tab; if (tab === 'home') { this.filterCategoryId = null; this.filterOwnerId = null; this.keyword = ''; this.showDeleted = false; this.loadItems(false) } if (tab === 'items') this.loadItems(false); if (tab === 'approval') this.loadPurchases(); if (tab === 'reports') this.loadReports() },
-    async createHousehold() { if (!this.householdName.trim()) return this.toast('请填写家庭名称'); this.saving = true; try { await family.createHousehold(this.householdName.trim()); await this.refresh() } catch (e) { this.toast(e.message) } finally { this.saving = false } },
+    async createHousehold() { if (!this.householdName.trim()) return this.toast('请填写家庭名称'); this.saving = true; try { await family.createHousehold(this.householdName.trim()); await this.refresh() } catch (e) { if (e.code === 'FAMILY_UNAVAILABLE') this.serverUnsupported = true; else this.toast(e.message) } finally { this.saving = false } },
     async acceptInvite() { this.saving = true; try { await family.accept(); await this.refresh() } catch (e) { this.toast(e.message) } finally { this.saving = false } },
     async invite() { if (!this.inviteLogin.trim()) return this.toast('请填写登录名'); this.saving = true; try { await family.invite(this.inviteLogin.trim()); this.inviteLogin = ''; await this.refresh(false); this.toast('邀请已发送') } catch (e) { this.toast(e.message) } finally { this.saving = false } },
     async addChild() { if (!this.childName.trim()) return this.toast('请填写孩子称呼'); this.saving = true; try { await family.addChild(this.childName.trim()); this.childName = ''; await this.refresh(false); this.toast('孩子档案已添加') } catch (e) { this.toast(e.message) } finally { this.saving = false } },

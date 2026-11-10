@@ -59,7 +59,9 @@ export function request(path, options = {}) {
           resolve(res.data)
           return
         }
-        reject(new Error(errorMessage(res)))
+        const error = new Error(errorMessage(res))
+        error.statusCode = res.statusCode
+        reject(error)
       },
       fail: () => reject(new Error('网络错误，请检查连接后重试')),
     })

@@ -73,9 +73,20 @@ export function clearFamilyPhotoCache() {
   cacheToken = ''
 }
 
+function familyRoot(options) {
+  return request('/api/family', options).catch((error) => {
+    if (error.statusCode === 404) {
+      const unavailable = new Error('服务器尚未部署家庭物品功能，请先更新服务端')
+      unavailable.code = 'FAMILY_UNAVAILABLE'
+      throw unavailable
+    }
+    throw error
+  })
+}
+
 export default {
-  overview: () => request('/api/family'),
-  createHousehold: (name) => request('/api/family', { method: 'POST', data: { name } }),
+  overview: () => familyRoot(),
+  createHousehold: (name) => familyRoot({ method: 'POST', data: { name } }),
   invite: (login) => request('/api/family/members/invite', { method: 'POST', data: { login } }),
   accept: () => request('/api/family/members/accept', { method: 'POST' }),
   addChild: (name) => request('/api/family/members/children', { method: 'POST', data: { name } }),
