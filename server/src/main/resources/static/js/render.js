@@ -746,91 +746,6 @@ function renderSkeletons(count = 5) {
 }
 
 // ── 分页 ─────────────────────────────────────────────────────
-/** Text-only blog index; other consumers keep their existing card renderer. */
-function renderPlainPosts(posts, categories) {
-  let lastYear = null;
-  return posts.map(post => {
-    const date = new Date(post.createdAt);
-    const validDate = !isNaN(date.getTime());
-    const year = validDate ? String(date.getFullYear()) : '未注明日期';
-    const dateLabel = validDate
-      ? String(date.getMonth() + 1).padStart(2, '0') + ' / ' + String(date.getDate()).padStart(2, '0') : '';
-    const yearHeading = year !== lastYear ? '<h2 class="plain-year">' + year + '</h2>' : '';
-    lastYear = year;
-    const category = getCategoryFromLabels(post.labels, categories);
-    const tags = getTagsFromLabels(post.labels, categories);
-    const metadata = [
-      category ? '<a href="#/category/' + encodeURIComponent(category.label) + '">' + escapeHtml(category.name) + '</a>' : '',
-      ...tags.map(tag => '<a href="#/tag/' + encodeURIComponent(tag.name) + '">' + escapeHtml(tag.name) + '</a>'),
-    ].filter(Boolean).join('');
-    return yearHeading + '<article class="plain-post">'
-      + (validDate ? '<time datetime="' + escapeHtml(post.createdAt) + '" title="' + formatISODate(post.createdAt) + '">' + dateLabel + '</time>' : '<span class="plain-date-empty" aria-label="未注明日期">—</span>')
-      + '<div class="plain-post-content">'
-      + (metadata ? '<span class="plain-post-tags" aria-label="文章标签">' + metadata + '</span>' : '')
-      + '<h3><a href="#/post/' + encodeURIComponent(post.number) + '">' + escapeHtml(post.title) + '</a></h3>'
-      + '</div></article>';
-  }).join('');
-}
-
-/** Blog directory links accept website and same-origin paths, never executable URLs. */
-function plainWebsiteUrl(value) {
-  if (!value || !String(value).trim()) return '';
-  try {
-    const url = new URL(String(value || '').trim(), location.href);
-    return /^https?:$/.test(url.protocol) ? url.href : '';
-  } catch (e) { return ''; }
-}
-
-function renderPlainLinks(items) {
-  return items.map(item => {
-    const url = plainWebsiteUrl(item.url);
-    if (!url) return '';
-    const host = new URL(url).hostname.replace(/^www\./, '');
-    return '<a class="plain-link" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">'
-      + '<span class="plain-link-heading"><span class="plain-link-name">' + escapeHtml(item.title || host)
-      + '</span><span class="plain-link-host">' + escapeHtml(host) + ' ↗</span></span>'
-      + (item.desc ? '<span class="plain-link-desc">' + escapeHtml(item.desc) + '</span>' : '') + '</a>';
-  }).join('');
-}
-
-/** The blog about page uses labelled text rows instead of profile chips. */
-function renderPlainProfileAbout(profile) {
-  const name = escapeHtml(profile.name || profile.login || '');
-  const avatar = plainWebsiteUrl(profile.avatarUrl || '');
-  const rows = [];
-  const add = (label, value) => {
-    if (value) rows.push('<div class="plain-about-row"><dt>' + label + '</dt><dd>' + value + '</dd></div>');
-  };
-  add('所在地', escapeHtml(profile.location || ''));
-  add('学校', escapeHtml(profile.school || ''));
-  add('工作', [profile.company, profile.jobTitle].filter(Boolean).map(escapeHtml).join(' · '));
-  if (profile.blog) {
-    const raw = profile.blog.trim();
-    const url = plainWebsiteUrl(/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(raw) ? raw : 'https://' + raw);
-    if (url) add('网站', '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(raw.replace(/^https?:\/\//, '')) + '</a>');
-  }
-  const hobbies = (profile.hobbies || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
-  add('兴趣', hobbies.map(escapeHtml).join('、'));
-  const photos = (Array.isArray(profile.photos) ? profile.photos : []).filter(Boolean).map(plainWebsiteUrl).filter(Boolean);
-  return '<article class="plain-about"><div class="plain-about-header">'
-    + (profile.avatarUrl && avatar ? '<img class="plain-about-avatar" src="' + escapeHtml(avatar) + '" alt="' + name + '的头像">' : '')
-    + '<div><h2>' + name + '</h2>'
-    + (profile.login ? '<p class="plain-about-login">@' + escapeHtml(profile.login) + '</p>' : '') + '</div></div>'
-    + (profile.bio ? '<p class="plain-about-bio">' + escapeHtml(profile.bio) + '</p>' : '')
-    + (rows.length ? '<dl class="plain-about-details">' + rows.join('') + '</dl>' : '')
-    + (photos.length ? '<section class="plain-about-photos"><h3>照片</h3><div>' + photos.map((url, i) =>
-      '<a href="' + escapeHtml(url) + '" data-lb-src="' + escapeHtml(url) + '" aria-label="查看照片 ' + (i + 1) + '"><img src="'
-      + escapeHtml(compressImg(url, 600)) + '" alt="照片 ' + (i + 1) + '" loading="lazy"></a>').join('') + '</div></section>' : '')
-    + '</article>';
-}
-
-function renderPlainPagination(page, hasNext, totalCount) {
-  return '<nav class="plain-pagination" aria-label="文章分页">'
-    + '<div>' + (page > 1 ? '<button onclick="app.prevPage()">← 较新的文章</button>' : '')
-    + (hasNext ? '<button onclick="app.nextPage()">更早的文章 →</button>' : '') + '</div>'
-    + '<span>第 ' + page + ' 页' + (totalCount != null ? ' · 共 ' + totalCount + ' 篇' : '') + '</span></nav>';
-}
-
 function renderPagination(page, hasNext, totalCount) {
   const totalHtml = totalCount != null
     ? `<span class="pagination__total">共 ${totalCount} 篇</span>`
@@ -886,4 +801,3 @@ document.addEventListener('click', e => {
   if (cell.tagName === 'A') e.preventDefault();
   openLightbox(cell.dataset.lbSrc);
 });
-

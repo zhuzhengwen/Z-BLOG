@@ -40,6 +40,7 @@ class App {
   async _init() {
     initMarked();
     this._initTheme();
+    this._initColor();
     this._renderBeian();
     this._bindNav();
     this._bindSearch();
@@ -49,10 +50,10 @@ class App {
     window.addEventListener('hashchange', () => this._route());
     document.addEventListener('click', e => this._onDocClick(e));
     await this._loadSiteConfig();
-    await this._loadBlogHeader();
+    await Promise.all([this._loadSidebar(), this._loadTags()]);
     this._route();
-    // 收藏链接页的标签索引在后台加载，不阻塞文章首屏。
-    this._loadTags();
+    // 右侧信息栏不参与首屏，晾在后面慢慢填
+    this._loadRail();
     // 公告同理：有就挂一条横幅，没有就当无事发生，都不该拖住首屏
     this._loadAnnouncement();
   }
@@ -371,9 +372,6 @@ class App {
   // ── 路由 ───────────────────────────────────────────────
   _route() {
     const hash = location.hash || '#/';
-    const intro = document.getElementById('blogIntro');
-    if (intro) intro.hidden = hash.split('?')[0] !== '#/' || this._hasBuiltHome();
-    window.scrollTo(0, 0);
     const [path, query] = hash.slice(1).split('?');
     const parts = path.split('/').filter(Boolean);
     // 页码写在 hash 的 ?page= 上，这样翻页可被前进/后退和刷新正确还原
@@ -393,7 +391,6 @@ class App {
       // 页面型菜单以前从来不高亮 —— 点进去导航栏上看不出自己在哪一项
       this._setActiveNav(this._navKeyForPage(slug));
     } else if (parts[0] === 'post' && parts[1]) {
-      this._setActiveNav(null);
       this._showPost(parseInt(parts[1]));
     } else if (parts[0] === 'category' && parts[1]) {
       this.page = pageNum;
@@ -414,7 +411,7 @@ class App {
       this._setActiveNav('image');
     } else if (parts[0] === 'search') {
       const params = new URLSearchParams(query);
-      this.page = pageNum;
+      this.page = 1;
       this.activeTag = null;
       this.currentCategory = null;
       this._setActiveNav(null);
@@ -487,8 +484,6 @@ class App {
   _setActiveNav(key) {
     document.querySelectorAll('.header__nav-item').forEach(el => {
       el.classList.toggle('active', el.dataset.cat === key);
-      if (el.dataset.cat === key) el.setAttribute('aria-current', 'page');
-      else el.removeAttribute('aria-current');
     });
     document.querySelectorAll('.mobile-nav-item').forEach(el => {
       el.classList.toggle('active', el.dataset.cat === key);
@@ -514,27 +509,85 @@ class App {
   // ── 绑定搜索 ───────────────────────────────────────────
   // 输入 = 即时过滤当前页（快速定位），回车 = 走接口搜索全站
   _bindSearch() {
-    const form = document.getElementById('blogSearch');
     const input = document.getElementById('searchInput');
-    const toggle = document.getElementById('searchToggle');
-    if (!form || !input || !toggle) return;
-    const close = () => {
-      form.hidden = true;
-      toggle.setAttribute('aria-expanded', 'false');
-      toggle.focus();
+    if (!input) return;
+
+    const filter = () => {
+      const q = input.value.trim().toLowerCase();
+      const listEl = document.getElementById('postList');
+      if (!listEl) return;
+      const cards = Array.from(listEl.querySelectorAll('.moment-card'));
+
+      let shown = 0;
+      cards.forEach(card => {
+        const titleEl = card.querySelector('.moment-card__title');
+        if (!titleEl) return;
+        // 标题之外也匹配摘要：想找的词常常只出现在正文里
+        const exEl = card.querySelector('.moment-card__excerpt');
+        const hay = (titleEl.textContent + ' ' + (exEl ? exEl.textContent : '')).toLowerCase();
+        const hit = !q || hay.includes(q);
+        card.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+      });
+
+      /* 过滤是「在当前这一页里就地找」，跟分页/总数不是一回事：
+         过滤期间把「共 N 篇」换成筛出的条数、把分页条收起来，
+         否则会出现「只剩 1 条却写着共 3 篇、还带着翻页」的自相矛盾。
+         一条都不剩时得给句话 —— 以前是整片空白，像页面挂了。 */
+      const countEl = document.getElementById('postCount');
+      if (countEl) {
+        if (this._countText == null) this._countText = countEl.textContent;
+        countEl.textContent = q ? `筛出 ${shown} 篇` : this._countText;
+      }
+      const pager = document.getElementById('pagination');
+      if (pager) pager.hidden = !!q;
+
+      let empty = document.getElementById('filterEmpty');
+      if (q && !shown) {
+        if (!empty) {
+          empty = document.createElement('div');
+          empty.id = 'filterEmpty';
+          empty.className = 'filter-empty';
+          listEl.appendChild(empty);
+        }
+        empty.hidden = false;
+        empty.innerHTML = `本页没有匹配「${escapeHtml(input.value.trim())}」的内容。<br>按 <kbd>Enter</kbd> 搜索全站。`;
+      } else if (empty) {
+        empty.hidden = true;
+      }
     };
-    toggle.addEventListener('click', () => {
-      form.hidden = !form.hidden;
-      toggle.setAttribute('aria-expanded', String(!form.hidden));
-      if (!form.hidden) input.focus();
+    const submit = q => {
+      if (!q) return;
+      navHash(`#/search?q=${encodeURIComponent(q)}`);
+    };
+
+    input.addEventListener('input', filter);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') submit(input.value.trim());
     });
-    document.getElementById('searchClose').addEventListener('click', close);
-    form.addEventListener('submit', e => {
-      e.preventDefault();
-      const q = input.value.trim();
-      if (q) navHash('#/search?q=' + encodeURIComponent(q));
+
+    // 路由切换后清掉遗留的过滤词，否则新列表会被上一次的关键词莫名藏掉一半
+    window.addEventListener('hashchange', () => {
+      input.value = '';
+      this._countText = null;
+      const pager = document.getElementById('pagination');
+      if (pager) pager.hidden = false;
+      const empty = document.getElementById('filterEmpty');
+      if (empty) empty.hidden = true;
     });
-    input.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+    // 移动端搜索框在抽屉里，本地过滤的结果被抽屉遮住看不见，所以只做全站搜索
+    const mobileInput = document.getElementById('mobileSearchInput');
+    if (mobileInput) {
+      mobileInput.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        const q = mobileInput.value.trim();
+        if (!q) return;
+        mobileInput.blur();
+        submit(q);
+        this._closeMobileMenu();
+      });
+    }
   }
 
   // ── 移动端菜单 ─────────────────────────────────────────
@@ -611,27 +664,103 @@ class App {
     lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('lightbox__close')) closeLightbox(); });
   }
 
-  // ── 博客文字导航和简介（保留后台菜单与空间配置）────────
-  async _loadBlogHeader() {
-    const nav = document.getElementById('headerNav');
-    const intro = document.getElementById('blogDescription');
-    if (intro) intro.textContent = (this.profile && this.profile.bio) || CONFIG.siteDesc || '';
-    document.getElementById('siteTitle').textContent = this._siteTitle();
-    document.getElementById('footerTitle').textContent = this._siteTitle();
-    document.getElementById('footerYear').textContent = new Date().getFullYear();
-    if (CONFIG.space) document.getElementById('portalLink').href = '/?u=' + encodeURIComponent(CONFIG.space);
-    if (!nav) return;
-    const menus = this.categories.filter(c => c.label !== 'music');
-    const add = (name, key, target) => {
-      const button = document.createElement('button');
-      button.className = 'header__nav-item';
-      button.dataset.cat = key;
-      button.textContent = name;
-      button.addEventListener('click', () => navTo(target));
-      nav.appendChild(button);
+  // ── 加载侧边栏 ─────────────────────────────────────────
+  async _loadSidebar() {
+    // 站长名片。版式跟门户首页那张资料卡一致：头像 + 昵称/账号 +
+    // 简介 + 元信息行 + 一个通往门户的按钮（门户那条彩色封面不要）。
+    try {
+      const user = await this.api.getProfile();
+      const el = document.getElementById('sidebarRepo');
+      if (el) {
+        const PIN  = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>`;
+        const LINK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>`;
+        const HOME = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
+
+        const bioHtml = user.bio
+          ? `<p class="pf-bio">${escapeHtml(user.bio)}</p>`
+          : '';
+        const metas = [];
+        if (user.location) metas.push(`<li>${PIN}<span>${escapeHtml(user.location)}</span></li>`);
+        if (user.blog) {
+          metas.push(`<li>${LINK}<a href="${escapeHtml(user.blog)}" target="_blank" rel="noopener">${escapeHtml(user.blog.replace(/^https?:\/\//, ''))}</a></li>`);
+        }
+        const avatarHtml = user.avatarUrl
+          ? `<img src="${escapeHtml(user.avatarUrl)}" alt="${escapeHtml(user.login)}">`
+          : `<span class="pf-avatar__letter">${escapeHtml((user.name || user.login || '?').charAt(0))}</span>`;
+
+        el.innerHTML = `
+          <div class="pf-body">
+            <div class="pf-avatar">${avatarHtml}</div>
+            <div class="pf-names">
+              <p class="pf-name">${escapeHtml(user.name || user.login)}</p>
+              <p class="pf-login">@${escapeHtml(user.login)}</p>
+            </div>
+            ${bioHtml}
+            ${metas.length ? `<ul class="pf-meta">${metas.join('')}</ul>` : ''}
+            <a class="pf-btn" href="/">${HOME}个人主页</a>
+          </div>`;
+      }
+    } catch {}
+
+    // 分类列表
+    const catEl = document.getElementById('sidebarCats');
+    const SIDEBAR_ICONS = {
+      article: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>`,
+      image:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`,
+      think:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 006 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`,
+      note:    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`,
+      link:    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
+      music:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+      about:   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
     };
-    menus.forEach(c => add(c.name, c.label, this._catHref(c)));
-    if (!menus.some(c => this._catHref(c) === '#/about')) add('关于', 'about', '#/about');
+    const visibleCats = this.categories.filter(c => c.label !== 'music');
+    if (catEl) {
+      const HOME_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
+      catEl.innerHTML =
+        `<li><button class="cat-list__item" data-cat="all"
+          onclick="navHash('#/')">
+          <span class="cat-list__icon">${HOME_ICON}</span>
+          <span class="cat-list__name">首页</span>
+        </button></li>`
+        + visibleCats.map(c => {
+          const href = this._catHref(c);
+          return `<li><button class="cat-list__item" data-cat="${c.label}"
+            onclick="navTo('${href}')">
+            <span class="cat-list__icon">${SIDEBAR_ICONS[c.iconKey] || c.icon || ''}</span>
+            <span class="cat-list__name">${c.name}</span>
+          </button></li>`;
+        }).join('');
+    }
+
+    // ── 顶部导航图标（只插入一次）──
+    const headerNav = document.getElementById('headerNav');
+    if (headerNav && !headerNav.dataset.built) {
+      headerNav.dataset.built = '1';
+      visibleCats.forEach(c => {
+        const href = this._catHref(c);
+        const btn = document.createElement('button');
+        btn.className = 'header__nav-item';
+        btn.dataset.cat = c.label;
+        btn.innerHTML = `${SIDEBAR_ICONS[c.iconKey] || c.icon || ''}<span>${c.name}</span>`;
+        btn.addEventListener('click', () => { navTo(href); });
+        headerNav.appendChild(btn);
+      });
+    }
+
+    // ── 手机端导航图标（只插入一次）──
+    const mobileNav = document.getElementById('mobileNavLinks');
+    if (mobileNav && !mobileNav.dataset.built) {
+      mobileNav.dataset.built = '1';
+      visibleCats.forEach(c => {
+        const href = this._catHref(c);
+        const btn = document.createElement('button');
+        btn.className = 'mobile-nav-item';
+        btn.dataset.cat = c.label;
+        btn.innerHTML = `${SIDEBAR_ICONS[c.iconKey] || c.icon || ''} ${c.name}`;
+        btn.onclick = () => { navTo(href); this._closeMobileMenu(); };
+        mobileNav.appendChild(btn);
+      });
+    }
   }
 
   // 极简模式滑动动画
@@ -647,31 +776,82 @@ class App {
 
   // ── 显示列表页 ─────────────────────────────────────────
   async _showList(category) {
+    this._slideMain('left');
     document.documentElement.removeAttribute('data-view');
-    if (category === 'link') { await this._showLinks(); return; }
-    const routeHash = location.hash;
-    const cat = category ? this.categories.find(c => c.label === category) : null;
-    const title = this.activeTag || (cat && cat.name) || '文章';
-    document.title = title === '文章' ? this._siteTitle() : title + ' - ' + this._siteTitle();
+    if (category === 'link')  { await this._showLinks();   return; }
+    if (category === 'think') { await this._showTimeline(); return; }
+
     const main = document.getElementById('main');
-    main.innerHTML = '<h1 class="' + (!category && !this.activeTag ? 'plain-sr' : 'plain-list-title') + '">' + escapeHtml(title) + '</h1>'
-      + (this.activeTag ? '<a class="plain-clear" href="#/">清除标签筛选</a>' : '')
-      + '<div id="postList"><p class="plain-status" role="status">正在加载文章…</p></div><div id="pagination"></div>';
+    const cat = category ? this.categories.find(c => c.label === category) : null;
+    {
+      const name = this.activeTag ? this.activeTag : (cat ? cat.name : null);
+      document.title = name ? `${name} - ${this._siteTitle()}` : this._siteTitle();
+    }
+    const tagSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`;
+    const homeSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
+    const titleIcon = cat ? `<span style="vertical-align:-2px">${CAT_ICONS[cat.label] || ''}</span>` : homeSvg;
+    const tagIndicatorHtml = this.activeTag ? `
+      <div class="tag-active-bar">
+        <span class="tag-active-bar__label">${tagSvg} ${escapeHtml(this.activeTag)}</span>
+        <button class="tag-active-bar__clear" onclick="app._selectTag(null)">✕ 清除筛选</button>
+      </div>` : '';
+
+    const imageToggleHtml = (category === 'image' && !this.activeTag) ? `
+      <div class="minimal-img-bar">
+        <button class="minimal-img-bar__btn" onclick="app._showImageGrid()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          全部图片
+        </button>
+      </div>` : '';
+
+    main.innerHTML = `
+      <div class="section-header">
+        <h1 class="section-header__title">
+          ${this.activeTag ? `${tagSvg} ${escapeHtml(this.activeTag)}` : `${titleIcon} ${cat ? cat.name : '首页'}`}
+        </h1>
+        <span class="section-header__sub" id="postCount"></span>
+      </div>
+      ${tagIndicatorHtml}
+      ${imageToggleHtml}
+      <div class="post-list" id="postList">${renderSkeletons(5)}</div>
+      <div id="pagination"></div>`;
+
     try {
+      // 分类改用菜单 id 查（覆盖「显式挂在该菜单」和「带该菜单绑定的标签」两种）；
+      // 拿不到菜单 id 时退回老的按标签筛，静态站走的就是这条路径。
       const menu = category ? this._menuIdFor(category) : null;
       let label = menu ? null : (category || null);
-      if (this.activeTag) label = label ? label + ',' + this.activeTag : this.activeTag;
+      if (this.activeTag) label = label ? `${label},${this.activeTag}` : this.activeTag;
+
+      // 列表响应里本来就带着 total（挂在数组的 _total 上），再单独发一个
+      // perPage=1 的计数请求纯属重复；拿不到才退回去问一次。
       const issues = await this.api.getPosts({ page: this.page, perPage: CONFIG.postsPerPage, label, menu });
-      if (location.hash !== routeHash) return;
-      const total = issues._total != null ? issues._total : null;
-      this.lastHasNext = issues._hasNextPage !== undefined ? issues._hasNextPage : issues.length >= CONFIG.postsPerPage;
-      document.getElementById('postList').innerHTML = issues.length
-        ? renderPlainPosts(issues, this.categories) : '<p class="plain-status">暂无文章。</p>';
-      document.getElementById('pagination').innerHTML = renderPlainPagination(this.page, this.lastHasNext, total);
+      const totalCount = issues._total != null
+        ? issues._total
+        : await this.api.getTotalCount(label, menu);
+      this.lastIssuesCount = issues.length;
+      // 优先用接口给的 hasNext，缺失时才退回按长度估算
+      this.lastHasNext = issues._hasNextPage !== undefined
+        ? issues._hasNextPage
+        : issues.length >= CONFIG.postsPerPage;
+
+      const listEl = document.getElementById('postList');
+      if (!issues.length) {
+        listEl.innerHTML = renderEmpty('还没有文章。登录后进后台就能写第一篇。');
+        return;
+      }
+
+      listEl.innerHTML = issues.map(i => renderPostCard(i, this.categories)).join('');
+      this._bindCardClicks(listEl);
+
+      document.getElementById('postCount').textContent =
+        totalCount != null ? `共 ${totalCount} 篇` : '';
+      document.getElementById('pagination').innerHTML =
+        renderPagination(this.page, this.lastHasNext, totalCount);
     } catch (e) {
-      if (location.hash !== routeHash) return;
-      document.getElementById('postList').innerHTML = '<p class="plain-status" role="alert">加载失败：' + escapeHtml(e.message) + '</p>';
+      document.getElementById('postList').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
     }
+    if (this._syncDivider) setTimeout(this._syncDivider, 50);
   }
 
   // ── 卡片点击：整卡跳详情，但让卡内图片/链接各自生效 ──────
@@ -1029,7 +1209,6 @@ class App {
 
   // ── 显示收藏链接页（含主题标签） ──────────────────────
   async _showLinks() {
-    const routeHash = location.hash;
     document.title = `${this.categories.find(c => c.label === 'link')?.name || '链接'} - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = `
@@ -1037,32 +1216,33 @@ class App {
         <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg> 收藏链接</h1>
         <span class="section-header__sub" id="linkCount"></span>
       </div>
-      <div id="linksList" class="plain-links"><p class="plain-status" role="status">正在加载链接…</p></div>
-      <div id="tagsSection" class="plain-link-topics"></div>`;
+      <div id="linksList" class="links-grid-pc">${renderSkeletons(3)}</div>
+      <div id="tagsSection" style="margin-top:28px"></div>`;
 
     // ── 收藏链接 ──
-    // 沿用门户的链接数据筛选规则，博客用独立的文字目录排版。
+    // 和门户首页那块墙同一份数据、同一套卡片：都走 modules.js 的
+    // blogLinks / linkCardsHtml，blog.html 为此也载了 modules.js。
     try {
       let apps = [];
-      const base = CONFIG.apiBase.replace(/\/$/, '');
-      const res = await fetch(`${base}/api/site/apps`);
-      if (!res.ok) throw new Error('接口错误：' + res.status);
-      apps = await res.json();
+      try {
+        const base = CONFIG.apiBase.replace(/\/$/, '');
+        const res = await fetch(`${base}/api/site/apps`);
+        if (res.ok) apps = await res.json();
+      } catch (e) { apps = []; }
 
-      if (location.hash !== routeHash) return;
-      const items = window.ZModules.blogLinks(apps).filter(item => plainWebsiteUrl(item.url));
+      const items = window.ZModules.blogLinks(apps);
       const el = document.getElementById('linksList');
 
       if (!items.length) {
-        el.innerHTML = '<p class="plain-status">还没有收藏链接。</p>';
+        // 说清楚内容从哪来：到应用管理建个「网址」应用，显示位置选「收藏链接墙」
+        el.innerHTML = renderEmpty('还没有收藏链接。到后台「应用管理」新建一个「网址」应用，把「显示位置」选成「收藏链接墙」，就会显示在这里。');
       } else {
         document.getElementById('linkCount').textContent = `共 ${items.length} 个`;
-        el.innerHTML = renderPlainLinks(items);
+        el.innerHTML = window.ZModules.linkCardsHtml(items);
       }
     } catch (e) {
-      if (location.hash !== routeHash) return;
       const el = document.getElementById('linksList');
-      if (el) el.innerHTML = '<p class="plain-status" role="alert">链接加载失败，请稍后重试。</p>';
+      if (el) el.innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
     }
 
     // ── 主题标签（从已有 repoTags 取，不重复请求）──
@@ -1108,16 +1288,13 @@ class App {
   // 爱好/照片，谁在 App「我的资料」里改了这里立刻变。只有取不到资料时
   // （网络失败）才退回站长那张搭建页或 about 文章兜底。
   async _routeAbout() {
-    const routeHash = location.hash;
     try {
       const prof = await this.api.getProfile();
-      if (location.hash !== routeHash) return;
       if (prof && prof.login) {
         this._showProfileAbout(prof);
         return;
       }
     } catch (e) { /* 取不到资料就退回兜底 */ }
-    if (location.hash !== routeHash) return;
     if ((this.pages || []).some(p => p.slug === 'about')) {
       this._showBuiltPage('about');
       this._setActiveNav(this._navKeyForPage('about'));
@@ -1126,7 +1303,7 @@ class App {
     }
   }
 
-  /** 当前空间的关于页：按资料字段排成文字介绍。 */
+  /** 注册用户空间的关于我：由 TA 的资料拼出一张卡片 */
   _showProfileAbout(profile) {
     document.documentElement.setAttribute('data-view', 'post');
     // 那条菜单是 page 型，data-cat 是它自己的标题（「关于我」）而不是
@@ -1137,7 +1314,7 @@ class App {
       <div class="section-header">
         <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> 关于我</h1>
       </div>
-      <div id="postContent">${renderPlainProfileAbout(profile)}</div>`;
+      <div id="postContent">${renderProfileAbout(profile)}</div>`;
     document.title = `关于 ${profile.name || profile.login} - ${this._siteTitle()}`;
   }
 
@@ -1173,7 +1350,7 @@ class App {
     document.documentElement.setAttribute('data-view','post');
     const main = document.getElementById('main');
     main.innerHTML = `
-      <a class="back-btn" href="#/">← 文章列表</a>
+      <button class="back-btn" onclick="history.back()">← 返回列表</button>
       <div id="postContent">${renderSkeletons(1)}</div>`;
 
     try {
@@ -1309,22 +1486,26 @@ class App {
   // ── 显示搜索结果 ───────────────────────────────────────
   async _showSearch(query) {
     if (!query) { navHash('#/'); return; }
-    const routeHash = location.hash;
     document.documentElement.removeAttribute('data-view');
-    document.title = '搜索：' + query + ' - ' + this._siteTitle();
-    document.getElementById('searchInput').value = query;
-    document.getElementById('main').innerHTML = '<h1 class="plain-list-title">搜索：' + escapeHtml(query)
-      + '</h1><div id="postList"><p class="plain-status" role="status">正在搜索…</p></div><div id="pagination"></div>';
+    document.title = `搜索：${query} - ${this._siteTitle()}`;
+    const main = document.getElementById('main');
+    main.innerHTML = `
+      <div class="section-header">
+        <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> 搜索：${escapeHtml(query)}</h1>
+      </div>
+      <div class="post-list" id="postList">${renderSkeletons(4)}</div>`;
+
     try {
-      const { items, total } = await this.api.searchPosts(query, this.page, CONFIG.postsPerPage);
-      if (location.hash !== routeHash) return;
-      this.lastHasNext = this.page * CONFIG.postsPerPage < total;
-      document.getElementById('postList').innerHTML = items.length
-        ? renderPlainPosts(items, this.categories) : '<p class="plain-status">没有找到相关内容。</p>';
-      document.getElementById('pagination').innerHTML = renderPlainPagination(this.page, this.lastHasNext, total);
+      const { items, total } = await this.api.searchPosts(query);
+      const listEl = document.getElementById('postList');
+      if (!items.length) {
+        listEl.innerHTML = renderEmpty(`未找到 "${escapeHtml(query)}" 相关内容`);
+        return;
+      }
+      listEl.innerHTML = items.map(i => renderPostCard(i, this.categories)).join('');
+      this._bindCardClicks(listEl);
     } catch (e) {
-      if (location.hash !== routeHash) return;
-      document.getElementById('postList').innerHTML = '<p class="plain-status" role="alert">搜索失败：' + escapeHtml(e.message) + '</p>';
+      document.getElementById('postList').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
     }
   }
 
@@ -1337,14 +1518,8 @@ class App {
   }
 
   _gotoPage(n) {
-    if (location.hash.startsWith('#/search?')) {
-      const params = new URLSearchParams(location.hash.split('?')[1]);
-      params.set('page', n);
-      navHash('#/search?' + params.toString());
-      return;
-    }
     const base = this._listBasePath();
-    navHash(n <= 1 ? base : base + '?page=' + n);
+    navHash(n <= 1 ? base : `${base}?page=${n}`);
   }
 
   prevPage() {
@@ -1539,4 +1714,3 @@ function showToast(msg, duration = 2500) {
   t.classList.add('toast--show');
   setTimeout(() => t.classList.remove('toast--show'), duration);
 }
-
