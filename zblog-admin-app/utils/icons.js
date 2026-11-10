@@ -32,6 +32,17 @@ const PATHS = {
   'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   // 回复：转向箭头
   reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+  'arrow-left': '<path d="m12 19-7-7 7-7M5 12h14"/>',
+  'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+  'more-horizontal': '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  shirt: '<path d="m8 3 4 2 4-2 5 4-3 4-2-1.5V21H8V9.5L6 11 3 7z"/>',
+  laptop: '<rect x="4" y="4" width="16" height="12" rx="1.5"/><path d="M2 20h20l-2-4H4z"/>',
+  lamp: '<path d="m7 3 10 0 3 9H4zM12 12v8M8 20h8"/>',
+  sofa: '<path d="M5 11V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4M4 11a2 2 0 0 1 2 2v4h12v-4a2 2 0 1 1 4 0v6H2v-6a2 2 0 0 1 2-2zM5 19v2M19 19v2"/>',
+  utensils: '<path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 3-3 7-3 10h5V3zM17 13v8"/>',
+  toy: '<circle cx="8" cy="6" r="2"/><circle cx="16" cy="6" r="2"/><path d="M5 13a7 7 0 0 1 14 0v5a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM9 13h.01M15 13h.01M10 17a3 3 0 0 0 4 0"/>',
+  bike: '<circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="m5.5 17.5 4-8h4l5 8h-9l-3-5M14 5h3"/>',
+  bottle: '<path d="M9 3h6M10 3v4l-3 3v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9l-3-3V3M7 13h10"/>',
 
   // ── 门户共用图标库（与 server/.../js/icons.js#ZIcons 一一对应） ──────────
   // 站长在 PC 后台按名字给应用挑图标，App 得认同一批名字才能照原样画出来。

@@ -169,6 +169,13 @@
         "navigationBarTitleText": "收藏链接",
         "navigationStyle": "custom"
       }
+    },
+    {
+      "path": "pages/family/family",
+      "style": {
+        "navigationBarTitleText": "家庭物品",
+        "navigationStyle": "custom"
+      }
     }
   ],
   "globalStyle": {
