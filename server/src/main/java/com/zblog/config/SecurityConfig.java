@@ -130,6 +130,8 @@ public class SecurityConfig {
                         .antMatchers(org.springframework.http.HttpMethod.GET, "/api/auth/me").permitAll()
                         // 改自己的资料要先是"自己"
                         .antMatchers("/api/auth/**").authenticated()
+                        // 家庭数据与照片必须登录；具体家庭成员权限由 FamilyService 校验。
+                        .antMatchers("/api/family/**").hasRole("USER")
                         // 管自己空间里的内容：任何登录用户
                         .antMatchers("/api/me/**").hasRole("USER")
                         // 站点配置：只有站长。放开注册后这里绝不能再是 authenticated()

@@ -12,7 +12,9 @@ zblog-admin-app/unpackage/
 # ── v2 后端（Spring Boot）─────────────────────────────────
 server/target/
 server/uploads/
+server/family-uploads/
 uploads/
+family-uploads/
 
 # ── IDE ──────────────────────────────────────────────────
 .idea/

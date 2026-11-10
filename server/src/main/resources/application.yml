@@ -46,6 +46,7 @@ server:
     include-message: always
 
 zblog:
+  family-photo-dir: ${FAMILY_PHOTO_DIR:family-uploads}
   # 允许跨域的前端来源，逗号分隔；留空 = 允许所有（仅建议本地开发）
   allowed-origins: ${ALLOWED_ORIGINS:}
   # 后台管理员密码：--set-password 时读取，优先用环境变量 ZBLOG_ADMIN_PASSWORD 覆盖

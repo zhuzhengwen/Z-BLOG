@@ -55,6 +55,15 @@
           </view>
         </view>
 
+        <view class="fold fold--single" hover-class="fold__head--press" :hover-stay-time="60"
+          @click="go('/pages/family/family')">
+          <view class="fold__head fold__head--flat">
+            <view class="fold__ic"><image class="fold__ic-img" :src="ic('grid')" mode="widthFix" /></view>
+            <text class="fold__title fold__title--wchip">家庭物品</text>
+            <text class="fold__chev fold__chev--go">›</text>
+          </view>
+        </view>
+
         <!-- 内容管理（仅站长） -->
         <view v-if="owner" class="fold">
           <view class="fold__head" hover-class="fold__head--press" :hover-stay-time="60"

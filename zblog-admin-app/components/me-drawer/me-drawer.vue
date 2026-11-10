@@ -125,7 +125,7 @@ export default {
     // grad 是每项自己的图标底色，一项一色，方便扫一眼认出要去哪。
     /** 常用：收藏链接（有才出现）。个人资料看上方资料卡，设置在左下角脚栏 */
     commonItems() {
-      const t = []
+      const t = [{ key: 'family', label: '家庭物品', icon: 'grid', grad: 'linear-gradient(135deg,#64748b,#334155)', url: '/pages/family/family' }]
       if (this.hasLinks) t.push({ key: 'links', label: '收藏链接', icon: 'link', grad: 'linear-gradient(135deg,#06b6d4,#0891b2)', url: '/pages/links/links' })
       return t
     },
