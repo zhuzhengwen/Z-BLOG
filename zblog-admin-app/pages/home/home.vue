@@ -54,7 +54,7 @@ import { onGrid, normalizeUrl } from '../../utils/links.js'
 import { isDark } from '../../utils/theme.js'
 
 const FAVORITES = 'zblog_home_favorites_'
-const DEFAULT_FAVORITES = ['family', 'approval', 'messages', 'blog']
+const DEFAULT_FAVORITES = ['blog', 'family', 'approval', 'messages']
 const ICON_COLORS = { green: '#527b62', amber: '#a47b35', blue: '#5d7898', rose: '#9b6687', clay: '#aa765d' }
 const ICON_COLORS_DARK = { green: '#a4c7ad', amber: '#d7ba7a', blue: '#a6bedb', rose: '#d5a8c6', clay: '#dbac96' }
 
@@ -63,21 +63,28 @@ const FAMILY = [
   { id: 'approval', title: '购入审批', icon: 'check', tone: 'amber', route: '/pages/family/family?view=approval' },
   { id: 'reports', title: '分类报表', icon: 'chart', tone: 'blue', route: '/pages/family/family?view=reports' },
 ]
+const BLOG = [
+  { id: 'blog', title: '博客', icon: 'note', tone: 'blue', web: '/blog.html' },
+  { id: 'photos', title: '相册', icon: 'image', tone: 'rose', web: '/photos.html' },
+  { id: 'links', title: '收藏链接', icon: 'link', tone: 'amber', route: '/pages/links/links' },
+]
+const BLOG_MANAGE = [
+  { id: 'posts', title: '文章管理', icon: 'file-text', tone: 'blue', route: '/pages/posts/posts' },
+  { id: 'menus', title: '导航菜单', icon: 'list', tone: 'green', route: '/pages/menus/menus' },
+  { id: 'labels', title: '文章标签', icon: 'tag', tone: 'amber', route: '/pages/labels/labels' },
+  { id: 'photoManage', title: '图片管理', icon: 'image', tone: 'rose', route: '/pages/photos/photos' },
+  { id: 'music', title: '音乐管理', icon: 'music', tone: 'clay', route: '/pages/music/music' },
+]
 const SOCIAL = [
   { id: 'messages', title: '消息', icon: 'message', tone: 'blue', route: '/pages/tab-messages/tab-messages' },
   { id: 'contacts', title: '通讯录', icon: 'contacts', tone: 'green', route: '/pages/tab-contacts/tab-contacts' },
   { id: 'moments', title: '朋友圈', icon: 'moments', tone: 'rose', route: '/pages/tab-moments/tab-moments' },
 ]
-const CONTENT = [
-  { id: 'blog', title: '博客', icon: 'note', tone: 'blue', web: '/blog.html' },
-  { id: 'photos', title: '相册', icon: 'image', tone: 'rose', web: '/photos.html' },
-  { id: 'links', title: '收藏链接', icon: 'link', tone: 'amber', route: '/pages/links/links' },
-]
-const MANAGE = [
-  { id: 'posts', title: '文章管理', icon: 'file-text', tone: 'blue', route: '/pages/posts/posts' },
+const SITE_MANAGE = [
   { id: 'apps', title: '应用管理', icon: 'grid', tone: 'green', route: '/pages/apps/apps' },
   { id: 'users', title: '用户审核', icon: 'users', tone: 'amber', route: '/pages/users/users' },
   { id: 'site', title: '站点设置', icon: 'settings', tone: 'clay', route: '/pages/site-settings/site-settings' },
+  { id: 'announcements', title: '公告', icon: 'bell', tone: 'blue', route: '/pages/announcements/announcements' },
 ]
 
 export default {
@@ -88,12 +95,12 @@ export default {
   computed: {
     groups() {
       const groups = [
-        { key: 'family', title: '家庭', items: FAMILY },
-        { key: 'social', title: '交流', items: SOCIAL },
-        { key: 'content', title: '内容', items: CONTENT },
+        { key: 'blog', title: '博客应用', items: this.owner ? BLOG.concat(BLOG_MANAGE) : BLOG },
+        { key: 'family', title: '家庭物品应用', items: FAMILY },
+        { key: 'social', title: '社交应用', items: SOCIAL },
         ...this.extraGroups,
       ]
-      if (this.owner) groups.push({ key: 'manage', title: '管理', items: MANAGE })
+      if (this.owner) groups.push({ key: 'site', title: '站点管理', items: SITE_MANAGE })
       return groups
     },
     allItems() { return this.groups.reduce((list, group) => list.concat(group.items), []) },
@@ -132,7 +139,7 @@ export default {
         const categories = cfg.categories || []
         const apps = (cfg.apps || []).filter(a => a.enabled !== false && onGrid(a) && a.module !== 'blog' && a.module !== 'photos')
         const byId = {}
-        const groups = categories.map(c => { const group = { key: 'cat:' + c.id, title: c.title, items: [] }; byId[c.id] = group; return group })
+        const groups = categories.map(c => { const group = { key: 'cat:' + c.id, title: '扩展应用 · ' + (c.title || '未分类'), items: [] }; byId[c.id] = group; return group })
         const other = { key: 'other', title: '更多应用', items: [] }
         apps.forEach(a => {
           const raw = a.icon || ''
@@ -149,7 +156,7 @@ export default {
     absolute(url) { return url.charAt(0) === '/' && url.charAt(1) !== '/' ? getServer().replace(/\/$/, '') + url : url },
     appUrl(a) {
       let cfg = {}
-      try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { /* 配置错误时回门户 */ }
+      try { cfg = a.config ? JSON.parse(a.config) : {} } catch (e) { /* 配置错误时按未配置处理 */ }
       if (a.module === 'link') {
         const url = this.absolute(normalizeUrl(cfg.url))
         return /^(https?:)?\/\//i.test(url) ? url : ''
@@ -165,7 +172,7 @@ export default {
         return
       }
       if (item.route) {
-        const isTab = ['messages', 'contacts', 'moments'].indexOf(item.id) >= 0
+        const isTab = ['contacts', 'moments'].indexOf(item.id) >= 0
         if (isTab) uni.reLaunch({ url: item.route })
         else uni.navigateTo({ url: item.route, fail: () => uni.showToast({ title: '请更新 App 后再试', icon: 'none' }) })
         return

@@ -1,14 +1,15 @@
 <template>
   <view class="page">
 
-    <!-- 顶栏：QQ 风头像栏，点头像开「我的」抽屉；右侧沿用加好友按钮 -->
-    <app-header @avatar="drawerOpen = true">
-      <template #actions>
+    <view class="topbar" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="topbar__row">
+        <view class="back" hover-class="back--press" @click="back"><image :src="ic('arrow-left', $ink)" mode="aspectFit" /></view>
+        <text class="topbar__title">消息</text>
         <view class="icon-btn" hover-class="icon-btn--press" :hover-stay-time="60" @click="goAddFriend">
-          <image class="icon-btn__svg" :src="plusIcon" mode="widthFix" />
+          <image class="icon-btn__svg" :src="plusIcon" mode="aspectFit" />
         </view>
-      </template>
-    </app-header>
+      </view>
+    </view>
 
     <scroll-view class="list" scroll-y
       refresher-enabled :refresher-triggered="refreshing" @refresherrefresh="onRefresh">
@@ -52,14 +53,8 @@
           </view>
         </template>
 
-        <view class="tabbar-space"></view>
       </view>
     </scroll-view>
-
-    <tab-bar active="messages" />
-
-    <!-- 「我的」左侧抽屉 -->
-    <me-drawer :open="drawerOpen" @close="drawerOpen = false" />
   </view>
 </template>
 
@@ -74,7 +69,7 @@ import { avatarBg, initialOf } from '../../utils/avatar.js'
 
 export default {
   data() {
-    return { convs: [], loading: false, refreshing: false, error: '', statusBarHeight: 20, drawerOpen: false }
+    return { convs: [], loading: false, refreshing: false, error: '', statusBarHeight: 20 }
   },
   computed: {
     plusIcon() { return iconUri('plus', this.$ink) },
@@ -114,12 +109,23 @@ export default {
       uni.navigateTo({ url: '/pages/chat/chat?login=' + encodeURIComponent(c.login) + '&name=' + encodeURIComponent(c.name) })
     },
     goAddFriend() { uni.navigateTo({ url: '/pages/add-friend/add-friend' }) },
+    back() {
+      const pages = getCurrentPages()
+      if (pages.length > 1) uni.navigateBack()
+      else uni.reLaunch({ url: '/pages/home/home' })
+    },
   },
 }
 </script>
 
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: $bg; }
+.topbar { flex-shrink: 0; padding: 0 24rpx; background: $surface; border-bottom: 1rpx solid $hairline; }
+.topbar__row { height: 104rpx; display: flex; align-items: center; gap: 20rpx; }
+.topbar__title { flex: 1; font-size: 34rpx; font-weight: 600; color: $ink; }
+.back { width: 64rpx; height: 64rpx; display: flex; align-items: center; justify-content: center; }
+.back image { width: 36rpx; height: 36rpx; }
+.back--press { opacity: .55; }
 
 /* 顶栏动作按钮：淡主色圆底 + 墨色图标。通讯录页用同一套，两个 tab 的顶栏
    才像一个 App 的两页，而不是两个人各做各的。 */
@@ -177,5 +183,4 @@ export default {
 .sk--name { width: 40%; height: 28rpx; margin-bottom: 14rpx; }
 .sk--line { width: 70%; height: 22rpx; }
 
-.tabbar-space { height: calc(120rpx + env(safe-area-inset-bottom)); }
 </style>
