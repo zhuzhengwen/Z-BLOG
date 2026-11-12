@@ -1,0 +1,172 @@
+/* The portal shares the blog's quiet, text-led visual language. */
+.portal-body {
+  --bg: #fcfcfb;
+  --bg-2: #f6f6f3;
+  --surface: #fcfcfb;
+  --surface-2: #f5f5f2;
+  --surface-3: #eeeeea;
+  --border: #e9e9e6;
+  --border-light: #e9e9e6;
+  --text: #292929;
+  --text-muted: #797976;
+  --text-subtle: #999995;
+  --text-link: #495665;
+  --primary: #495665;
+  --primary-hover: #384655;
+  --pv2-card-bg: #fcfcfb;
+  --pv2-card-border: #e9e9e6;
+  --pv2-card-radius: 0;
+  --pv2-page-bg: #fcfcfb;
+  --pv2-glass: #fcfcfb;
+  --pv2-nav-active: #f0f1f1;
+  --pv2-shadow-card: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, .1);
+  --gh-btn-bg: #fcfcfb;
+  --gh-btn-bg-hover: #f5f5f2;
+  --gh-btn-border: #e9e9e6;
+  background: var(--bg);
+  background-image: none !important;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.7;
+}
+:root[data-theme="dark"] .portal-body {
+  --bg: #191a1b;
+  --bg-2: #242526;
+  --surface: #191a1b;
+  --surface-2: #242526;
+  --surface-3: #303132;
+  --border: #373834;
+  --border-light: #373834;
+  --text: #e7e7e4;
+  --text-muted: #aaa9a4;
+  --text-subtle: #888984;
+  --text-link: #cbd4de;
+  --primary: #cbd4de;
+  --primary-hover: #e7e7e4;
+  --pv2-card-bg: #191a1b;
+  --pv2-card-border: #373834;
+  --pv2-page-bg: #191a1b;
+  --pv2-glass: #191a1b;
+  --pv2-nav-active: #282b2e;
+  --gh-btn-bg: #191a1b;
+  --gh-btn-bg-hover: #242526;
+  --gh-btn-border: #373834;
+}
+.portal-body .portal-bg { display: none !important; }
+.portal-body .pv2-top {
+  position: relative;
+  background: var(--bg);
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
+}
+.portal-body .pv2-top__inner { max-width: 1020px; padding: 0 24px; }
+.portal-body .pv2-brand__mark { display: none; }
+.portal-body .pv2-brand__name { color: var(--text); font-size: 15px; font-weight: 500; letter-spacing: .08em; }
+.portal-body .pv2-nav__item {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 400;
+  transition: transform .18s ease, color .18s ease;
+}
+.portal-body .pv2-nav__item:hover { background: transparent; color: var(--text); transform: translateX(3px); }
+.portal-body .gh-search,
+.portal-body .gh-user__btn,
+.portal-body .gh-icon-btn { background: transparent; box-shadow: none; border-color: var(--border); }
+.portal-body .gh-main {
+  max-width: 1020px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 72px;
+  padding: 56px 24px 88px;
+}
+.portal-body .pv2-side { position: static; gap: 34px; }
+.portal-body .pv2-card,
+.portal-body .contrib__panel,
+.portal-body .repo-card,
+.portal-body .links-grid-pc .lk { background: transparent; box-shadow: none; border-radius: 0; }
+.portal-body .pv2-card { border: 0; }
+.portal-body .pv2-profile__cover { display: none; }
+.portal-body .pv2-profile__body { padding: 0; align-items: flex-start; gap: 12px; }
+.portal-body .pv2-avatar {
+  width: 56px; height: 56px; margin: 0 0 6px;
+  border: 1px solid var(--border); box-shadow: none;
+  transition: transform .18s ease;
+}
+.portal-body .pv2-avatar:hover { box-shadow: none; animation: none; transform: translateX(3px); }
+.portal-body .pv2-avatar:hover img { transform: none; }
+.portal-body .pv2-profile__name { color: var(--text); font-size: 19px; font-weight: 500; letter-spacing: .03em; }
+.portal-body .pv2-stats { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.portal-body .pv2-stats span { background: transparent; border: 0; }
+.portal-body .pv2-info { padding: 20px 0 0; border-top: 1px solid var(--border); }
+.portal-body .pv2-info__runtime { margin-bottom: 14px; padding: 0 0 12px; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+.portal-body .pv2-info__runtime-val { color: var(--text); font-size: 13px; font-weight: 500; }
+.portal-body .pv2-info__v { font-weight: 500; }
+.portal-body .pv2-info__title,
+.portal-body .gh-section-title,
+.portal-body .contrib__title { color: var(--text); font-weight: 500; letter-spacing: .04em; }
+.portal-body .gh-section-head { border-bottom-color: var(--border); }
+.portal-body .gh-section-action,
+.portal-body .gh-foot a,
+.portal-body .contrib__learn,
+.portal-body .pv2-meta a { text-decoration: none; transition: transform .18s ease, color .18s ease; }
+.portal-body .gh-section-action:hover,
+.portal-body .gh-foot a:hover,
+.portal-body .contrib__learn:hover,
+.portal-body .pv2-meta a:hover { text-decoration: none; color: var(--text); transform: translateX(3px); }
+.portal-body .repo-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.portal-body .repo-group__title { margin: 26px 0 6px; font-weight: 400; letter-spacing: .08em; }
+.portal-body .repo-card {
+  min-height: 0; gap: 4px; padding: 18px 2px;
+  border: 0; border-bottom: 1px solid var(--border);
+  transition: transform .18s ease, color .18s ease;
+}
+.portal-body .repo-card:hover { transform: translateX(5px); border-color: var(--border); box-shadow: none; }
+.portal-body .repo-card__name {
+  color: var(--text); font: 500 18px/1.5 "FangSong", "STFangsong", "Noto Serif CJK SC", serif;
+  white-space: normal;
+}
+.portal-body .repo-card:hover .repo-card__name { text-decoration: none; color: var(--text-link); }
+.portal-body .repo-card__icon { color: var(--text-muted); }
+.portal-body .repo-card__badge { border: 0; padding: 0; font-size: 11px; }
+.portal-body .repo-card__dot::before { width: 5px; height: 5px; background: var(--text-subtle); box-shadow: none; }
+.portal-body .gh-empty { padding: 20px 0; background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; text-align: left; }
+.portal-body .contrib { margin-top: 46px; }
+.portal-body .contrib__panel { border: 1px solid var(--border); padding: 18px; }
+.portal-body .contrib__cell[data-level="1"] { background: #d9dcda; }
+.portal-body .contrib__cell[data-level="2"] { background: #b6bdb9; }
+.portal-body .contrib__cell[data-level="3"] { background: #858f8a; }
+.portal-body .contrib__cell[data-level="4"] { background: #495665; }
+:root[data-theme="dark"] .portal-body .contrib__cell[data-level="1"] { background: #39403e; }
+:root[data-theme="dark"] .portal-body .contrib__cell[data-level="2"] { background: #5a6563; }
+:root[data-theme="dark"] .portal-body .contrib__cell[data-level="3"] { background: #8b9a9d; }
+:root[data-theme="dark"] .portal-body .contrib__cell[data-level="4"] { background: #cbd4de; }
+.portal-body .activity__link { border-radius: 0; border-bottom: 1px solid var(--border); transition: transform .18s ease, color .18s ease; }
+.portal-body .activity__link:hover { background: transparent; transform: translateX(5px); }
+.portal-body .activity__title { font: 500 17px/1.5 "FangSong", "STFangsong", "Noto Serif CJK SC", serif; }
+.portal-body .gh-foot { max-width: 1020px; border-top: 1px solid var(--border); }
+.portal-body .modal-card { border-radius: 8px; }
+@media (max-width: 900px) {
+  .portal-body .gh-main { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 32px 24px 64px; }
+  .portal-body .pv2-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media (max-width: 640px) {
+  .portal-body .pv2-top__inner { padding: 0 18px; }
+  .portal-body .gh-main { padding: 28px 18px 56px; }
+  .portal-body .pv2-side { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .portal-body .pv2-profile__body { gap: 8px; }
+  .portal-body .pv2-info { padding-top: 16px; }
+  .portal-body .repo-card__name { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-body .pv2-nav__item,
+  .portal-body .repo-card,
+  .portal-body .activity__link { transition: none; }
+  .portal-body .pv2-nav__item:hover,
+  .portal-body .repo-card:hover,
+  .portal-body .activity__link:hover { transform: none; }
+}
