@@ -416,12 +416,6 @@ class App {
       this.currentCategory = null;
       this._setActiveNav(null);
       this._showSearch(params.get('q') || '');
-    } else if (this._hasBuiltHome()) {
-      // 后台发布了首页就交给搭建器，没发布则一切照旧
-      this.activeTag = null;
-      this.currentCategory = null;
-      this._showBuiltPage('home');
-      this._setActiveNav('all');
     } else {
       this.page = pageNum;
       this.activeTag = null;
@@ -432,10 +426,6 @@ class App {
   }
 
   // ── 搭建出来的页面 ─────────────────────────────────────
-
-  _hasBuiltHome() {
-    return (this.pages || []).some(p => p.slug === 'home');
-  }
 
   /**
    * 渲染一个由区块搭成的页面。
@@ -741,7 +731,7 @@ class App {
         const btn = document.createElement('button');
         btn.className = 'header__nav-item';
         btn.dataset.cat = c.label;
-        btn.innerHTML = `${SIDEBAR_ICONS[c.iconKey] || c.icon || ''}<span>${c.name}</span>`;
+        btn.innerHTML = `<span>${escapeHtml(c.name)}</span>`;
         btn.addEventListener('click', () => { navTo(href); });
         headerNav.appendChild(btn);
       });
@@ -807,7 +797,7 @@ class App {
     main.innerHTML = `
       <div class="section-header">
         <h1 class="section-header__title">
-          ${this.activeTag ? `${tagSvg} ${escapeHtml(this.activeTag)}` : `${titleIcon} ${cat ? cat.name : '首页'}`}
+          ${this.activeTag ? `${tagSvg} ${escapeHtml(this.activeTag)}` : `${titleIcon} ${cat ? cat.name : '文章'}`}
         </h1>
         <span class="section-header__sub" id="postCount"></span>
       </div>

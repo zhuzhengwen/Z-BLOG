@@ -308,79 +308,13 @@ function renderTagBadge(tag) {
 
 // ── 文章卡片（列表用）────────────────────────────────────────
 function renderPostCard(issue, categories) {
-  const cat    = getCategoryFromLabels(issue.labels, categories);
-  const tags   = getTagsFromLabels(issue.labels, categories);
-  const imgs   = extractImages(issue.body || '');
-  const videos = extractVideos(issue.body || '');
-
-  // 媒体列表：图片帖取全部（最多9张），其他不显示图片
-  const isImagePost = cat && cat.label === 'image';
-  let mediaList = isImagePost ? imgs.slice(0, 9) : [];
-  if (!mediaList.length && videos.length && videos[0].thumb) {
-    mediaList = [videos[0].thumb];
-  }
-
-  // 摘要（无图时显示）
-  const excerpt = !mediaList.length ? extractExcerpt(issue.body) : '';
-
-  // 标签行：分类 badge + tag 小标签
-  const badgesHtml = [
-    cat ? renderCategoryBadge(cat) : '',
-    ...tags.slice(0, 3).map(renderTagBadge),
-  ].filter(Boolean).join('');
-
-  // 图片帖：全部图片数量用于显示 "+N"
-  const totalImages = isImagePost ? imgs.length : 0;
-
-  let gridHtml = '';
-  if (mediaList.length) {
-    const n = mediaList.length;
-    const cls = n === 1 ? 'one' : n === 2 ? 'two' : n === 3 ? 'three' : n === 4 ? 'four' : 'many';
-    const moreCell = (isImagePost && totalImages > 9)
-      ? `<div class="moment-grid__item moment-grid__more">
-           <span class="moment-grid__more-num">+${totalImages - 9}</span>
-           <span class="moment-grid__more-sub">查看更多</span>
-         </div>`
-      : '';
-    gridHtml = `<div class="moment-grid moment-grid--${cls}">
-      ${mediaList.map(src => `
-        <div class="moment-grid__item" data-lb-src="${escapeHtml(src)}">
-          <img src="${escapeHtml(compressImg(src, 480))}" alt="" loading="lazy">
-        </div>`).join('')}
-      ${moreCell}
-    </div>
-    ${isImagePost && totalImages > 9 ? `<a class="moment-card__photos-link" href="#/photos">共 ${totalImages} 张 · 前往照片墙查看全部 →</a>` : ''}`;
-  }
-
-
   return `
-  <article class="moment-card${isImagePost ? ' moment-card--image' : ''}" data-number="${issue.number}">
-    <span class="moment-card__date-minimal">${formatISODate(issue.createdAt)}</span>
+  <article class="moment-card" data-number="${issue.number}">
+    <time class="moment-card__date-minimal" datetime="${formatISODate(issue.createdAt)}">${formatISODate(issue.createdAt)}</time>
     <div class="moment-card__head">
       <div class="moment-card__title">${escapeHtml(issue.title)}</div>
-      ${badgesHtml ? `<div class="moment-card__badges">${badgesHtml}</div>` : ''}
-    </div>
-    ${excerpt ? `<div class="moment-card__excerpt">${escapeHtml(excerpt)}</div>` : ''}
-    ${gridHtml}
-    <div class="moment-card__footer">
-      <time class="moment-card__date">${formatDate(issue.createdAt)}</time>
-      ${renderPostStats(issue)}
     </div>
   </article>`;
-}
-
-/** 卡片右下角的三个计数：阅读 / 点赞 / 评论。点赞、评论数由后端按真实表现算 */
-function renderPostStats(issue) {
-  const eye = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-  const heart = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.5 1.1-1a5.5 5.5 0 0 0 0-7.9z"/></svg>';
-  const chat = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>';
-  const stat = (icon, n, label) =>
-    `<span class="moment-card__stat" title="${label}">${icon}<span>${n || 0}</span></span>`;
-  return '<div class="moment-card__stats">' +
-    stat(eye, issue.views, '阅读') +
-    stat(heart, issue.likes, '点赞') +
-    stat(chat, issue.comments, '评论') +
-    '</div>';
 }
 
 // ── 思考时间线 ─────────────────────────────────────────────────

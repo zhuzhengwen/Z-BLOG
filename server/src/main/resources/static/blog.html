@@ -40,6 +40,7 @@
 
   <!-- Styles -->
   <link rel="stylesheet" href="css/style.css?v=20260919b">
+  <link rel="stylesheet" href="css/blog-simple.css?v=20261112a">
   <!-- highlight.js 的两套配色：改成【自托管】。
        cdnjs 在国内同样不稳，而 <head> 里的 <link rel=stylesheet> 是阻塞首屏
        渲染的 —— 跟上面那段 Google Fonts 是同一个坑，当时只拆了字体没拆它。
@@ -64,22 +65,6 @@
       </svg>
       <span id="siteTitle">墨语</span>
     </a>
-
-    <nav class="header__nav" id="headerNav">
-      <!-- 「门户」那条按要求去掉了。回门户的路还有两条：左栏名片上的
-           「个人主页」按钮，以及巨幕上的「关于我」旁边那些站内链接。 -->
-      <button class="header__nav-item active" data-cat="all">
-        <!-- 全部：四宫格 -->
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        <span>全部</span>
-      </button>
-      <!-- 分类导航由 JS 动态插入 -->
-    </nav>
-
-    <div class="header__search">
-      <svg class="header__search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" id="searchInput" placeholder="搜索…" autocomplete="off">
-    </div>
 
     <!-- 按钮组：暗夜模式 + 主题色 + 音乐 -->
     <div class="header__btn-group" id="headerBtnGroup">
@@ -119,6 +104,12 @@
 
   <!-- 左侧作者栏（yilia 风） -->
   <aside class="sidebar">
+    <nav class="header__nav" id="headerNav" aria-label="博客菜单">
+      <button class="header__nav-item active" data-cat="all"><span>全部</span></button>
+    </nav>
+    <div class="header__search">
+      <input type="search" id="searchInput" placeholder="搜索文章…" autocomplete="off" aria-label="搜索文章">
+    </div>
     <div class="sidebar-card sidebar-profile">
       <div id="sidebarRepo">
         <div class="skeleton" style="width:100px;height:100px;border-radius:50%;margin:0 auto 12px"></div>
@@ -306,7 +297,7 @@
 <script src="js/vendor/highlight.min.js"></script>
 <script src="config.js?v=20260824a"></script>
 <script src="js/api.js?v=20260919a"></script>
-<script src="js/render.js?v=20261110-restore"></script>
+<script src="js/render.js?v=20261112-simple"></script>
 <script src="js/beian.js?v=20260822a"></script>
 <!-- 区块注册表：前台渲染器和后台搭建器共用同一份，必须排在 app.js 之前 -->
 <script src="js/blocks.js?v=20260913o"></script>
@@ -366,8 +357,7 @@
 </script>
 <script src="js/music.js?v=20261026-player"></script>
 <script src="js/modules.js?v=20260913o"></script>
-<script src="js/app.js?v=20261110-restore"></script>
-<script src="js/effects.js?v=20260916a"></script>
+<script src="js/app.js?v=20261112-simple"></script>
 
 </body>
 </html>
