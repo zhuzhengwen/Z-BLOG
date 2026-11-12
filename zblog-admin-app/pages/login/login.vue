@@ -203,7 +203,7 @@ export default {
   },
   onLoad() {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
-    if (isLoggedIn()) uni.reLaunch({ url: '/pages/tab-messages/tab-messages' })
+    if (isLoggedIn()) uni.reLaunch({ url: '/pages/home/home' })
   },
   methods: {
     fieldIcon(key, name) {
@@ -260,7 +260,7 @@ export default {
         await login(DEFAULT_SERVER, this.username.trim(), this.password)
         this.password = ''
         startNotify()
-        uni.reLaunch({ url: '/pages/tab-messages/tab-messages' })
+        uni.reLaunch({ url: '/pages/home/home' })
       } catch (e) {
         this.error = e.message
       } finally {

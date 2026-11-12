@@ -8,6 +8,13 @@
       }
     },
     {
+      "path": "pages/home/home",
+      "style": {
+        "navigationBarTitleText": "功能",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/tab-messages/tab-messages",
       "style": {
         "navigationBarTitleText": "消息",

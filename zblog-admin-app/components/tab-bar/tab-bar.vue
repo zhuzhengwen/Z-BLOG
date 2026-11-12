@@ -27,24 +27,24 @@ import { iconUri } from '../../utils/icons.js'
 import { effectivePrimary } from '../../utils/theme.js'
 
 const ROUTES = {
+  home: '/pages/home/home',
   messages: '/pages/tab-messages/tab-messages',
-  contacts: '/pages/tab-contacts/tab-contacts',
-  moments:  '/pages/tab-moments/tab-moments',
+  me: '/pages/tab-me/tab-me',
 }
 
-const ICON = { messages: 'message', contacts: 'contacts', moments: 'moments' }
+const ICON = { home: 'grid', messages: 'message', me: 'user' }
 
 export default {
   name: 'TabBar',
   props: {
-    active: { type: String, default: 'messages' },
+    active: { type: String, default: 'home' },
   },
   data() {
     return {
       tabs: [
+        { key: 'home', label: '功能' },
         { key: 'messages', label: '消息' },
-        { key: 'contacts', label: '通讯录' },
-        { key: 'moments',  label: '朋友圈' },
+        { key: 'me', label: '我的' },
       ],
       // 选中态图标 / 文字色跟着用户在设置里挑的主题色走
       primary: effectivePrimary(),

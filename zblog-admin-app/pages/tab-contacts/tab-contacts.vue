@@ -129,7 +129,7 @@
       </view>
     </scroll-view>
 
-    <tab-bar active="contacts" />
+    <tab-bar active="home" />
 
     <!-- 「我的」左侧抽屉 -->
     <me-drawer :open="drawerOpen" @close="drawerOpen = false" />

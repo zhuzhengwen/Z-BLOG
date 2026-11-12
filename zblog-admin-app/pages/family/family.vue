@@ -135,7 +135,11 @@ export default {
     visiblePurchases() { if (this.approvalTab === 'pending') return this.purchases.filter(r => r.status === 'pending' && !this.isMine(r)); if (this.approvalTab === 'receiving') return this.purchases.filter(r => r.status === 'approved' || r.status === 'partial'); return this.purchases },
     totalCost() { return (this.reports.monthlyCost || []).reduce((n, r) => n + Number(r.cost || 0), 0) },
   },
-  onLoad() { this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20; this.refresh() },
+  onLoad(query) {
+    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    if (query && mainTabs.indexOf(query.view) >= 0) this.view = query.view
+    this.refresh()
+  },
   onShow() { if (this.serverUnsupported || (this.membership && this.membership.status === 'active')) this.refresh(false) },
   methods: {
     async refresh(showLoading = true) {

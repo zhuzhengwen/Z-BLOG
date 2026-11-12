@@ -9,9 +9,9 @@ export default {
     this.ensureNotifyPermission()
     // 读一次存储里的主题色，注入成 CSS 变量（各页 onLoad 还会各自再注一次）
     applyThemeVars()
-    // 首页固定是登录页；已经登录过就直接换成消息 tab（微信式首页）
+    // 首页固定是登录页；已有登录态直接进入功能首页
     if (isLoggedIn()) {
-      uni.reLaunch({ url: '/pages/tab-messages/tab-messages' })
+      uni.reLaunch({ url: '/pages/home/home' })
       startNotify()
     }
   },
