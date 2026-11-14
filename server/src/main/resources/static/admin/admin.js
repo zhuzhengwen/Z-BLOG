@@ -135,7 +135,7 @@ function bounceToPortal() {
   location.replace('/blog.html?next=' + encodeURIComponent(location.pathname + location.hash));
 }
 
-const VIEWS = ['home', 'list', 'edit', 'photos', 'users', 'portalauth', 'beian', 'account'];
+const VIEWS = ['list', 'edit', 'photos', 'users', 'portalauth', 'beian', 'account'];
 
 const VIEW_LOADERS = {
   list: loadPosts,
@@ -146,16 +146,15 @@ const VIEW_LOADERS = {
   account: loadAccount,
 };
 
-const CONTENT_ENTRIES = [
-  { key: 'blog-posts', view: 'list', icon: 'note', title: '文章管理', hint: '撰写与编辑博客文章' },
-  { key: 'album-photos', view: 'photos', icon: 'image', title: '相册管理', hint: '上传和整理照片' },
+const SITE_ENTRIES = [
+  { view: 'users', icon: 'users', title: '用户' },
+  { view: 'portalauth', icon: 'user', title: '登录与注册' },
+  { view: 'beian', icon: 'check', title: '备案信息' },
 ];
 
-const SITE_ENTRIES = [
-  { view: 'users', icon: 'users', title: '用户', hint: '注册账号的审核与停用' },
-  { view: 'portalauth', icon: 'user', title: '登录与注册', hint: '注册开关和注册页提示语' },
-  { view: 'beian', icon: 'check', title: '备案信息', hint: 'ICP 与公安备案号' },
-];
+function postsLeaf() {
+  return isOwner ? 'blog-posts' : 'my-posts';
+}
 
 /**
  * 树上当前高亮的叶子。
@@ -164,7 +163,7 @@ const SITE_ENTRIES = [
  * 「相册」既是博客的功能页也是相册应用的功能页 —— 按视图名高亮
  * 会把两处一起点亮，看不出你到底是从哪条路径进来的。
  */
-let activeLeaf = 'home';
+let activeLeaf = null;
 
 function showView(name) {
   VIEWS.forEach((v) => { $(v + '-view').hidden = v !== name; });
@@ -193,7 +192,7 @@ function highlightLeaf() {
   });
 }
 
-/** 所有导航都从这里走：菜单、总览磁贴、标签页，统一一个入口 */
+/** 菜单和标签页共用的导航入口 */
 function navTo(leafKey, view) {
   activeLeaf = leafKey;
   highlightLeaf();
@@ -211,7 +210,7 @@ function renderCrumb() {
   if (!el) return;
 
   const entry = leafIndex[activeLeaf];
-  const parts = (entry && entry.crumbs) || ['总览'];
+  const parts = entry?.crumbs || [];
 
   el.innerHTML = parts.map((p, i) =>
     `<span class="crumb__item${i === parts.length - 1 ? ' is-current' : ''}">${escapeHtml(p)}</span>`
@@ -220,8 +219,7 @@ function renderCrumb() {
 
 // ── 多标签页 ──────────────────────────────────────────────
 //
-// JeecgBoot 那套后台最有用的一个习惯：打开过的页面留在顶部，
-// 切回去不用再去菜单里找。总览是首页，永远开着且关不掉。
+// 打开过的页面留在顶部，文章管理是默认页。
 
 let openTabs = [];
 
@@ -232,7 +230,7 @@ function openTab(leafKey) {
 }
 
 function closeTab(leafKey) {
-  const firstTab = isOwner ? 'home' : 'my-posts';
+  const firstTab = postsLeaf();
   if (leafKey === firstTab) return;
 
   const i = openTabs.indexOf(leafKey);
@@ -252,8 +250,6 @@ function closeTab(leafKey) {
 function goToLeaf(leafKey) {
   const entry = leafIndex[leafKey];
   if (!entry) return;
-  if (leafKey === 'home') return showHome();
-
   navTo(leafKey, entry.view);
 }
 
@@ -265,7 +261,7 @@ function renderTabs() {
     const entry = leafIndex[key];
     if (!entry) return '';
     const active = key === activeLeaf ? ' is-active' : '';
-    const close = key === (isOwner ? 'home' : 'my-posts')
+    const close = key === postsLeaf()
       ? ''
       : `<span class="tabbar__close" data-close="${escapeHtml(key)}" role="button" aria-label="关闭">×</span>`;
     return `<button class="tabbar__tab${active}" type="button" data-tab="${escapeHtml(key)}">` +
@@ -321,41 +317,16 @@ $('nav-backdrop').addEventListener('click', closeNavPanel);
 
 function showApp() {
   $('app-view').hidden = false;
-
-  if (!isOwner) {
-    // 注册用户没有「总览」可看 —— 那一页是应用和站点设置的入口。
-    // 直接落在他唯一关心的地方：自己的文章。
-    renderNav();
-    navTo('my-posts', 'list');
-    // 门户上「个人资料」指的是 /admin#account，带 # 进来就落到那一页
-    landOnHash();
-    return;
-  }
-  showHome();
-}
-
-// ── 总览 ──────────────────────────────────────────────────
-
-function showHome() {
-  $('home-apps').innerHTML = CONTENT_ENTRIES.map(entry => homeTileHtml(entry, entry.key)).join('');
-  $('home-site').innerHTML = SITE_ENTRIES.map(entry => homeTileHtml(entry, 'site-' + entry.view)).join('');
   renderNav();
-  navTo('home', 'home');
-  landOnHash();
-  // 读取待审核数量，更新总览和侧栏的用户徽标。
-  if (activeLeaf !== 'site-users') loadUsers();
-}
-
-function landOnHash() {
-  if (landOnHash._done) return;
-  landOnHash._done = true;
+  goToLeaf(postsLeaf());
   const key = location.hash.slice(1).trim();
   if (key) gotoHashView(key);
+  if (isOwner && activeLeaf !== 'site-users') loadUsers();
 }
 
 function gotoHashView(key) {
   if (key === 'posts' || key === 'new-post' || /^app-\d+-list$/.test(key)) {
-    goToLeaf(isOwner ? 'blog-posts' : 'my-posts');
+    if (activeLeaf !== postsLeaf()) goToLeaf(postsLeaf());
     if (key === 'new-post') openEditor(null);
     return;
   }
@@ -364,26 +335,6 @@ function gotoHashView(key) {
   const hit = ['site-' + key, 'my-' + key, key].find(candidate => leafIndex[candidate]);
   if (hit) goToLeaf(hit);
 }
-
-function homeTileHtml(entry, key) {
-  const badge = entry.view === 'users'
-    ? '<span class="tab__badge home-tile__badge js-pending-badge" hidden></span>'
-    : '';
-  return `<button class="home-tile" data-home-view="${key}" type="button">
-    <span class="app-chip">${window.ZIcons.render(entry.icon, 22)}</span>
-    <span class="home-tile__text">
-      <span class="home-tile__title">${escapeHtml(entry.title)}${badge}</span>
-      <span class="home-tile__hint">${escapeHtml(entry.hint)}</span>
-    </span>
-  </button>`;
-}
-
-document.querySelectorAll('#home-apps, #home-site').forEach(grid => {
-  grid.addEventListener('click', event => {
-    const tile = event.target.closest('[data-home-view]');
-    if (tile) goToLeaf(tile.dataset.homeView);
-  });
-});
 
 // ── 左侧菜单树 + 手机端竖排面板 ───────────────────────────
 //
@@ -410,7 +361,6 @@ function navModel() {
     ];
   }
 
-  items.push(leafEntry('home', '总览', { view: 'home', icon: 'home' }));
   items.push({ kind: 'menu', key: 'blog', title: '博客', icon: 'note', children: [
     leafEntry('blog-posts', '文章', { view: 'list', tabTitle: '博客·文章', crumbs: ['博客', '文章'] }),
     leafEntry('blog-photos', '图片管理', { view: 'photos', tabTitle: '博客·图片管理', crumbs: ['博客', '图片管理'] }),
@@ -1688,13 +1638,7 @@ async function loadUsers() {
   }
 }
 
-/**
- * 待审数量的小红点。
- *
- * 同时出现在菜单树的「用户」叶子和总览磁贴上，所以按类批量更新 ——
- * 两处要是用同一个 id，getElementById 只会摸到先渲染的那一个，
- * 另一处永远不亮。
- */
+/** 同步桌面和手机菜单的待审用户数量。 */
 function updatePendingBadge(count) {
   document.querySelectorAll('.js-pending-badge').forEach((badge) => {
     badge.textContent = count;

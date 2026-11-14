@@ -49,12 +49,21 @@ class BlogAuth {
       account.innerHTML = '<button type="button" data-blog-auth="login">登录</button>';
       return;
     }
-    const name = this.me.name || this.me.login;
-    account.innerHTML = '<details><summary><span class="blog-account__initial" aria-hidden="true">'
-      + escapeHtml(Array.from(name)[0] || '?') + '</span><span>' + escapeHtml(name) + '</span></summary>'
-      + '<div class="blog-account__menu"><a href="/admin#account">个人信息</a>'
-      + '<a href="/admin#new-post">写文章</a><a href="/admin#posts">管理文章</a>'
-      + '<a href="/admin">管理后台</a><button type="button" data-blog-auth="logout">退出登录</button></div></details>';
+    const name = this.me.name?.trim() || this.me.login;
+    const avatar = this.me.avatarUrl?.trim();
+    account.innerHTML = `<details>
+      <summary>
+        ${avatar
+          ? `<img class="blog-account__avatar" src="${escapeHtml(avatar)}" alt="" width="28" height="28">`
+          : `<span class="blog-account__avatar blog-account__avatar--initial" aria-hidden="true">${escapeHtml(Array.from(name)[0] || '?')}</span>`}
+        <span class="blog-account__name">${escapeHtml(name)}</span>
+      </summary>
+      <div class="blog-account__menu">
+        <a href="/admin#new-post">写文章</a>
+        <a href="/admin">管理后台</a>
+        <button type="button" data-blog-auth="logout">退出登录</button>
+      </div>
+    </details>`;
   }
 
   open(afterLogin = null) {
@@ -109,7 +118,7 @@ class BlogAuth {
         if (afterLogin) {
           try { await afterLogin(); } catch (error) { showToast(error.message); }
         }
-        this.refreshPage();
+        await this.refreshPage();
       }
     } catch (error) {
       if (this.dialog.open) this.message(error.message, true);
@@ -123,7 +132,7 @@ class BlogAuth {
     try {
       this.me = await this.api.logout();
       this.paint();
-      this.refreshPage();
+      await this.refreshPage();
     } catch (error) {
       showToast(error.message);
     }

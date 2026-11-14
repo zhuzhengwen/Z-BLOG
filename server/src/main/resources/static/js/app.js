@@ -9,9 +9,18 @@ function navHash(hash) {
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
+const LEGACY_BLOG_ROUTES = new Map([
+  ['/category/article', '/'],
+  ['/category/note', '/'],
+  ['/category/think', '/moments'],
+  ['/category/link', '/links'],
+  ['/category/about', '/about'],
+]);
+
 class App {
   constructor() {
     this.api = new ZApi(CONFIG);
+    this.requestedSpace = CONFIG.space;
     this.categories = CONFIG.categories;
     this.columns = blogColumnMenus([]);
     this.page = 1;
@@ -30,27 +39,27 @@ class App {
     this._bindGlobalKeys();
     this._bindLightbox();
     this._bindLbSwipe();
-    this.auth = new BlogAuth(this.api, () => this._route());
+    this.auth = new BlogAuth(this.api, async () => {
+      await this._loadSiteConfig();
+      this._route();
+    });
     window.addEventListener('hashchange', () => this._route());
     document.addEventListener('click', e => this._onDocClick(e));
     await this._loadSiteConfig();
-    this._renderNav();
     this._route();
     this.auth.init(this.authConfig);
   }
 
   /**
-   * 导航菜单、站长信息、备案号都以后台配置为准。
-   *
-   * 接口拿不到时静默回退到 config.js 里写死的
-   * categories —— 导航是骨架，不该因为一次请求失败就整站白屏。
+   * 栏目编号、站长信息和备案号来自后台。取不到配置时按旧标签查询。
    */
   async _loadSiteConfig() {
     if (!CONFIG.apiBase) return;
 
     try {
       const base = CONFIG.apiBase.replace(/\/$/, '');
-      const res = await fetch(`${base}/api/site/config`);
+      const query = this.requestedSpace ? '?u=' + encodeURIComponent(this.requestedSpace) : '';
+      const res = await fetch(`${base}/api/site/config${query}`);
       if (!res.ok) return;
 
       const data = await res.json();
@@ -78,6 +87,7 @@ class App {
 
       if (data.profile) {
         this.profile = data.profile;
+        document.getElementById('blogBrand').textContent = this._profileName() || '博客';
         if (data.profile.name)      CONFIG.siteAuthor = data.profile.name;
         if (data.profile.avatarUrl) CONFIG.siteAvatar = data.profile.avatarUrl;
         if (data.profile.bio)       CONFIG.siteDesc   = data.profile.bio;
@@ -90,16 +100,10 @@ class App {
         this._renderBeian();
       }
 
-      // ── 空间同步 ──────────────────────────────────────────
-      // URL 没有 ?u= 时 CONFIG.space 是空字符串，此时用服务端判定的空间
-      // （站长自己登录 → 站长 login，注册用户登录 → 他的 login）。
-      // 这样文章和照片只展示当前空间主人的内容，不会把所有人的混在一起。
-      if (!CONFIG.space && data.space) {
-        CONFIG.space = data.space;
-        this.api.space = data.space;
-      }
+      // 资料、文章和相册始终使用同一个空间。
+      CONFIG.space = this.api.space = data.space || this.requestedSpace || '';
 
-      // 已发布的搭建页面；首页是否被接管、菜单能不能指向页面，都看这份索引
+      // 保留已发布的搭建页面，供旧链接和关于我页面使用。
       this.pages = Array.isArray(data.pages) ? data.pages : [];
     } catch (e) {
       // 后端不可达，用本地配置顶上
@@ -109,23 +113,11 @@ class App {
   /**
    * 某个分类对应的菜单 id，配置里查不到时返回 null。
    *
-   * 路由里带的仍然是标签名（`#/category/article`），旧链接才不会失效；
-   * 菜单 id 在这里现查，只作为查询参数补充上去。
+   * 标签名保留用于旧内容和分类查询。
    */
   _menuIdFor(label) {
     const hit = this.columns.find(column => column.target === label);
     return hit?.id ?? null;
-  }
-
-  _renderNav() {
-    const nav = document.getElementById('blogNav');
-    const links = [{ href: '#/', title: '首页' }, ...BLOG_COLUMNS];
-    nav.replaceChildren(...links.map(({ href, title }) => {
-      const link = document.createElement('a');
-      link.href = href;
-      link.textContent = title;
-      return link;
-    }));
   }
 
   // ── 主题切换 ───────────────────────────────────────────
@@ -166,8 +158,12 @@ class App {
   // ── 站点标题 ───────────────────────────────────────────
   _isMinimal() { return false; }
 
+  _profileName() {
+    return this.profile?.name?.trim() || this.profile?.login;
+  }
+
   _siteTitle() {
-    return CONFIG.siteTitle;
+    return this._profileName() || CONFIG.siteTitle;
   }
 
   // ── 备案信息 ────────────────────────────────────────────
@@ -272,12 +268,12 @@ class App {
   // ── 路由 ───────────────────────────────────────────────
   _route() {
     const hash = location.hash || '#/';
-    const [path, query] = hash.slice(1).split('?');
+    const [requestedPath, query] = hash.slice(1).split('?');
+    const path = LEGACY_BLOG_ROUTES.get(requestedPath) || requestedPath;
     const parts = path.split('/').filter(Boolean);
     // 页码写在 hash 的 ?page= 上，这样翻页可被前进/后退和刷新正确还原
     const pageNum = Math.max(1, parseInt(new URLSearchParams(query).get('page'), 10) || 1);
-    const navPath = path === '/category/link' ? '/links' : path;
-    const activeHref = parts[0] === 'tag' ? '#/tags' : '#' + navPath;
+    const activeHref = parts[0] === 'tag' ? '#/tags' : '#' + path;
     document.querySelectorAll('#blogNav a').forEach(link => {
       if (link.getAttribute('href') === activeHref) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -294,10 +290,12 @@ class App {
       this._showBuiltPage(decodeURIComponent(parts[1]));
     } else if (parts[0] === 'post' && parts[1]) {
       this._showPost(parseInt(parts[1], 10), new URLSearchParams(query).get('section') === 'comments');
-    } else if (navPath === '/links') {
+    } else if (path === '/moments') {
+      this._showTimeline();
+    } else if (path === '/links') {
       this.currentCategory = 'link';
       this._showList('link');
-    } else if (navPath === '/photos') {
+    } else if (path === '/photos') {
       this._showPhotos();
     } else if (parts[0] === 'tags') {
       this._showTags();
@@ -349,7 +347,7 @@ class App {
 
       if (!content.isConnected) return;
       document.title = slug === 'home' ? this._siteTitle() : `${page.title} - ${this._siteTitle()}`;
-      content.innerHTML = html || renderEmpty('这个页面还没有任何区块');
+      content.innerHTML = html || (slug === 'about' ? renderEmpty() : renderEmpty('这个页面还没有任何区块'));
     } catch (e) {
       if (content.isConnected) content.innerHTML = renderEmpty('加载失败：' + escapeHtml(e.message));
     }
@@ -472,28 +470,32 @@ class App {
   async _showList(category) {
     this._slideMain('left');
     document.documentElement.removeAttribute('data-view');
-    if (category === 'think') { await this._showTimeline(); return; }
     document.documentElement.setAttribute('data-feed', '');
 
     const main = document.getElementById('main');
     const cat = this.categories.find(c => c.label === category);
     const column = BLOG_COLUMNS.find(item => item.target === category);
     const name = this.activeTag || column?.title || cat?.name;
-    const intro = !category && !this.activeTag && this.page === 1
-      ? `<div class="blog-intro"><h1>Z-BLOG</h1>${this.profile?.bio ? `<p>${escapeHtml(this.profile.bio)}</p>` : ''}</div>`
+    const avatar = this.profile?.avatarUrl?.trim();
+    const bio = this.profile?.bio?.trim();
+    const intro = !category && !this.activeTag && this.page === 1 && (avatar || bio)
+      ? `<div class="blog-intro">
+          ${avatar ? `<img class="blog-intro__avatar" src="${escapeHtml(avatar)}" alt="" width="72" height="72">` : ''}
+          ${bio ? `<p>${escapeHtml(bio)}</p>` : ''}
+        </div>`
       : '';
     document.title = name ? `${name} - ${this._siteTitle()}` : this._siteTitle();
     main.innerHTML = `
       ${intro}
       <div class="section-header${name ? '' : ' section-header--visually-hidden'}">
-        ${intro ? '' : `<h1 class="section-header__title">${escapeHtml(name || '文章')}</h1>`}
+        <h1 class="section-header__title">${escapeHtml(name || '文章')}</h1>
         <span class="section-header__sub" id="postCount"></span>
       </div>
       <div class="post-list" id="postList">${renderPostListLoading()}</div>
       <div id="pagination"></div>${category === 'link' && this.page === 1 ? '<section id="savedLinks" hidden></section>' : ''}`;
 
     const savedLinks = main.querySelector('#savedLinks');
-    if (savedLinks) this._showSavedLinks(savedLinks);
+    const savedLinksLoaded = savedLinks ? this._showSavedLinks(savedLinks) : null;
     const listEl = document.getElementById('postList');
     const page = this.page;
     try {
@@ -516,7 +518,8 @@ class App {
         : issues.length >= CONFIG.postsPerPage;
 
       if (!issues.length) {
-        listEl.innerHTML = renderEmpty(category === 'link' ? '暂无链接文章' : '暂无文章');
+        if (savedLinksLoaded) await savedLinksLoaded;
+        if (listEl.isConnected) listEl.innerHTML = savedLinks && !savedLinks.hidden ? '' : renderEmpty();
         return;
       }
 
@@ -531,18 +534,17 @@ class App {
     }
   }
 
-  // ── 思考时间线 ─────────────────────────────────────────
+  // ── 动态时间线 ─────────────────────────────────────────
   async _showTimeline() {
     const column = BLOG_COLUMNS.find(item => item.target === 'think');
     document.title = `${column.title} - ${this._siteTitle()}`;
     const cat   = this.categories.find(c => c.label === 'think');
     const color = cat ? cat.color : '#d73a49';
-    const lbSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 006 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`;
     const main  = document.getElementById('main');
 
     main.innerHTML = `
       <div class="section-header">
-        <h1 class="section-header__title">${lbSvg} ${column.title}</h1>
+        <h1 class="section-header__title">${column.title}</h1>
         <span class="section-header__sub" id="tlCount">加载中…</span>
       </div>
       <div class="post-list" id="timelineList" style="--tl-color:${color}">
@@ -567,7 +569,7 @@ class App {
 
       if (!tlEl.isConnected) return;
       if (!all.length) {
-        tlEl.innerHTML = renderEmpty('还没有记录。在后台写一篇并归到「思考」菜单就会出现在这里。');
+        tlEl.innerHTML = renderEmpty();
         if (countEl) countEl.textContent = '';
         return;
       }
@@ -639,11 +641,11 @@ class App {
   // ── 照片墙 ───────────────────────────────────────────
   async _showPhotos() {
     document.documentElement.removeAttribute('data-view');
-    document.title = `照片墙 - ${this._siteTitle()}`;
+    document.title = `相册 - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
-        <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> 照片墙</h1>
+        <h1 class="section-header__title">相册</h1>
         <span class="section-header__sub" id="photoCount">加载中…</span>
       </div>
       <div class="album-bar" id="albumBar"></div>
@@ -707,7 +709,7 @@ class App {
 
   _buildAlbumBar() {
     const bar = document.getElementById('albumBar');
-    if (!bar) return;
+    if (!bar || !this._allPhotos.length) return;
     const years = [...new Set(this._allPhotos.map(p => p.year))].sort((a, b) => b - a);
     const months = this._selectedYear
       ? [...new Set(this._allPhotos.filter(p => p.year === this._selectedYear).map(p => p.month))].sort((a, b) => a - b)
@@ -743,12 +745,12 @@ class App {
     const el = document.getElementById('photoCount');
     if (!el) return;
     const t = this._allPhotos.length, c = this._filteredPhotos.length;
-    el.textContent = c < t ? `${c} / ${t} 张` : `共 ${t} 张`;
+    el.textContent = t === 0 ? '' : c < t ? `${c} / ${t} 张` : `共 ${t} 张`;
   }
 
   _renderPhotoWall() {
     const wall = document.getElementById('photoWall');
-    if (!this._filteredPhotos.length) { wall.innerHTML = renderEmpty('暂无图片'); return; }
+    if (!this._filteredPhotos.length) { wall.innerHTML = renderEmpty(); return; }
     wall.innerHTML = this._filteredPhotos.map((p, i) => `
       <div class="pw-cell" onclick="app._openLb(${i})" title="${escapeHtml(p.title)}">
         <div class="pw-skeleton"></div>
@@ -831,7 +833,7 @@ class App {
     document.title = `标签 - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = `
-      <div class="section-header"><h1 class="section-header__title">文章标签</h1></div>
+      <div class="section-header"><h1 class="section-header__title">标签</h1></div>
       <div id="tagList"><p class="blog-loading" role="status">正在加载标签…</p></div>`;
     const list = main.querySelector('#tagList');
     try {
@@ -841,7 +843,7 @@ class App {
         <a class="tag-pc" href="#/tag/${escapeHtml(encodeURIComponent(tag.name))}">
           <span class="tag-pc__name">${escapeHtml(tag.name)}</span>
           <span class="tag-pc__count">${tag.count}</span>
-        </a>`).join('')}</div>` : renderEmpty('还没有文章标签');
+        </a>`).join('')}</div>` : renderEmpty();
     } catch (e) {
       if (list.isConnected) list.innerHTML = `<div class="error-msg">${escapeHtml(e.message)}</div>`;
     }
@@ -849,23 +851,30 @@ class App {
 
   // ── 关于我：按空间分流 ─────────────────────────────────
   //
-  // 站长和注册用户都用自己的个人资料拼出关于页 —— 头像/简介/学校/公司/
-  // 爱好/照片，谁在 App「我的资料」里改了这里立刻变。只有取不到资料时
-  // （网络失败）才退回站长那张搭建页或 about 文章兜底。
+  // 优先展示空间主人的个人资料，兼容旧的搭建页和 about 文章。
   async _routeAbout() {
+    document.title = `关于我 - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = '<p class="blog-loading" role="status">正在加载…</p>';
     const loading = main.firstElementChild;
+    let profile;
     try {
-      const prof = await this.api.getProfile();
+      profile = await this.api.getProfile();
       if (!loading.isConnected) return;
-      if (prof && prof.login) {
-        this._showProfileAbout(prof);
+      const name = profile?.name?.trim();
+      const hasProfile = profile?.login && (
+        (name && name !== profile.login)
+        || [profile.avatarUrl, profile.bio, profile.location, profile.blog, profile.school,
+            profile.company, profile.jobTitle, profile.hobbies].some(value => value?.trim())
+        || profile.photos?.length
+      );
+      if (hasProfile) {
+        this._showProfileAbout(profile);
         return;
       }
     } catch (e) { /* 取不到资料就退回兜底 */ }
     if (!loading.isConnected) return;
-    if ((this.pages || []).some(p => p.slug === 'about')) {
+    if ((!profile || profile.owner) && (this.pages || []).some(p => p.slug === 'about')) {
       this._showBuiltPage('about');
     } else {
       this._showAbout();
@@ -878,7 +887,7 @@ class App {
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
-        <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> 关于我</h1>
+        <h1 class="section-header__title">关于我</h1>
       </div>
       <div id="postContent">${renderProfileAbout(profile)}</div>`;
     document.title = `关于 ${profile.name || profile.login} - ${this._siteTitle()}`;
@@ -890,7 +899,7 @@ class App {
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
-        <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> 关于我</h1>
+        <h1 class="section-header__title">关于我</h1>
       </div>
       <div id="postContent">${renderSkeletons(1)}</div>`;
     const content = main.querySelector('#postContent');
@@ -898,7 +907,7 @@ class App {
       const issues = await this.api.getPosts({ label: 'about', perPage: 1 });
       if (!content.isConnected) return;
       if (!issues || issues.length === 0) {
-        content.innerHTML = `<div class="error-msg">暂无关于我的内容</div>`;
+        content.innerHTML = renderEmpty();
         return;
       }
       content.innerHTML = renderAboutPage(issues[0]);

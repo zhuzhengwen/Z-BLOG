@@ -59,8 +59,12 @@ function getCategoryFromLabels(labels, categories) {
   if (!labels || !categories) return null;
   for (const lbl of labels) {
     const cat = categories.find(c => c.label === lbl.name);
+    if (cat?.label === 'think') return { ...cat, name: '动态', blogHref: '#/moments' };
+    if (cat?.label === 'note' || cat?.label === 'article') {
+      return { ...cat, name: '文章', blogHref: '#/' };
+    }
     if (cat) return cat;
-    if (lbl.name === 'about') return { label: 'about', name: '关于', color: '#E4737C' };
+    if (lbl.name === 'about') return { label: 'about', name: '关于我', color: '#E4737C', blogHref: '#/about' };
   }
   return null;
 }
@@ -307,9 +311,9 @@ function renderPostVote(liked) {
   return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 21H3V10h4m0 11h11a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 19.4 10H15l.5-4a2.5 2.5 0 0 0-2.5-3l-6 7zm0 0V10" stroke-linejoin="round"/></svg> ${liked ? '已赞同' : '赞同'}`;
 }
 
-// ── 思考时间线 ──────────────────────────────────────────────
+// ── 动态时间线 ──────────────────────────────────────────────
 function renderTimeline(issues) {
-  if (!issues.length) return renderEmpty('暂无思考内容');
+  if (!issues.length) return renderEmpty();
   return issues.map(issue => {
     const date = new Date(issue.createdAt);
     return `<div class="post-row-group" data-year="${date.getFullYear()}" data-month="${date.getMonth() + 1}">${renderPostRow(issue)}</div>`;
@@ -349,6 +353,7 @@ function renderLinkCards(markdown) {
 // ── 帖子详情 ─────────────────────────────────────────────────
 function renderPostDetail(issue, categories) {
   const cat = getCategoryFromLabels(issue.labels, categories);
+  const categoryHref = cat && (cat.blogHref || `#/category/${encodeURIComponent(cat.label)}`);
   const tags = getTagsFromLabels(issue.labels, categories);
   const isImagePost = cat && cat.label === 'image';
   const isLinkPost = cat && cat.label === 'link';
@@ -395,7 +400,7 @@ function renderPostDetail(issue, categories) {
         <span>💬 ${issue.comments} 条评论</span>
       </div>
       <div class="post-detail__meta-minimal">
-        ${[cat ? `<a class="post-detail__meta-tag" href="#/category/${cat.label}">${escapeHtml(cat.name)}</a>` : '',
+        ${[cat ? `<a class="post-detail__meta-tag" href="${categoryHref}">${escapeHtml(cat.name)}</a>` : '',
            ...tags.map(t => `<a class="post-detail__meta-tag" href="#/tag/${encodeURIComponent(t.name)}">${escapeHtml(t.name)}</a>`)
           ].filter(Boolean).join('<span class="post-detail__meta-comma">, </span>')}
       </div>

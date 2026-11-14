@@ -23,13 +23,13 @@
   --accent: var(--primary);
   --pv2-card: none;
   --pv2-card-hover: none;
-  --workspace-gutter: clamp(22px, 3vw, 44px);
+  --workspace-gutter: clamp(24px, 3.6vw, 52px);
   --heading-font: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
 }
 body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
 .admin-shell {
-  width: calc(100% - clamp(24px, 6vw, 96px));
-  max-width: 1410px;
+  width: calc(100% - clamp(36px, 10vw, 160px));
+  max-width: 1320px;
   margin-inline: auto;
   border-inline: 1px solid var(--border-strong);
   background: var(--surface);
@@ -116,26 +116,6 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
 .meta-input { min-height: 38px; }
 .field-hint { line-height: 1.6; }
 .form-actions { padding-top: 16px; }
-.home-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 212px), 1fr));
-  gap: 0 22px;
-  border-top: 1px solid var(--border);
-}
-.home-tile {
-  width: 100%;
-  min-height: 68px;
-  padding: 12px 2px;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transition: transform .18s ease, border-color .18s ease;
-}
-.home-tile:hover { transform: translateX(3px); border-color: var(--primary); box-shadow: none; }
-.home-tile:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.home-tile__title { font-weight: 500; }
-.home-tile .app-chip { width: 34px; height: 34px; border-radius: var(--radius); box-shadow: none; }
 .photo-card:hover { box-shadow: none; }
 .post-toolbar .search-box { flex: 0 1 260px; min-width: 0; }
 .search { min-height: 36px; min-width: 0; border-radius: var(--radius-sm); }
@@ -196,6 +176,8 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
 .np-leaf:hover { transform: translateX(3px); }
 .np-leaf.is-active { background: var(--primary-soft); color: var(--primary); }
 @media (max-width: 860px) {
+  .admin-shell { width: calc(100% - 32px); }
+  :root { --workspace-gutter: 20px; }
   .split { grid-template-columns: minmax(0, 1fr); }
   .body-input { border-right: 0; }
   .meta-row .meta-item--grow { width: 100%; }
@@ -213,6 +195,6 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
   .title-input { font-size: 23px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .snav-leaf, .snav-node__head, .home-tile, .cell-title, .np-leaf { transition: none; }
-  .snav-leaf:hover, .snav-node__head:hover, .home-tile:hover, .cell-title:hover, .np-leaf:hover { transform: none; }
+  .snav-leaf, .snav-node__head, .cell-title, .np-leaf { transition: none; }
+  .snav-leaf:hover, .snav-node__head:hover, .cell-title:hover, .np-leaf:hover { transform: none; }
 }

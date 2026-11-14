@@ -1,7 +1,6 @@
 const BLOG_COLUMNS = [
-  { target: 'article', title: '文章', href: '#/category/article' },
-  { target: 'think', title: '思考', href: '#/category/think' },
-  { target: 'note', title: '笔记', href: '#/category/note' },
+  { target: 'article', title: '文章', href: '#/' },
+  { target: 'think', title: '动态', href: '#/moments' },
   { target: 'link', title: '链接', href: '#/links' },
 ];
 

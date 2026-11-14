@@ -65,14 +65,17 @@
 .blog-page .page-frame .header__inner { display: block; height: auto; min-height: 0; padding: 0 !important; max-width: none; }
 .blog-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 4fr) max-content minmax(0, 5fr);
   grid-template-areas: "brand nav actions";
   gap: 14px;
   align-items: center;
   min-height: 62px;
   padding: 8px var(--frame-padding);
 }
-.blog-brand { grid-area: brand; justify-self: start; color: var(--text); font: 500 15px/1.4 Georgia, serif; letter-spacing: .06em; white-space: nowrap; }
+.blog-brand {
+  grid-area: brand; justify-self: start; min-width: 0; max-width: 100%;
+  color: var(--text); font: 500 15px/1.4 var(--reading-font); overflow-wrap: anywhere;
+}
 .blog-nav { grid-area: nav; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 13px; max-width: 425px; }
 .blog-top__actions { grid-area: actions; display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .blog-nav a, .blog-account > button { color: var(--text-muted); white-space: nowrap; }
@@ -88,7 +91,7 @@
   background: currentColor;
   content: "";
 }
-.blog-search { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 0; max-width: 160px; }
+.blog-search { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 110px; max-width: 160px; }
 .blog-search input {
   width: 100%; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid transparent;
   border-radius: 7px; background: var(--surface-2); color: var(--text); font: inherit;
@@ -98,17 +101,19 @@
   font: inherit; color: inherit; border: 0; background: transparent; cursor: pointer;
 }
 .blog-search button { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; color: var(--feed-link); }
-.blog-account { position: relative; min-width: 0; }
+.blog-account { position: relative; min-width: 0; max-width: 68%; }
 .blog-account > button { min-height: 36px; padding: 0 6px; color: var(--feed-link); }
 .blog-account summary {
-  display: flex; align-items: center; gap: 7px; max-width: 84px;
+  display: flex; align-items: center; gap: 7px;
   color: var(--text); cursor: pointer; list-style: none;
 }
 .blog-account summary::-webkit-details-marker { display: none; }
-.blog-account summary > :last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.blog-account__initial {
-  display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 28px;
-  border-radius: 50%; background: var(--mint-soft); color: var(--feed-link); font-size: 12px;
+.blog-account__name { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-account__avatar {
+  width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; object-fit: cover;
+}
+.blog-account__avatar--initial {
+  display: grid; place-items: center; background: var(--mint-soft); color: var(--feed-link); font-size: 12px;
 }
 .blog-account__menu {
   position: absolute; right: 0; top: calc(100% + 9px); min-width: 132px; padding: 5px;
@@ -130,8 +135,9 @@
 #savedLinks { margin-top: 36px; }
 
 .blog-intro { margin: 22px 0 clamp(32px, 6vw, 64px); }
-.blog-intro h1 { font: 500 clamp(28px, 4vw, 38px)/1.3 var(--reading-font); }
-.blog-intro p { margin-top: 8px; color: var(--text-muted); }
+.blog-intro__avatar { display: block; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.blog-intro p { color: var(--text-muted); white-space: pre-line; }
+.blog-intro__avatar + p { margin-top: 12px; }
 .blog-page .section-header:not(.section-header--visually-hidden) {
   justify-content: center;
   flex-direction: column;
@@ -150,6 +156,14 @@
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .blog-loading { color: var(--text-muted); font-size: 14px; padding-block: 16px; }
+.blog-page .empty-state {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 20px 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.blog-page .empty-state__icon { display: none; }
 .blog-page .post-list { border-top: 0; }
 .post-row {
   display: grid;
@@ -266,11 +280,11 @@
 }
 @media (max-width: 480px) {
   .blog-top {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: "brand account" "nav nav" "search search";
   }
   .blog-top__actions { display: contents; }
-  .blog-account { grid-area: account; }
+  .blog-account { grid-area: account; justify-self: end; max-width: 100%; }
   .blog-search { grid-area: search; max-width: none; }
   .blog-nav { column-gap: 12px; }
 }
