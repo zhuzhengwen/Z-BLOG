@@ -14,7 +14,7 @@
     </scroll-view>
     <text v-if="error" class="feed__state">{{ error }}</text>
     <button v-if="error" class="feed__text-button feed__retry" @click="load(Boolean(posts.length))">重试</button>
-    <text v-else-if="!posts.length" class="feed__state">{{ loading ? '加载中…' : '没有找到文章' }}</text>
+    <text v-else-if="!posts.length" class="feed__state">{{ loading ? '加载中…' : '暂无内容' }}</text>
     <view v-for="post in posts" :key="post.number" class="story">
       <view class="story__meta">
         <text v-if="labelName(post)" class="story__label">{{ labelName(post) }}</text>
@@ -45,11 +45,14 @@
 
 <script>
 import api from '../../utils/request.js'
-import { getServer } from '../../utils/auth.js'
+import { getLogin, getServer } from '../../utils/auth.js'
+import { BLOG_COLUMNS, blogColumns } from '../../utils/blog.js'
 import { absoluteDate } from '../../utils/format.js'
 import { iconUri } from '../../utils/icons.js'
 
 const PAGE_SIZE = 10
+const MOMENTS_TAB = { name: 'think', title: '动态' }
+const SYSTEM_LABELS = new Set([...BLOG_COLUMNS.map(column => column.target), 'image', 'note', 'music', 'about'])
 const PHOTO_URL = /!\[[^\]]*\]\(\s*(https?:\/\/[^\s)]+|\/(?!\/)[^\s)]+)|<img\b[^>]*\bsrc=["'](https?:\/\/[^"']+|\/(?!\/)[^"']+)["']/i
 
 function decorate(post) {
@@ -72,16 +75,20 @@ export default {
   data() {
     return {
       keyword: '', query: '', label: '', labels: [], posts: [], loading: false,
-      error: '', hasNext: false, page: 0, requestId: 0,
+      error: '', hasNext: false, page: 0, requestId: 0, momentsMenu: null,
     }
   },
   computed: {
-    tabs() { return [{ name: '', title: '最新' }, ...this.labels] },
+    tabs() { return [{ name: '', title: '文章' }, MOMENTS_TAB, ...this.labels] },
   },
   created() {
     api.publicLabels().then(list => {
-      this.labels = (list || []).filter(item => item.name).slice(0, 10)
+      this.labels = (list || []).filter(item => item.name && !SYSTEM_LABELS.has(item.name)).slice(0, 10)
         .map(item => ({ name: item.name, title: item.name }))
+    }).catch(() => {})
+    api.siteMenus().then(menus => {
+      this.momentsMenu = blogColumns(menus).find(column => column.target === MOMENTS_TAB.name).id
+      if (this.momentsMenu && this.label === MOMENTS_TAB.name) this.load()
     }).catch(() => {})
     uni.$on('reading:article-updated', this.applyUpdate)
     this.load()
@@ -95,7 +102,8 @@ export default {
     date: absoluteDate,
     labelName(post) {
       const label = post.labels && post.labels[0]
-      return typeof label === 'string' ? label : (label && label.name) || ''
+      const name = typeof label === 'string' ? label : (label && label.name) || ''
+      return name === MOMENTS_TAB.name ? MOMENTS_TAB.title : name
     },
     search() {
       this.query = this.keyword.trim()
@@ -122,8 +130,12 @@ export default {
       this.loading = true
       this.error = ''
       const params = ['page=' + page, 'perPage=' + PAGE_SIZE]
+      const space = getLogin()
+      if (space) params.push('u=' + encodeURIComponent(space))
       if (this.query) params.push('q=' + encodeURIComponent(this.query))
-      if (this.label) params.push('label=' + encodeURIComponent(this.label))
+      if (this.label === MOMENTS_TAB.name && this.momentsMenu) params.push('menu=' + encodeURIComponent(this.momentsMenu))
+      else if (this.label) params.push('label=' + encodeURIComponent(this.label))
+      else if (!this.query) params.push('excludeMoments=true')
       try {
         const result = await api.publicPosts(params.join('&'))
         if (id !== this.requestId) return

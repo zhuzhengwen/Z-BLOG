@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zblog.domain.Page;
 import com.zblog.repo.PageRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -12,10 +13,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -34,6 +40,10 @@ public class PageService {
     private static final int MAX_LAYOUT_CHARS = 512 * 1024;
 
     private static final Pattern SLUG = Pattern.compile("[a-z0-9][a-z0-9-]{0,63}");
+    private static final String ABOUT_SLUG = "about";
+    private static final String ABOUT_BLOCK_ID = "about-body";
+    private static final TypeReference<List<Map<String, Object>>> BLOCKS =
+            new TypeReference<List<Map<String, Object>>>() { };
 
     private final PageRepository pages;
     private final ObjectMapper json;
@@ -58,6 +68,98 @@ public class PageService {
 
     public PageDto get(Long id) {
         return toDto(mustFind(id));
+    }
+
+    public AboutPageContent getAbout() {
+        return pages.findBySlug(ABOUT_SLUG)
+                .map(this::aboutContent)
+                .orElseGet(() -> new AboutPageContent("关于我", "", null));
+    }
+
+    @Transactional
+    public AboutPageContent saveAbout(AboutPageContent content) {
+        Page page = pages.lockAbout().orElse(null);
+        String updatedAt = page == null ? null : page.getUpdatedAt().toString();
+        if (!Objects.equals(content.getUpdatedAt(), updatedAt)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "关于我已在别处修改，请复制正文后重新打开编辑器");
+        }
+        if (page == null) {
+            page = new Page();
+            page.setSlug(ABOUT_SLUG);
+        }
+
+        String title = content.getTitle() == null ? "" : content.getTitle().trim();
+        if (title.isEmpty() || title.length() > 128) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "标题需要填写，最多 128 个字符");
+        }
+        String body = content.getBody() == null ? "" : content.getBody();
+        List<Map<String, Object>> blocks = readBlocks(page.getLayout());
+        Map<String, Object> block = aboutBlock(blocks).orElse(null);
+        if (block != null || StringUtils.hasText(body)) {
+            if (block == null) {
+                block = new LinkedHashMap<>();
+                blocks.add(block);
+            }
+            block.put("id", ABOUT_BLOCK_ID);
+            block.put("type", "markdown");
+            block.put("visible", StringUtils.hasText(body));
+            Map<String, Object> props = new LinkedHashMap<>(blockProps(block));
+            props.put("content", body);
+            block.put("props", props);
+        }
+
+        try {
+            page.setLayout(validLayout(json.writeValueAsString(blocks)));
+        } catch (IOException e) {
+            throw new IllegalStateException("无法保存关于我正文", e);
+        }
+        page.setTitle(title);
+        page.setPublished(blocks.stream().anyMatch(PageService::visibleBlock));
+        page.setUpdatedAt(Instant.now().truncatedTo(ChronoUnit.MICROS));
+        try {
+            return aboutContent(pages.saveAndFlush(page));
+        } catch (DataIntegrityViolationException e) {
+            if (updatedAt == null) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "关于我已在别处创建，请重新打开编辑器", e);
+            }
+            throw e;
+        }
+    }
+
+    private AboutPageContent aboutContent(Page page) {
+        String body = aboutBlock(readBlocks(page.getLayout()))
+                .map(block -> blockProps(block).get("content"))
+                .filter(String.class::isInstance)
+                .map(String.class::cast)
+                .orElse("");
+        return new AboutPageContent(page.getTitle(), body, page.getUpdatedAt().toString());
+    }
+
+    private List<Map<String, Object>> readBlocks(String raw) {
+        try {
+            List<Map<String, Object>> blocks = json.readValue(raw, BLOCKS);
+            return blocks == null ? new ArrayList<>() : blocks;
+        } catch (IOException e) {
+            throw new IllegalStateException("关于我页面的区块无法读取", e);
+        }
+    }
+
+    private Optional<Map<String, Object>> aboutBlock(List<Map<String, Object>> blocks) {
+        Optional<Map<String, Object>> managed = blocks.stream()
+                .filter(block -> block != null && "markdown".equals(block.get("type")) && ABOUT_BLOCK_ID.equals(block.get("id")))
+                .findFirst();
+        if (managed.isPresent()) return managed;
+        return blocks.stream().filter(block -> visibleBlock(block) && "markdown".equals(block.get("type"))).findFirst();
+    }
+
+    private static boolean visibleBlock(Map<String, Object> block) {
+        return block != null && block.get("type") instanceof String && !Boolean.FALSE.equals(block.get("visible"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> blockProps(Map<String, Object> block) {
+        Object props = block.get("props");
+        return props instanceof Map ? (Map<String, Object>) props : Collections.emptyMap();
     }
 
     /** 前台按 slug 取，未发布的当作不存在 */
@@ -146,7 +248,7 @@ public class PageService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "页面内容过大");
         }
         try {
-            json.readValue(layout, new TypeReference<List<Map<String, Object>>>() { });
+            json.readValue(layout, BLOCKS);
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "页面结构不是合法的区块数组");
         }
@@ -155,8 +257,8 @@ public class PageService {
 
     private int blockCount(Page page) {
         try {
-            return json.readValue(page.getLayout(), new TypeReference<List<Map<String, Object>>>() { }).size();
-        } catch (IOException e) {
+            return readBlocks(page.getLayout()).size();
+        } catch (IllegalStateException e) {
             return 0;   // 存进去时校验过，这里再炸也不该连累列表
         }
     }

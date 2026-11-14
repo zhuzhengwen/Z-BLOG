@@ -10,7 +10,7 @@
   <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
        写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
   <link rel="stylesheet" href="/admin/admin.css?v=20260919a">
-  <link rel="stylesheet" href="/admin/admin-simple.css?v=20261114k">
+  <link rel="stylesheet" href="/admin/admin-simple.css?v=20261114m">
   <link rel="stylesheet" href="../css/vendor/hljs-github-dark.min.css">
 </head>
 <body>
@@ -132,9 +132,19 @@
       </div>
     </div>
 
+    <section class="about-conflict" id="about-conflict" aria-label="关于我发布冲突" hidden>
+      <p id="about-conflict-message" role="status"></p>
+      <button class="btn btn--ghost" type="button" id="about-conflict-load">查看最新版本</button>
+      <div id="about-conflict-latest" hidden>
+        <strong id="about-conflict-title"></strong>
+        <pre id="about-conflict-body" tabindex="0" aria-label="最新正文"></pre>
+        <button class="btn btn--ghost" type="button" id="about-conflict-continue">保留草稿并继续编辑</button>
+      </div>
+    </section>
     <input class="title-input" type="text" id="post-title" placeholder="文章标题" aria-label="文章标题">
+    <a class="btn btn--ghost" id="about-preview-link" href="/#/about" target="_blank" rel="noopener" hidden>查看页面</a>
 
-    <div class="meta-row">
+    <div class="meta-row" id="post-options">
       <div class="meta-item meta-item--grow">
         <label class="meta-label" for="post-labels">标签</label>
         <input class="meta-input" type="text" id="post-labels" placeholder="例如：随笔，摄影" aria-describedby="post-label-hint">
@@ -158,7 +168,7 @@
       </div>
     </div>
 
-    <fieldset class="meta-row post-columns">
+    <fieldset class="meta-row post-columns" id="post-columns">
       <legend class="meta-label">显示在菜单</legend>
       <div class="menu-picks" id="menu-picks"></div>
     </fieldset>
@@ -237,25 +247,6 @@
       <span id="user-page-info" class="pager__info"></span>
       <button class="btn btn--ghost" id="user-next-page">下一页</button>
     </div>
-  </main>
-
-  <main id="about-view" class="container" hidden>
-    <div class="toolbar">
-      <div class="toolbar__text"><h2 class="section-title">关于我</h2></div>
-      <a class="btn btn--ghost" href="/#/about" target="_blank" rel="noopener">查看页面</a>
-    </div>
-    <form class="card" id="about-form">
-      <fieldset class="about-fields" id="about-fields" disabled>
-        <div class="meta-item">
-          <label class="meta-label" for="about-body">正文</label>
-          <textarea class="meta-input meta-input--area" name="body" id="about-body" rows="14" aria-describedby="about-hint"></textarea>
-          <p class="field-hint" id="about-hint">支持 Markdown。正文留空时，博客使用个人资料或已有内容。</p>
-        </div>
-        <div class="form-actions">
-          <button class="btn btn--primary" type="submit">保存并发布</button>
-        </div>
-      </fieldset>
-    </form>
   </main>
 
   <!-- 相册 -->
@@ -417,7 +408,7 @@
   </form>
 </div>
 
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script src="../js/vendor/marked.min.js"></script>
 <!-- 代码高亮（样式在 head 里已引入） -->
@@ -428,7 +419,6 @@
 <script src="../js/vendor/purify.min.js"></script>
 <script src="/js/icons.js?v=20260829e"></script>
 <script src="/js/blog-columns.js?v=20261114h"></script>
-<script src="/js/blocks.js?v=20261114k"></script>
-<script src="/admin/admin.js?v=20261114k"></script>
+<script src="/admin/admin.js?v=20261114m"></script>
 </body>
 </html>

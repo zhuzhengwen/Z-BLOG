@@ -99,6 +99,42 @@ class PageControllerTest {
 
     @Test
     @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
+    @DisplayName("关于我可从两端编辑，兼容旧正文并拒绝覆盖更新")
+    void editsAboutWithoutOverwritingNewerContent() throws Exception {
+        com.zblog.domain.Page about = new com.zblog.domain.Page();
+        about.setSlug("about");
+        about.setTitle("关于我");
+        about.setLayout("[{\"type\":\"profile-card\"},{\"type\":\"markdown\",\"props\":{\"content\":\"旧正文\"}}]");
+        pages.save(about);
+
+        String previous = mvc.perform(get("/api/admin/pages/about"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.body").value("旧正文"))
+                .andReturn().getResponse().getContentAsString();
+        String revision = json.readTree(previous).get("updatedAt").asText();
+        String published = mvc.perform(put("/api/admin/pages/about").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "你好", "body", "**新正文**", "updatedAt", revision))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.body").value("**新正文**"))
+                .andReturn().getResponse().getContentAsString();
+
+        mvc.perform(put("/api/admin/pages/about").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "旧标题", "body", "旧正文", "updatedAt", revision))))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/site/pages/about"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("你好"));
+
+        String newer = json.readTree(published).get("updatedAt").asText();
+        mvc.perform(put("/api/admin/pages/about").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("title", "你好", "body", "", "updatedAt", newer))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.body").isEmpty());
+        assertThat(pages.findBySlug("about").get().getLayout()).contains("profile-card").doesNotContain("新正文");
+        assertThat(pages.findBySlug("about").get().getPublished()).isTrue();
+    }
+
+    @Test
+    @WithMockUser(username = "zhuzhengwen", roles = "ADMIN")
     @DisplayName("发布之后前台就能取到，区块原样返回")
     void publishMakesItVisible() throws Exception {
         Long id = pages.findBySlug("home").get().getId();

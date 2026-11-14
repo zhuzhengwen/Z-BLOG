@@ -72,26 +72,23 @@ const FAMILY = [
 ]
 const BLOG = [
   { id: 'blog', title: '博客', icon: 'note', tone: 'blue' },
-  { id: 'photos', title: '相册', icon: 'image', tone: 'rose', web: '/photos.html' },
+  { id: 'photos', title: '相册', icon: 'image', tone: 'rose', web: '/photos.html', space: true },
   { id: 'links', title: '收藏链接', icon: 'link', tone: 'amber', route: '/pages/links/links' },
+  { id: 'about', title: '关于我', icon: 'user', tone: 'green', web: '/blog.html', hash: '#/about', space: true },
 ]
 const BLOG_MANAGE = [
   { id: 'posts', title: '文章管理', icon: 'file-text', tone: 'blue', route: '/pages/posts/posts' },
-  { id: 'menus', title: '导航菜单', icon: 'list', tone: 'green', route: '/pages/menus/menus' },
-  { id: 'labels', title: '文章标签', icon: 'tag', tone: 'amber', route: '/pages/labels/labels' },
-  { id: 'photoManage', title: '图片管理', icon: 'image', tone: 'rose', route: '/pages/photos/photos' },
-  { id: 'music', title: '音乐管理', icon: 'music', tone: 'clay', route: '/pages/music/music' },
+  { id: 'photoManage', title: '相册管理', icon: 'image', tone: 'rose', route: '/pages/photos/photos' },
 ]
+const ABOUT_EDITOR = { id: 'editAbout', title: '编辑关于我', icon: 'user', tone: 'green', route: '/pages/editor/editor?about=1' }
 const SOCIAL = [
   { id: 'messages', title: '消息', icon: 'message', tone: 'blue', route: '/pages/tab-messages/tab-messages' },
   { id: 'contacts', title: '通讯录', icon: 'contacts', tone: 'green', route: '/pages/tab-contacts/tab-contacts' },
   { id: 'moments', title: '朋友圈', icon: 'moments', tone: 'rose', route: '/pages/tab-moments/tab-moments' },
 ]
 const SITE_MANAGE = [
-  { id: 'apps', title: '应用管理', icon: 'grid', tone: 'green', route: '/pages/apps/apps' },
   { id: 'users', title: '用户审核', icon: 'users', tone: 'amber', route: '/pages/users/users' },
   { id: 'site', title: '站点设置', icon: 'settings', tone: 'clay', route: '/pages/site-settings/site-settings' },
-  { id: 'announcements', title: '公告', icon: 'bell', tone: 'blue', route: '/pages/announcements/announcements' },
 ]
 
 export default {
@@ -110,7 +107,7 @@ export default {
     unread() { return store.unread },
     groups() {
       const groups = [
-        { key: 'blog', title: '博客应用', items: this.owner ? BLOG.concat(BLOG_MANAGE) : BLOG },
+        { key: 'blog', title: '博客应用', items: this.owner ? [...BLOG, ...BLOG_MANAGE, ABOUT_EDITOR] : [...BLOG, ...BLOG_MANAGE] },
         { key: 'family', title: '家庭物品应用', items: FAMILY },
         { key: 'social', title: '社交应用', items: SOCIAL },
         ...this.extraGroups,
@@ -194,7 +191,8 @@ export default {
         else uni.navigateTo({ url: item.route, fail: () => uni.showToast({ title: '请更新 App 后再试', icon: 'none' }) })
         return
       }
-      const url = item.web ? this.absolute(item.web) : this.appUrl(item.app)
+      const query = item.space && getLogin() ? '?u=' + encodeURIComponent(getLogin()) : ''
+      const url = item.web ? this.absolute(item.web + query + (item.hash || '')) : this.appUrl(item.app)
       if (!url) { uni.showToast({ title: '这个应用尚未配置地址', icon: 'none' }); return }
       uni.navigateTo({ url: '/pages/webview/webview?url=' + encodeURIComponent(url) + '&title=' + encodeURIComponent(item.title) })
     },

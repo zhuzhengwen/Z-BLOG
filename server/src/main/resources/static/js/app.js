@@ -349,7 +349,7 @@ class App {
       if (!content.isConnected) return;
       if (slug === 'about' && blocks.some(block => block?.id === ABOUT_BODY_BLOCK_ID && block.visible !== false)) {
         content.classList.add('blog-about');
-        content.innerHTML = `<div class="section-header"><h1 class="section-header__title">关于我</h1></div>${html}`;
+        content.innerHTML = `<div class="section-header"><h1 class="section-header__title">${escapeHtml(page.title || '关于我')}</h1></div>${html}`;
         return;
       }
       content.innerHTML = html || (slug === 'about' ? renderEmpty() : renderEmpty('这个页面还没有任何区块'));

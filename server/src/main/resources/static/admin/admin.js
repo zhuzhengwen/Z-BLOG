@@ -111,7 +111,9 @@ async function request(url, options = {}) {
       const body = await res.json();
       if (body && body.message) msg = body.message;
     } catch (e) { /* 响应体不是 JSON，用默认文案 */ }
-    throw new Error(msg);
+    const error = new Error(msg);
+    error.status = res.status;
+    throw error;
   }
 
   return res.status === 204 ? null : res.json();
@@ -135,12 +137,12 @@ function bounceToPortal() {
   location.replace('/blog.html?next=' + encodeURIComponent(location.pathname + location.hash));
 }
 
-const VIEWS = ['list', 'edit', 'about', 'photos', 'users', 'portalauth', 'beian', 'account'];
+const VIEWS = ['list', 'edit', 'photos', 'users', 'portalauth', 'beian', 'account'];
 const EDITOR_TAB = 'post-editor';
+const ABOUT_TAB = 'blog-about';
 
 const VIEW_LOADERS = {
   list: loadPosts,
-  about: loadAbout,
   photos: loadPhotos,
   users: loadUsers,
   portalauth: loadPortalAuth,
@@ -243,9 +245,10 @@ function openTab(leafKey) {
 function closeTab(leafKey, nextLeaf = null) {
   const i = openTabs.indexOf(leafKey);
   if (i < 0) return;
-  if (leafKey === EDITOR_TAB) {
+  if (leafKey === EDITOR_TAB || leafKey === ABOUT_TAB) {
     if (saving) { toast('文章正在保存'); return; }
-    saveEditorDraft();
+    if (activeLeaf === leafKey) saveEditorDraft();
+    if (leafKey === ABOUT_TAB && editorKind === 'about') editorKind = null;
     editorLoadVersion++;
   }
   openTabs.splice(i, 1);
@@ -270,6 +273,8 @@ function closeTab(leafKey, nextLeaf = null) {
 function goToLeaf(leafKey) {
   const entry = leafIndex[leafKey];
   if (!entry) return;
+  if (leafKey === ABOUT_TAB && editorKind !== 'about') return openEditor(null, 'about');
+  if (leafKey === EDITOR_TAB && editorKind !== 'post') return openEditor(state.editing);
   navTo(leafKey, entry.view);
 }
 
@@ -421,7 +426,7 @@ function navModel() {
 
   items.push({ kind: 'menu', key: 'blog', title: '博客', icon: 'note', children: [
     leafEntry('blog-posts', '文章', { view: 'list', tabTitle: '博客·文章', crumbs: ['博客', '文章'] }),
-    leafEntry('blog-about', '关于我', { view: 'about', crumbs: ['博客', '关于我'] }),
+    leafEntry(ABOUT_TAB, '关于我', { view: 'edit', crumbs: ['博客', '关于我'] }),
     leafEntry('album-photos', '相册管理', { view: 'photos', crumbs: ['博客', '相册管理'] }),
   ] });
   const siteChildren = SITE_ENTRIES.map(entry => leafEntry('site-' + entry.view, entry.title, {
@@ -560,6 +565,7 @@ $('nav-panel').addEventListener('click', onNavActivate);
  */
 function renderUser(me) {
   if (!me) return;
+  editorLogin = me.login;
   const name = me.name?.trim() || me.login || '管理后台';
   $('usermenu-name').textContent = name;
   document.title = name;
@@ -745,7 +751,7 @@ $('search-input').addEventListener('input', (e) => {
 $('prev-page').addEventListener('click', () => { state.page--; loadPosts(); });
 $('next-page').addEventListener('click', () => { state.page++; loadPosts(); });
 $('new-btn').addEventListener('click', () => openEditor(null));
-$('back-btn').addEventListener('click', () => closeTab(EDITOR_TAB, postsLeaf()));
+$('back-btn').addEventListener('click', () => closeTab(editorKind === 'about' ? ABOUT_TAB : EDITOR_TAB, postsLeaf()));
 
 // ── 编辑器 ────────────────────────────────────────────────
 
@@ -753,10 +759,14 @@ $('back-btn').addEventListener('click', () => closeTab(EDITOR_TAB, postsLeaf()))
 // 保存成功后清除；打开编辑器时若有残留草稿且与服务器内容不同则恢复。
 
 function draftKey(number) {
+  if (editorKind === 'about') return 'zblog:draft:about:' + editorLogin;
   return 'zblog:draft:' + (number == null ? 'new' : number);
 }
 
 function snapshotEditor() {
+  if (editorKind === 'about') {
+    return { title: $('post-title').value, body: $('post-body').value, updatedAt: aboutRevision };
+  }
   return {
     title: $('post-title').value,
     body: $('post-body').value,
@@ -779,7 +789,7 @@ function saveEditorDraft() {
   clearTimeout(draftTimer);
   draftTimer = null;
   const snap = snapshotEditor();
-  if (!snap.title && !snap.body && !snap.labels) return;
+  if (editorKind === 'post' && !snap.title && !snap.body && !snap.labels) return;
   try {
     localStorage.setItem(draftKey(state.editing), JSON.stringify(snap));
   } catch (e) { /* 存储满或隐私模式。 */ }
@@ -796,6 +806,20 @@ function restoreDraftIfAny() {
   if (!draft) return false;
 
   const cur = snapshotEditor();
+  if (editorKind === 'about') {
+    if (draft.title === cur.title && draft.body === cur.body) {
+      clearDraft(null);
+      return false;
+    }
+    $('post-title').value = draft.title;
+    $('post-body').value = draft.body;
+    if (draft.updatedAt !== aboutRevision) {
+      const newest = cur;
+      aboutRevision = draft.updatedAt;
+      showAboutConflict(newest);
+    }
+    return true;
+  }
   const same = draft.title === cur.title && draft.body === cur.body &&
                draft.labels === cur.labels && !!draft.pinned === cur.pinned &&
                (draft.syncPhotos === undefined || !!draft.syncPhotos === cur.syncPhotos) &&
@@ -818,15 +842,20 @@ function restoreDraftIfAny() {
 }
 
 let editorLoadVersion = 0;
+let editorKind = 'post';
+let editorLogin = '';
+let aboutRevision = null;
+let latestAbout = null;
 
-async function openEditor(number) {
+async function openEditor(number, kind = 'post') {
   if (saving) { toast('文章正在保存'); return; }
   const version = ++editorLoadVersion;
   const from = activeLeaf;
-  const menuRequest = request('/api/site/menus').catch(() => null);
+  const about = kind === 'about';
+  const menuRequest = about ? null : request('/api/site/menus').catch(() => null);
   let post;
   try {
-    post = number == null ? null : await contentApi('/posts/' + number);
+    post = about ? await api('/pages/about', { cache: 'no-store' }) : number == null ? null : await contentApi('/posts/' + number);
   } catch (e) {
     if (version === editorLoadVersion && from === activeLeaf) toast(e.message, true);
     return;
@@ -835,21 +864,35 @@ async function openEditor(number) {
   if (version !== editorLoadVersion || from !== activeLeaf || saving) return;
 
   saveEditorDraft();
-  state.editing = number;
+  editorKind = kind;
+  clearAboutConflict();
+  if (about) aboutRevision = post.updatedAt;
+  else state.editing = number;
+  $('post-options').hidden = about;
+  $('post-columns').hidden = about;
+  $('about-preview-link').hidden = !about;
+  $('post-title').maxLength = about ? 128 : 200;
+  $('post-title').placeholder = about ? '页面标题' : '文章标题';
+  $('post-title').setAttribute('aria-label', $('post-title').placeholder);
   $('post-title').value = post?.title || '';
   $('post-body').value = post?.body || '';
-  $('post-labels').value = post ? post.labels.join(', ') : '';
+  $('post-labels').value = post?.labels?.join(', ') || '';
   $('post-pinned').checked = Boolean(post?.pinned);
-  $('post-sync-photos').checked = Boolean(post && post.syncPhotos !== false);
+  $('post-sync-photos').checked = Boolean(!about && post && post.syncPhotos !== false);
   $('upload-status').textContent = '';
-  $('edit-badge').textContent = post ? `#${post.number}` : '新建文章';
+  $('edit-badge').textContent = about ? '关于我' : post ? `#${post.number}` : '新建文章';
 
   // 必须排在恢复草稿之前：草稿比对要读菜单的当前勾选状态
-  renderMenuPicks(menus, post?.menus || []);
+  if (!about) renderMenuPicks(menus, post?.menus || []);
 
   if (restoreDraftIfAny()) toast('已恢复未保存的本地草稿');
 
   renderPreview();
+  if (about) {
+    goToLeaf(ABOUT_TAB);
+    $('post-body').focus();
+    return;
+  }
   const title = post ? '编辑文章' : '新建文章';
   leafIndex[EDITOR_TAB] = { title, view: 'edit', crumbs: ['博客', title] };
   goToLeaf(EDITOR_TAB);
@@ -916,6 +959,10 @@ async function save(publish) {
   if (!title) {
     toast('标题不能为空', true);
     $('post-title').focus();
+    return;
+  }
+  if (editorKind === 'about') {
+    await saveAbout(publish);
     return;
   }
 
@@ -1157,6 +1204,7 @@ $('post-body').addEventListener('paste', async (e) => {
 
 async function uploadImage(file) {
   const status = $('upload-status');
+  const version = editorLoadVersion;
   status.textContent = '转换中…';
 
   try {
@@ -1170,6 +1218,10 @@ async function uploadImage(file) {
     form.append('addToAlbum', albumSw ? albumSw.checked : true);
 
     const data = await contentApi('/upload', { method: 'POST', body: form });
+    if (version !== editorLoadVersion) {
+      status.textContent = '';
+      return;
+    }
 
     const ta = $('post-body');
     const pos = ta.selectionStart;
@@ -1552,73 +1604,96 @@ const dropzone = $('photo-dropzone');
 }));
 dropzone.addEventListener('drop', (e) => uploadPhotos(Array.from(e.dataTransfer.files)));
 
-let aboutPage;
-let aboutLoading = false;
-
-function aboutBodyIndex(blocks) {
-  const managed = blocks.findIndex(block => block?.id === ABOUT_BODY_BLOCK_ID && block.type === 'markdown');
-  if (managed !== -1) return managed;
-  return blocks.findIndex(block => block?.type === 'markdown' && block.visible !== false);
-}
-
-async function loadAbout() {
-  if (aboutPage !== undefined || aboutLoading) return;
-  aboutLoading = true;
-  try {
-    const pages = await api('/pages');
-    aboutPage = pages.find(page => page.slug === 'about') || null;
-    const blocks = parseLayout(aboutPage?.layout);
-    $('about-body').value = blocks[aboutBodyIndex(blocks)]?.props?.content || '';
-    $('about-fields').disabled = false;
-  } catch (error) {
-    toast(error.message, true);
-  } finally {
-    aboutLoading = false;
+async function saveAbout(publish) {
+  if (!publish) {
+    queueDraftSave();
+    saveEditorDraft();
+    toast('已存为本地草稿');
+    return;
   }
-}
+  if (!$('about-conflict').hidden) return;
 
-$('about-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const fields = $('about-fields');
-  if (fields.disabled) return;
-
-  const content = $('about-body').value.trim();
-  if (!aboutPage && !content) return;
-
-  const blocks = parseLayout(aboutPage?.layout);
-  const index = aboutBodyIndex(blocks);
-  if (content || index !== -1) {
-    const previous = blocks[index];
-    const body = {
-      ...previous,
-      id: ABOUT_BODY_BLOCK_ID,
-      type: 'markdown',
-      visible: Boolean(content),
-      props: { ...previous?.props, content },
-    };
-    if (index === -1) blocks.push(body);
-    else blocks[index] = body;
-  }
-
-  fields.disabled = true;
+  const buttons = [$('save-btn'), $('save-draft-btn')];
+  const payload = snapshotEditor();
+  saving = true;
+  buttons.forEach(button => { button.disabled = true; });
+  buttons[0].textContent = '发布中…';
   try {
-    const hasVisibleContent = blocks.some(block => block?.type && block.visible !== false);
-    aboutPage = await api(aboutPage ? '/pages/' + aboutPage.id : '/pages', {
-      method: aboutPage ? 'PUT' : 'POST',
-      body: JSON.stringify({
-        slug: 'about',
-        title: aboutPage?.title || '关于我',
-        description: aboutPage?.description || '',
-        layout: JSON.stringify(blocks),
-        published: hasVisibleContent,
-      }),
+    const saved = await api('/pages/about', {
+      method: 'PUT',
+      body: JSON.stringify({ ...payload, title: payload.title.trim() }),
     });
-    toast(hasVisibleContent ? '已发布' : '已清空正文');
+    aboutRevision = saved.updatedAt;
+    const current = snapshotEditor();
+    if (current.title === payload.title && current.body === payload.body) {
+      $('post-title').value = saved.title;
+      clearTimeout(draftTimer);
+      draftTimer = null;
+      clearDraft(null);
+    } else {
+      queueDraftSave();
+      saveEditorDraft();
+    }
+    toast(saved.body.trim() ? '已发布' : '已清空正文');
   } catch (error) {
-    toast(error.message, true);
+    if (error.status === 409) {
+      queueDraftSave();
+      saveEditorDraft();
+      showAboutConflict();
+      if (activeLeaf === ABOUT_TAB) $('about-conflict-load').focus();
+    } else {
+      toast(error.message, true);
+    }
   } finally {
-    fields.disabled = false;
+    saving = false;
+    $('save-btn').disabled = !$('about-conflict').hidden;
+    $('save-draft-btn').disabled = false;
+    buttons[0].textContent = '发布';
   }
+}
+
+function showAboutConflict(latest = null) {
+  latestAbout = latest;
+  $('about-conflict').hidden = false;
+  $('about-conflict-message').textContent = '该页面已在另一处更新。请查看最新版，再决定是否继续发布当前草稿。';
+  $('about-conflict-load').hidden = Boolean(latest);
+  $('about-conflict-latest').hidden = !latest;
+  $('save-btn').disabled = true;
+  if (latest) {
+    $('about-conflict-title').textContent = latest.title;
+    $('about-conflict-body').textContent = latest.body || '暂无正文';
+  }
+}
+
+function clearAboutConflict() {
+  latestAbout = null;
+  $('about-conflict').hidden = true;
+  $('save-btn').disabled = false;
+}
+
+$('about-conflict-load').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const version = editorLoadVersion;
+  button.disabled = true;
+  try {
+    const latest = await api('/pages/about', { cache: 'no-store' });
+    if (version !== editorLoadVersion) return;
+    showAboutConflict(latest);
+    $('about-conflict-body').focus();
+  } catch (error) {
+    if (version === editorLoadVersion) $('about-conflict-message').textContent = '无法读取最新版本，请重试。' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$('about-conflict-continue').addEventListener('click', () => {
+  if (!latestAbout) return;
+  aboutRevision = latestAbout.updatedAt;
+  queueDraftSave();
+  saveEditorDraft();
+  clearAboutConflict();
+  $('post-body').focus();
 });
 
 async function loadAccount() {

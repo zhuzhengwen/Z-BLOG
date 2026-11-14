@@ -41,19 +41,11 @@
               <text v-if="pending > 0" class="badge">{{ pending }}</text>
               <text class="row__arrow">›</text>
             </view>
-            <view class="row" hover-class="row--press" :hover-stay-time="60" @click="go('/pages/announcements/announcements')">
-              <view class="row__ic"><image class="row__ic-img" :src="ic('bell', accent)" mode="widthFix" /></view>
-              <view class="row__main">
-                <text class="row__title">公告</text>
-                <text class="row__sub">挂在博客顶部和朋友圈顶部的通知</text>
-              </view>
-              <text class="row__arrow">›</text>
-            </view>
             <view class="row" hover-class="row--press" :hover-stay-time="60" @click="go('/pages/site-settings/site-settings')">
               <view class="row__ic"><image class="row__ic-img" :src="ic('globe', accent)" mode="widthFix" /></view>
               <view class="row__main">
                 <text class="row__title">站点设置</text>
-                <text class="row__sub">注册开关 · 备案信息 · 门户背景</text>
+                <text class="row__sub">注册开关 · 备案信息</text>
               </view>
               <text class="row__arrow">›</text>
             </view>

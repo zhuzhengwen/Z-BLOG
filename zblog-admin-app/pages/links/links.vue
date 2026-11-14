@@ -23,12 +23,11 @@
         </view>
 
         <view v-else-if="!links.length" class="state">
-          <text class="state__text">还没有收藏链接。</text>
-          <text class="state__hint">发一篇文章，打上「link」标签、正文里放上网址，就会出现在这里。</text>
+          <text class="state__text">暂无内容</text>
         </view>
 
         <template v-else>
-          <view v-for="(l, i) in links" :key="l.number" class="lk"
+          <view v-for="(l, i) in links" :key="l.key" class="lk"
             hover-class="lk--press" :hover-stay-time="60" @click="open(l)">
             <view class="lk__ico" :style="{ background: tint(i) }">
               <text class="lk__letter">{{ initial(l.title) }}</text>
@@ -38,7 +37,7 @@
               <text class="lk__name">{{ l.title }}</text>
               <text v-if="l.host" class="lk__host">{{ l.host }}</text>
             </view>
-            <text class="lk__arrow">↗</text>
+            <text class="lk__arrow">{{ l.number ? '›' : '↗' }}</text>
           </view>
 
           <text class="footer">— 共 {{ links.length }} 个 —</text>
@@ -52,6 +51,8 @@
 
 <script>
 import api from '../../utils/request.js'
+import { getLogin } from '../../utils/auth.js'
+import { blogColumns } from '../../utils/blog.js'
 import { onWall, appConfig, normalizeUrl } from '../../utils/links.js'
 
 const COLORS = ['#6b7cf0', '#2aa0aa', '#06b6d4', '#10b981', '#f59e0b',
@@ -83,8 +84,18 @@ export default {
       try {
         // 收藏链接 = 显示位置选了「收藏链接墙」的 link 应用（和门户/博客同源），
         // 判定在 utils/links.js，三个页面共用一份
-        const apps = await api.siteApps() || []
-        this.links = apps.filter(onWall).map((a) => this.toLink(a))
+        const [apps, menus] = await Promise.all([api.siteApps(), api.siteMenus().catch(() => [])])
+        const menu = blogColumns(menus).find(column => column.target === 'link')
+        const filter = menu.id == null ? 'label=link' : 'menu=' + encodeURIComponent(menu.id)
+        const scope = filter + '&u=' + encodeURIComponent(getLogin()) + '&perPage=100'
+        const posts = []
+        for (let page = 1; ; page++) {
+          const result = await api.publicPosts(scope + '&page=' + page)
+          const items = result.items || []
+          posts.push(...items.map(post => ({ key: 'post:' + post.number, number: post.number, title: post.title })))
+          if (!result.hasNext || !items.length) break
+        }
+        this.links = posts.concat((apps || []).filter(onWall).map(a => this.toLink(a)))
       } catch (e) {
         if (e.message !== '登录已失效') this.error = e.message
       } finally {
@@ -108,11 +119,14 @@ export default {
             '&w=64&output=webp'
         }
       }
-      return { title: a.title || '(无标题)', url, host, fav }
+      return { key: 'link:' + a.appKey, title: a.title || '(无标题)', url, host, fav }
     },
 
     open(l) {
-      // 墙上每条就是一个 link 应用，一定有网址（onWall 已经滤掉没网址的）
+      if (l.number) {
+        uni.navigateTo({ url: '/pages/article/article?number=' + l.number })
+        return
+      }
       uni.navigateTo({
         url: '/pages/webview/webview?url=' + encodeURIComponent(l.url) +
              '&title=' + encodeURIComponent(l.title),

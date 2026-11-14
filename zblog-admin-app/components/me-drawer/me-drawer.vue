@@ -129,21 +129,17 @@ export default {
       if (this.hasLinks) t.push({ key: 'links', label: '收藏链接', icon: 'link', grad: 'linear-gradient(135deg,#06b6d4,#0891b2)', url: '/pages/links/links' })
       return t
     },
-    /** 公共管理（任何登录用户）：自己的文章/标签/图片/音乐，站长则是全站 */
+    /** 文章和相册管理 */
     commonManageItems() {
       return [
         { key: 'posts',  label: '文章管理', icon: 'file-text', grad: 'linear-gradient(135deg,#3b82f6,#2563eb)', url: '/pages/posts/posts' },
-        { key: 'labels', label: '标签管理', icon: 'tag',       grad: 'linear-gradient(135deg,#f59e0b,#d97706)', url: '/pages/labels/labels' },
-        { key: 'photos', label: '图片管理', icon: 'image',     grad: 'linear-gradient(135deg,#ec4899,#db2777)', url: '/pages/photos/photos' },
-        { key: 'music',  label: '音乐管理', icon: 'music',     grad: 'linear-gradient(135deg,#a855f7,#7c3aed)', url: '/pages/music/music' },
+        { key: 'photos', label: '相册管理', icon: 'image',     grad: 'linear-gradient(135deg,#ec4899,#db2777)', url: '/pages/photos/photos' },
       ]
     },
-    /** 站长管理：公告、导航菜单、应用管理（仅站长） */
+    /** 站长管理 */
     ownerManageItems() {
       return [
-        { key: 'announce', label: '公告', icon: 'bell', grad: 'linear-gradient(135deg,#f97316,#ea580c)', url: '/pages/announcements/announcements' },
-        { key: 'menus', label: '导航菜单', icon: 'list', grad: 'linear-gradient(135deg,#14b8a6,#0d9488)', url: '/pages/menus/menus' },
-        { key: 'apps',  label: '应用管理', icon: 'grid', grad: 'linear-gradient(135deg,#22c55e,#16a34a)', url: '/pages/apps/apps' },
+        { key: 'editAbout', label: '编辑关于我', icon: 'user', grad: 'linear-gradient(135deg,#14b8a6,#0d9488)', url: '/pages/editor/editor?about=1' },
       ]
     },
   },

@@ -22,7 +22,6 @@
 
         <view v-if="owner" class="section">
           <text class="section__title">站点</text>
-          <view class="row" hover-class="row--press" @click="go('/pages/apps/apps')"><image :src="icon('grid', $tone('dim'))" mode="aspectFit" /><text>应用管理</text><image class="row__chevron" :src="icon('chevron-right', $tone('faint'))" mode="aspectFit" /></view>
           <view class="row" hover-class="row--press" @click="go('/pages/site-settings/site-settings')"><image :src="icon('settings', $tone('dim'))" mode="aspectFit" /><text>站点设置</text><image class="row__chevron" :src="icon('chevron-right', $tone('faint'))" mode="aspectFit" /></view>
         </view>
 

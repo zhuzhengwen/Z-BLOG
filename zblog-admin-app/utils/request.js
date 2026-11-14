@@ -179,6 +179,14 @@ export default {
     return request('/api/admin/posts/' + number)
   },
 
+  getAboutPage() {
+    return request('/api/admin/pages/about')
+  },
+
+  publishAboutPage(data) {
+    return request('/api/admin/pages/about', { method: 'PUT', data })
+  },
+
   createPost(payload) {
     return request('/api/admin/posts', { method: 'POST', data: payload })
   },

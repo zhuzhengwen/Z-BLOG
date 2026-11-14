@@ -9,28 +9,36 @@
         </view>
 
         <view class="topbar__center">
-          <text class="topbar__title">{{ isNew ? '写文章' : '编辑文章' }}</text>
+          <text class="topbar__title">{{ about ? '关于我' : isNew ? '写文章' : '编辑文章' }}</text>
           <text class="topbar__sub">{{ statusText }}</text>
         </view>
 
-        <view
-          class="save-btn"
+        <button
+          class="save-btn editor-button"
+          role="button"
+          :tabindex="publishDisabled ? -1 : 0"
+          :aria-disabled="publishDisabled ? 'true' : 'false'"
+          :disabled="publishDisabled"
           :class="{ 'save-btn--busy': saving }"
           hover-class="save-btn--press"
           :hover-stay-time="60"
-          @click="save(true)">
+          @click="save(true)"
+          @keydown.enter.prevent="save(true)"
+          @keydown.space.prevent="save(true)">
           <text class="save-btn__text">{{ saving ? '发布中' : '发布' }}</text>
-        </view>
+        </button>
       </view>
 
       <!-- 编辑 / 预览 -->
       <view class="segment">
-        <view class="segment__item" :class="{ 'segment__item--on': !preview }" @click="preview = false">
+        <button class="segment__item editor-button" role="button" tabindex="0" :class="{ 'segment__item--on': !preview }"
+          :aria-pressed="!preview" @click="preview = false" @keydown.enter.prevent="preview = false" @keydown.space.prevent="preview = false">
           <text class="segment__text" :class="{ 'segment__text--on': !preview }">编辑</text>
-        </view>
-        <view class="segment__item" :class="{ 'segment__item--on': preview }" @click="preview = true">
+        </button>
+        <button class="segment__item editor-button" role="button" tabindex="0" :class="{ 'segment__item--on': preview }"
+          :aria-pressed="preview" @click="preview = true" @keydown.enter.prevent="preview = true" @keydown.space.prevent="preview = true">
           <text class="segment__text" :class="{ 'segment__text--on': preview }">预览</text>
-        </view>
+        </button>
       </view>
     </view>
 
@@ -43,6 +51,23 @@
     <!-- ── 编辑态 ───────────────────────────────────────── -->
     <view v-else-if="!preview" class="body" :style="{ paddingTop: topbarH + 'px' }">
 
+      <view v-if="aboutConflict" class="about-conflict">
+        <text class="about-conflict__message" role="status">{{ aboutConflict }}</text>
+        <button v-if="!latestAbout" class="about-conflict__button editor-button" role="button"
+          :tabindex="loadingLatest ? -1 : 0" :aria-disabled="loadingLatest ? 'true' : 'false'" :disabled="loadingLatest"
+          @click="loadLatestAbout" @keydown.enter.prevent="loadLatestAbout" @keydown.space.prevent="loadLatestAbout">
+          {{ loadingLatest ? '读取中…' : '查看最新版本' }}
+        </button>
+        <view v-else>
+          <text class="about-conflict__title">{{ latestAbout.title }}</text>
+          <text class="about-conflict__body" tabindex="0" aria-label="最新正文">{{ latestAbout.body || '暂无正文' }}</text>
+          <button class="about-conflict__button editor-button" role="button" tabindex="0"
+            @click="continueAboutEditing" @keydown.enter.prevent="continueAboutEditing" @keydown.space.prevent="continueAboutEditing">
+            保留草稿并继续编辑
+          </button>
+        </view>
+      </view>
+
       <!-- 写作纸：标题 + 分隔 + 工具条 + 正文，一整块像一张文稿 -->
       <view class="paper">
         <view class="paper__inner">
@@ -52,7 +77,7 @@
             v-model="title"
             placeholder="无标题"
             placeholder-class="ph-title"
-            :maxlength="200"
+            :maxlength="about ? 128 : 200"
             :cursor-spacing="24"
             :adjust-position="true"
             @input="onInput" />
@@ -95,7 +120,7 @@
       </view>
 
       <!-- 发布设置（可折叠） -->
-      <view class="settings">
+      <view v-if="!about" class="settings">
         <view class="settings__head" hover-class="settings__head--press" :hover-stay-time="60"
           @click="settingsOpen = !settingsOpen">
           <text class="settings__title">发布设置</text>
@@ -129,17 +154,6 @@
               @blur="commitDraft"
               @input="onDraftInput" />
           </view>
-          <!-- 推荐标签：点一下加入 / 移除 -->
-          <view v-if="allLabels.length" class="chips">
-            <view v-for="name in allLabels" :key="name"
-              class="chip" :class="{ 'chip--on': hasLabel(name) }"
-              hover-class="chip--press" :hover-stay-time="60"
-              @click="toggleLabel(name)">
-              <text class="chip__dot" :class="{ 'chip__dot--on': hasLabel(name) }"></text>
-              <text class="chip__text" :class="{ 'chip__text--on': hasLabel(name) }">{{ name }}</text>
-            </view>
-          </view>
-
           <!-- 显示在菜单 -->
           <text class="sub-label">显示在菜单</text>
           <view v-if="allMenus.length" class="chips">
@@ -148,14 +162,11 @@
               hover-class="chip--press" :hover-stay-time="60"
               @click="toggleMenu(m.id)">
               <text class="chip__text" :class="{ 'chip__text--on': hasMenu(m.id) }">
-                {{ m.icon ? m.icon + ' ' : '' }}{{ m.title }}
+                {{ m.title }}
               </text>
             </view>
           </view>
-          <text v-else class="sub-hint">还没有菜单，可以在「设置 → 站点管理 → 导航菜单」里加。</text>
-          <text v-if="allMenus.length" class="sub-hint">
-            不选也没关系：文章带着某个菜单绑定的标签时，本来就会出现在那个菜单下。
-          </text>
+          <text v-else class="sub-hint">栏目暂不可用，已有栏目归属会保留。</text>
 
           <!-- 置顶（仅站长） -->
           <view v-if="owner" class="pin-row">
@@ -182,9 +193,11 @@
 
       <!-- 底部动作 -->
       <view class="actions">
-        <view class="btn-draft" hover-class="btn-draft--press" :hover-stay-time="60" @click="save(false)">
-          <text class="btn-draft__text">{{ saving ? '保存中…' : '存为草稿' }}</text>
-        </view>
+        <button class="btn-draft editor-button" role="button" :tabindex="saving ? -1 : 0"
+          :aria-disabled="saving ? 'true' : 'false'" :disabled="saving" hover-class="btn-draft--press" :hover-stay-time="60"
+          @click="save(false)" @keydown.enter.prevent="save(false)" @keydown.space.prevent="save(false)">
+          <text class="btn-draft__text">{{ saving ? '保存中…' : about ? '存为本地草稿' : '存为草稿' }}</text>
+        </button>
         <view v-if="!isNew" class="btn-del" hover-class="btn-del--press" :hover-stay-time="60" @click="confirmDelete">
           <text class="btn-del__text">删除这篇文章</text>
         </view>
@@ -219,7 +232,8 @@
 
 <script>
 import api from '../../utils/request.js'
-import { getServer } from '../../utils/auth.js'
+import { getLogin, getServer } from '../../utils/auth.js'
+import { blogColumns } from '../../utils/blog.js'
 import { renderMarkdown } from '../../utils/markdown.js'
 import { charCount } from '../../utils/format.js'
 
@@ -234,7 +248,12 @@ export default {
       labelDraft:'',      // 正在输入、还没提交的自定义标签
       pinned:    false,
       state:     'open',
-      allLabels: [],
+      about:     false,
+      aboutReady: false,
+      aboutRevision: null,
+      aboutConflict: '',
+      latestAbout: null,
+      loadingLatest: false,
       allMenus:  [],
       menuIds:   [],     // 显式挂上的菜单 id
 
@@ -271,12 +290,15 @@ export default {
   },
   computed: {
     isNew() { return this.number == null },
+    publishDisabled() { return this.saving || this.loading || (this.about && (!this.aboutReady || !!this.aboutConflict)) },
+    aboutDraftKey() { return 'zblog_about_draft:' + getServer() + ':' + getLogin() },
     count() { return charCount(this.content) },
     html()  { return renderMarkdown(this.content, getServer()) },
     /** 中文阅读约 400 字/分钟，至少 1 分钟 */
     readMins() { return Math.max(1, Math.ceil(this.count / 400)) },
     statusText() {
       if (this.loading) return '加载中'
+      if (this.about) return this.aboutReady ? '博客页面' : '加载失败'
       if (this.isNew) return '新文章 · 草稿未存'
       return `#${this.number} · ${this.state === 'open' ? '已发布' : '草稿'}`
     },
@@ -292,6 +314,11 @@ export default {
   },
   async onLoad(options) {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    this.about = Boolean(options && options.about === '1')
+    if (this.about) {
+      await this.loadAbout()
+      return
+    }
 
     // 先判定角色：站长用后台接口，注册用户用「自己空间」接口
     try {
@@ -305,7 +332,6 @@ export default {
       this.number = Number(options.number)
       this.loadPost()
     }
-    this.loadLabels()
     this.loadMenus()
   },
   onReady() {
@@ -354,17 +380,36 @@ export default {
       }
     },
 
-    async loadLabels() {
+    async loadAbout() {
+      this.loading = true
       try {
-        this.allLabels = this.owner ? await api.labels() : await api.myUsedLabels()
+        const page = await api.getAboutPage()
+        this.owner = true
+        this.aboutRevision = page.updatedAt
+        this.title = page.title
+        this.content = page.body
+        this.aboutReady = true
+        const draft = uni.getStorageSync(this.aboutDraftKey)
+        if (draft && (draft.title !== this.title || draft.body !== this.content)) {
+          this.title = draft.title
+          this.content = draft.body
+          this.dirty = true
+          if (draft.updatedAt !== this.aboutRevision) {
+            this.aboutRevision = draft.updatedAt
+            this.showAboutConflict(page)
+          }
+        }
       } catch (e) {
-        this.allLabels = []   // 拿不到就只用手输，不算错误
+        if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none' })
+      } finally {
+        this.loading = false
+        this.$nextTick(() => this.measureTopbar())
       }
     },
 
     async loadMenus() {
       try {
-        this.allMenus = this.owner ? await api.listMenus() : await api.siteMenus()
+        this.allMenus = blogColumns(await api.siteMenus()).filter(column => column.id != null)
       } catch (e) {
         this.allMenus = []    // 同上，拉不到就不显示这一栏
       }
@@ -497,18 +542,6 @@ export default {
       this.dirty = true
     },
 
-    hasLabel(name) {
-      return this.labels.indexOf(name) >= 0
-    },
-
-    /** 点推荐芯片：在则移除、不在则加入。只动数组，不碰输入框 */
-    toggleLabel(name) {
-      const at = this.labels.indexOf(name)
-      if (at >= 0) this.labels.splice(at, 1)
-      else this.labels.push(name)
-      this.dirty = true
-    },
-
     // ── 菜单归属 ──────────────────────────────────────────
 
     hasMenu(id) {
@@ -525,11 +558,15 @@ export default {
     // ── 保存 ──────────────────────────────────────────────
 
     async save(publish) {
-      if (this.saving) return
+      if (this.saving || this.loading || (this.about && !this.aboutReady)) return
 
       const title = this.title.trim()
       if (!title) {
         uni.showToast({ title: '标题不能为空', icon: 'none' })
+        return
+      }
+      if (this.about) {
+        await this.saveAbout(publish, title)
         return
       }
 
@@ -565,6 +602,72 @@ export default {
       } finally {
         this.saving = false
       }
+    },
+
+    async saveAbout(publish, title) {
+      if (publish && this.aboutConflict) return
+      const body = this.content
+      const draft = { title, body, updatedAt: this.aboutRevision }
+      this.saving = true
+      try {
+        if (publish) {
+          const saved = await api.publishAboutPage(draft)
+          this.aboutRevision = saved.updatedAt
+          uni.removeStorageSync(this.aboutDraftKey)
+        } else {
+          uni.setStorageSync(this.aboutDraftKey, draft)
+        }
+        this.dirty = this.content !== body || this.title.trim() !== title
+        const message = publish ? (body.trim() ? '已发布' : '已清空正文') : '已存为本地草稿'
+        uni.showToast({ title: message, icon: 'none' })
+        if (!this.dirty && !this.aboutConflict) setTimeout(() => { if (!this.dirty) uni.navigateBack() }, 600)
+      } catch (e) {
+        if (e.statusCode === 409) {
+          this.showAboutConflict()
+          this.dirty = true
+          try {
+            uni.setStorageSync(this.aboutDraftKey, { title: this.title, body: this.content, updatedAt: this.aboutRevision })
+          } catch (err) {
+            this.aboutConflict += '无法存入本地草稿，请先保存当前正文。'
+          }
+        } else if (e.message !== '登录已失效') {
+          uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+        }
+      } finally {
+        this.saving = false
+      }
+    },
+
+    showAboutConflict(latest = null) {
+      this.latestAbout = latest
+      this.aboutConflict = '该页面已在另一处更新。请查看最新版，再决定是否继续发布当前草稿。'
+      this.preview = false
+    },
+
+    async loadLatestAbout() {
+      if (this.loadingLatest) return
+      this.loadingLatest = true
+      try {
+        this.showAboutConflict(await api.getAboutPage())
+      } catch (error) {
+        this.aboutConflict = '无法读取最新版本，请重试。' + error.message
+      } finally {
+        this.loadingLatest = false
+      }
+    },
+
+    continueAboutEditing() {
+      if (!this.latestAbout) return
+      const draft = { title: this.title, body: this.content, updatedAt: this.latestAbout.updatedAt }
+      try {
+        uni.setStorageSync(this.aboutDraftKey, draft)
+      } catch (err) {
+        uni.showToast({ title: '无法存入本地草稿，当前正文仍在编辑器中', icon: 'none' })
+      }
+      this.aboutRevision = draft.updatedAt
+      this.aboutConflict = ''
+      this.latestAbout = null
+      this.dirty = true
     },
 
     confirmDelete() {
@@ -648,6 +751,11 @@ export default {
 .topbar__title { font-size: 30rpx; font-weight: 600; color: $ink; }
 .topbar__sub   { font-size: 21rpx; color: $text-faint; margin-top: 4rpx; }
 
+.editor-button { margin: 0; font: inherit; line-height: 1.4; }
+.editor-button::after { border: 0; }
+.editor-button:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
+.editor-button[disabled] { opacity: .55; }
+
 .save-btn {
   min-width: 112rpx; height: 62rpx; border-radius: $radius-pill;
   background: $primary;
@@ -675,6 +783,12 @@ export default {
 }
 .segment__text { font-size: 25rpx; color: $text-dim; }
 .segment__text--on { color: $primary; font-weight: 600; }
+
+.about-conflict { margin-bottom: 18rpx; padding: 22rpx; border: 1rpx solid $border; border-radius: $radius-md; background: $surface; }
+.about-conflict__message, .about-conflict__title, .about-conflict__body { display: block; color: $ink; font-size: 27rpx; }
+.about-conflict__title { margin-top: 18rpx; font-weight: 600; }
+.about-conflict__body { max-height: 300rpx; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.about-conflict__button { margin-top: 12rpx; background: $surface-2; color: $primary; font-size: 26rpx; }
 
 /* ── 主体 ─────────────────────────────────────────────── */
 .state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 24rpx; }
@@ -815,8 +929,6 @@ export default {
   background: rgba(var(--c-primary-rgb, 26, 26, 26), .1);
   border-color: rgba(var(--c-primary-rgb, 26, 26, 26), .3);
 }
-.chip__dot { width: 10rpx; height: 10rpx; border-radius: 50%; background: $text-mute; }
-.chip__dot--on { background: $primary; }
 .chip__text { font-size: 24rpx; color: $text-dim; }
 .chip__text--on { color: $primary; font-weight: 600; }
 

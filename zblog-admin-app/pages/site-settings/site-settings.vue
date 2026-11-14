@@ -36,26 +36,6 @@
             </view>
           </view>
 
-          <!-- 门户外观 -->
-          <text class="group-label">门户背景</text>
-          <view class="group group--pad">
-            <view class="cover-box" hover-class="cover-box--press" :hover-stay-time="60" @click="pickBg">
-              <image v-if="appearance.bgImage" class="cover-box__img" :src="fullUrl(appearance.bgImage)" mode="aspectFill" />
-              <view v-else class="cover-box__empty"><text class="cover-box__empty-text">＋ 选择背景图</text></view>
-              <view class="cover-box__mask"><text class="cover-box__mask-text">{{ uploading ? '上传中…' : '轻触更换' }}</text></view>
-            </view>
-            <view v-if="appearance.bgImage" class="clear-row" hover-class="clear-row--press" @click="clearBg">
-              <text class="clear-row__text">清除背景图</text>
-            </view>
-            <view class="slider-row">
-              <text class="slider-row__label">压暗强度</text>
-              <slider class="slider" :value="appearance.bgDim" :min="0" :max="100" :step="5"
-                :activeColor="$ink" block-size="20" @change="appearance.bgDim = $event.detail.value" />
-              <text class="slider-row__val">{{ appearance.bgDim }}%</text>
-            </view>
-            <text class="hint">背景越亮越需要压暗，文字才看得清。没有背景图时这项不生效。</text>
-          </view>
-
           <!-- 备案 -->
           <text class="group-label">备案信息（页脚显示）</text>
           <view class="group">
@@ -82,15 +62,13 @@
 
 <script>
 import api from '../../utils/request.js'
-import { getServer } from '../../utils/auth.js'
 
 export default {
   data() {
     return {
       auth: { allowRegister: false, notice: '' },
-      appearance: { bgImage: '', bgDim: 40 },
       beian: { icp: '', police: '', policeCode: '' },
-      loading: true, saving: false, uploading: false,
+      loading: true, saving: false,
       statusBarHeight: 20, topbarH: 120,
     }
   },
@@ -105,20 +83,13 @@ export default {
         if (r && r.height) this.topbarH = Math.ceil(r.height) + 12
       }).exec()
     },
-    fullUrl(u) {
-      if (!u) return ''
-      if (/^https?:\/\//i.test(u)) return u
-      return getServer().replace(/\/$/, '') + u
-    },
-
     async load() {
       this.loading = true
       try {
-        const [a, ap, b] = await Promise.all([
-          api.getPortalAuth(), api.getPortalAppearance(), api.getBeian(),
+        const [a, b] = await Promise.all([
+          api.getPortalAuth(), api.getBeian(),
         ])
         this.auth = { allowRegister: !!a.allowRegister, notice: a.notice || '' }
-        this.appearance = { bgImage: ap.bgImage || '', bgDim: typeof ap.bgDim === 'number' ? ap.bgDim : 40 }
         this.beian = { icp: b.icp || '', police: b.police || '', policeCode: b.policeCode || '' }
       } catch (e) {
         if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
@@ -128,34 +99,12 @@ export default {
       }
     },
 
-    pickBg() {
-      if (this.uploading) return
-      uni.chooseImage({
-        count: 1, sizeType: ['compressed'],
-        success: async ({ tempFilePaths }) => {
-          const p = tempFilePaths && tempFilePaths[0]
-          if (!p) return
-          this.uploading = true
-          uni.showLoading({ title: '上传中…', mask: true })
-          try {
-            // addToAlbum:false —— 站点背景图不是相册照片，别顺手往相册里塞一条
-            const data = await api.uploadImage(p, { addToAlbum: false })
-            this.appearance.bgImage = data.url
-          } catch (e) {
-            if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
-          } finally { uni.hideLoading(); this.uploading = false }
-        },
-      })
-    },
-    clearBg() { this.appearance.bgImage = '' },
-
     async save() {
       if (this.saving) return
       this.saving = true
       try {
         await Promise.all([
           api.updatePortalAuth({ allowRegister: this.auth.allowRegister, notice: this.auth.notice }),
-          api.updatePortalAppearance({ bgImage: this.appearance.bgImage, bgDim: this.appearance.bgDim }),
           api.updateBeian({ icp: this.beian.icp, police: this.beian.police, policeCode: this.beian.policeCode }),
         ])
         uni.showToast({ title: '已保存', icon: 'none' })
@@ -193,7 +142,6 @@ export default {
 
 .group-label { display: block; font-size: 23rpx; color: $text-faint; margin: 30rpx 8rpx 12rpx; }
 .group { background: $surface; border: 1rpx solid $border; border-radius: $radius-lg; overflow: hidden; }
-.group--pad { padding: 24rpx; }
 
 .item { display: flex; flex-direction: row; align-items: center; gap: 16rpx;
   padding: 24rpx 26rpx; border-bottom: 1rpx solid $surface-2; }
@@ -207,24 +155,4 @@ export default {
 .ta { min-height: 96rpx; background: $surface-2; border-radius: $radius-sm; padding: 18rpx 22rpx; font-size: 26rpx; color: $ink; width: 100%; box-sizing: border-box; }
 .ph { color: $text-faint; }
 
-.cover-box { position: relative; width: 100%; height: 280rpx; border-radius: $radius-md; overflow: hidden; background: $avatar-empty; }
-.cover-box--press { opacity: .9; }
-.cover-box__img { width: 100%; height: 100%; }
-.cover-box__empty { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #eef2ff, #f5f3ff); }
-.cover-box__empty-text { font-size: 26rpx; color: #4a8f97; }
-.cover-box__mask { position: absolute; left: 0; right: 0; bottom: 0; padding: 12rpx 0;
-  background: rgba(0,0,0,.28); display: flex; align-items: center; justify-content: center; }
-.cover-box__mask-text { font-size: 22rpx; color: #fff; }
-
-.clear-row { margin-top: 14rpx; padding: 12rpx 0; }
-.clear-row--press { opacity: .6; }
-.clear-row__text { font-size: 23rpx; color: $danger; }
-
-.slider-row { display: flex; flex-direction: row; align-items: center; gap: 16rpx; margin-top: 20rpx; }
-.slider-row__label { font-size: 24rpx; color: $text-dim; flex-shrink: 0; }
-.slider { flex: 1; }
-.slider-row__val { font-size: 23rpx; color: $text-faint; width: 70rpx; text-align: right; }
-
-.hint { display: block; font-size: 21rpx; color: $text-faint; line-height: 1.6; margin-top: 12rpx; }
 </style>

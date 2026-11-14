@@ -60,6 +60,16 @@ public class AdminSiteController {
         return pages.listAll();
     }
 
+    @GetMapping("/pages/about")
+    public AboutPageContent getAboutPage() {
+        return pages.getAbout();
+    }
+
+    @PutMapping("/pages/about")
+    public AboutPageContent updateAboutPage(@RequestBody AboutPageContent content) {
+        return pages.saveAbout(content);
+    }
+
     @GetMapping("/pages/{id}")
     public PageDto getPage(@PathVariable Long id) {
         return pages.get(id);
