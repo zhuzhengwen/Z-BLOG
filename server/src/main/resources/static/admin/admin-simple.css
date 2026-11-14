@@ -23,8 +23,13 @@
   --accent: #0863de;
   --pv2-card: none;
   --pv2-card-hover: none;
+  --workspace-gutter: clamp(24px, 3vw, 48px);
 }
 body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+.admin-shell { width: 100%; max-width: 1440px; margin-inline: auto; }
+.topbar,
+.tabbar,
+.admin-content { padding-inline: var(--workspace-gutter); }
 .topbar { background: var(--bg); backdrop-filter: none; box-shadow: none; }
 .topbar__logo,
 .topbar__logo:hover {
@@ -63,7 +68,10 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
 .tabbar__tab.is-active,
 .tabbar__tab.is-active:hover { background: transparent; color: var(--primary); border-color: var(--primary); font-weight: 400; }
 .admin-content { background: var(--bg); }
-.container { max-width: 1120px; padding: 34px 34px 64px; }
+.admin-content > .container { max-width: none; padding: 34px 0 64px; }
+.admin-content > .builder { height: 100%; }
+.canvas-bar { flex-wrap: wrap; }
+.page-select { min-width: 0; }
 .section-title { color: var(--text); font-weight: 400; letter-spacing: normal; }
 .section-hint { color: var(--text-dim); }
 .btn { border-radius: 6px; box-shadow: none; }
@@ -99,8 +107,12 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
 .np-leaf:hover { transform: translateX(3px); }
 .np-leaf.is-active { background: var(--primary-soft); color: var(--primary); }
 .music-row__cover--note { background: var(--hover); color: var(--text); }
+@media (min-width: 1024px) {
+  .admin-shell { padding-inline: var(--workspace-gutter); }
+}
 @media (max-width: 768px) {
-  .container { padding: 24px 16px 48px; }
+  :root { --workspace-gutter: 16px; }
+  .admin-content > .container { padding-block: 24px 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .snav-leaf, .snav-node__head, .home-tile, .cell-title, .np-leaf { transition: none; }
