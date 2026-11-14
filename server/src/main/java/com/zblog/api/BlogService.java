@@ -74,7 +74,7 @@ public class BlogService {
      * @param q      关键词，匹配标题和正文；空 = 不筛
      */
     public PageResult<PostDto> listPosts(String space, String state, String labelsParam, Long menuId,
-                                         String q, int page, int perPage,
+                                         boolean excludeMoments, String q, int page, int perPage,
                                          String sort, String direction) {
         Specification<Post> spec = inSpace(space);
 
@@ -89,6 +89,9 @@ public class BlogService {
         Specification<Post> menuSpec = menuSpec(menuId);
         if (menuSpec != null) {
             spec = spec.and(menuSpec);
+        }
+        if (excludeMoments) {
+            spec = spec.and(Specification.not(PostSpecs.inLabelColumn("think")));
         }
         if (StringUtils.hasText(q)) {
             spec = spec.and(PostSpecs.textMatches(q.trim()));

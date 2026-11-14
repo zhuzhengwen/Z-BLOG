@@ -103,9 +103,9 @@ class ZApi {
    * 既能直接 map 渲染，也能问「还有没有下一页」。
    */
   async getPosts({ page = 1, perPage = 10, label = null, menu = null,
-                   state = 'open', q = null } = {}) {
+                   state = 'open', q = null, excludeMoments = null } = {}) {
     const data = await this._get('/api/posts', {
-      u: this.space, state, label, menu, q,
+      u: this.space, state, label, menu, q, excludeMoments,
       page, perPage, sort: 'created', direction: 'desc',
     });
 
@@ -118,10 +118,10 @@ class ZApi {
   }
 
   /** 符合条件的文章【总数】，用于「共 N 篇」。只取 1 条，要的是 total */
-  async getTotalCount(label = null, menu = null) {
+  async getTotalCount(label = null, menu = null, excludeMoments = null) {
     try {
       const data = await this._get('/api/posts', {
-        u: this.space, state: 'open', label, menu, page: 1, perPage: 1,
+        u: this.space, state: 'open', label, menu, excludeMoments, page: 1, perPage: 1,
       });
       return data.total || 0;
     } catch (e) {

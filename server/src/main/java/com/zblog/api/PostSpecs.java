@@ -3,7 +3,10 @@ package com.zblog.api;
 import com.zblog.domain.Label;
 import com.zblog.domain.Menu;
 import com.zblog.domain.Post;
+import java.util.function.BiFunction;
+import javax.persistence.criteria.CriteriaBuilder;
 import javax.persistence.criteria.Join;
+import javax.persistence.criteria.Predicate;
 import javax.persistence.criteria.Root;
 import javax.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
@@ -46,26 +49,27 @@ public final class PostSpecs {
      * kind='link' 的菜单不绑标签，只认显式归属。
      */
     public static Specification<Post> inMenu(Menu menu) {
+        Specification<Post> assigned = assignedToMenu((menus, cb) -> cb.equal(menus.get("id"), menu.getId()));
+        if ("label".equals(menu.getKind()) && StringUtils.hasText(menu.getTarget())) {
+            return assigned.or(hasLabel(menu.getTarget()));
+        }
+        return assigned;
+    }
+
+    public static Specification<Post> inLabelColumn(String target) {
+        return assignedToMenu((menus, cb) -> cb.and(
+                cb.equal(menus.get("kind"), "label"), cb.equal(menus.get("target"), target)))
+                .or(hasLabel(target));
+    }
+
+    private static Specification<Post> assignedToMenu(BiFunction<Join<Post, Menu>, CriteriaBuilder, Predicate> match) {
         return (root, query, cb) -> {
-            Subquery<Integer> byMenu = query.subquery(Integer.class);
-            Root<Post> sub = byMenu.from(Post.class);
+            Subquery<Integer> sq = query.subquery(Integer.class);
+            Root<Post> sub = sq.from(Post.class);
             Join<Post, Menu> menus = sub.join("menus");
-            byMenu.select(cb.literal(1))
-                    .where(cb.equal(sub.get("id"), root.get("id")),
-                           cb.equal(menus.get("id"), menu.getId()));
-
-            if (!"label".equals(menu.getKind()) || !StringUtils.hasText(menu.getTarget())) {
-                return cb.exists(byMenu);
-            }
-
-            Subquery<Integer> byLabel = query.subquery(Integer.class);
-            Root<Post> sub2 = byLabel.from(Post.class);
-            Join<Post, Label> labels = sub2.join("labels");
-            byLabel.select(cb.literal(1))
-                    .where(cb.equal(sub2.get("id"), root.get("id")),
-                           cb.equal(labels.get("name"), menu.getTarget()));
-
-            return cb.or(cb.exists(byMenu), cb.exists(byLabel));
+            sq.select(cb.literal(1))
+                    .where(cb.equal(sub.get("id"), root.get("id")), match.apply(menus, cb));
+            return cb.exists(sq);
         };
     }
 

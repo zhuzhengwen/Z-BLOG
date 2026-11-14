@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>墨语后台</title>
+  <title>管理后台</title>
   <meta name="theme-color" content="#18181b">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%2318181b'/%3E%3Ctext%20x='16'%20y='23'%20font-size='19'%20font-weight='700'%20text-anchor='middle'%20fill='white'%20font-family='Georgia,serif'%3EZ%3C/text%3E%3C/svg%3E">
   <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
        写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
   <link rel="stylesheet" href="/admin/admin.css?v=20260919a">
-  <link rel="stylesheet" href="/admin/admin-simple.css?v=20261114i">
+  <link rel="stylesheet" href="/admin/admin-simple.css?v=20261114j">
   <link rel="stylesheet" href="../css/vendor/hljs-github-dark.min.css">
 </head>
 <body>
@@ -73,9 +73,16 @@
       <nav class="nav-panel" id="nav-panel" aria-label="后台导航（手机）"></nav>
 
       <!-- 多标签页：打开过的页面留在这里，切换不用回菜单找 -->
-      <div class="tabbar" id="tabbar"></div>
+      <nav class="tabbar" id="tabbar" aria-label="打开的页面" hidden></nav>
+      <div class="tab-context" id="tab-context" hidden>
+        <button id="tab-context-close" type="button">关闭页签</button>
+      </div>
 
     <div class="admin-content">
+
+  <main id="empty-view" class="container" hidden>
+    <p class="admin-empty">从菜单打开页面</p>
+  </main>
 
   <!-- 列表 -->
   <main id="list-view" class="container" hidden>
@@ -133,7 +140,7 @@
       <div class="meta-item meta-item--grow">
         <label class="meta-label" for="post-labels">标签</label>
         <input class="meta-input" type="text" id="post-labels" placeholder="例如：随笔，摄影" aria-describedby="post-label-hint">
-        <p class="field-hint" id="post-label-hint">手动填写标签，用逗号分隔。保存时会自动创建新标签。</p>
+        <p class="field-hint" id="post-label-hint">用逗号分隔多个标签。</p>
       </div>
       <!-- 置顶是站点级的：前台列表全站按它排序，所以只对站长显示。
            服务端也不认注册用户传来的这个字段，见 AdminService#apply -->
@@ -195,10 +202,6 @@
     <div class="toolbar">
       <div class="toolbar__text">
         <h2 class="section-title">用户</h2>
-        <p class="section-hint">
-          门户上注册的账号先落成「待审核」，批准之后才能登录。
-          批准的用户只能管自己空间里的内容，碰不到站点配置。
-        </p>
       </div>
       <div class="search-box search-box--fixed">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -243,7 +246,6 @@
     <div class="toolbar">
       <div class="toolbar__text">
         <h2 class="section-title">相册</h2>
-        <p class="section-hint">直接上传图片到相册，不必先写文章。支持拖拽或多选。</p>
       </div>
       <select class="meta-input meta-input--auto" id="album-filter">
         <option value="">全部相册</option>
@@ -261,10 +263,6 @@
     <div class="toolbar">
       <div class="toolbar__text">
         <h2 class="section-title">登录与注册</h2>
-        <p class="section-hint">
-          门户顶栏那个「登录」按钮的行为。账号是全站的，所以这项设置放在站点层，
-          不挂在某个应用底下。
-        </p>
       </div>
     </div>
 
@@ -274,15 +272,14 @@
         <label class="meta-label" for="auth-allow-register">开放注册</label>
       </div>
       <p class="field-hint">
-        关掉之后登录框里不再有注册入口，后端也会直接拒收注册请求 ——
-        藏起来的入口挡不住有心人。此时账号只能由你在「用户」里创建。
+        关闭后可在「用户」里创建账号。
       </p>
 
       <div class="meta-item">
         <label class="meta-label" for="auth-notice">注册页提示语</label>
         <textarea class="meta-input meta-input--area" id="auth-notice" rows="3"
                   placeholder="例如：审核一般一个工作日内完成"></textarea>
-        <p class="field-hint">显示在注册表单里。留空则用默认的那句「注册后需要站长审核通过才能登录」。</p>
+        <p class="field-hint">留空时显示默认的审核提示。</p>
       </div>
 
       <div class="form-actions">
@@ -295,10 +292,7 @@
     <div class="toolbar">
       <div class="toolbar__text">
         <h2 class="section-title">备案信息</h2>
-        <p class="section-hint">
-          填了就显示在前台每一页的页脚（门户、博客、照片墙），并按备案要求
-          链到对应的查询页；留空则那一条不显示。
-        </p>
+        <p class="section-hint">备案信息显示在网站页脚，留空可隐藏。</p>
       </div>
     </div>
 
@@ -319,8 +313,7 @@
         <label class="meta-label" for="beian-police-code">公安备案编号</label>
         <input class="meta-input" type="text" id="beian-police-code" placeholder="例如：33010402000001">
         <p class="field-hint">
-          上面那串号里的【纯数字】部分，用来拼查询链接。粘贴时带上汉字也没关系，
-          保存时会自动只留数字。不填的话公安那条只能链到首页。
+          填写公安备案号中的数字，用于生成查询链接。
         </p>
       </div>
 
@@ -338,7 +331,6 @@
     <div class="toolbar">
       <div class="toolbar__text">
         <h2 class="section-title">我的资料</h2>
-        <p class="section-hint">头像和昵称会显示在你的文章署名和评论上。</p>
       </div>
     </div>
 
@@ -419,6 +411,6 @@
 <script src="../js/vendor/purify.min.js"></script>
 <script src="/js/icons.js?v=20260829e"></script>
 <script src="/js/blog-columns.js?v=20261114h"></script>
-<script src="/admin/admin.js?v=20261114i"></script>
+<script src="/admin/admin.js?v=20261114j"></script>
 </body>
 </html>

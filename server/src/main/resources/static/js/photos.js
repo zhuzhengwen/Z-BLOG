@@ -63,15 +63,14 @@ async function loadSiteConfig() {
   if (!CONFIG.apiBase) return fallback();
 
   try {
-    const res = await fetch(CONFIG.apiBase.replace(/\/$/, '') + '/api/site/config');
+    const query = CONFIG.space ? '?u=' + encodeURIComponent(CONFIG.space) : '';
+    const res = await fetch(CONFIG.apiBase.replace(/\/$/, '') + '/api/site/config' + query);
     if (!res.ok) return fallback();
     const data = await res.json();
 
     // 空间同步
-    if (!CONFIG.space && data && data.space) {
-      CONFIG.space = data.space;
-      api.space = data.space;
-    }
+    CONFIG.space = api.space = data.space || CONFIG.space;
+    document.title = data.profile?.name?.trim() || data.profile?.login || '相册';
 
     window.ZBeian.render('footerBeian', (data && data.beian) || CONFIG.beian);
   } catch (e) {

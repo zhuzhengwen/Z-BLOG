@@ -2,10 +2,12 @@ package com.zblog.api;
 
 import com.zblog.domain.Comment;
 import com.zblog.domain.Label;
+import com.zblog.domain.Menu;
 import com.zblog.domain.Post;
 import com.zblog.domain.User;
 import com.zblog.repo.CommentRepository;
 import com.zblog.repo.LabelRepository;
+import com.zblog.repo.MenuRepository;
 import com.zblog.repo.PostRepository;
 import com.zblog.repo.SettingRepository;
 import com.zblog.repo.UserRepository;
@@ -21,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -42,6 +45,7 @@ class PostControllerTest {
     @Autowired MockMvc mvc;
     @Autowired PostRepository posts;
     @Autowired LabelRepository labels;
+    @Autowired MenuRepository menus;
     @Autowired UserRepository users;
     @Autowired CommentRepository comments;
     @Autowired SettingRepository settings;
@@ -134,6 +138,38 @@ class PostControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(4))
                 .andExpect(jsonPath("$.hasNext").value(false));
+    }
+
+    @Test
+    @DisplayName("文章列表在分页前排除栏目和旧标签中的动态")
+    void excludesMomentsBeforePaging() throws Exception {
+        Menu moments = new Menu();
+        moments.setTitle("动态");
+        moments.setTarget("think");
+        menus.save(moments);
+        User owner = users.findByLogin("zhuzhengwen").get();
+        Instant recent = Instant.parse("2025-01-01T00:00:00Z");
+        Post assigned = newPost(301, "动态栏目", "", owner, recent);
+        assigned.setMenus(Collections.singleton(moments));
+        posts.save(assigned);
+        newPost(302, "旧思考标签", "", owner, recent.plusSeconds(1), newLabel("think", "64748b"));
+        newPost(303, "普通文章", "", owner, recent.plusSeconds(2));
+
+        mvc.perform(get("/api/posts").param("u", owner.getLogin())
+                        .param("excludeMoments", "true").param("perPage", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(14))
+                .andExpect(jsonPath("$.hasNext").value(true))
+                .andExpect(jsonPath("$.items[0].number").value(303))
+                .andExpect(jsonPath("$.items[1].number").value(99))
+                .andExpect(jsonPath("$.items[2].number").value(12));
+
+        mvc.perform(get("/api/posts").param("u", owner.getLogin())
+                        .param("menu", moments.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[0].number").value(302))
+                .andExpect(jsonPath("$.items[1].number").value(301));
     }
 
     @Test

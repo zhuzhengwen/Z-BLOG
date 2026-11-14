@@ -47,6 +47,7 @@ public class PostController {
      * u      看谁的空间，不传就是全站
      * label  逗号分隔，多个表示「同时含有」
      * menu   按栏目菜单筛
+     * excludeMoments  排除动态栏目
      * q      关键词，匹配标题和正文
      */
     @GetMapping("/posts")
@@ -55,6 +56,7 @@ public class PostController {
             @RequestParam(defaultValue = "open") String state,
             @RequestParam(required = false) String label,
             @RequestParam(required = false) Long menu,
+            @RequestParam(defaultValue = "false") boolean excludeMoments,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "30") int perPage,
@@ -64,7 +66,7 @@ public class PostController {
         int p = Math.max(1, page);
         int pp = Math.min(MAX_PER_PAGE, Math.max(1, perPage));
 
-        PageResult<PostDto> result = service.listPosts(space, state, label, menu, q, p, pp, sort, direction);
+        PageResult<PostDto> result = service.listPosts(space, state, label, menu, excludeMoments, q, p, pp, sort, direction);
 
         Map<String, Object> body = new HashMap<String, Object>();
         body.put("items", result.getItems());

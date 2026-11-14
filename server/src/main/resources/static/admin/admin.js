@@ -136,6 +136,7 @@ function bounceToPortal() {
 }
 
 const VIEWS = ['list', 'edit', 'photos', 'users', 'portalauth', 'beian', 'account'];
+const EDITOR_TAB = 'post-editor';
 
 const VIEW_LOADERS = {
   list: loadPosts,
@@ -166,6 +167,8 @@ function postsLeaf() {
 let activeLeaf = null;
 
 function showView(name) {
+  if (name !== 'edit' && !$('edit-view').hidden) saveEditorDraft();
+  $('empty-view').hidden = Boolean(name);
   VIEWS.forEach((v) => { $(v + '-view').hidden = v !== name; });
 
   const load = VIEW_LOADERS[name];
@@ -182,9 +185,13 @@ function showView(name) {
 let leafIndex = {};
 
 function highlightLeaf() {
+  const selectedLeaf = activeLeaf === EDITOR_TAB ? postsLeaf() : activeLeaf;
   // 左侧菜单树和手机面板里同一个 leaf 的按钮一起点亮
   document.querySelectorAll('#sidenav-menu [data-leaf], #nav-panel [data-leaf]').forEach((el) => {
-    el.classList.toggle('is-active', el.dataset.leaf === activeLeaf);
+    const selected = el.dataset.leaf === selectedLeaf;
+    el.classList.toggle('is-active', selected);
+    if (selected) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
   });
   // 分组入口跟着高亮：收起时也看得出当前在哪个应用/站点里
   document.querySelectorAll('#sidenav-menu .snav-node, #nav-panel .np-group').forEach((g) => {
@@ -194,6 +201,7 @@ function highlightLeaf() {
 
 /** 菜单和标签页共用的导航入口 */
 function navTo(leafKey, view) {
+  if (activeLeaf !== leafKey) editorLoadVersion++;
   activeLeaf = leafKey;
   highlightLeaf();
   openTab(leafKey);
@@ -214,7 +222,7 @@ function renderCrumb() {
 
   el.innerHTML = parts.map((p, i) =>
     `<span class="crumb__item${i === parts.length - 1 ? ' is-current' : ''}">${escapeHtml(p)}</span>`
-  ).join('<span class="crumb__sep" aria-hidden="true">›</span>');
+  ).join('<span class="crumb__sep" aria-hidden="true">/</span>');
 }
 
 // ── 多标签页 ──────────────────────────────────────────────
@@ -222,6 +230,8 @@ function renderCrumb() {
 // 打开过的页面留在顶部，文章管理是默认页。
 
 let openTabs = [];
+const tabContext = $('tab-context');
+const closeTabButton = $('tab-context-close');
 
 function openTab(leafKey) {
   if (!leafKey) return;
@@ -229,18 +239,27 @@ function openTab(leafKey) {
   renderTabs();
 }
 
-function closeTab(leafKey) {
-  const firstTab = postsLeaf();
-  if (leafKey === firstTab) return;
-
+function closeTab(leafKey, nextLeaf = null) {
   const i = openTabs.indexOf(leafKey);
   if (i < 0) return;
+  if (leafKey === EDITOR_TAB) {
+    if (saving) { toast('文章正在保存'); return; }
+    saveEditorDraft();
+    editorLoadVersion++;
+  }
   openTabs.splice(i, 1);
 
   // 关的是当前页时落到左边那个 —— 关标签的人多半想回到刚才来的地方
   if (activeLeaf === leafKey) {
-    const fallback = openTabs[Math.max(0, i - 1)] || firstTab;
-    goToLeaf(fallback);
+    const fallback = nextLeaf || openTabs[Math.max(0, i - 1)];
+    if (fallback) goToLeaf(fallback);
+    else {
+      activeLeaf = null;
+      highlightLeaf();
+      renderCrumb();
+      renderTabs();
+      showView(null);
+    }
   } else {
     renderTabs();
   }
@@ -256,16 +275,17 @@ function goToLeaf(leafKey) {
 function renderTabs() {
   const bar = $('tabbar');
   if (!bar) return;
+  tabContext.hidden = true;
+  bar.hidden = openTabs.length === 0;
 
   bar.innerHTML = openTabs.map((key) => {
     const entry = leafIndex[key];
     if (!entry) return '';
-    const active = key === activeLeaf ? ' is-active' : '';
-    const close = key === postsLeaf()
-      ? ''
-      : `<span class="tabbar__close" data-close="${escapeHtml(key)}" role="button" aria-label="关闭">×</span>`;
-    return `<button class="tabbar__tab${active}" type="button" data-tab="${escapeHtml(key)}">` +
-           `<span>${escapeHtml(entry.title)}</span>${close}</button>`;
+    const active = key === activeLeaf;
+    return `<div class="tabbar__tab${active ? ' is-active' : ''}" data-tab="${escapeHtml(key)}">
+      <button class="tabbar__label" type="button"${active ? ' aria-current="page"' : ''}>${escapeHtml(entry.title)}</button>
+      <button class="tabbar__close" type="button" data-close="${escapeHtml(key)}" aria-label="关闭 ${escapeHtml(entry.title)}">×</button>
+    </div>`;
   }).join('');
 
   // 切过去的标签可能在可视区外，滚过去
@@ -276,14 +296,48 @@ function renderTabs() {
 $('tabbar').addEventListener('click', (e) => {
   const close = e.target.closest('[data-close]');
   if (close) {
-    // 关闭按钮在标签内部，不拦住冒泡就会先关再切回来
-    e.stopPropagation();
     closeTab(close.dataset.close);
+    focusActiveTab();
     return;
   }
   const tab = e.target.closest('[data-tab]');
   if (tab) goToLeaf(tab.dataset.tab);
 });
+
+$('tabbar').addEventListener('contextmenu', (event) => {
+  const tab = event.target.closest('[data-tab]');
+  if (!tab) return;
+  event.preventDefault();
+  tabContext.dataset.tab = tab.dataset.tab;
+  tabContext.hidden = false;
+  const bounds = tab.getBoundingClientRect();
+  tabContext.style.left = Math.max(4, Math.min(event.clientX || bounds.left, innerWidth - tabContext.offsetWidth - 4)) + 'px';
+  tabContext.style.top = Math.max(4, Math.min(event.clientY || bounds.bottom, innerHeight - tabContext.offsetHeight - 4)) + 'px';
+  closeTabButton.focus({ preventScroll: true });
+});
+
+closeTabButton.addEventListener('click', () => {
+  tabContext.hidden = true;
+  closeTab(tabContext.dataset.tab);
+  focusActiveTab();
+});
+
+function focusActiveTab() {
+  const tab = $('tabbar').querySelector('[aria-current="page"]');
+  (tab || (isMobile() ? $('nav-toggle') : $('sidenav-menu').querySelector('button')))?.focus();
+}
+
+document.addEventListener('pointerdown', (event) => {
+  if (!tabContext.contains(event.target)) tabContext.hidden = true;
+});
+tabContext.addEventListener('focusout', () => { tabContext.hidden = true; });
+tabContext.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  tabContext.hidden = true;
+  focusActiveTab();
+});
+window.addEventListener('resize', () => { tabContext.hidden = true; });
 
 // ── 手机端菜单面板 ───────────────────────────────────────
 //
@@ -389,7 +443,7 @@ function leafEntry(key, title, opts) {
 }
 
 function renderNav() {
-  leafIndex = {};
+  leafIndex = { [EDITOR_TAB]: { title: '编辑文章', view: 'edit', crumbs: ['博客', '编辑文章'] } };
   const model = navModel();
   renderSidenav(model);
   renderNavPanel(model);
@@ -415,23 +469,17 @@ function renderSidenav(model) {
 }
 
 function snavLeafHtml(leaf) {
-  const icon = leaf.icon
-    ? `<span class="snav-leaf__icon">${window.ZIcons.render(leaf.icon, 16)}</span>`
-    : '<span class="snav-leaf__icon snav-leaf__icon--dot"></span>';
-  return `<button class="snav-leaf"${leafAttrs(leaf)} title="${escapeHtml(leaf.title)}">` +
-           icon +
+  return `<button class="snav-leaf" type="button"${leafAttrs(leaf)}>` +
            `<span class="snav-leaf__body"><span class="snav-leaf__text">${escapeHtml(leaf.title)}</span></span>` +
            leafBadge(leaf) +
          `</button>`;
 }
 
 function snavNodeHtml(group) {
-  const chip = `<span class="snav-leaf__icon">${window.ZIcons.render(group.icon, 16)}</span>`;
   const badge = group.badge ? '<span class="tab__badge js-pending-badge" hidden></span>' : '';
   const collapsed = navCollapsed[group.key] ? ' is-collapsed' : '';
   return `<div class="snav-node${collapsed}" data-group="${escapeHtml(group.key)}">` +
-           `<button class="snav-node__head" type="button" data-toggle-group="${escapeHtml(group.key)}">` +
-             chip +
+           `<button class="snav-node__head" type="button" data-toggle-group="${escapeHtml(group.key)}" aria-expanded="${!collapsed}">` +
              `<span class="snav-node__body"><span class="snav-node__title">${escapeHtml(group.title)}</span></span>` +
              badge +
              `<span class="snav-node__chevron" aria-hidden="true"></span>` +
@@ -486,6 +534,7 @@ function onNavActivate(e) {
     const node = head.closest('.snav-node');
     const nowCollapsed = !node.classList.contains('is-collapsed');
     node.classList.toggle('is-collapsed', nowCollapsed);
+    head.setAttribute('aria-expanded', String(!nowCollapsed));
     navCollapsed[key] = nowCollapsed;
     return;
   }
@@ -499,14 +548,6 @@ function onNavActivate(e) {
 $('sidenav-menu').addEventListener('click', onNavActivate);
 $('nav-panel').addEventListener('click', onNavActivate);
 
-function showList() {
-  showView('list');
-}
-
-function showEditor() {
-  showView('edit');
-}
-
 // ── 顶栏用户菜单 ──────────────────────────────────────────
 
 /**
@@ -517,8 +558,9 @@ function showEditor() {
  */
 function renderUser(me) {
   if (!me) return;
-  const name = me.name || me.login || '';
+  const name = me.name?.trim() || me.login || '管理后台';
   $('usermenu-name').textContent = name;
+  document.title = name;
 
   // 角色徽标：站长用主色软底，注册用户用中性灰
   const role = $('usermenu-role');
@@ -701,7 +743,7 @@ $('search-input').addEventListener('input', (e) => {
 $('prev-page').addEventListener('click', () => { state.page--; loadPosts(); });
 $('next-page').addEventListener('click', () => { state.page++; loadPosts(); });
 $('new-btn').addEventListener('click', () => openEditor(null));
-$('back-btn').addEventListener('click', showList);
+$('back-btn').addEventListener('click', () => closeTab(EDITOR_TAB, postsLeaf()));
 
 // ── 编辑器 ────────────────────────────────────────────────
 
@@ -727,14 +769,18 @@ function snapshotEditor() {
 let draftTimer = null;
 function queueDraftSave() {
   clearTimeout(draftTimer);
-  draftTimer = setTimeout(() => {
-    if ($('edit-view').hidden) return;
-    const snap = snapshotEditor();
-    if (!snap.title && !snap.body && !snap.labels) return;   // 空编辑器不留垃圾
-    try {
-      localStorage.setItem(draftKey(state.editing), JSON.stringify(snap));
-    } catch (e) { /* 存储满/隐私模式，忽略 */ }
-  }, 600);
+  draftTimer = setTimeout(saveEditorDraft, 600);
+}
+
+function saveEditorDraft() {
+  if (draftTimer === null) return;
+  clearTimeout(draftTimer);
+  draftTimer = null;
+  const snap = snapshotEditor();
+  if (!snap.title && !snap.body && !snap.labels) return;
+  try {
+    localStorage.setItem(draftKey(state.editing), JSON.stringify(snap));
+  } catch (e) { /* 存储满或隐私模式。 */ }
 }
 
 function clearDraft(number) {
@@ -769,46 +815,42 @@ function restoreDraftIfAny() {
   return true;
 }
 
+let editorLoadVersion = 0;
+
 async function openEditor(number) {
-  state.editing = number;
-
-  $('post-title').value = '';
-  $('post-body').value = '';
-  $('post-labels').value = '';
-  $('post-pinned').checked = false;
-  $('post-sync-photos').checked = false;  // 默认不同步到相册：配图默认不进相册墙
-  $('upload-status').textContent = '';
-
-  let menuIds = [];
-
-  if (number == null) {
-    $('edit-badge').textContent = '新建文章';
-  } else {
-    $('edit-badge').textContent = '加载中…';
-    try {
-      const p = await contentApi('/posts/' + number);
-      $('post-title').value = p.title;
-      $('post-body').value = p.body;
-      $('post-labels').value = p.labels.join(', ');
-      $('post-pinned').checked = p.pinned;
-      $('post-sync-photos').checked = p.syncPhotos !== false;
-      menuIds = p.menus || [];
-      // 只显示编号。原来这里还有个「本地 / 来自 GitHub」的来源徽章，
-      // 内容不再有第二个来源之后，它恒等于「本地」，没有任何信息量。
-      $('edit-badge').textContent = `#${p.number}`;
-    } catch (e) {
-      toast(e.message, true);
-      return;
-    }
+  if (saving) { toast('文章正在保存'); return; }
+  const version = ++editorLoadVersion;
+  const from = activeLeaf;
+  const menuRequest = request('/api/site/menus').catch(() => null);
+  let post;
+  try {
+    post = number == null ? null : await contentApi('/posts/' + number);
+  } catch (e) {
+    if (version === editorLoadVersion && from === activeLeaf) toast(e.message, true);
+    return;
   }
+  const menus = await menuRequest;
+  if (version !== editorLoadVersion || from !== activeLeaf || saving) return;
+
+  saveEditorDraft();
+  state.editing = number;
+  $('post-title').value = post?.title || '';
+  $('post-body').value = post?.body || '';
+  $('post-labels').value = post ? post.labels.join(', ') : '';
+  $('post-pinned').checked = Boolean(post?.pinned);
+  $('post-sync-photos').checked = Boolean(post && post.syncPhotos !== false);
+  $('upload-status').textContent = '';
+  $('edit-badge').textContent = post ? `#${post.number}` : '新建文章';
 
   // 必须排在恢复草稿之前：草稿比对要读菜单的当前勾选状态
-  await loadMenuPicks(menuIds);
+  renderMenuPicks(menus, post?.menus || []);
 
   if (restoreDraftIfAny()) toast('已恢复未保存的本地草稿');
 
   renderPreview();
-  showEditor();
+  const title = post ? '编辑文章' : '新建文章';
+  leafIndex[EDITOR_TAB] = { title, view: 'edit', crumbs: ['博客', title] };
+  goToLeaf(EDITOR_TAB);
   $('post-title').focus();
 }
 
@@ -816,25 +858,24 @@ async function openEditor(number) {
 
 let otherMenuIds = [];
 
-async function loadMenuPicks(selected) {
+function renderMenuPicks(apiMenus, selected) {
   const wrap = $('menu-picks');
   otherMenuIds = [...selected];
-  try {
-    const apiMenus = await request('/api/site/menus');
-    const columns = blogColumnMenus(apiMenus).filter(column => column.id != null);
-    const ids = new Set(columns.map(column => column.id));
-    otherMenuIds = selected.filter(id => !ids.has(id));
-    wrap.innerHTML = columns.map(column => `
-      <label class="menu-pick" data-id="${column.id}">
-        <input type="checkbox">
-        <span class="menu-pick__mark" aria-hidden="true"></span>
-        <span>${column.title}</span>
-      </label>`).join('');
-    if (!columns.length) wrap.textContent = '栏目暂不可用，已有栏目归属会保留。';
-    checkMenuPicks(selected);
-  } catch (e) {
+  if (!apiMenus) {
     wrap.innerHTML = '<p class="field-hint">栏目加载失败，已有栏目归属会保留。</p>';
+    return;
   }
+  const columns = blogColumnMenus(apiMenus).filter(column => column.id != null);
+  const ids = new Set(columns.map(column => column.id));
+  otherMenuIds = selected.filter(id => !ids.has(id));
+  wrap.innerHTML = columns.map(column => `
+    <label class="menu-pick" data-id="${column.id}">
+      <input type="checkbox">
+      <span class="menu-pick__mark" aria-hidden="true"></span>
+      <span>${column.title}</span>
+    </label>`).join('');
+  if (!columns.length) wrap.textContent = '栏目暂不可用，已有栏目归属会保留。';
+  checkMenuPicks(selected);
 }
 
 function selectedMenuIds() {
@@ -902,11 +943,15 @@ async function save(publish) {
       body: JSON.stringify(payload),
     });
     clearTimeout(draftTimer);
+    draftTimer = null;
     if (isNew) clearDraft(null);
     clearDraft(saved.number);
     state.editing = saved.number;
     toast(publish ? '已发布' : '已存为草稿');
-    showList();
+    saving = false;
+    const listWasVisible = activeLeaf === postsLeaf();
+    closeTab(EDITOR_TAB, postsLeaf());
+    if (listWasVisible) loadPosts();
   } catch (e) {
     toast(e.message, true);
   } finally {

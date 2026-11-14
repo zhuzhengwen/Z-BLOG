@@ -267,6 +267,7 @@ class App {
 
   // ── 路由 ───────────────────────────────────────────────
   _route() {
+    document.title = this._siteTitle();
     const hash = location.hash || '#/';
     const [requestedPath, query] = hash.slice(1).split('?');
     const path = LEGACY_BLOG_ROUTES.get(requestedPath) || requestedPath;
@@ -346,7 +347,6 @@ class App {
       });
 
       if (!content.isConnected) return;
-      document.title = slug === 'home' ? this._siteTitle() : `${page.title} - ${this._siteTitle()}`;
       content.innerHTML = html || (slug === 'about' ? renderEmpty() : renderEmpty('这个页面还没有任何区块'));
     } catch (e) {
       if (content.isConnected) content.innerHTML = renderEmpty('加载失败：' + escapeHtml(e.message));
@@ -484,7 +484,6 @@ class App {
           ${bio ? `<p>${escapeHtml(bio)}</p>` : ''}
         </div>`
       : '';
-    document.title = name ? `${name} - ${this._siteTitle()}` : this._siteTitle();
     main.innerHTML = `
       ${intro}
       <div class="section-header${name ? '' : ' section-header--visually-hidden'}">
@@ -502,15 +501,16 @@ class App {
       // 分类改用菜单 id 查（覆盖「显式挂在该菜单」和「带该菜单绑定的标签」两种）；
       // 拿不到菜单 id 时退回老的按标签筛，静态站走的就是这条路径。
       const menu = category ? this._menuIdFor(category) : null;
+      const excludeMoments = !category && !this.activeTag ? true : null;
       let label = menu ? null : (category || null);
       if (this.activeTag) label = label ? `${label},${this.activeTag}` : this.activeTag;
 
       // 列表响应里本来就带着 total（挂在数组的 _total 上），再单独发一个
       // perPage=1 的计数请求纯属重复；拿不到才退回去问一次。
-      const issues = await this.api.getPosts({ page, perPage: CONFIG.postsPerPage, label, menu });
+      const issues = await this.api.getPosts({ page, perPage: CONFIG.postsPerPage, label, menu, excludeMoments });
       const totalCount = issues._total != null
         ? issues._total
-        : await this.api.getTotalCount(label, menu);
+        : await this.api.getTotalCount(label, menu, excludeMoments);
       if (!listEl.isConnected) return;
       // 优先用接口给的 hasNext，缺失时才退回按长度估算
       this.lastHasNext = issues._hasNextPage !== undefined
@@ -537,7 +537,6 @@ class App {
   // ── 动态时间线 ─────────────────────────────────────────
   async _showTimeline() {
     const column = BLOG_COLUMNS.find(item => item.target === 'think');
-    document.title = `${column.title} - ${this._siteTitle()}`;
     const cat   = this.categories.find(c => c.label === 'think');
     const color = cat ? cat.color : '#d73a49';
     const main  = document.getElementById('main');
@@ -641,7 +640,6 @@ class App {
   // ── 照片墙 ───────────────────────────────────────────
   async _showPhotos() {
     document.documentElement.removeAttribute('data-view');
-    document.title = `相册 - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
@@ -830,7 +828,6 @@ class App {
   }
 
   async _showTags() {
-    document.title = `标签 - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header"><h1 class="section-header__title">标签</h1></div>
@@ -853,7 +850,6 @@ class App {
   //
   // 优先展示空间主人的个人资料，兼容旧的搭建页和 about 文章。
   async _routeAbout() {
-    document.title = `关于我 - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = '<p class="blog-loading" role="status">正在加载…</p>';
     const loading = main.firstElementChild;
@@ -890,7 +886,6 @@ class App {
         <h1 class="section-header__title">关于我</h1>
       </div>
       <div id="postContent">${renderProfileAbout(profile)}</div>`;
-    document.title = `关于 ${profile.name || profile.login} - ${this._siteTitle()}`;
   }
 
   // ── 关于我（独立页面版式，非文章详情）────────────────────
@@ -914,7 +909,6 @@ class App {
       if (typeof hljs !== 'undefined') {
         document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
       }
-      document.title = `关于我 - ${this._siteTitle()}`;
     } catch (e) {
       if (content.isConnected) content.innerHTML = `<div class="error-msg">${escapeHtml(e.message)}</div>`;
     }
@@ -940,7 +934,6 @@ class App {
         document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
       }
       // 更新页面标题
-      document.title = `${issue.title} - ${this._siteTitle()}`;
 
       // 点赞人 + 评论：两条独立请求并行拉，谁失败谁自己降级，不影响正文
       this.api.getLikers(number).then(list => {
@@ -1068,7 +1061,6 @@ class App {
     if (!query) { navHash('#/'); return; }
     document.documentElement.removeAttribute('data-view');
     document.documentElement.setAttribute('data-feed', '');
-    document.title = `搜索：${query} - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
