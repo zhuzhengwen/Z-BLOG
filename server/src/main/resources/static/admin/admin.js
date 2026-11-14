@@ -135,68 +135,27 @@ function bounceToPortal() {
   location.replace('/blog.html?next=' + encodeURIComponent(location.pathname + location.hash));
 }
 
-/**
- * 后台的两层导航。
- *
- * 第一层是首页：一个应用一个图标，外加不属于任何应用的「站点」条目。
- * 第二层是某个应用内部：顶栏换成返回键 + 应用名 + 【这个应用自己的】功能页签。
- *
- * 以前是把「页面/文章/菜单/标签/相册」全平铺在顶栏上 —— 那其实是博客
- * 一个应用的内部结构，站长一旦多建几个应用，顶栏就变成一锅粥，
- * 而且完全看不出哪一栏属于哪个应用。
- *
- * 每个应用有哪些功能页由 js/modules.js 的 adminTabs 说了算，
- * 和门户共用同一份定义，这里不写死任何模块名。
- */
-const VIEWS = ['home', 'apps', 'appcats', 'blank', 'pages', 'list', 'edit',
-               'menus', 'labels', 'photos', 'music', 'users', 'announce', 'appearance', 'portalauth', 'beian', 'profile',
-               'account'];
+const VIEWS = ['home', 'list', 'edit', 'photos', 'users', 'portalauth', 'beian', 'account'];
 
-/** 每个视图进来要做什么。集中在一处，省得每个入口各写一遍加载调用 */
 const VIEW_LOADERS = {
   list: loadPosts,
-  pages: loadPages,
-  menus: loadMenus,
-  labels: loadLabels,
   photos: loadPhotos,
-  music: loadMusic,
   users: loadUsers,
-  announce: loadAnnouncements,
-  profile: loadProfile,
-  apps: loadApps,
-  appcats: loadAppCats,
   portalauth: loadPortalAuth,
-  appearance: loadAppearance,
   beian: loadBeian,
   account: loadAccount,
 };
 
-/**
- * 不属于任何单个应用的东西。
- *
- * 用户是全站的：一个账号不隶属于某个应用，把它塞进「我的」那个应用底下
- * 只会让人以为换个应用就是另一批用户。
- */
-const SITE_ENTRIES = [
-  { view: 'users',   icon: 'users',    title: '用户',     hint: '注册账号的审核与停用' },
-  // 公告是站点级的：一条挂出去，博客顶部和 App 朋友圈顶部都能看见
-  { view: 'announce', icon: 'bell',   title: '公告',     hint: '挂在博客顶部和 App 朋友圈顶部的通知' },
-  // 音乐是站点级的：站长管自己的歌单，另有一个队列审核所有注册用户的投稿。
-  { view: 'music',   icon: 'music',    title: '音乐',     hint: '上传、排序歌单，审核用户投稿；控制是否打开即自动播放' },
-  // 页面是站点级的内容库：home 那一页接管前台首页，「关于我」挂在博客导航上，
-  // 其余页面各有 slug。门户上想放一个指向某页的图标，就建一条 url 填
-  // /blog.html#/p/{slug} 的「网址」应用 —— 页面本身不归任何应用所有。
-  { view: 'pages',   icon: 'page',     title: '页面',     hint: '用区块搭页面；想在门户放入口就建一条指向它的「网址」' },
-  // 应用类型也是站点级的：一个类型不属于任何单个应用，反过来每个应用挑一个归属
-  { view: 'appcats', icon: 'folder',   title: '应用类型', hint: '门户首页应用的分组与组间排序' },
-  { view: 'appearance', icon: 'image', title: '门户外观', hint: '首页背景图与压暗强度' },
-  { view: 'portalauth', icon: 'user', title: '登录与注册', hint: '开不开放注册、注册页提示语' },
-  { view: 'beian',   icon: 'check',    title: '备案信息', hint: 'ICP 与公安备案号，显示在前台页脚' },
-  { view: 'profile', icon: 'settings', title: '站点信息', hint: '站长资料，前台各处都在读它' },
+const CONTENT_ENTRIES = [
+  { key: 'blog-posts', view: 'list', icon: 'note', title: '文章管理', hint: '撰写与编辑博客文章' },
+  { key: 'album-photos', view: 'photos', icon: 'image', title: '相册管理', hint: '上传和整理照片' },
 ];
 
-/** 当前进到了哪个应用；null 表示在站点条目或总览里 */
-let currentApp = null;
+const SITE_ENTRIES = [
+  { view: 'users', icon: 'users', title: '用户', hint: '注册账号的审核与停用' },
+  { view: 'portalauth', icon: 'user', title: '登录与注册', hint: '注册开关和注册页提示语' },
+  { view: 'beian', icon: 'check', title: '备案信息', hint: 'ICP 与公安备案号' },
+];
 
 /**
  * 树上当前高亮的叶子。
@@ -218,7 +177,7 @@ function showView(name) {
  * 菜单索引：leafKey → { title, view, appId, crumbs }。
  *
  * 面包屑和标签页都要知道「这一项叫什么、在树的哪个位置」，而这些信息
- * 只有渲染菜单时才凑得齐（应用名来自 appsCache，页名来自 modules.js）。
+ * 渲染导航时统一记录页面标题和位置。
  * 与其让那两处各自再推导一遍，不如渲染时顺手记下来。
  */
 let leafIndex = {};
@@ -235,8 +194,7 @@ function highlightLeaf() {
 }
 
 /** 所有导航都从这里走：菜单、总览磁贴、标签页，统一一个入口 */
-function navTo(leafKey, view, app) {
-  currentApp = app || null;
+function navTo(leafKey, view) {
   activeLeaf = leafKey;
   highlightLeaf();
   openTab(leafKey);
@@ -265,7 +223,7 @@ function renderCrumb() {
 // JeecgBoot 那套后台最有用的一个习惯：打开过的页面留在顶部，
 // 切回去不用再去菜单里找。总览是首页，永远开着且关不掉。
 
-let openTabs = ['home'];
+let openTabs = [];
 
 function openTab(leafKey) {
   if (!leafKey) return;
@@ -274,8 +232,8 @@ function openTab(leafKey) {
 }
 
 function closeTab(leafKey) {
-  // 总览是首页，关掉就没有落脚点了
-  if (leafKey === 'home') return;
+  const firstTab = isOwner ? 'home' : 'my-posts';
+  if (leafKey === firstTab) return;
 
   const i = openTabs.indexOf(leafKey);
   if (i < 0) return;
@@ -283,7 +241,7 @@ function closeTab(leafKey) {
 
   // 关的是当前页时落到左边那个 —— 关标签的人多半想回到刚才来的地方
   if (activeLeaf === leafKey) {
-    const fallback = openTabs[Math.max(0, i - 1)] || 'home';
+    const fallback = openTabs[Math.max(0, i - 1)] || firstTab;
     goToLeaf(fallback);
   } else {
     renderTabs();
@@ -293,13 +251,10 @@ function closeTab(leafKey) {
 /** 按 leafKey 跳转，参数从菜单索引里查 —— 标签页和面包屑都走这条 */
 function goToLeaf(leafKey) {
   const entry = leafIndex[leafKey];
-  if (!entry) return showHome();
+  if (!entry) return;
   if (leafKey === 'home') return showHome();
 
-  const app = entry.appId != null
-    ? appsCache.find((a) => a.id === entry.appId)
-    : null;
-  navTo(leafKey, entry.view, app);
+  navTo(leafKey, entry.view);
 }
 
 function renderTabs() {
@@ -310,7 +265,7 @@ function renderTabs() {
     const entry = leafIndex[key];
     if (!entry) return '';
     const active = key === activeLeaf ? ' is-active' : '';
-    const close = key === 'home'
+    const close = key === (isOwner ? 'home' : 'my-posts')
       ? ''
       : `<span class="tabbar__close" data-close="${escapeHtml(key)}" role="button" aria-label="关闭">×</span>`;
     return `<button class="tabbar__tab${active}" type="button" data-tab="${escapeHtml(key)}">` +
@@ -382,89 +337,39 @@ function showApp() {
 // ── 总览 ──────────────────────────────────────────────────
 
 function showHome() {
-  navTo('home', 'home');
-  renderHomeGrids();
-  // 顺手把待审数量取回来，「用户」旁边那个小红点不点进去也能看见
-  loadUsers();
-}
-
-async function renderHomeGrids() {
-  $('home-site').innerHTML = SITE_ENTRIES.map(siteTileHtml).join('');
-
-  const grid = $('home-apps');
-  grid.innerHTML = '<p class="section-hint">加载中…</p>';
-  try {
-    appsCache = await api('/apps');
-    grid.innerHTML = appsCache.length
-      ? appsCache.map(homeTileHtml).join('')
-      : '<p class="section-hint">还没有应用。点右上角新建一个。</p>';
-  } catch (e) {
-    grid.innerHTML = `<p class="section-hint">${escapeHtml(e.message)}</p>`;
-  }
-  // 应用列表就是菜单树的数据源，列表变了树跟着重建
+  $('home-apps').innerHTML = CONTENT_ENTRIES.map(entry => homeTileHtml(entry, entry.key)).join('');
+  $('home-site').innerHTML = SITE_ENTRIES.map(entry => homeTileHtml(entry, 'site-' + entry.view)).join('');
   renderNav();
+  navTo('home', 'home');
   landOnHash();
+  // 读取待审核数量，更新总览和侧栏的用户徽标。
+  if (activeLeaf !== 'site-users') loadUsers();
 }
 
-/**
- * 带 # 进来时直接落到那一页。
- *
- * 门户上「编辑个人资料」指的是 /admin#profile —— 从那儿点进来的人
- * 想看的是那一栏，不是总览。只在【第一次】菜单树建好时生效：
- * 之后每次重建菜单都再跳一次的话，站长手动切走的页面会被弹回来。
- */
 function landOnHash() {
   if (landOnHash._done) return;
-  const key = (location.hash || '').replace(/^#/, '').trim();
-  if (!key) return;
   landOnHash._done = true;
-  gotoHashView(key);
+  const key = location.hash.slice(1).trim();
+  if (key) gotoHashView(key);
 }
 
-/**
- * 落到 # 指定的视图（视图名，不带分组前缀）。
- *
- * 菜单里的 key 带着分组前缀：站长的站点条目是 site-*，
- * 注册用户的是 my-*，应用页是 app-{id}-{view}。挨个试过去。
- * 返回找没找到 —— 找不到（树还没建、名字拼错）时不挪窝。
- */
 function gotoHashView(key) {
-  if (key === 'posts' || key === 'new-post') {
-    const blog = appsCache.find(app => app.module === 'blog' && leafIndex['app-' + app.id + '-list']);
-    const entry = isOwner ? (blog && 'app-' + blog.id + '-list') : 'my-posts';
-    if (entry && leafIndex[entry]) goToLeaf(entry);
-    else navTo(activeLeaf, 'list');
+  if (key === 'posts' || key === 'new-post' || /^app-\d+-list$/.test(key)) {
+    goToLeaf(isOwner ? 'blog-posts' : 'my-posts');
     if (key === 'new-post') openEditor(null);
-    return true;
+    return;
   }
-  const candidates = ['site-' + key, 'my-' + key, key];
-  const hit = candidates.find((k) => leafIndex[k]);
+  if (key === 'photos' || /^app-\d+-photos$/.test(key)) key = isOwner ? 'album-photos' : 'my-photos';
+  if (key === 'profile') key = 'account';
+  const hit = ['site-' + key, 'my-' + key, key].find(candidate => leafIndex[candidate]);
   if (hit) goToLeaf(hit);
-  return !!hit;
 }
 
-function homeTileHtml(a) {
-  const type = window.ZModules.get(a.module);
-  const typeName = type ? type.label : a.module;
-  // 停用的应用在门户上看不见，后台得标出来，否则站长会以为线上就长这样
-  const off = a.enabled ? '' : ' home-tile--off';
-
-  return `<button class="home-tile${off}" data-app-id="${a.id}" type="button">
-    ${appChipHtml(a, type, 22)}
-    <span class="home-tile__text">
-      <span class="home-tile__title">${escapeHtml(a.title)}</span>
-      <span class="home-tile__hint">${escapeHtml(a.enabled ? typeName : typeName + ' · 已停用')}</span>
-    </span>
-  </button>`;
-}
-
-function siteTileHtml(entry) {
-  // 待审徽标同时出现在总览磁贴和菜单树两处，所以用类不用 id —— id 会重复
+function homeTileHtml(entry, key) {
   const badge = entry.view === 'users'
     ? '<span class="tab__badge home-tile__badge js-pending-badge" hidden></span>'
     : '';
-
-  return `<button class="home-tile" data-site-view="${entry.view}" type="button">
+  return `<button class="home-tile" data-home-view="${key}" type="button">
     <span class="app-chip">${window.ZIcons.render(entry.icon, 22)}</span>
     <span class="home-tile__text">
       <span class="home-tile__title">${escapeHtml(entry.title)}${badge}</span>
@@ -473,28 +378,19 @@ function siteTileHtml(entry) {
   </button>`;
 }
 
-$('home-apps').addEventListener('click', (e) => {
-  const tile = e.target.closest('[data-app-id]');
-  if (!tile) return;
-  const app = appsCache.find((a) => a.id === Number(tile.dataset.appId));
-  if (app) enterApp(app);
+document.querySelectorAll('#home-apps, #home-site').forEach(grid => {
+  grid.addEventListener('click', event => {
+    const tile = event.target.closest('[data-home-view]');
+    if (tile) goToLeaf(tile.dataset.homeView);
+  });
 });
-
-$('home-site').addEventListener('click', (e) => {
-  const tile = e.target.closest('[data-site-view]');
-  if (!tile) return;
-  const view = tile.dataset.siteView;
-  navTo('site-' + view, view);
-});
-
-$('manage-apps-btn').addEventListener('click', () => navTo('site-apps', 'apps'));
 
 // ── 左侧菜单树 + 手机端竖排面板 ───────────────────────────
 //
 // 同一份数据渲染两处：
 //   #sidenav-menu 桌面左侧竖栏 —— 分组标题常驻、子项直接铺开，可逐组折叠
 //   #nav-panel    手机竖排面板 —— 汉堡点开，整棵树平铺（分组标题 + 子项）
-// 两处按钮都带同样的 data-leaf / data-view / data-app-id / data-action，
+// 两处按钮都使用 data-leaf，
 // 点击与高亮共用 onNavActivate + highlightLeaf。面包屑/标签页要用的 leafIndex
 // 在 navModel 里一并建好。
 
@@ -505,42 +401,27 @@ $('manage-apps-btn').addEventListener('click', () => navTo('site-apps', 'apps'))
 function navModel() {
   const items = [];
 
+  const account = leafEntry('my-account', '我的资料', { view: 'account', icon: 'user', crumbs: ['账号', '我的资料'] });
   if (!isOwner) {
-    // 公共管理：注册用户管自己的内容，走 /api/me/**（越权在服务端 Service 挡）。
-    // 和 App 侧边栏的「公共管理」一致：文章 / 标签 / 图片 / 音乐 + 我的资料。
-    items.push(leafEntry('my-posts',  '文章管理', { view: 'list',    icon: 'note',  crumbs: ['公共管理', '文章管理'] }));
-    items.push(leafEntry('my-labels', '标签管理', { view: 'labels',  icon: 'tag',   crumbs: ['公共管理', '标签管理'] }));
-    items.push(leafEntry('my-photos', '图片管理', { view: 'photos',  icon: 'image', crumbs: ['公共管理', '图片管理'] }));
-    items.push(leafEntry('my-music',  '音乐管理', { view: 'music',   icon: 'music', crumbs: ['公共管理', '音乐管理'] }));
-    items.push(leafEntry('my-account','我的资料', { view: 'account', icon: 'user',  crumbs: ['账号', '我的资料'] }));
-    return items;
+    return [
+      leafEntry('my-posts', '文章管理', { view: 'list', icon: 'note' }),
+      leafEntry('my-photos', '图片管理', { view: 'photos', icon: 'image' }),
+      account,
+    ];
   }
 
-  items.push(leafEntry('home', '总览', { view: 'home', icon: 'home', crumbs: ['总览'] }));
-
-  appsCache.forEach((app) => {
-    const type = window.ZModules.get(app.module);
-    const tabs = (type && type.adminTabs) || [];
-    const children = tabs.map((t) => leafEntry(`app-${app.id}-${t.view}`, t.title, {
-      view: t.view,
-      appId: app.id,
-      pageSlug: t.slug,
-      tabTitle: t.title === app.title ? app.title : `${app.title}·${t.title}`,
-      crumbs: ['应用', app.title, t.title],
-    }));
-    children.push(leafEntry(`app-${app.id}-config`, '配置', { appId: app.id, action: 'config', icon: 'settings' }));
-    items.push({ kind: 'menu', key: `app-${app.id}`, title: app.title, app: app, type: type, children: children });
-  });
-
-  items.push(leafEntry('new-app', '新建应用', { action: 'new-app', icon: 'plus' }));
-
-  const siteChildren = [
-    leafEntry('site-apps', '应用图标', { view: 'apps', icon: 'grid', crumbs: ['站点', '应用图标'] }),
-  ].concat(SITE_ENTRIES.map((s) => leafEntry('site-' + s.view, s.title, {
-    view: s.view, icon: s.icon, badge: s.view === 'users', crumbs: ['站点', s.title],
-  })));
+  items.push(leafEntry('home', '总览', { view: 'home', icon: 'home' }));
+  items.push({ kind: 'menu', key: 'blog', title: '博客', icon: 'note', children: [
+    leafEntry('blog-posts', '文章', { view: 'list', tabTitle: '博客·文章', crumbs: ['博客', '文章'] }),
+    leafEntry('blog-photos', '图片管理', { view: 'photos', tabTitle: '博客·图片管理', crumbs: ['博客', '图片管理'] }),
+  ] });
+  items.push({ kind: 'menu', key: 'album', title: '相册', icon: 'image', children: [
+    leafEntry('album-photos', '相册管理', { view: 'photos', crumbs: ['相册', '相册管理'] }),
+  ] });
+  const siteChildren = SITE_ENTRIES.map(entry => leafEntry('site-' + entry.view, entry.title, {
+    view: entry.view, icon: entry.icon, badge: entry.view === 'users', crumbs: ['站点', entry.title],
+  }));
   items.push({ kind: 'menu', key: 'site', title: '站点', icon: 'settings', badge: true, children: siteChildren });
-
   return items;
 }
 
@@ -551,8 +432,6 @@ function leafEntry(key, title, opts) {
     leafIndex[key] = {
       title: o.tabTitle || title,
       view: o.view,
-      appId: o.appId,
-      pageSlug: o.pageSlug,
       crumbs: o.crumbs || [title],
     };
   }
@@ -597,17 +476,14 @@ function snavLeafHtml(leaf) {
 }
 
 function snavNodeHtml(group) {
-  const chip = group.app
-    ? appChipHtml(group.app, group.type, 18)
-    : `<span class="snav-leaf__icon">${window.ZIcons.render(group.icon || 'grid', 16)}</span>`;
+  const chip = `<span class="snav-leaf__icon">${window.ZIcons.render(group.icon, 16)}</span>`;
   const badge = group.badge ? '<span class="tab__badge js-pending-badge" hidden></span>' : '';
-  const off = group.app && !group.app.enabled ? '<span class="snav-node__off">停用</span>' : '';
   const collapsed = navCollapsed[group.key] ? ' is-collapsed' : '';
   return `<div class="snav-node${collapsed}" data-group="${escapeHtml(group.key)}">` +
            `<button class="snav-node__head" type="button" data-toggle-group="${escapeHtml(group.key)}">` +
              chip +
              `<span class="snav-node__body"><span class="snav-node__title">${escapeHtml(group.title)}</span></span>` +
-             off + badge +
+             badge +
              `<span class="snav-node__chevron" aria-hidden="true"></span>` +
            `</button>` +
            `<div class="snav-node__children">${group.children.map(snavLeafHtml).join('')}</div>` +
@@ -621,9 +497,7 @@ function renderNavPanel(model) {
   if (!nav) return;
   nav.innerHTML = model.map((it) => {
     if (it.kind !== 'menu') return panelLeafHtml(it);
-    const chip = it.app
-      ? appChipHtml(it.app, it.type, 16)
-      : `<span class="nav-ic">${window.ZIcons.render(it.icon || 'grid', 16)}</span>`;
+    const chip = `<span class="nav-ic">${window.ZIcons.render(it.icon, 16)}</span>`;
     const badge = it.badge ? '<span class="tab__badge js-pending-badge" hidden></span>' : '';
     return `<div class="np-group" data-group="${escapeHtml(it.key)}">` +
              `<div class="np-glabel">${chip}<span>${escapeHtml(it.title)}</span>${badge}</div>` +
@@ -640,10 +514,7 @@ function panelLeafHtml(leaf) {
 // ── 共用小工具 ───────────────────────────────────────────
 
 function leafAttrs(leaf) {
-  return ` data-leaf="${escapeHtml(leaf.key)}"` +
-         (leaf.view ? ` data-view="${escapeHtml(leaf.view)}"` : '') +
-         (leaf.appId != null ? ` data-app-id="${leaf.appId}"` : '') +
-         (leaf.action ? ` data-action="${escapeHtml(leaf.action)}"` : '');
+  return ` data-leaf="${escapeHtml(leaf.key)}"`;
 }
 function leafIcon(leaf) {
   return leaf.icon
@@ -672,43 +543,11 @@ function onNavActivate(e) {
   const leaf = e.target.closest('[data-leaf]');
   if (!leaf) return;
 
-  const app = leaf.dataset.appId
-    ? appsCache.find((a) => a.id === Number(leaf.dataset.appId))
-    : null;
-
-  if (isMobile()) closeNavPanel();
-
-  // 配置和新建是弹窗不是视图，开完弹窗高亮留在原地
-  if (leaf.dataset.action === 'config') { if (app) openAppConfigDialog(app); return; }
-  if (leaf.dataset.action === 'new-app') { openAppDialog(null); return; }
-
-  navTo(leaf.dataset.leaf, leaf.dataset.view, app);
+  goToLeaf(leaf.dataset.leaf);
 }
 
 $('sidenav-menu').addEventListener('click', onNavActivate);
 $('nav-panel').addEventListener('click', onNavActivate);
-
-/** 从总览磁贴进入某个应用：跳到它的第一个功能页 */
-function enterApp(app) {
-  const type = window.ZModules.get(app.module);
-  const tabs = (type && type.adminTabs) || [];
-
-  if (tabs.length) {
-    navTo(`app-${app.id}-${tabs[0].view}`, tabs[0].view, app);
-    return;
-  }
-
-  // 外链这类没有内容要管的应用，落在说明页上，只提供配置入口
-  $('blank-title').textContent = `「${app.title}」没有内容需要管理`;
-  $('blank-hint').textContent = type
-    ? `它是「${type.label}」类型，行为全部由配置决定。`
-    : '它的行为全部由配置决定。';
-  navTo(`app-${app.id}-blank`, 'blank', app);
-}
-
-$('blank-config-btn').addEventListener('click', () => {
-  if (currentApp) openAppConfigDialog(currentApp);
-});
 
 function showList() {
   showView('list');
@@ -738,32 +577,16 @@ function renderUser(me) {
     role.classList.toggle('usermenu__role--owner', !!me.owner);
   }
 
-  // 「个人资料」按角色分流：站长进站点配置页，注册用户进自己的资料页
-  const profile = $('profile-link');
-  if (profile) {
-    profile.href = me.owner ? '/admin#profile' : '/admin#account';
-    // href 只对「从别页带 # 进来」有用；人已经站在 /admin 里再点它，
-    // 同页 hash 跳转不会刷新页面，而后台的视图切换又不认 hash ——
-    // 不拦下这个点击就是点了没动静。直接把人领到那一页。
-    profile.addEventListener('click', (e) => {
-      e.preventDefault();
-      toggleUserMenu(false);
-      gotoHashView(me.owner ? 'profile' : 'account');
-    });
-  }
+  $('profile-link').onclick = event => {
+    event.preventDefault();
+    toggleUserMenu(false);
+    gotoHashView('account');
+  };
 
   // 置顶影响的是全站列表，不是自己的空间 —— 服务端只认站长传的这个字段，
   // 那就别给注册用户看一个按下去没反应的开关
   const pinned = $('pinned-item');
   if (pinned) pinned.hidden = !me.owner;
-
-  // 同理，注册用户填的新标签服务端会忽略（标签是全站共用的词表）。
-  // 静默忽略最难查，所以把话写在输入框上
-  const labels = $('post-labels');
-  if (labels && !me.owner) {
-    labels.placeholder = '从下面已有的标签里挑';
-    labels.title = '新标签由站长在「标签」页统一创建，这里填没有的名字会被忽略';
-  }
 
   const avatar = $('usermenu-avatar');
   if (me.avatarUrl) {
@@ -1035,42 +858,39 @@ async function openEditor(number) {
   if (restoreDraftIfAny()) toast('已恢复未保存的本地草稿');
 
   renderPreview();
-  loadLabelChips();
   showEditor();
   $('post-title').focus();
 }
 
 // ── 编辑器里的菜单归属 ────────────────────────────────────
 
-/** 渲染菜单勾选项；selected 是要勾上的菜单 id */
+let otherMenuIds = [];
+
 async function loadMenuPicks(selected) {
   const wrap = $('menu-picks');
-  let list = [];
-
+  otherMenuIds = [...selected];
   try {
-    // 注册用户没有 /api/admin 的权限，改读公开的只读接口 —— 挑菜单
-    // 只需要看得到有哪些，不需要能改
-    list = isOwner ? await api('/menus') : await request('/api/site/menus');
+    const apiMenus = await request('/api/site/menus');
+    const columns = blogColumnMenus(apiMenus).filter(column => column.id != null);
+    const ids = new Set(columns.map(column => column.id));
+    otherMenuIds = selected.filter(id => !ids.has(id));
+    wrap.innerHTML = columns.map(column => `
+      <label class="menu-pick" data-id="${column.id}">
+        <input type="checkbox">
+        <span class="menu-pick__mark" aria-hidden="true"></span>
+        <span>${column.title}</span>
+      </label>`).join('');
+    if (!columns.length) wrap.textContent = '栏目暂不可用，已有栏目归属会保留。';
+    checkMenuPicks(selected);
   } catch (e) {
-    // 菜单拉不到不该挡住写文章，留空就是了
-    wrap.innerHTML = '';
-    return;
+    wrap.innerHTML = '<p class="field-hint">栏目加载失败，已有栏目归属会保留。</p>';
   }
-
-  const chosen = new Set(selected || []);
-  wrap.innerHTML = list.map((m) => `
-    <label class="menu-pick${chosen.has(m.id) ? ' is-on' : ''}" data-id="${m.id}">
-      <input type="checkbox"${chosen.has(m.id) ? ' checked' : ''}>
-      <span class="menu-pick__mark" style="background:#${escapeHtml(m.color)}">${chosen.has(m.id) ? '✓' : ''}</span>
-      <span>${m.icon ? escapeHtml(m.icon) + ' ' : ''}${escapeHtml(m.title)}</span>
-    </label>`).join('');
 }
 
 function selectedMenuIds() {
-  const wrap = $('menu-picks');
-  if (!wrap) return [];
-  return Array.prototype.slice.call(wrap.querySelectorAll('input:checked'))
-    .map((el) => Number(el.closest('.menu-pick').dataset.id));
+  const checked = [...$('menu-picks').querySelectorAll('input:checked')]
+    .map(input => Number(input.closest('.menu-pick').dataset.id));
+  return [...otherMenuIds, ...checked];
 }
 
 /** 按 id 重新设置勾选状态，恢复草稿时用 */
@@ -1094,34 +914,6 @@ $('menu-picks').addEventListener('change', (e) => {
   queueDraftSave();
 });
 
-async function loadLabelChips() {
-  try {
-    // 同上：公开接口给的是对象列表，后台那个给的是名字数组，统一成名字
-    const names = isOwner
-      ? await api('/labels')
-      : (await request('/api/labels')).map((l) => l.name);
-    $('label-chips').innerHTML = names
-      .map((n) => `<span class="chip" data-name="${escapeHtml(n)}">+ ${escapeHtml(n)}</span>`)
-      .join('');
-  } catch (e) {
-    $('label-chips').innerHTML = '';
-  }
-}
-
-$('label-chips').addEventListener('click', (e) => {
-  const chip = e.target.closest('.chip');
-  if (!chip) return;
-
-  const input = $('post-labels');
-  const current = input.value.split(',').map((s) => s.trim()).filter(Boolean);
-  const name = chip.dataset.name;
-
-  if (current.includes(name)) return;
-  current.push(name);
-  input.value = current.join(', ');
-  queueDraftSave();
-});
-
 let saving = false;
 
 async function save(publish) {
@@ -1140,7 +932,7 @@ async function save(publish) {
     state: publish ? 'open' : 'closed',
     pinned: $('post-pinned').checked,
     syncPhotos: $('post-sync-photos').checked,
-    labels: $('post-labels').value.split(',').map((s) => s.trim()).filter(Boolean),
+    labels: [...new Set($('post-labels').value.split(/[,，]/).map(label => label.trim()).filter(Boolean))],
     menus: selectedMenuIds(),
   };
 
@@ -1600,325 +1392,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !$('modal').hidden) closeModal();
 });
 
-// ── 菜单 ──────────────────────────────────────────────────
-
-let menuList = [];
-
-async function loadMenus() {
-  const tbody = $('menu-rows');
-  tbody.innerHTML = `<tr><td colspan="7"><span class="sk" style="width:40%"></span></td></tr>`;
-
-  try {
-    menuList = await api('/menus');
-    tbody.innerHTML = menuList.length
-      ? menuList.map(menuRowHtml).join('')
-      : `<tr><td colspan="7" class="empty">还没有菜单，点右上角新建一个</td></tr>`;
-  } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty">${escapeHtml(e.message)}</td></tr>`;
-  }
-}
-
-function menuRowHtml(m, i) {
-  return `
-  <tr data-id="${m.id}">
-    <td class="col-sort">
-      <button class="sort-btn" data-act="up" title="上移" ${i === 0 ? 'disabled' : ''}>↑</button>
-      <button class="sort-btn" data-act="down" title="下移" ${i === menuList.length - 1 ? 'disabled' : ''}>↓</button>
-    </td>
-    <td class="cell-title" data-act="edit">
-      ${m.icon ? escapeHtml(m.icon) + ' ' : ''}<span class="dot" style="background:#${escapeHtml(m.color)}"></span>${escapeHtml(m.title)}
-    </td>
-    <td><span class="badge ${m.kind === 'link' ? 'badge--draft' : 'badge--open'}">${m.kind === 'link' ? '链接' : '标签'}</span></td>
-    <td><span class="mono-sm truncate" title="${escapeHtml(m.target)}">${escapeHtml(m.target)}</span></td>
-    <td><span class="truncate" title="${escapeHtml(m.description)}">${escapeHtml(m.description || '—')}</span></td>
-    <td><span class="badge badge--${m.visible ? 'open' : 'draft'}">${m.visible ? '显示' : '隐藏'}</span></td>
-    <td class="col-act">
-      <button class="btn--link" data-act="edit">编辑</button>
-      <button class="btn--link is-danger" data-act="delete">删除</button>
-    </td>
-  </tr>`;
-}
-
-function menuFields(m) {
-  return [
-    { key: 'title', label: '名称', value: m.title, placeholder: '导航上显示的文字' },
-    { key: 'icon',  label: '图标', value: m.icon, placeholder: '一个 emoji 即可', half: true },
-    { key: 'color', label: '颜色', type: 'color', value: m.color, half: true },
-    {
-      key: 'kind', label: '类型', type: 'select', value: m.kind,
-      options: [{ value: 'label', label: '标签 —— 筛出该标签下的文章' },
-                { value: 'link',  label: '链接 —— 跳到指定地址' }],
-    },
-    { key: 'target', label: '目标', value: m.target,
-      placeholder: 'article 或 /photos.html',
-      hint: '类型选「标签」填标签名，选「链接」填地址。' },
-    { key: 'description', label: '说明', value: m.description, placeholder: '选填，鼠标悬停时显示' },
-    { key: 'visible', label: '在导航中显示', type: 'switch', value: m.visible },
-  ];
-}
-
-function openMenuModal(menu) {
-  const isNew = !menu;
-  const m = menu || { title: '', icon: '', color: '64748b', kind: 'label', target: '', description: '', visible: true };
-  const fields = menuFields(m);
-
-  openModal(isNew ? '新建菜单' : '编辑菜单', fields, async () => {
-    const payload = readModal(fields);
-    await api(isNew ? '/menus' : '/menus/' + m.id, {
-      method: isNew ? 'POST' : 'PUT',
-      body: JSON.stringify(payload),
-    });
-    toast(isNew ? '已创建' : '已保存');
-    loadMenus();
-  });
-}
-
-$('new-menu-btn').addEventListener('click', () => openMenuModal(null));
-
-$('menu-rows').addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-
-  const id = Number(e.target.closest('tr').dataset.id);
-  const index = menuList.findIndex((m) => m.id === id);
-  const menu = menuList[index];
-  const act = btn.dataset.act;
-
-  if (act === 'edit') {
-    openMenuModal(menu);
-
-  } else if (act === 'delete') {
-    if (!confirm(`确定删除菜单「${menu.title}」？`)) return;
-    try {
-      await api('/menus/' + id, { method: 'DELETE' });
-      toast('已删除');
-      loadMenus();
-    } catch (err) { toast(err.message, true); }
-
-  } else if (act === 'up' || act === 'down') {
-    // 本地换位后把整串 id 发回去，服务端按数组顺序重排
-    const to = act === 'up' ? index - 1 : index + 1;
-    if (to < 0 || to >= menuList.length) return;
-
-    const order = menuList.map((m) => m.id);
-    const swap = order[index];
-    order[index] = order[to];
-    order[to] = swap;
-
-    try {
-      menuList = await api('/menus/order', { method: 'PUT', body: JSON.stringify(order) });
-      $('menu-rows').innerHTML = menuList.map(menuRowHtml).join('');
-    } catch (err) { toast(err.message, true); }
-  }
-});
-
-// ── 标签 ──────────────────────────────────────────────────
-
-let labelList = [];
-
-async function loadLabels() {
-  const tbody = $('label-rows');
-  tbody.innerHTML = `<tr><td colspan="5"><span class="sk" style="width:40%"></span></td></tr>`;
-
-  try {
-    labelList = await contentApi('/labels/detail');
-    tbody.innerHTML = labelList.length
-      ? labelList.map(labelRowHtml).join('')
-      : `<tr><td colspan="5" class="empty">还没有标签，写文章时填上就会自动创建</td></tr>`;
-  } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="5" class="empty">${escapeHtml(e.message)}</td></tr>`;
-  }
-}
-
-function labelRowHtml(l) {
-  return `
-  <tr data-id="${l.id}">
-    <td class="cell-title" data-act="edit">
-      <span class="dot" style="background:#${escapeHtml(l.color)}"></span>${escapeHtml(l.name)}
-    </td>
-    <td><span class="mono-sm">#${escapeHtml(l.color)}</span></td>
-    <td><span class="truncate" title="${escapeHtml(l.description)}">${escapeHtml(l.description || '—')}</span></td>
-    <td>${l.posts}</td>
-    <td class="col-act">
-      <button class="btn--link" data-act="edit">编辑</button>
-      <button class="btn--link is-danger" data-act="delete">删除</button>
-    </td>
-  </tr>`;
-}
-
-function openLabelModal(label) {
-  const isNew = !label;
-  const l = label || { name: '', color: '64748b', description: '' };
-  const fields = [
-    { key: 'name', label: '标签名', value: l.name, placeholder: 'article',
-      hint: isNew ? '' : '改名是原地修改，已用这个标签的文章会自动跟着变。' },
-    { key: 'color', label: '颜色', type: 'color', value: l.color },
-    { key: 'description', label: '描述', value: l.description, placeholder: '选填' },
-  ];
-
-  openModal(isNew ? '新建标签' : '编辑标签', fields, async () => {
-    const payload = readModal(fields);
-    await contentApi(isNew ? '/labels' : '/labels/' + l.id, {
-      method: isNew ? 'POST' : 'PUT',
-      body: JSON.stringify(payload),
-    });
-    toast(isNew ? '已创建' : '已保存');
-    loadLabels();
-  });
-}
-
-$('new-label-btn').addEventListener('click', () => openLabelModal(null));
-
-$('label-rows').addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-
-  const id = Number(e.target.closest('tr').dataset.id);
-  const label = labelList.find((l) => l.id === id);
-
-  if (btn.dataset.act === 'edit') {
-    openLabelModal(label);
-    return;
-  }
-
-  const warn = label.posts > 0
-    ? `确定删除标签「${label.name}」？\n\n还有 ${label.posts} 篇文章在用它，删除后这些文章会失去该标签（文章本身不受影响）。`
-    : `确定删除标签「${label.name}」？`;
-  if (!confirm(warn)) return;
-
-  try {
-    // 有文章在用时后端要求 force，前面已经确认过了
-    await contentApi('/labels/' + id + (label.posts > 0 ? '?force=true' : ''), { method: 'DELETE' });
-    toast('已删除');
-    loadLabels();
-  } catch (err) { toast(err.message, true); }
-});
-
-// ── 公告 ──────────────────────────────────────────────────
-//
-// 站长发一条，博客顶部横幅和 App 朋友圈顶部卡片各显示【挂着的最新一条】。
-// 下架（active=false）不删记录：过期的留着有据可查，想重新挂出来把开关拨回去。
-// 接口固定走 /api/admin/announcements —— 公告是站点级的，注册用户没有这一项。
-
-let announceList = [];
-
-async function loadAnnouncements() {
-  const tbody = $('announce-rows');
-  tbody.innerHTML = `<tr><td colspan="6"><span class="sk" style="width:40%"></span></td></tr>`;
-
-  try {
-    announceList = await api('/announcements');
-    tbody.innerHTML = announceList.length
-      ? announceList.map(announceRowHtml).join('')
-      : `<tr><td colspan="6" class="empty">还没有公告，点右上角发一条</td></tr>`;
-  } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(e.message)}</td></tr>`;
-  }
-}
-
-function announceRowHtml(a, i) {
-  // live 是后端算的「现在还显示得出来吗」（挂着 + 没过期）。
-  // 前台只显示最上面那条 live 的，所以这里再挑出第一条标「显示中」——
-  // 不标的话，站长会以为下面那些挂着的也在前台露面。
-  const showing = a.live && announceList.findIndex((x) => x.live) === i;
-  const state = !a.active ? `<span class="pill">已下架</span>`
-              : !a.live   ? `<span class="pill pill--muted">已过期</span>`
-              : showing   ? `<span class="pill pill--ok">显示中</span>`
-                          : `<span class="pill pill--ok">挂着</span>`;
-  const until = a.expiresAt
-    ? `<span class="mono-sm">至 ${escapeHtml(a.expiresAt.slice(0, 10))}</span>`
-    : '<span class="pill pill--muted">不限期</span>';
-  return `
-  <tr data-id="${a.id}">
-    <td class="cell-title" data-act="edit">${escapeHtml(a.title)}</td>
-    <td><span class="truncate" title="${escapeHtml(a.body)}">${escapeHtml(a.body || '—')}</span></td>
-    <td>${state}</td>
-    <td>${until}</td>
-    <td>${escapeHtml((a.createdAt || '').slice(0, 10))}</td>
-    <td class="col-act">
-      <button class="btn--link" data-act="edit">编辑</button>
-      <button class="btn--link" data-act="toggle">${a.active ? '下架' : '重新挂出'}</button>
-      <button class="btn--link is-danger" data-act="delete">删除</button>
-    </td>
-  </tr>`;
-}
-
-/** 显示时长的选项。0 = 不限期；-1 是编辑时的「保持不变」，提交时不发这个字段 */
-const ANNOUNCE_DURATIONS = [
-  { value: '1', label: '1 天' },
-  { value: '3', label: '3 天' },
-  { value: '7', label: '7 天' },
-  { value: '14', label: '14 天' },
-  { value: '30', label: '30 天' },
-  { value: '0', label: '不限期（挂到手动下架）' },
-];
-
-function openAnnounceModal(item) {
-  const isNew = !item;
-  const a = item || { title: '', body: '', active: true, expiresAt: '' };
-
-  // 编辑时默认「保持不变」：只想改个错字的时候，不该顺手把期限重置成 7 天
-  const durations = isNew
-    ? ANNOUNCE_DURATIONS
-    : [{ value: '-1', label: a.expiresAt ? `保持不变（至 ${a.expiresAt.slice(0, 10)}）` : '保持不变（不限期）' }]
-        .concat(ANNOUNCE_DURATIONS);
-
-  const fields = [
-    { key: 'title', label: '标题', value: a.title, placeholder: '比如：周六凌晨维护' },
-    { key: 'body', label: '内容', type: 'textarea', value: a.body, placeholder: '一两句话说清楚就行，纯文本' },
-    { key: 'expiresInDays', label: '显示多久', type: 'select', value: isNew ? '7' : '-1', options: durations,
-      hint: '到点自动不再显示，不用回来手动下架；记录仍旧留着。' },
-    { key: 'active', label: '挂出来', type: 'switch', value: a.active,
-      hint: '关掉就是下架：前台不再显示，记录留着。' },
-  ];
-
-  openModal(isNew ? '发公告' : '编辑公告', fields, async () => {
-    const payload = readModal(fields);
-    // -1 是「保持不变」：整个字段不发，后端就不会动现有期限
-    if (payload.expiresInDays === '-1') delete payload.expiresInDays;
-    else payload.expiresInDays = Number(payload.expiresInDays);
-
-    await api(isNew ? '/announcements' : '/announcements/' + a.id, {
-      method: isNew ? 'POST' : 'PUT',
-      body: JSON.stringify(payload),
-    });
-    toast(isNew ? '已发布' : '已保存');
-    loadAnnouncements();
-  });
-}
-
-$('new-announce-btn').addEventListener('click', () => openAnnounceModal(null));
-
-$('announce-rows').addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-
-  const id = Number(e.target.closest('tr').dataset.id);
-  const item = announceList.find((a) => a.id === id);
-  if (!item) return;
-
-  if (btn.dataset.act === 'edit') { openAnnounceModal(item); return; }
-
-  if (btn.dataset.act === 'toggle') {
-    try {
-      await api('/announcements/' + id, {
-        method: 'PUT',
-        body: JSON.stringify({ title: item.title, body: item.body, active: !item.active }),
-      });
-      toast(item.active ? '已下架' : '已重新挂出');
-      loadAnnouncements();
-    } catch (err) { toast(err.message, true); }
-    return;
-  }
-
-  if (!confirm(`确定删除公告「${item.title}」？`)) return;
-  try {
-    await api('/announcements/' + id, { method: 'DELETE' });
-    toast('已删除');
-    loadAnnouncements();
-  } catch (err) { toast(err.message, true); }
-});
-
 // ── 相册 ──────────────────────────────────────────────────
 
 let photoList = [];
@@ -2082,454 +1555,19 @@ const dropzone = $('photo-dropzone');
 }));
 dropzone.addEventListener('drop', (e) => uploadPhotos(Array.from(e.dataTransfer.files)));
 
-// ── 音乐 ──────────────────────────────────────────────────
-//
-// 站长管自己空间的歌单（列表里看不到别人的投稿），外加一个审核队列处理
-// 全站注册用户的投稿。用的是 contentApi，将来若把这个视图开放给注册用户，
-// 同一套界面就落到 /api/me/music、只管自己那一份。
-
-let musicList = [];
-const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|wav|flac|opus|weba)$/i;
-
-async function loadMusic() {
-  const list = $('music-list');
-  list.innerHTML = `<div class="empty">加载中…</div>`;
-
-  try {
-    const data = await contentApi('/music');
-    musicList = data.items || [];
-    $('music-autoplay').checked = data.autoplay !== false;
-    renderMusicList();
-  } catch (e) {
-    list.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`;
-  }
-
-  // 审核队列只有站长有；注册用户视角（将来）没有这一块
-  const head = $('music-review-head');
-  if (isOwner) {
-    if (head) head.hidden = false;
-    loadMusicPending();
-  } else {
-    if (head) head.hidden = true;
-    $('music-pending').innerHTML = '';
-  }
-}
-
-function renderMusicList() {
-  const list = $('music-list');
-  list.innerHTML = musicList.length
-    ? musicList.map((t, i) => musicRowHtml(t, i)).join('')
-    : `<div class="empty">还没有歌曲，点右上角上传或加外链</div>`;
-}
-
-function musicCoverHtml(t) {
-  return t.cover
-    ? `<img class="music-row__cover" src="${escapeHtml(t.cover)}" alt="" loading="lazy">`
-    : `<span class="music-row__cover music-row__cover--note">${window.ZIcons.render('music', 18)}</span>`;
-}
-
-function musicRowHtml(t, i) {
-  const last = i === musicList.length - 1;
-  const status = t.status && t.status !== 'approved'
-    ? `<span class="music-badge music-badge--${escapeHtml(t.status)}">${t.status === 'pending' ? '待审核' : '已驳回'}</span>`
-    : '';
-  return `
-  <div class="music-row" data-id="${t.id}">
-    <div class="music-row__ord">
-      <button class="music-ord-btn" data-act="up"   ${i === 0 ? 'disabled' : ''} title="上移" aria-label="上移">▲</button>
-      <span class="music-row__num">${i + 1}</span>
-      <button class="music-ord-btn" data-act="down" ${last ? 'disabled' : ''} title="下移" aria-label="下移">▼</button>
-    </div>
-    ${musicCoverHtml(t)}
-    <div class="music-row__info">
-      <div class="music-row__title truncate" title="${escapeHtml(t.title)}">${escapeHtml(t.title || '未命名')} ${status}</div>
-      <div class="music-row__artist truncate">${escapeHtml(t.artist || '未知歌手')}${isOwner && t.owner ? ' · @' + escapeHtml(t.owner) : ''}</div>
-    </div>
-    <audio class="music-row__audio" src="${escapeHtml(t.url)}" controls preload="none"></audio>
-    <div class="music-row__act">
-      <button class="btn--link" data-act="edit">编辑</button>
-      <button class="btn--link is-danger" data-act="delete">删除</button>
-    </div>
-  </div>`;
-}
-
-$('music-upload-btn').addEventListener('click', () => $('music-input').click());
-$('music-input').addEventListener('change', async (e) => {
-  await uploadMusic(Array.from(e.target.files));
-  e.target.value = '';
-});
-
-$('music-link-btn').addEventListener('click', () => openMusicLinkModal());
-
-function openMusicLinkModal() {
-  const fields = [
-    { key: 'url', label: '音频地址', placeholder: 'https://…/song.mp3', value: '' },
-    { key: 'title', label: '歌名', placeholder: '选填', value: '', half: true },
-    { key: 'artist', label: '歌手', placeholder: '选填', value: '', half: true },
-    { key: 'cover', label: '封面图地址', placeholder: '选填', value: '' },
-  ];
-  openModal('加一首外链音乐', fields, async () => {
-    const body = readModal(fields);
-    if (!body.url) throw new Error('音频地址不能为空');
-    await contentApi('/music', { method: 'POST', body: JSON.stringify(body) });
-    toast('已添加');
-    loadMusic();
-  });
-}
-
-/** 逐首串行上传，和相册同理：并发只会把连接打满 */
-async function uploadMusic(files) {
-  const audios = files.filter((f) => (f.type && f.type.startsWith('audio/')) || AUDIO_EXT.test(f.name));
-  if (!audios.length) { toast('只支持音频文件', true); return; }
-
-  const btn = $('music-upload-btn');
-  const original = btn.textContent;
-  btn.disabled = true;
-
-  let done = 0;
-  for (const file of audios) {
-    btn.textContent = `上传中 ${done + 1}/${audios.length}…`;
-    try {
-      const form = new FormData();
-      form.append('file', file);
-      // 文件名去扩展名当默认歌名，好过一片"未命名"
-      form.append('title', file.name.replace(/\.[^.]+$/, ''));
-      await contentApi('/music/upload', { method: 'POST', body: form });
-      done++;
-    } catch (err) {
-      toast(`${file.name}：${err.message}`, true);
-    }
-  }
-
-  btn.disabled = false;
-  btn.textContent = original;
-  if (done) toast(`已上传 ${done} 首`);
-  loadMusic();
-}
-
-$('music-list').addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-
-  const id = Number(e.target.closest('.music-row').dataset.id);
-  const index = musicList.findIndex((t) => t.id === id);
-  const track = musicList[index];
-  const act = btn.dataset.act;
-
-  if (act === 'edit') {
-    openMusicEditModal(track);
-
-  } else if (act === 'delete') {
-    if (!confirm(`确定删除「${track.title || '这首歌'}」？\n\n只从歌单移除，文件本身留在服务器上。`)) return;
-    try {
-      await contentApi('/music/' + id, { method: 'DELETE' });
-      toast('已删除');
-      loadMusic();
-    } catch (err) { toast(err.message, true); }
-
-  } else if (act === 'up' || act === 'down') {
-    const to = act === 'up' ? index - 1 : index + 1;
-    if (to < 0 || to >= musicList.length) return;
-
-    const order = musicList.map((t) => t.id);
-    const swap = order[index]; order[index] = order[to]; order[to] = swap;
-    // 本地先换位，界面立刻响应；服务端按 id 顺序落库
-    const moved = musicList[index]; musicList[index] = musicList[to]; musicList[to] = moved;
-    renderMusicList();
-
-    try {
-      await contentApi('/music/reorder', { method: 'POST', body: JSON.stringify(order) });
-    } catch (err) { toast(err.message, true); loadMusic(); }
-  }
-});
-
-function openMusicEditModal(track) {
-  const fields = [
-    { key: 'title', label: '歌名', value: track.title, placeholder: '选填', half: true },
-    { key: 'artist', label: '歌手', value: track.artist, placeholder: '选填', half: true },
-    { key: 'cover', label: '封面图地址', value: track.cover, placeholder: '选填' },
-    { key: 'url', label: '音频地址', value: track.url },
-  ];
-  openModal('编辑歌曲', fields, async () => {
-    await contentApi('/music/' + track.id, { method: 'PUT', body: JSON.stringify(readModal(fields)) });
-    toast('已保存');
-    loadMusic();
-  });
-}
-
-$('music-autoplay').addEventListener('change', async (e) => {
-  try {
-    await contentApi('/music/autoplay', { method: 'PUT', body: JSON.stringify({ autoplay: e.target.checked }) });
-    toast(e.target.checked ? '打开页面将自动播放' : '已关闭自动播放');
-  } catch (err) {
-    toast(err.message, true);
-    e.target.checked = !e.target.checked;  // 失败回滚
-  }
-});
-
-// 拖拽上传
-const musicDrop = $('music-dropzone');
-['dragenter', 'dragover'].forEach((ev) => musicDrop.addEventListener(ev, (e) => {
-  e.preventDefault();
-  musicDrop.classList.add('is-over');
-}));
-['dragleave', 'drop'].forEach((ev) => musicDrop.addEventListener(ev, (e) => {
-  e.preventDefault();
-  musicDrop.classList.remove('is-over');
-}));
-musicDrop.addEventListener('drop', (e) => uploadMusic(Array.from(e.dataTransfer.files)));
-
-// ── 音乐投稿审核（仅站长）────────────────────────────────
-
-async function loadMusicPending() {
-  const box = $('music-pending');
-  box.innerHTML = `<div class="empty">加载中…</div>`;
-  try {
-    const items = await api('/music/pending');
-    const badge = $('music-pending-count');
-    if (badge) { badge.hidden = !items.length; badge.textContent = items.length; }
-    box.innerHTML = items.length
-      ? items.map(musicPendingHtml).join('')
-      : `<div class="empty">没有待审核的投稿</div>`;
-  } catch (e) {
-    box.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`;
-  }
-}
-
-function musicPendingHtml(t) {
-  return `
-  <div class="music-row music-row--pending" data-id="${t.id}">
-    ${musicCoverHtml(t)}
-    <div class="music-row__info">
-      <div class="music-row__title truncate" title="${escapeHtml(t.title)}">${escapeHtml(t.title || '未命名')}</div>
-      <div class="music-row__artist truncate">
-        ${escapeHtml(t.artist || '未知歌手')} · 投稿人 <b>@${escapeHtml(t.owner || '未知')}</b>
-      </div>
-    </div>
-    <audio class="music-row__audio" src="${escapeHtml(t.url)}" controls preload="none"></audio>
-    <div class="music-row__act">
-      <button class="btn btn--primary btn--sm" data-act="approve">通过</button>
-      <button class="btn--link is-danger" data-act="reject">驳回</button>
-    </div>
-  </div>`;
-}
-
-$('music-pending').addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-  const id = Number(e.target.closest('.music-row').dataset.id);
-  const act = btn.dataset.act;
-
-  try {
-    if (act === 'approve') {
-      await api('/music/' + id + '/approve', { method: 'POST' });
-      toast('已通过，已进入该用户的歌单');
-    } else if (act === 'reject') {
-      if (!confirm('驳回这条投稿？')) return;
-      await api('/music/' + id + '/reject', { method: 'POST' });
-      toast('已驳回');
-    }
-    loadMusicPending();
-  } catch (err) { toast(err.message, true); }
-});
-
-// ── 个人信息 ──────────────────────────────────────────────
-
-const PROFILE_FIELDS = {
-  'profile-name':      'name',
-  'profile-avatar':    'avatarUrl',
-  'profile-bio':       'bio',
-  'profile-location':  'location',
-  'profile-blog':      'blog',
-  'profile-html':      'htmlUrl',
-  // 和注册用户的「我的资料」一致的几项：博客「关于我」的资料卡就靠它们渲染
-  'profile-school':    'school',
-  'profile-company':   'company',
-  'profile-job':       'jobTitle',
-  'profile-hobbies':   'hobbies',
-  'profile-followers': 'followers',
-  'profile-repos':     'publicRepos',
-};
-
-/** 站长「个人信息」里当前这几张个人照片的地址，保存时随表单一起提交 */
-let profilePhotos = [];
-
-async function loadProfile() {
-  try {
-    const p = await api('/profile');
-    $('profile-login').value = p.login || '';
-    Object.keys(PROFILE_FIELDS).forEach((id) => {
-      const key = PROFILE_FIELDS[id];
-      $(id).value = p[key] == null ? '' : p[key];
-    });
-    profilePhotos = Array.isArray(p.photos) ? p.photos.slice() : [];
-    $('profile-current-pass').value = '';
-    $('profile-new-pass').value = '';
-    updateAvatarPreview();
-    renderProfilePhotos();
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-function renderProfilePhotos() {
-  const box = $('profile-photos');
-  if (!box) return;
-  const tiles = profilePhotos.map((u, i) =>
-    '<div class="me-photos__cell"><img src="' + escapeHtml(u) + '" alt="">' +
-    '<button type="button" class="me-photos__del" data-i="' + i + '" aria-label="删除">×</button></div>'
-  ).join('');
-  const add = profilePhotos.length < 12
-    ? '<button type="button" class="me-photos__add" id="profile-photos-add">＋ 添加</button>'
-    : '';
-  box.innerHTML = tiles + add;
-}
-
-function updateAvatarPreview() {
-  const url = $('profile-avatar').value.trim();
-  const img = $('avatar-preview');
-  img.hidden = !url;
-  if (url) img.src = url;
-}
-
-$('profile-avatar').addEventListener('input', updateAvatarPreview);
-$('avatar-preview').addEventListener('error', () => { $('avatar-preview').hidden = true; });
-
-$('avatar-upload-btn').addEventListener('click', () => $('avatar-input').click());
-
-$('avatar-input').addEventListener('change', async (e) => {
-  let file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
-
-  const status = $('avatar-status');
-  status.textContent = '处理中…';
-  try {
-    file = await ensureUploadable(file);
-    const form = new FormData();
-    form.append('file', file);
-    const data = await api('/upload', { method: 'POST', body: form });
-    $('profile-avatar').value = data.url;
-    updateAvatarPreview();
-    status.textContent = '已上传，别忘了保存';
-  } catch (err) {
-    status.textContent = '';
-    toast(err.message, true);
-  }
-});
-
-// 个人照片：点「＋ 添加」选图上传，点某张右上角的 × 删除
-$('profile-photos').addEventListener('click', (e) => {
-  const del = e.target.closest('.me-photos__del');
-  if (del) { profilePhotos.splice(Number(del.dataset.i), 1); renderProfilePhotos(); return; }
-  if (e.target.closest('#profile-photos-add')) $('profile-photos-input').click();
-});
-
-$('profile-photos-input').addEventListener('change', async (e) => {
-  const files = [].slice.call(e.target.files);
-  e.target.value = '';
-  if (!files.length) return;
-
-  for (const raw of files) {
-    if (profilePhotos.length >= 12) { toast('最多 12 张', true); break; }
-    try {
-      const file = await ensureUploadable(raw);
-      const form = new FormData();
-      form.append('file', file);
-      const data = await api('/upload', { method: 'POST', body: form });
-      if (data && data.url) { profilePhotos.push(data.url); renderProfilePhotos(); }
-    } catch (err) {
-      toast(err.message, true);
-    }
-  }
-});
-
-$('profile-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-
-  const payload = { photos: profilePhotos };
-  Object.keys(PROFILE_FIELDS).forEach((id) => {
-    const el = $(id);
-    payload[PROFILE_FIELDS[id]] = el.type === 'number' ? Number(el.value || 0) : el.value.trim();
-  });
-
-  const next = $('profile-new-pass').value;
-  if (next) {
-    if (!$('profile-current-pass').value) {
-      toast('改密码要先填当前密码', true);
-      $('profile-current-pass').focus();
-      return;
-    }
-    payload.currentPassword = $('profile-current-pass').value;
-    payload.newPassword = next;
-  }
-
-  const btn = $('profile-save-btn');
-  btn.disabled = true;
-  btn.textContent = '保存中…';
-
-  try {
-    await api('/profile', { method: 'PUT', body: JSON.stringify(payload) });
-    toast(next ? '已保存，密码也改好了' : '已保存');
-    $('profile-current-pass').value = '';
-    $('profile-new-pass').value = '';
-    $('avatar-status').textContent = '';
-  } catch (err) {
-    toast(err.message, true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '保存';
-  }
-});
-
-/* ══════════════════════════════════════════════════════════
-   我的资料（每个登录用户都能改自己的）
-   ══════════════════════════════════════════════════════════
-   和上面那个「个人信息」的区别只有一个字：那边改的是【站长】那一行，
-   走 /api/admin/profile，只有站长调得通；这边改的是【自己】，
-   走 /api/auth/me，任何登录用户都能用。
-
-   站长两页都能进，但他没必要用这一页 —— 对他来说「站长资料」就是
-   「我的资料」，是同一行数据。所以菜单里只给注册用户放这一条。 */
-
-/** 「我的资料」里当前这几张个人照片的地址，保存时随表单一起提交 */
-let accountPhotos = [];
-
 async function loadAccount() {
   try {
-    // 走 /api/me/profile 而不是 /api/auth/me：前者返回 school/company/jobTitle/
-    // hobbies/photos 这些丰富字段（博客「关于我」就靠它们渲染），后者只有基础三项。
     const me = await request('/api/me/profile') || {};
 
     $('account-login').value = me.login || '';
     $('account-name').value = me.name || '';
-    $('account-bio').value = me.bio || '';
     $('account-avatar').value = me.avatarUrl || '';
-    $('account-school').value = me.school || '';
-    $('account-company').value = me.company || '';
-    $('account-job').value = me.jobTitle || '';
-    $('account-hobbies').value = me.hobbies || '';
-    accountPhotos = Array.isArray(me.photos) ? me.photos.slice() : [];
     $('account-old-pass').value = '';
     $('account-new-pass').value = '';
     updateAccountAvatarPreview();
-    renderAccountPhotos();
   } catch (e) {
     toast(e.message, true);
   }
-}
-
-function renderAccountPhotos() {
-  const box = $('account-photos');
-  if (!box) return;
-  const tiles = accountPhotos.map((u, i) =>
-    '<div class="me-photos__cell"><img src="' + escapeHtml(u) + '" alt="">' +
-    '<button type="button" class="me-photos__del" data-i="' + i + '" aria-label="删除">×</button></div>'
-  ).join('');
-  const add = accountPhotos.length < 12
-    ? '<button type="button" class="me-photos__add" id="account-photos-add">＋ 添加</button>'
-    : '';
-  box.innerHTML = tiles + add;
 }
 
 function updateAccountAvatarPreview() {
@@ -2566,32 +1604,6 @@ $('account-avatar-input').addEventListener('change', async (e) => {
   }
 });
 
-// 个人照片：点「＋ 添加」选图上传，点某张右上角的 × 删除
-$('account-photos').addEventListener('click', (e) => {
-  const del = e.target.closest('.me-photos__del');
-  if (del) { accountPhotos.splice(Number(del.dataset.i), 1); renderAccountPhotos(); return; }
-  if (e.target.closest('#account-photos-add')) $('account-photos-input').click();
-});
-
-$('account-photos-input').addEventListener('change', async (e) => {
-  const files = [].slice.call(e.target.files);
-  e.target.value = '';
-  if (!files.length) return;
-
-  for (const raw of files) {
-    if (accountPhotos.length >= 12) { toast('最多 12 张', true); break; }
-    try {
-      const file = await ensureUploadable(raw);
-      const form = new FormData();
-      form.append('file', file);
-      const data = await contentApi('/upload', { method: 'POST', body: form });
-      if (data && data.url) { accountPhotos.push(data.url); renderAccountPhotos(); }
-    } catch (err) {
-      toast(err.message, true);
-    }
-  }
-});
-
 $('account-form').addEventListener('submit', async (e) => {
   e.preventDefault();
 
@@ -2607,19 +1619,11 @@ $('account-form').addEventListener('submit', async (e) => {
   btn.textContent = '保存中…';
 
   try {
-    // 资料和密码是两个接口：密码要单独校验原密码，混在一起的话
-    // 「改简介」这种小事也得把密码带上。资料走 /api/me/profile（吃丰富字段）。
     const saved = await request('/api/me/profile', {
       method: 'PUT',
       body: JSON.stringify({
         name: $('account-name').value.trim(),
-        bio: $('account-bio').value.trim(),
         avatarUrl: $('account-avatar').value.trim(),
-        school: $('account-school').value.trim(),
-        company: $('account-company').value.trim(),
-        jobTitle: $('account-job').value.trim(),
-        hobbies: $('account-hobbies').value.trim(),
-        photos: accountPhotos,
       }),
     });
 
@@ -2644,994 +1648,6 @@ $('account-form').addEventListener('submit', async (e) => {
   } finally {
     btn.disabled = false;
     btn.textContent = '保存';
-  }
-});
-
-/* ══════════════════════════════════════════════════════════
-   页面搭建器
-   ──────────────────────────────────────────────────────────
-   左边区块库、中间画布、右边属性面板。
-
-   区块有哪些类型、各自什么字段，全部读 js/blocks.js 里的 BLOCK_TYPES ——
-   那也是前台渲染用的同一份定义，所以属性面板里能配的，前台一定认得。
-   ══════════════════════════════════════════════════════════ */
-
-const builder = {
-  list: [],        // 全部页面（列表用）
-  page: null,      // 当前编辑的页面
-  layout: [],      // 当前页面的区块数组
-  selected: null,  // 选中的区块 id
-  dirty: false,
-  menus: [],       // menu 型字段的下拉数据
-  albums: [],      // album 型字段的下拉数据
-};
-
-// ── 加载 ──────────────────────────────────────────────────
-
-async function loadPages() {
-  try {
-    builder.list = await api('/pages');
-  } catch (e) {
-    toast(e.message, true);
-    return;
-  }
-
-  renderBlockLib();
-  renderPageSelect();
-
-  // 入口指名了要哪一页就开哪一页（博客的「关于我」就是这么进来的），
-  // 没指名才按老规矩停在首页上 —— 那是最常改的一张
-  const wanted = (leafIndex[activeLeaf] || {}).pageSlug;
-  const asked = wanted ? builder.list.find((p) => p.slug === wanted) : null;
-  const home = builder.list.find((p) => p.slug === 'home');
-  const target = asked || (builder.page
-    ? builder.list.find((p) => p.id === builder.page.id) || home || builder.list[0]
-    : home || builder.list[0]);
-
-  if (target) openPage(target.id);
-  else renderCanvas();
-
-  // 数据源下拉要用，拉一次缓存住
-  loadBuilderSources();
-}
-
-async function loadBuilderSources() {
-  try { builder.menus = await api('/menus'); } catch (e) { builder.menus = []; }
-  try {
-    const data = await api('/photos');
-    builder.albums = data.albums || [];
-  } catch (e) { builder.albums = []; }
-}
-
-async function openPage(id) {
-  if (builder.dirty && !confirm('当前页面有未保存的改动，切走就丢了。确定继续？')) {
-    renderPageSelect();   // 把下拉拨回原来那一项
-    return;
-  }
-
-  try {
-    const page = await api('/pages/' + id);
-    builder.page = page;
-    builder.layout = parseLayout(page.layout);
-    builder.selected = null;
-    builder.dirty = false;
-
-    $('page-published').checked = page.published;
-    renderPageSelect();
-    renderCanvas();
-    renderProps();
-    setMode('structure');
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-function renderPageSelect() {
-  $('page-select').innerHTML = builder.list.map((p) =>
-    `<option value="${p.id}"${builder.page && p.id === builder.page.id ? ' selected' : ''}>` +
-    `${escapeHtml(p.title)}${p.published ? '' : '（草稿）'}</option>`).join('');
-}
-
-// ── 区块库 ────────────────────────────────────────────────
-
-function renderBlockLib() {
-  const byGroup = {};
-  Object.keys(BLOCK_TYPES).forEach((type) => {
-    const def = BLOCK_TYPES[type];
-    (byGroup[def.group] = byGroup[def.group] || []).push({ type, def });
-  });
-
-  $('block-lib').innerHTML = BLOCK_GROUPS
-    .filter((g) => byGroup[g])
-    .map((g) => `<div class="lib__group">${escapeHtml(g)}</div>` + byGroup[g].map(({ type, def }) => `
-      <button class="lib-item" draggable="true" data-type="${escapeHtml(type)}" title="${escapeHtml(def.desc)}">
-        <span class="lib-item__icon">${def.icon}</span>
-        <span>
-          <span class="lib-item__name">${escapeHtml(def.name)}</span>
-          <span class="lib-item__desc">${escapeHtml(def.desc)}</span>
-        </span>
-      </button>`).join(''))
-    .join('');
-}
-
-$('block-lib').addEventListener('click', (e) => {
-  const item = e.target.closest('.lib-item');
-  if (item) addBlock(item.dataset.type, builder.layout.length);
-});
-
-$('block-lib').addEventListener('dragstart', (e) => {
-  const item = e.target.closest('.lib-item');
-  if (!item) return;
-  // 从库里拖 = 新建；从画布上拖 = 移动。用不同的 key 区分
-  e.dataTransfer.setData('text/block-type', item.dataset.type);
-  e.dataTransfer.effectAllowed = 'copy';
-});
-
-function addBlock(type, at) {
-  if (!BLOCK_TYPES[type] || !builder.page) return;
-
-  const block = {
-    // 时间戳加随机后缀，够一个页面内不重复了
-    id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    type,
-    visible: true,
-    props: blockDefaults(type),
-  };
-
-  builder.layout.splice(Math.max(0, Math.min(at, builder.layout.length)), 0, block);
-  builder.selected = block.id;
-  markDirty();
-  renderCanvas();
-  renderProps();
-}
-
-// ── 画布 ──────────────────────────────────────────────────
-
-function renderCanvas() {
-  const canvas = $('canvas-structure');
-
-  if (!builder.page) {
-    canvas.innerHTML = `<div class="canvas-empty">
-      <span class="canvas-empty__big">🗂</span>
-      还没有页面
-      <div class="canvas-empty__hint">点上面的 ＋ 建一个</div>
-    </div>`;
-    return;
-  }
-
-  if (!builder.layout.length) {
-    canvas.innerHTML = `<div class="canvas-empty">
-      <span class="canvas-empty__big">🧩</span>
-      这个页面还是空的
-      <div class="canvas-empty__hint">从左边点一个区块加进来，或者直接拖过来</div>
-    </div>
-    <div class="canvas-drop" data-drop="0"></div>`;
-    return;
-  }
-
-  canvas.innerHTML = builder.layout.map(blockCardHtml).join('') +
-    `<div class="canvas-drop" data-drop="${builder.layout.length}"></div>`;
-}
-
-function blockCardHtml(block, i) {
-  const def = BLOCK_TYPES[block.type];
-  const name = def ? def.name : '未知区块';
-  const icon = def ? def.icon : '❓';
-
-  return `
-  <div class="bcard${block.id === builder.selected ? ' is-active' : ''}${block.visible === false ? ' is-hidden' : ''}"
-       data-id="${escapeHtml(block.id)}" data-index="${i}" draggable="true">
-    <span class="bcard__grip" title="拖动排序">⋮⋮</span>
-    <span class="bcard__icon">${icon}</span>
-    <span class="bcard__body">
-      <span class="bcard__name">${escapeHtml(name)}</span>
-      <span class="bcard__sum">${escapeHtml(blockSummary(block))}</span>
-    </span>
-    <span class="bcard__acts">
-      <button class="bcard__act" data-act="toggle" title="${block.visible === false ? '显示' : '隐藏'}">${block.visible === false ? '🚫' : '👁'}</button>
-      <button class="bcard__act" data-act="copy" title="复制一份">⧉</button>
-      <button class="bcard__act is-danger" data-act="remove" title="删除">✕</button>
-    </span>
-  </div>`;
-}
-
-$('canvas-structure').addEventListener('click', (e) => {
-  const card = e.target.closest('.bcard');
-  if (!card) return;
-
-  const id = card.dataset.id;
-  const at = builder.layout.findIndex((b) => b.id === id);
-  const act = e.target.closest('[data-act]');
-
-  if (!act) {
-    builder.selected = id;
-    renderCanvas();
-    renderProps();
-    return;
-  }
-
-  if (act.dataset.act === 'toggle') {
-    builder.layout[at].visible = builder.layout[at].visible === false;
-  } else if (act.dataset.act === 'copy') {
-    const copy = JSON.parse(JSON.stringify(builder.layout[at]));
-    copy.id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    builder.layout.splice(at + 1, 0, copy);
-    builder.selected = copy.id;
-  } else if (act.dataset.act === 'remove') {
-    builder.layout.splice(at, 1);
-    if (builder.selected === id) builder.selected = null;
-  }
-
-  markDirty();
-  renderCanvas();
-  renderProps();
-});
-
-// 拖拽：库里拖进来是新建，画布内拖是换位置
-let dragFrom = null;
-
-$('canvas-structure').addEventListener('dragstart', (e) => {
-  const card = e.target.closest('.bcard');
-  if (!card) return;
-  dragFrom = Number(card.dataset.index);
-  card.classList.add('is-dragging');
-  e.dataTransfer.effectAllowed = 'move';
-  // Firefox 不设点数据就不触发 drop
-  e.dataTransfer.setData('text/plain', card.dataset.id);
-});
-
-$('canvas-structure').addEventListener('dragend', () => {
-  dragFrom = null;
-  $('canvas-structure').querySelectorAll('.is-dragging, .is-over')
-    .forEach((el) => el.classList.remove('is-dragging', 'is-over'));
-});
-
-$('canvas-structure').addEventListener('dragover', (e) => {
-  const target = e.target.closest('.bcard, .canvas-drop');
-  if (!target) return;
-  e.preventDefault();
-
-  $('canvas-structure').querySelectorAll('.is-over').forEach((el) => el.classList.remove('is-over'));
-  target.classList.add('is-over');
-});
-
-$('canvas-structure').addEventListener('drop', (e) => {
-  const target = e.target.closest('.bcard, .canvas-drop');
-  if (!target) return;
-  e.preventDefault();
-  target.classList.remove('is-over');
-
-  const at = target.classList.contains('canvas-drop')
-    ? Number(target.dataset.drop)
-    : Number(target.dataset.index);
-
-  const newType = e.dataTransfer.getData('text/block-type');
-  if (newType) {
-    addBlock(newType, at);
-    return;
-  }
-
-  if (dragFrom == null || dragFrom === at) return;
-
-  const [moved] = builder.layout.splice(dragFrom, 1);
-  // 往后拖时，抽走自己会让目标位置前移一格
-  builder.layout.splice(dragFrom < at ? at - 1 : at, 0, moved);
-  dragFrom = null;
-
-  markDirty();
-  renderCanvas();
-});
-
-// ── 属性面板 ──────────────────────────────────────────────
-
-function selectedBlock() {
-  return builder.layout.find((b) => b.id === builder.selected) || null;
-}
-
-function renderProps() {
-  const panel = $('prop-panel');
-  const block = selectedBlock();
-
-  $('prop-back').hidden = !block;
-
-  if (!builder.page) {
-    $('prop-title').textContent = '页面设置';
-    panel.innerHTML = `<p class="props__empty">先建一个页面吧。</p>`;
-    return;
-  }
-
-  if (!block) {
-    $('prop-title').textContent = '页面设置';
-    panel.innerHTML = pagePropsHtml();
-    return;
-  }
-
-  const def = BLOCK_TYPES[block.type];
-  if (!def) {
-    $('prop-title').textContent = '未知区块';
-    panel.innerHTML = `<p class="props__empty">认不出「${escapeHtml(block.type)}」这个区块，
-      多半是从更新的版本降级回来的。删掉它，或者升回去再编辑。</p>`;
-    return;
-  }
-
-  $('prop-title').textContent = def.name;
-  const props = Object.assign(blockDefaults(block.type), block.props || {});
-
-  panel.innerHTML = `<div class="props__section">${escapeHtml(def.desc)}</div>` +
-    def.fields
-      // showIf 让「数据源选了菜单才显示菜单下拉」这种联动成为可能
-      .filter((f) => !f.showIf || f.showIf(props))
-      .map((f) => propFieldHtml(f, props[f.key]))
-      .join('');
-}
-
-function pagePropsHtml() {
-  const p = builder.page;
-  const isHome = p.slug === 'home';
-
-  return `
-    <div class="props__section">这个页面本身</div>
-    <div class="meta-item">
-      <label class="meta-label" for="pg-title">标题</label>
-      <input class="meta-input" type="text" id="pg-title" value="${escapeHtml(p.title)}">
-    </div>
-    <div class="meta-item">
-      <label class="meta-label" for="pg-slug">地址</label>
-      <input class="meta-input" type="text" id="pg-slug" value="${escapeHtml(p.slug)}"${isHome ? ' disabled' : ''}>
-      <p class="field-hint">${isHome
-        ? '首页的地址固定，发布后接管站点首页。'
-        : '前台访问 #/p/' + escapeHtml(p.slug) + '，只能用小写字母、数字和连字符。'}</p>
-    </div>
-    <div class="meta-item">
-      <label class="meta-label" for="pg-desc">备注</label>
-      <input class="meta-input" type="text" id="pg-desc" value="${escapeHtml(p.description)}">
-      <p class="field-hint">只给自己看，前台不显示。</p>
-    </div>
-    <div class="props__section">操作</div>
-    <p class="props__empty">
-      想让菜单指向这个页面：去「菜单」那一栏新建一项，类型选「页面」，目标填
-      <code>${escapeHtml(p.slug)}</code>。
-    </p>
-    ${isHome ? '' : `<button class="btn btn--ghost btn--block" id="pg-delete">删除这个页面</button>`}`;
-}
-
-function propFieldHtml(f, value) {
-  const id = 'pf-' + f.key;
-  const val = value == null ? '' : String(value);
-  const hint = f.hint ? `<p class="field-hint">${escapeHtml(f.hint)}</p>` : '';
-  let control;
-
-  if (f.type === 'select' || f.type === 'menu' || f.type === 'album') {
-    let options = f.options || [];
-    if (f.type === 'menu') {
-      options = [{ value: '', label: '（选一个菜单）' }]
-        .concat(builder.menus.map((m) => ({ value: String(m.id), label: m.title })));
-    } else if (f.type === 'album') {
-      options = [{ value: '', label: '全部相册' }]
-        .concat(builder.albums.map((a) => ({ value: a, label: a })));
-    }
-    control = `<select class="meta-input" id="${id}" data-key="${escapeHtml(f.key)}">` +
-      options.map((o) => `<option value="${escapeHtml(o.value)}"${String(o.value) === val ? ' selected' : ''}>${escapeHtml(o.label)}</option>`).join('') +
-      `</select>`;
-
-  } else if (f.type === 'switch') {
-    return `<div class="meta-item"><div class="switch-row">
-      <label class="switch"><input type="checkbox" id="${id}" data-key="${escapeHtml(f.key)}"${value ? ' checked' : ''}><span></span></label>
-      <label class="meta-label" for="${id}">${escapeHtml(f.label)}</label>
-    </div>${hint}</div>`;
-
-  } else if (f.type === 'textarea') {
-    control = `<textarea class="meta-input" id="${id}" data-key="${escapeHtml(f.key)}"
-      rows="${f.rows || 6}" style="resize:vertical;line-height:1.6">${escapeHtml(val)}</textarea>`;
-
-  } else if (f.type === 'image') {
-    control = `<div class="img-field">
-        <input class="meta-input" type="text" id="${id}" data-key="${escapeHtml(f.key)}" value="${escapeHtml(val)}" placeholder="/uploads/… 或 https://">
-        <button class="btn btn--ghost" type="button" data-upload-for="${escapeHtml(f.key)}">上传</button>
-      </div>
-      ${val ? `<img class="img-preview" src="${escapeHtml(val)}" alt="">` : ''}`;
-
-  } else {
-    control = `<input class="meta-input" type="${f.type === 'number' ? 'number' : 'text'}" id="${id}"
-      data-key="${escapeHtml(f.key)}" value="${escapeHtml(val)}"
-      ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''}>`;
-  }
-
-  return `<div class="meta-item">
-    <label class="meta-label" for="${id}">${escapeHtml(f.label)}</label>
-    ${control}${hint}
-  </div>`;
-}
-
-/** 属性面板里任何一个输入变化都走这里 */
-$('prop-panel').addEventListener('input', (e) => {
-  const el = e.target;
-
-  // 页面自身的三个字段
-  if (el.id === 'pg-title' || el.id === 'pg-slug' || el.id === 'pg-desc') {
-    const key = { 'pg-title': 'title', 'pg-slug': 'slug', 'pg-desc': 'description' }[el.id];
-    builder.page[key] = el.value;
-    if (key === 'title') renderPageSelect();
-    markDirty();
-    return;
-  }
-
-  const key = el.dataset.key;
-  const block = selectedBlock();
-  if (!key || !block) return;
-
-  block.props = block.props || {};
-  block.props[key] = el.type === 'checkbox' ? el.checked
-                   : el.type === 'number' ? (el.value === '' ? null : Number(el.value))
-                   : el.value;
-
-  markDirty();
-  refreshCard(block);
-
-  // 选择类字段可能带联动（showIf），整块重画一次面板
-  if (el.tagName === 'SELECT' || el.type === 'checkbox') renderProps();
-});
-
-$('prop-panel').addEventListener('change', (e) => {
-  if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT') {
-    e.target.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-});
-
-$('prop-panel').addEventListener('click', async (e) => {
-  if (e.target.id === 'pg-delete') {
-    if (!confirm(`确定删除页面「${builder.page.title}」？此操作不可撤销。`)) return;
-    try {
-      await api('/pages/' + builder.page.id, { method: 'DELETE' });
-      toast('已删除');
-      builder.page = null;
-      builder.dirty = false;
-      loadPages();
-    } catch (err) { toast(err.message, true); }
-    return;
-  }
-
-  const upload = e.target.closest('[data-upload-for]');
-  if (upload) pickImageFor(upload.dataset.uploadFor);
-});
-
-/** 图片字段的「上传」：借用现成的 /upload 接口，回填地址 */
-function pickImageFor(key) {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'image/*';
-
-  input.addEventListener('change', async () => {
-    let file = input.files[0];
-    if (!file) return;
-
-    const block = selectedBlock();
-    if (!block) return;
-
-    toast('处理中…');
-    try {
-      file = await ensureUploadable(file);
-      const form = new FormData();
-      form.append('file', file);
-      const data = await api('/upload', { method: 'POST', body: form });
-
-      block.props[key] = data.url;
-      markDirty();
-      refreshCard(block);
-      renderProps();
-      toast('已插入');
-    } catch (err) {
-      toast(err.message, true);
-    }
-  });
-
-  input.click();
-}
-
-$('prop-back').addEventListener('click', () => {
-  builder.selected = null;
-  renderCanvas();
-  renderProps();
-});
-
-/** 只更新那一张卡片的摘要，不整块重绘 —— 输入时重绘会打断打字 */
-function refreshCard(block) {
-  const card = $('canvas-structure').querySelector(`.bcard[data-id="${block.id}"]`);
-  if (!card) return;
-  card.querySelector('.bcard__sum').textContent = blockSummary(block);
-}
-
-// ── 保存 / 预览 ───────────────────────────────────────────
-
-function markDirty() {
-  builder.dirty = true;
-  $('page-save-btn').textContent = '保存 •';
-}
-
-function markClean() {
-  builder.dirty = false;
-  $('page-save-btn').textContent = '保存';
-}
-
-async function savePage() {
-  if (!builder.page) return;
-
-  const btn = $('page-save-btn');
-  btn.disabled = true;
-  btn.textContent = '保存中…';
-
-  try {
-    const saved = await api('/pages/' + builder.page.id, {
-      method: 'PUT',
-      body: JSON.stringify({
-        slug: builder.page.slug,
-        title: builder.page.title,
-        description: builder.page.description,
-        layout: JSON.stringify(builder.layout),
-        published: $('page-published').checked,
-      }),
-    });
-
-    builder.page = saved;
-    builder.list = await api('/pages');
-    renderPageSelect();
-    markClean();
-    toast(saved.published ? '已保存并发布' : '已保存（草稿状态，前台还看不到）');
-
-    if (currentMode() === 'preview') refreshPreview();
-  } catch (e) {
-    toast(e.message, true);
-  } finally {
-    btn.disabled = false;
-    if (builder.dirty) markDirty();
-  }
-}
-
-$('page-save-btn').addEventListener('click', savePage);
-$('page-published').addEventListener('change', markDirty);
-$('page-select').addEventListener('change', (e) => openPage(Number(e.target.value)));
-
-$('new-page-btn').addEventListener('click', () => {
-  const fields = [
-    { key: 'title', label: '页面标题', value: '', placeholder: '关于我' },
-    { key: 'slug', label: '地址', value: '', placeholder: 'about-me',
-      hint: '前台访问 #/p/地址，只能用小写字母、数字和连字符。' },
-  ];
-
-  openModal('新建页面', fields, async () => {
-    const payload = readModal(fields);
-    payload.layout = '[]';
-    payload.published = false;
-
-    const created = await api('/pages', { method: 'POST', body: JSON.stringify(payload) });
-    builder.list = await api('/pages');
-    builder.dirty = false;
-    toast('已创建，往里加区块吧');
-    openPage(created.id);
-  });
-});
-
-// ── 预览 ──────────────────────────────────────────────────
-
-function currentMode() {
-  const on = $('canvas-modes').querySelector('.seg__btn.is-on');
-  return on ? on.dataset.mode : 'structure';
-}
-
-function setMode(mode) {
-  $('canvas-modes').querySelectorAll('.seg__btn')
-    .forEach((b) => b.classList.toggle('is-on', b.dataset.mode === mode));
-
-  $('canvas-structure').hidden = mode !== 'structure';
-  $('canvas-preview').hidden = mode !== 'preview';
-
-  if (mode === 'preview') refreshPreview();
-}
-
-/**
- * 预览直接加载真实前台，不做第二套渲染 —— 所见即最终效果。
- * 代价是只能看到【已保存】的版本，所以有未保存改动时先提醒一句。
- */
-function refreshPreview() {
-  if (!builder.page) return;
-
-  if (builder.dirty) toast('预览的是已保存的版本，改动记得先保存');
-
-  const path = builder.page.slug === 'home' ? '/#/' : '/#/p/' + builder.page.slug;
-  // 加个时间戳绕开 iframe 缓存，否则保存后刷不出新内容
-  $('canvas-preview').src = path + (path.includes('?') ? '&' : '?') + 't=' + Date.now();
-}
-
-$('canvas-modes').addEventListener('click', (e) => {
-  const btn = e.target.closest('.seg__btn');
-  if (btn) setMode(btn.dataset.mode);
-});
-
-$('page-open-btn').addEventListener('click', () => {
-  if (!builder.page) return;
-  const path = builder.page.slug === 'home' ? '/#/' : '/#/p/' + builder.page.slug;
-  window.open(path, '_blank', 'noopener');
-});
-
-// Ctrl/Cmd + S 在搭建器里也要能存
-document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('pages-view').hidden) {
-    e.preventDefault();
-    savePage();
-  }
-});
-
-// 有未保存改动时关页面提醒一句
-window.addEventListener('beforeunload', (e) => {
-  if (!builder.dirty || $('pages-view').hidden) return;
-  e.preventDefault();
-  e.returnValue = '';
-});
-
-// ══════════════════════════════════════════════════════════
-//  应用（门户图标）
-// ══════════════════════════════════════════════════════════
-//
-// 「每个菜单有相应的管理页，每个菜单的配置是分开的」落到实现上就是这一节：
-// 一行 apps 记录 = 门户上一个图标；它的 module 指向 js/modules.js 里的一个
-// 类型定义，类型说了它能配什么字段。这里照着那份定义渲染表单，
-// 不为每个模块手写一遍 HTML —— 新增模块类型时这个文件一行都不用改。
-
-let appsCache = [];
-
-// ── 应用类型 ──────────────────────────────────────────────
-//
-// 门户首页的应用按类型分组展示（从上往下），仿照菜单/标签做成站点可
-// 管理的一张表：默认的「应用」类型装着博客和相册，站长再自建好友链接、
-// 导航链接这些类型。应用的编辑弹窗里那个「类型」下拉也从这里取选项。
-
-let appCatsCache = [];
-
-/** 应用表单要显示分类下拉，先保证选项拉到了手；已拉过就不再重复请求 */
-async function ensureAppCats() {
-  if (!appCatsCache.length) {
-    const data = await api('/app-categories');
-    appCatsCache = data.items || [];
-  }
-  return appCatsCache;
-}
-
-async function loadAppCats() {
-  const tbody = $('appcat-rows');
-  tbody.innerHTML = skeletonRows(3);
-
-  try {
-    // 这个接口顺带返回每个分类下的应用数，和未分类的应用数
-    const data = await api('/app-categories');
-    appCatsCache = data.items || [];
-    renderAppCatRows();
-  } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="4" class="empty">${escapeHtml(e.message)}</td></tr>`;
-  }
-}
-
-function renderAppCatRows() {
-  const tbody = $('appcat-rows');
-  tbody.innerHTML = appCatsCache.length
-    ? appCatsCache.map(appCatRowHtml).join('')
-    : '<tr><td colspan="4" class="empty">还没有类型。先建一个，再在应用里选它。</td></tr>';
-}
-
-function appCatRowHtml(c, i) {
-  return `
-  <tr data-id="${c.id}">
-    <td class="col-sort">
-      <button class="sort-btn" data-act="up" title="上移" ${i === 0 ? 'disabled' : ''}>↑</button>
-      <button class="sort-btn" data-act="down" title="下移" ${i === appCatsCache.length - 1 ? 'disabled' : ''}>↓</button>
-    </td>
-    <td class="cell-title" data-act="edit">${escapeHtml(c.title)}</td>
-    <td><span class="badge badge--open">${c.appCount} 个</span></td>
-    <td class="col-act">
-      <button class="btn--link" data-act="edit">编辑</button>
-      <button class="btn--link is-danger" data-act="delete">删除</button>
-    </td>
-  </tr>`;
-}
-
-function openAppCatModal(cat) {
-  const isNew = !cat;
-  const c = cat || { title: '' };
-  const fields = [
-    { key: 'title', label: '名称', value: c.title, placeholder: '应用 / 好友链接 / 导航链接…',
-      hint: '门户上显示在这组应用上方的一行小标题。' },
-  ];
-
-  openModal(isNew ? '新建应用类型' : '编辑应用类型', fields, async () => {
-    await api(isNew ? '/app-categories' : '/app-categories/' + c.id, {
-      method: isNew ? 'POST' : 'PUT',
-      body: JSON.stringify(readModal(fields)),
-    });
-    toast(isNew ? '已创建' : '已保存');
-    appCatsCache = [];
-    loadAppCats();
-  });
-}
-
-$('new-appcat-btn').addEventListener('click', () => openAppCatModal(null));
-
-$('appcat-rows').addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-
-  const id = Number(e.target.closest('tr').dataset.id);
-  const index = appCatsCache.findIndex((c) => c.id === id);
-  const cat = appCatsCache[index];
-  const act = btn.dataset.act;
-
-  if (act === 'edit') {
-    openAppCatModal(cat);
-
-  } else if (act === 'delete') {
-    if (!confirm(`确定删除类型「${cat.title}」？归在这一组的应用不会删，门户上垫到最后。`)) return;
-    try {
-      await api('/app-categories/' + id, { method: 'DELETE' });
-      toast('已删除');
-      appCatsCache = [];
-      loadAppCats();
-      // 应用回到队尾，应用列表那一列也得跟着换字
-      loadApps();
-    } catch (err) { toast(err.message, true); }
-
-  } else if (act === 'up' || act === 'down') {
-    const to = act === 'up' ? index - 1 : index + 1;
-    if (to < 0 || to >= appCatsCache.length) return;
-
-    const order = appCatsCache.map((c) => c.id);
-    const swap = order[index];
-    order[index] = order[to];
-    order[to] = swap;
-
-    try {
-      // reorder 返回的是不含 appCount 的 DTO 列表，重拉一次补全
-      await api('/app-categories/order', { method: 'PUT', body: JSON.stringify(order) });
-      loadAppCats();
-    } catch (err) { toast(err.message, true); }
-  }
-});
-
-async function loadApps() {
-  const tbody = $('app-rows');
-  tbody.innerHTML = skeletonRows(4);
-
-  try {
-    // 分类下拉的选项也从这里来；失败不拦着应用列表本身
-    await ensureAppCats();
-    appsCache = await api('/apps');
-    tbody.innerHTML = appsCache.length
-      ? appsCache.map(appRowHtml).join('')
-      : '<tr><td colspan="9" class="empty">还没有应用。点右上角新建一个。</td></tr>';
-  } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="9" class="empty">${escapeHtml(e.message)}</td></tr>`;
-  }
-  // 这里也会改 appsCache（新建/删除应用后重新拉取），树要跟着变
-  renderNav();
-}
-
-/** 类型名；没归类的（删类型后残留）显示「未分类」，后台列表用它 */
-function appCatName(categoryId) {
-  if (categoryId == null) return '未分类';
-  const hit = appCatsCache.find((c) => c.id === categoryId);
-  return hit ? hit.title : '未分类';
-}
-
-function appRowHtml(a) {
-  const type = window.ZModules.get(a.module);
-  const typeName = type ? type.label : a.module;
-  const visibility = { public: '所有人', user: '登录后', owner: '仅站长' }[a.visibility] || a.visibility;
-
-  return `<tr data-id="${a.id}">
-    <td class="cell-sort">${a.sortOrder}</td>
-    <td>${appChipHtml(a, type)}</td>
-    <td class="cell-title">${escapeHtml(a.title)}<br><span class="cell-sub">${escapeHtml(a.appKey)}</span></td>
-    <td>${escapeHtml(typeName)}</td>
-    <td>${escapeHtml(appCatName(a.categoryId))}</td>
-    <td>${escapeHtml(visibility)}</td>
-    <td class="cell-desc">${escapeHtml(a.description || '')}</td>
-    <td>${a.enabled ? '是' : '否'}</td>
-    <td class="cell-act">
-      <button class="btn btn--sm" data-act="config">配置</button>
-      <button class="btn btn--sm" data-act="edit">编辑</button>
-      <button class="btn btn--sm btn--danger" data-act="del">删除</button>
-    </td>
-  </tr>`;
-}
-
-/**
- * 列表里那个图标缩略。
- *
- * 解析顺序和门户的 portal.js#iconHtml 一致：图片地址 → 图标名 → emoji。
- * 两边必须一致，否则后台看到的和门户上真实渲染的不是一回事。
- */
-function appChipHtml(a, type, size) {
-  const icon = a.icon || (type ? type.icon : '');
-  const style = ` style="--app-color:#${escapeHtml(a.color)}"`;
-  const s = size || 17;
-
-  if (/^(https?:)?\/\//.test(icon) || icon.charAt(0) === '/') {
-    return `<span class="app-chip app-chip--image"${style}><img src="${escapeHtml(icon)}" alt=""></span>`;
-  }
-  if (!icon || window.ZIcons.has(icon)) {
-    return `<span class="app-chip"${style}>${window.ZIcons.render(icon || (type && type.icon), s)}</span>`;
-  }
-  return `<span class="app-chip app-chip--emoji"${style}>${escapeHtml(icon)}</span>`;
-}
-
-/** 新建/编辑图标本身：名字、模块、类型、图标、颜色、可见性。配置在另一个弹窗里改 */
-async function openAppDialog(app) {
-  const creating = !app;
-
-  // 分类下拉的选项要现拉（这个弹窗可能从总览磁贴进，那时还没加载过分类）
-  try { await ensureAppCats(); } catch (e) { /* 拉不到分类就只显示「未分类」 */ }
-
-  const savedCfg = app ? window.ZModules.configWithDefaults(app) : {};
-
-  /**
-   * 按当前模块拼出整套字段。模块自己的配置项（外链的「网址」等）就插在
-   * 「模块」下拉后面 —— 选了外链，网址栏当场出现，不必建完再去点「配置」。
-   * carry 是切换模块时带过来的、用户已填的值，别让它们被重置。
-   */
-  function build(module, carry) {
-    const cv = carry || {};
-    const pick = (k, dflt) => (k in cv ? cv[k] : dflt);
-
-    const f = [];
-    if (creating) {
-      f.push({ key: 'appKey', label: '标识（网址里的一段，不是网址本身）', value: pick('appKey', ''),
-        placeholder: 'github', hint: '小写字母、数字、连字符，用来拼后台地址；建好之后不能改。' });
-    }
-    f.push({ key: 'title', label: '名称', value: pick('title', app ? app.title : ''), placeholder: '我的 GitHub' });
-    f.push({ key: 'module', label: '模块', type: 'select', value: module,
-      options: window.ZModules.options().map((o) => ({ value: o.value, label: o.label + ' — ' + o.summary })),
-      hint: '决定点了图标去哪。选「网址」下面就能填地址。' });
-
-    // 模块自己的配置字段（网址的 url / 新标签页 / 在博客链接展示）
-    const type = window.ZModules.get(module);
-    (type ? type.fields : []).forEach((mf) => {
-      const stored = savedCfg[mf.key] !== undefined ? savedCfg[mf.key] : mf.def;
-      f.push({
-        key: mf.key, label: mf.label,
-        type: mf.type === 'boolean' ? 'switch' : mf.type === 'number' ? 'number'
-            : mf.type === 'textarea' ? 'textarea' : mf.type === 'select' ? 'select'
-            : mf.type === 'url' ? 'url' : 'text',
-        options: mf.options,
-        value: (mf.key in cv) ? cv[mf.key]
-             : (mf.type === 'boolean' ? String(stored !== false) : (stored != null ? stored : '')),
-        placeholder: mf.type === 'url' ? 'https://…' : '',
-        hint: mf.hint,
-      });
-    });
-
-    f.push({ key: 'categoryId', label: '类型', type: 'select',
-      value: pick('categoryId', app && app.categoryId != null ? String(app.categoryId)
-        : (appCatsCache.length ? String(appCatsCache[0].id) : '')),
-      options: appCatsCache.map((c) => ({ value: String(c.id), label: c.title })),
-      hint: '门户首页按类型分组；类型在「站点 → 应用类型」里建。' });
-    f.push({ key: 'icon', label: '图标', type: 'icons', value: pick('icon', app ? app.icon : ''),
-      hint: '点一个图标就行。也可以填一个 emoji，或上传图片后填它的地址。' });
-    f.push({ key: 'color', label: '底色', type: 'color', value: pick('color', app ? app.color : '2563eb'), half: true });
-    f.push({ key: 'visibility', label: '谁可见', type: 'select', half: true,
-      value: pick('visibility', app ? app.visibility : 'public'),
-      options: [
-        { value: 'public', label: '所有人' },
-        { value: 'user', label: '登录后才显示' },
-        { value: 'owner', label: '只有我看得到' },
-      ] });
-    f.push({ key: 'description', label: '说明', value: pick('description', app ? app.description : ''),
-      hint: '鼠标停在图标上时显示' });
-    f.push({ key: 'enabled', label: '在门户上显示', type: 'switch',
-      value: pick('enabled', app ? String(app.enabled) : 'true') });
-    return f;
-  }
-
-  // 跨模块切换时累积用户已填的值：切到没有该字段的模块（如从外链切到博客，
-  // 博客没有网址栏）时，值仍留在这里，切回来还在，不会被抹掉。
-  const values = {};
-  let fields = build(app ? app.module : 'link', values);
-
-  const submit = async () => {
-    const body = readModal(fields);
-    // 模块自己的字段拆出去拼成 config JSON，其余才是应用本身的列
-    const type = window.ZModules.get(body.module);
-    const config = {};
-    (type ? type.fields : []).forEach((mf) => {
-      if (mf.key in body) { config[mf.key] = body[mf.key]; delete body[mf.key]; }
-    });
-    body.config = JSON.stringify(config);
-    // 下拉的值是字符串：空串表示未分类，要转成 null 才是后端认的「没有分类」
-    body.categoryId = body.categoryId ? Number(body.categoryId) : null;
-
-    if (creating) await api('/apps', { method: 'POST', body: JSON.stringify(body) });
-    else await api('/apps/' + app.id, { method: 'PUT', body: JSON.stringify(body) });
-    closeModal();
-    toast(creating ? '应用已创建' : '已保存');
-    loadApps();
-  };
-
-  function render() {
-    openModal(creating ? '新建应用' : '编辑应用', fields, submit);
-    // 切模块 → 带着已填的值重建（配置项跟着换一套）
-    const sel = $('f-module');
-    if (sel) sel.addEventListener('change', () => {
-      Object.assign(values, readModal(fields));   // 记下当前已填的
-      values.module = sel.value;
-      fields = build(sel.value, values);
-      render();
-    });
-  }
-  render();
-}
-
-/**
- * 某个应用自己的配置面板。
- *
- * 表单字段完全来自 js/modules.js 里该模块的 fields 声明，
- * 提交时只 PUT config 这一个字段，不会碰到图标、排序这些同表但不同事的东西。
- */
-function openAppConfigDialog(app) {
-  const type = window.ZModules.get(app.module);
-  if (!type) {
-    toast('不认识的模块类型：' + app.module, true);
-    return;
-  }
-
-  const current = window.ZModules.configWithDefaults(app);
-  const fields = type.fields.map((f) => ({
-    key: f.key,
-    label: f.label,
-    type: f.type === 'boolean' ? 'switch'
-        : f.type === 'number' ? 'number'
-        : f.type === 'textarea' ? 'textarea'
-        : f.type === 'select' ? 'select'
-        : 'text',
-    options: f.options,
-    value: f.type === 'boolean' ? String(current[f.key] !== false) : current[f.key],
-    hint: f.hint,
-  }));
-
-  if (!fields.length) {
-    toast('这个模块没有可配置的项');
-    return;
-  }
-
-  openModal(app.title + ' · 配置', fields, async () => {
-    // 表单里没出现过的键原样带回去，别让一次保存把它们抹掉
-    const merged = Object.assign({}, window.ZModules.config(app), readModal(fields));
-    delete merged.showInBlog; delete merged.placement;   // 已被 showOnWall 取代，别把旧字段写回去
-    await api('/apps/' + app.id + '/config', {
-      method: 'PUT',
-      body: JSON.stringify({ config: JSON.stringify(merged) }),
-    });
-    closeModal();
-    toast('配置已保存');
-    loadApps();
-  });
-}
-
-$('new-app-btn').addEventListener('click', () => openAppDialog(null));
-
-$('app-rows').addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-
-  const id = Number(e.target.closest('tr').dataset.id);
-  const app = appsCache.find((a) => a.id === id);
-  if (!app) return;
-
-  if (btn.dataset.act === 'edit')   return openAppDialog(app);
-  if (btn.dataset.act === 'config') return openAppConfigDialog(app);
-
-  if (!confirm(`确定删除应用「${app.title}」？门户上的这个图标会消失，应用里的内容不受影响。`)) return;
-  try {
-    await api('/apps/' + id, { method: 'DELETE' });
-    toast('已删除');
-    loadApps();
-  } catch (err) {
-    toast(err.message, true);
   }
 });
 
@@ -3785,10 +1801,6 @@ function openCreateUserDialog() {
 
 $('new-user-btn').addEventListener('click', openCreateUserDialog);
 
-// 「管理图标」那张表里也放一个新建按钮：站长正在排序时想加一个，
-// 不该被逼着先退回首页
-$('new-app-btn-table').addEventListener('click', () => openAppDialog(null));
-
 // ══════════════════════════════════════════════════════════
 //  登录与注册（站点级）
 // ══════════════════════════════════════════════════════════
@@ -3865,106 +1877,6 @@ $('beian-form').addEventListener('submit', async (e) => {
       }),
     });
     $('beian-police-code').value = saved.policeCode || '';
-    toast('已保存');
-  } catch (err) {
-    toast(err.message, true);
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-// ══════════════════════════════════════════════════════════
-//  门户外观
-// ══════════════════════════════════════════════════════════
-//
-// 只有背景图和压暗强度两项。门户的默认背景是纯 CSS 的渐变加点阵 ——
-// 不设图时一个字节的图片都不会下载，设了图那几层仍然叠在图上面，
-// 所以换不换图观感是连续的，不会像换了个皮肤。
-
-async function loadAppearance() {
-  try {
-    const data = await api('/portal-appearance');
-    $('bg-image').value = data.bgImage || '';
-    $('bg-dim').value = data.bgDim == null ? 55 : data.bgDim;
-    updateBgPreview();
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-/**
- * 预览。
- *
- * 用和门户同一套画法：图在下、一层按强度调透明度的底色压在上面。
- * 不这么做的话站长在后台看到的是原图、到前台又是压过的，得来回切着调。
- */
-function updateBgPreview() {
-  const url = $('bg-image').value.trim();
-  const dim = Number($('bg-dim').value);
-  const box = $('bg-preview');
-
-  $('bg-dim-value').textContent = dim + '%';
-
-  if (!url) {
-    box.style.backgroundImage = '';
-    box.style.setProperty('--bg-dim', '0');
-    box.classList.add('bg-preview--empty');
-    return;
-  }
-
-  box.classList.remove('bg-preview--empty');
-  // url() 里的引号和反斜杠要转义，否则一个带引号的文件名就能把样式截断
-  box.style.backgroundImage = 'url("' + url.replace(/["\\]/g, '\\$&') + '")';
-  box.style.setProperty('--bg-dim', String(dim / 100));
-}
-
-$('bg-image').addEventListener('input', updateBgPreview);
-$('bg-dim').addEventListener('input', updateBgPreview);
-
-$('bg-upload-btn').addEventListener('click', () => $('bg-input').click());
-
-$('bg-clear-btn').addEventListener('click', () => {
-  $('bg-image').value = '';
-  updateBgPreview();
-  $('bg-status').textContent = '已清空，别忘了保存';
-});
-
-$('bg-input').addEventListener('change', async (e) => {
-  let file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
-
-  const status = $('bg-status');
-  status.textContent = '处理中…';
-  try {
-    file = await ensureUploadable(file);
-    const form = new FormData();
-    form.append('file', file);
-    const data = await api('/upload', { method: 'POST', body: form });
-    $('bg-image').value = data.url;
-    updateBgPreview();
-    status.textContent = '已上传，别忘了保存';
-  } catch (err) {
-    status.textContent = '';
-    toast(err.message, true);
-  }
-});
-
-$('appearance-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-
-  const btn = e.target.querySelector('button[type="submit"]');
-  btn.disabled = true;
-
-  try {
-    await api('/portal-appearance', {
-      method: 'PUT',
-      body: JSON.stringify({
-        bgImage: $('bg-image').value.trim(),
-        bgDim: Number($('bg-dim').value),
-      }),
-    });
-    $('bg-status').textContent = '';
     toast('已保存');
   } catch (err) {
     toast(err.message, true);

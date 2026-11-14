@@ -41,7 +41,7 @@
   <!-- Styles -->
   <link rel="stylesheet" href="css/style.css?v=20260919b">
   <link rel="stylesheet" href="css/blog-simple.css?v=20261114a">
-  <link rel="stylesheet" href="css/blog-feed.css?v=20261114f">
+  <link rel="stylesheet" href="css/blog-feed.css?v=20261114g">
   <!-- highlight.js 的两套配色：改成【自托管】。
        cdnjs 在国内同样不稳，而 <head> 里的 <link rel=stylesheet> 是阻塞首屏
        渲染的 —— 跟上面那段 Google Fonts 是同一个坑，当时只拆了字体没拆它。
@@ -80,17 +80,11 @@
   <img class="avatar-lightbox__img" id="avatarLightboxImg" alt="">
 </div>
 
-<!-- ── 站点公告 ─────────────────────────────────────────
-     挂着的最新一条；没有公告、或这条已经被读者关掉过，整条都不渲染。
-     位置在顶栏和正文之间：顺路看见，不挡操作。内容由 js/app.js#_renderAnnouncement 填 -->
-<div class="announce" id="announceBar" hidden></div>
-
 <!-- ── Main Layout ─────────────────────────────────────── -->
 <main class="layout" aria-label="博客内容">
   <div class="main" id="main">
     <p class="blog-loading" role="status">正在加载文章…</p>
   </div>
-  <section id="blogMusicMount" class="sidebar-card--music" aria-label="音乐播放器" hidden></section>
 </main>
 
 <!-- ── Footer ──────────────────────────────────────────── -->
@@ -98,7 +92,6 @@
   <div class="container">
     <p>
       © <span id="footerYear"></span> ·
-      <a href="#/about">关于本站</a> ·
       <span id="siteRuntime"></span> ·
       <a href="#" onclick="if(app){app.api.clearCache();app._route();}showToast('缓存已清除，内容已刷新');return false">刷新缓存</a>
     </p>
@@ -155,7 +148,7 @@
 <script src="config.js?v=20260824a"></script>
 <script src="js/api.js?v=20261114a"></script>
 <script src="js/render.js?v=20261114f"></script>
-<script src="js/blog-auth.js?v=20261114c"></script>
+<script src="js/blog-auth.js?v=20261114g"></script>
 <script src="js/beian.js?v=20260822a"></script>
 <!-- 区块注册表：前台渲染器和后台搭建器共用同一份，必须排在 app.js 之前 -->
 <script src="js/blocks.js?v=20261114c"></script>
@@ -174,9 +167,9 @@
     document.addEventListener('DOMContentLoaded', () => { tick(); setInterval(tick, 1000); });
   })();
 </script>
-<script src="js/music.js?v=20261114c"></script>
+<script src="js/blog-columns.js?v=20261114g"></script>
 <script src="js/modules.js?v=20260913o"></script>
-<script src="js/app.js?v=20261114f"></script>
+<script src="js/app.js?v=20261114g"></script>
 
 </body>
 </html>

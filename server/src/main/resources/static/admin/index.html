@@ -10,18 +10,13 @@
   <!-- 必须用绝对路径。访问 /admin（结尾无斜杠）时相对路径的基准是 /，
        写成 "admin.css" 会被解析成 /admin.css 而 404。 -->
   <link rel="stylesheet" href="/admin/admin.css?v=20260919a">
-  <link rel="stylesheet" href="/admin/admin-simple.css?v=20261114f">
+  <link rel="stylesheet" href="/admin/admin-simple.css?v=20261114g">
   <link rel="stylesheet" href="../css/vendor/hljs-github-dark.min.css">
 </head>
 <body>
 
 <!-- ── 主界面 ─────────────────────────────────────────────── -->
 <div id="app-view" hidden>
-  <!--
-    经典后台骨架：顶栏管全局（看门户、当前用户、退出），
-    左侧菜单树管「你在哪儿」—— 应用一组、站点一组，
-    每个应用的功能页由 js/modules.js 的 adminTabs 定义，树照着渲染。
-  -->
   <div class="admin-shell" id="admin-shell">
 
     <!-- 手机端菜单面板的遮罩层：点击关闭 -->
@@ -60,7 +55,7 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
                 查看博客
               </a>
-              <a class="usermenu__item" id="profile-link" href="/admin#profile">
+              <a class="usermenu__item" id="profile-link" href="/admin#account">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
                 个人资料
               </a>
@@ -86,11 +81,7 @@
   <main id="home-view" class="container" hidden>
     <div class="toolbar">
       <div class="toolbar__text">
-        <h2 class="section-title">应用</h2>
-      </div>
-      <div class="toolbar__actions">
-        <button class="btn" id="manage-apps-btn">管理图标</button>
-        <button class="btn btn--primary" id="new-app-btn">＋ 新建应用</button>
+        <h2 class="section-title">内容管理</h2>
       </div>
     </div>
 
@@ -103,15 +94,6 @@
     </div>
 
     <div class="home-grid" id="home-site"></div>
-  </main>
-
-  <!-- 没有内容需要管理的应用（比如外链）进来时落在这儿 -->
-  <main id="blank-view" class="container" hidden>
-    <div class="blank-state">
-      <p class="blank-state__title" id="blank-title">这个应用没有内容需要管理</p>
-      <p class="blank-state__hint" id="blank-hint">它的行为全部由配置决定。</p>
-      <button class="btn btn--primary" id="blank-config-btn">打开配置</button>
-    </div>
   </main>
 
   <!-- 列表 -->
@@ -168,9 +150,9 @@
 
     <div class="meta-row">
       <div class="meta-item meta-item--grow">
-        <label class="meta-label" for="post-labels">标签（逗号分隔）</label>
-        <input class="meta-input" type="text" id="post-labels" placeholder="article, 随笔">
-        <div class="label-chips" id="label-chips"></div>
+        <label class="meta-label" for="post-labels">标签</label>
+        <input class="meta-input" type="text" id="post-labels" placeholder="例如：随笔，摄影" aria-describedby="post-label-hint">
+        <p class="field-hint" id="post-label-hint">手动填写标签，用逗号分隔。保存时会自动创建新标签。</p>
       </div>
       <!-- 置顶是站点级的：前台列表全站按它排序，所以只对站长显示。
            服务端也不认注册用户传来的这个字段，见 AdminService#apply -->
@@ -190,16 +172,10 @@
       </div>
     </div>
 
-    <div class="meta-row">
-      <div class="meta-item meta-item--grow">
-        <label class="meta-label">显示在菜单</label>
-        <div class="menu-picks" id="menu-picks"></div>
-        <p class="field-hint">
-          不选也没关系：文章带着某个菜单绑定的标签时，本来就会出现在那个菜单下。
-          这里是额外再挂几个位置。
-        </p>
-      </div>
-    </div>
+    <fieldset class="meta-row post-columns">
+      <legend class="meta-label">显示在菜单</legend>
+      <div class="menu-picks" id="menu-picks"></div>
+    </fieldset>
 
     <div class="editor-toolbar">
       <button class="tool" data-wrap="**" title="加粗（Ctrl+B）">B</button>
@@ -230,121 +206,6 @@
     <div class="split">
       <textarea id="post-body" class="body-input" placeholder="正文，支持 Markdown…" aria-label="文章正文"></textarea>
       <div id="preview" class="preview markdown-body" role="region" aria-label="文章预览"></div>
-    </div>
-  </main>
-
-  <!-- ── 页面搭建器 ─────────────────────────────────────── -->
-  <main id="pages-view" class="builder" hidden>
-
-    <!-- 左：区块库 -->
-    <aside class="builder__col builder__lib">
-      <div class="col-head">
-        <span class="col-head__title">区块库</span>
-        <span class="col-head__hint">点一下加到页尾</span>
-      </div>
-      <div class="lib" id="block-lib"></div>
-    </aside>
-
-    <!-- 中：画布 -->
-    <section class="builder__canvas">
-      <div class="canvas-bar">
-        <select class="page-select" id="page-select" aria-label="选择页面"></select>
-        <button class="btn btn--ghost" id="new-page-btn" title="新建页面">＋</button>
-
-        <div class="seg" id="canvas-modes">
-          <button class="seg__btn is-on" data-mode="structure">结构</button>
-          <button class="seg__btn" data-mode="preview">预览</button>
-        </div>
-
-        <span class="canvas-bar__spacer"></span>
-
-        <label class="pub">
-          <span class="pub__text">发布</span>
-          <span class="switch">
-            <input type="checkbox" id="page-published">
-            <span></span>
-          </span>
-        </label>
-        <button class="btn btn--ghost" id="page-open-btn" title="在新标签打开">↗</button>
-        <button class="btn btn--primary" id="page-save-btn" title="快捷键 Ctrl+S">保存</button>
-      </div>
-
-      <div class="canvas" id="canvas-structure"></div>
-
-      <!-- 预览就是把真实前台塞进 iframe，所见即最终效果，不做第二套渲染 -->
-      <iframe class="canvas-frame" id="canvas-preview" title="页面预览" hidden></iframe>
-    </section>
-
-    <!-- 右：属性面板 -->
-    <aside class="builder__col builder__props">
-      <div class="col-head">
-        <span class="col-head__title" id="prop-title">页面设置</span>
-        <button class="btn--link" id="prop-back" hidden>← 页面设置</button>
-      </div>
-      <div class="props" id="prop-panel"></div>
-    </aside>
-  </main>
-
-  <!-- 菜单 -->
-  <!-- 应用（门户图标） -->
-  <main id="apps-view" class="container" hidden>
-    <div class="toolbar">
-      <div class="toolbar__text">
-        <h2 class="section-title">应用</h2>
-        <p class="section-hint">
-          门户首页上的图标，按这里的顺序排列。每个应用有自己独立的配置，互不影响；
-          「我的」是登录入口，可以停用但删不掉。
-        </p>
-      </div>
-      <button class="btn btn--primary" id="new-app-btn-table">＋ 新建应用</button>
-    </div>
-
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-        <tr>
-          <th class="col-sort">排序</th>
-          <th>图标</th>
-          <th>名称</th>
-          <th class="col-state">模块</th>
-          <th class="col-state">类型</th>
-          <th class="col-state">谁可见</th>
-          <th class="col-labels">说明</th>
-          <th class="col-state">启用</th>
-          <th class="col-act"></th>
-        </tr>
-        </thead>
-        <tbody id="app-rows"></tbody>
-      </table>
-    </div>
-  </main>
-
-  <!-- 应用类型 -->
-  <main id="appcats-view" class="container" hidden>
-    <div class="toolbar">
-      <div class="toolbar__text">
-        <h2 class="section-title">应用类型</h2>
-        <p class="section-hint">
-          门户首页的应用按类型分组、从上往下排列；组内再按应用的排序。
-          默认的「应用」类型装着博客和相册，下面再排你自建的类型（好友链接、导航链接…）。
-          删除类型不删应用，应用回到队尾。
-        </p>
-      </div>
-      <button class="btn btn--primary" id="new-appcat-btn">＋ 新建类型</button>
-    </div>
-
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-        <tr>
-          <th class="col-sort">排序</th>
-          <th>名称</th>
-          <th class="col-state">应用数</th>
-          <th class="col-act"></th>
-        </tr>
-        </thead>
-        <tbody id="appcat-rows"></tbody>
-      </table>
     </div>
   </main>
 
@@ -396,86 +257,6 @@
     </div>
   </main>
 
-  <main id="menus-view" class="container" hidden>
-    <div class="toolbar">
-      <div class="toolbar__text">
-        <h2 class="section-title">导航菜单</h2>
-        <p class="section-hint">博客顶部导航按这里的顺序显示。「标签」型点开筛该标签下的文章，「链接」型直接跳转。</p>
-      </div>
-      <button class="btn btn--primary" id="new-menu-btn">＋ 新建菜单</button>
-    </div>
-
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-        <tr>
-          <th class="col-sort">排序</th>
-          <th>名称</th>
-          <th class="col-state">类型</th>
-          <th>目标</th>
-          <th class="col-labels">说明</th>
-          <th class="col-state">显示</th>
-          <th class="col-act"></th>
-        </tr>
-        </thead>
-        <tbody id="menu-rows"></tbody>
-      </table>
-    </div>
-  </main>
-
-  <!-- 公告 -->
-  <main id="announce-view" class="container" hidden>
-    <div class="toolbar">
-      <div class="toolbar__text">
-        <h2 class="section-title">公告</h2>
-        <p class="section-hint">挂着的公告里最新的那条，会显示在博客顶部和 App 朋友圈顶部。下架不会删掉记录。</p>
-      </div>
-      <button class="btn btn--primary" id="new-announce-btn">＋ 发公告</button>
-    </div>
-
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-        <tr>
-          <th>标题</th>
-          <th>内容</th>
-          <th class="col-state">状态</th>
-          <th class="col-state">有效期</th>
-          <th class="col-date">发布时间</th>
-          <th class="col-act"></th>
-        </tr>
-        </thead>
-        <tbody id="announce-rows"></tbody>
-      </table>
-    </div>
-  </main>
-
-  <!-- 标签 -->
-  <main id="labels-view" class="container" hidden>
-    <div class="toolbar">
-      <div class="toolbar__text">
-        <h2 class="section-title">文章标签</h2>
-        <p class="section-hint">标签即分类。改名是原地修改，已经用了这个标签的文章会自动跟着变。</p>
-      </div>
-      <button class="btn btn--primary" id="new-label-btn">＋ 新建标签</button>
-    </div>
-
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-        <tr>
-          <th>标签</th>
-          <th class="col-state">颜色</th>
-          <th>描述</th>
-          <th class="col-meta">文章</th>
-          <th class="col-act"></th>
-        </tr>
-        </thead>
-        <tbody id="label-rows"></tbody>
-      </table>
-    </div>
-  </main>
-
   <!-- 相册 -->
   <main id="photos-view" class="container" hidden>
     <div class="toolbar">
@@ -492,86 +273,6 @@
 
     <div class="dropzone" id="photo-dropzone">拖图片到这里也能上传</div>
     <div class="photo-grid" id="photo-grid"></div>
-  </main>
-
-  <!-- 音乐 -->
-  <main id="music-view" class="container" hidden>
-    <div class="toolbar">
-      <div class="toolbar__text">
-        <h2 class="section-title">音乐</h2>
-        <p class="section-hint">上传歌曲、拖动排序；前台博客与门户的播放器读的就是这份歌单。</p>
-      </div>
-      <label class="tool-check" title="打开博客/门户页面就自动开始播放（用户手动暂停过则不再打扰）">
-        <input type="checkbox" id="music-autoplay"> 打开即自动播放
-      </label>
-      <button class="btn btn--ghost" id="music-link-btn">＋ 外链</button>
-      <button class="btn btn--primary" id="music-upload-btn">＋ 上传音乐</button>
-      <input type="file" id="music-input" accept="audio/*" multiple hidden>
-    </div>
-
-    <div class="dropzone" id="music-dropzone">拖音频文件到这里也能上传</div>
-    <div class="music-list" id="music-list"></div>
-
-    <!-- 用户投稿审核队列 -->
-    <div class="toolbar" id="music-review-head" style="margin-top:36px">
-      <div class="toolbar__text">
-        <h2 class="section-title">投稿审核
-          <span class="music-badge" id="music-pending-count" hidden>0</span>
-        </h2>
-        <p class="section-hint">注册用户上传的音乐落在这里；通过后才出现在他们各自空间的播放器里，不会进你的歌单。</p>
-      </div>
-    </div>
-    <div class="music-list" id="music-pending"></div>
-  </main>
-
-  <!-- 个人信息 -->
-  <!-- 门户外观：背景图 -->
-  <main id="appearance-view" class="container" hidden>
-    <div class="toolbar">
-      <div class="toolbar__text">
-        <h2 class="section-title">门户外观</h2>
-        <p class="section-hint">
-          门户首页的背景。不设图时是一层纯 CSS 的彩色渐变加点阵，不下载任何图片；
-          设了图之后那几层仍然在图上面，所以观感是连续的。
-        </p>
-      </div>
-    </div>
-
-    <form class="card" id="appearance-form">
-      <div class="meta-item">
-        <label class="meta-label" for="bg-image">背景图地址</label>
-        <input class="meta-input" type="text" id="bg-image" placeholder="/uploads/… 或 https://…">
-        <div class="avatar-row__actions">
-          <button class="btn btn--ghost" type="button" id="bg-upload-btn">上传图片</button>
-          <input type="file" id="bg-input" accept="image/*" hidden>
-          <button class="btn btn--ghost" type="button" id="bg-clear-btn">不用背景图</button>
-          <span class="tool-status" id="bg-status"></span>
-        </div>
-        <p class="field-hint">
-          横向大图效果最好，图会按 cover 铺满并居中。留空即恢复默认的纯 CSS 背景。
-        </p>
-      </div>
-
-      <div class="meta-item">
-        <label class="meta-label" for="bg-dim">压暗强度 <span id="bg-dim-value">55%</span></label>
-        <input type="range" id="bg-dim" min="0" max="100" step="5" value="55">
-        <p class="field-hint">
-          压在图上那层底色的厚度。0 是原图，100 是完全盖住。
-          图越花越要往上调，否则图标和标题会读不清。
-        </p>
-      </div>
-
-      <div class="meta-item">
-        <span class="meta-label">预览</span>
-        <div class="bg-preview" id="bg-preview">
-          <span class="bg-preview__hint">没有背景图</span>
-        </div>
-      </div>
-
-      <div class="form-actions">
-        <button class="btn btn--primary" type="submit">保存</button>
-      </div>
-    </form>
   </main>
 
   <!-- 登录与注册：站点级，不属于任何应用 -->
@@ -648,104 +349,6 @@
     </form>
   </main>
 
-  <main id="profile-view" class="container" hidden>
-    <div class="toolbar">
-      <div class="toolbar__text">
-        <h2 class="section-title">个人信息</h2>
-        <p class="section-hint">这里改的就是博客上显示的站长资料，保存后前台立即生效。</p>
-      </div>
-    </div>
-
-    <form class="card" id="profile-form">
-      <div class="avatar-row">
-        <img class="avatar-preview" id="avatar-preview" alt="" hidden>
-        <div class="avatar-row__fields">
-          <label class="meta-label" for="profile-avatar">头像地址</label>
-          <input class="meta-input" type="text" id="profile-avatar" placeholder="https://… 或 /uploads/…">
-          <div class="avatar-row__actions">
-            <button class="btn btn--ghost" type="button" id="avatar-upload-btn">上传头像</button>
-            <input type="file" id="avatar-input" accept="image/*" hidden>
-            <span class="tool-status" id="avatar-status"></span>
-          </div>
-        </div>
-      </div>
-
-      <div class="form-grid">
-        <div class="meta-item">
-          <label class="meta-label" for="profile-login">登录名</label>
-          <input class="meta-input" type="text" id="profile-login" disabled>
-          <p class="field-hint">登录账号不能在这里改，需要换名请用 --set-password。</p>
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-name">昵称</label>
-          <input class="meta-input" type="text" id="profile-name" placeholder="显示在博客上的名字">
-        </div>
-        <div class="meta-item meta-item--full">
-          <label class="meta-label" for="profile-bio">简介</label>
-          <input class="meta-input" type="text" id="profile-bio" placeholder="一句话介绍自己">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-location">所在地</label>
-          <input class="meta-input" type="text" id="profile-location" placeholder="城市">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-blog">个人网站</label>
-          <input class="meta-input" type="text" id="profile-blog" placeholder="https://">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-html">主页链接</label>
-          <input class="meta-input" type="text" id="profile-html" placeholder="点击头像跳转的地址">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-school">学校</label>
-          <input class="meta-input" type="text" id="profile-school" placeholder="毕业 / 在读院校">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-company">公司</label>
-          <input class="meta-input" type="text" id="profile-company" placeholder="工作单位">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-job">职位</label>
-          <input class="meta-input" type="text" id="profile-job" placeholder="担任的角色">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-hobbies">爱好</label>
-          <input class="meta-input" type="text" id="profile-hobbies" placeholder="逗号分隔，如 摄影, 篮球">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-followers">关注者数</label>
-          <input class="meta-input" type="number" id="profile-followers" min="0">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-repos">仓库数</label>
-          <input class="meta-input" type="number" id="profile-repos" min="0">
-        </div>
-      </div>
-
-      <h3 class="section-title section-title--sub">个人照片</h3>
-      <p class="section-hint">显示在你博客的「关于我」页，最多 12 张。</p>
-      <div class="me-photos" id="profile-photos"></div>
-      <input type="file" id="profile-photos-input" accept="image/*" multiple hidden>
-
-      <h3 class="section-title section-title--sub">修改密码</h3>
-      <p class="section-hint">留空表示不改。</p>
-      <div class="form-grid">
-        <div class="meta-item">
-          <label class="meta-label" for="profile-current-pass">当前密码</label>
-          <input class="meta-input" type="password" id="profile-current-pass" autocomplete="current-password">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="profile-new-pass">新密码</label>
-          <input class="meta-input" type="password" id="profile-new-pass" autocomplete="new-password" placeholder="至少 6 位">
-        </div>
-      </div>
-
-      <div class="form-actions">
-        <button class="btn btn--primary" type="submit" id="profile-save-btn">保存</button>
-      </div>
-    </form>
-  </main>
-
   <!-- ── 我的资料：注册用户改自己的头像、昵称、简介、密码 ─────
        和上面那个「个人信息」是两回事：那一页改的是【站长】那一行
        （前台到处都在读它），走 /api/admin/profile；这一页改的是
@@ -754,7 +357,7 @@
     <div class="toolbar">
       <div class="toolbar__text">
         <h2 class="section-title">我的资料</h2>
-        <p class="section-hint">头像和昵称会显示在你的文章署名、评论和个人空间上。</p>
+        <p class="section-hint">头像和昵称会显示在你的文章署名和评论上。</p>
       </div>
     </div>
 
@@ -782,32 +385,7 @@
           <label class="meta-label" for="account-name">昵称</label>
           <input class="meta-input" type="text" id="account-name" placeholder="显示出来的名字">
         </div>
-        <div class="meta-item meta-item--full">
-          <label class="meta-label" for="account-bio">简介</label>
-          <input class="meta-input" type="text" id="account-bio" placeholder="一句话介绍自己">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="account-school">学校</label>
-          <input class="meta-input" type="text" id="account-school" placeholder="毕业 / 在读院校">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="account-company">公司</label>
-          <input class="meta-input" type="text" id="account-company" placeholder="工作单位">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="account-job">职位</label>
-          <input class="meta-input" type="text" id="account-job" placeholder="担任的角色">
-        </div>
-        <div class="meta-item">
-          <label class="meta-label" for="account-hobbies">爱好</label>
-          <input class="meta-input" type="text" id="account-hobbies" placeholder="逗号分隔，如 摄影, 篮球">
-        </div>
       </div>
-
-      <h3 class="section-title section-title--sub">个人照片</h3>
-      <p class="section-hint">显示在你博客的「关于我」页，最多 12 张。</p>
-      <div class="me-photos" id="account-photos"></div>
-      <input type="file" id="account-photos-input" accept="image/*" multiple hidden>
 
       <h3 class="section-title section-title--sub">修改密码</h3>
       <p class="section-hint">留空表示不改。</p>
@@ -833,7 +411,7 @@
   </div><!-- /.admin-shell -->
 </div>
 
-<!-- ── 通用编辑弹窗（菜单 / 标签 / 照片共用） ─────────────── -->
+<!-- ── 通用编辑弹窗（照片和用户管理共用） ─────────────── -->
 <div class="modal" id="modal" hidden>
   <div class="modal__backdrop" data-close></div>
   <form class="modal__card" id="modal-form">
@@ -858,12 +436,8 @@
      打开【别人】的文章（/api/admin/posts/{n} 能取到所有人的），那一刻
      预览框和前台是同一个风险 -->
 <script src="../js/vendor/purify.min.js"></script>
-<!-- 区块注册表：和前台渲染器是同一份文件，属性面板照着它生成表单 -->
-<script src="/js/blocks.js?v=20261114c"></script>
-<!-- 单色图标库 -->
 <script src="/js/icons.js?v=20260829e"></script>
-<!-- 模块注册表：门户和后台共用同一份，决定每个应用能配什么 -->
-<script src="/js/modules.js?v=20260913o"></script>
-<script src="/admin/admin.js?v=20261114f"></script>
+<script src="/js/blog-columns.js?v=20261114g"></script>
+<script src="/admin/admin.js?v=20261114g"></script>
 </body>
 </html>

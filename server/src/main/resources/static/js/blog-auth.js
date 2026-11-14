@@ -52,7 +52,7 @@ class BlogAuth {
     const name = this.me.name || this.me.login;
     account.innerHTML = '<details><summary><span class="blog-account__initial" aria-hidden="true">'
       + escapeHtml(Array.from(name)[0] || '?') + '</span><span>' + escapeHtml(name) + '</span></summary>'
-      + '<div class="blog-account__menu"><a href="/admin#' + (this.me.owner ? 'profile' : 'account') + '">个人信息</a>'
+      + '<div class="blog-account__menu"><a href="/admin#account">个人信息</a>'
       + '<a href="/admin#new-post">写文章</a><a href="/admin#posts">管理文章</a>'
       + '<a href="/admin">管理后台</a><button type="button" data-blog-auth="logout">退出登录</button></div></details>';
   }

@@ -13,6 +13,7 @@ class App {
   constructor() {
     this.api = new ZApi(CONFIG);
     this.categories = CONFIG.categories;
+    this.columns = blogColumnMenus([]);
     this.page = 1;
     this.currentCategory = null;
     this.activeTag = null;     // 当前激活的标签筛选
@@ -36,59 +37,6 @@ class App {
     this._renderNav();
     this._route();
     this.auth.init(this.authConfig);
-    // 公告有就挂一条横幅，没有就当无事发生，都不该拖住首屏
-    this._loadAnnouncement();
-  }
-
-  /**
-   * 站点公告：顶栏下面一条可关闭的横幅，显示挂着的最新一条。
-   *
-   * 关掉的记在 localStorage 里，按公告 id 记 —— 记「关过」而不是「关过一次」，
-   * 站长发了新的一条，读者还是会看见；同一条关掉就不再烦人。
-   * 请求失败、没有公告、这条已经关过，三种情况都是「不渲染」，不报错。
-   */
-  async _loadAnnouncement() {
-    const bar = document.getElementById('announceBar');
-    if (!bar || !CONFIG.apiBase) return;
-
-    let a = null;
-    try {
-      const base = CONFIG.apiBase.replace(/\/$/, '');
-      const res = await fetch(`${base}/api/site/announcement`);
-      if (!res.ok) return;
-      a = (await res.json()).announcement;
-    } catch (e) { return; }
-
-    if (!a || !a.title) return;
-    if (this._announceDismissed(a.id)) return;
-
-    bar.innerHTML = `
-      <div class="announce__inner">
-        <svg class="announce__ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-        <div class="announce__text">
-          <span class="announce__title">${escapeHtml(a.title)}</span>
-          ${a.body ? `<span class="announce__body">${escapeHtml(a.body)}</span>` : ''}
-        </div>
-        <button class="announce__close" type="button" aria-label="关闭公告">×</button>
-      </div>`;
-    bar.hidden = false;
-
-    bar.querySelector('.announce__close').addEventListener('click', () => {
-      bar.hidden = true;
-      this._dismissAnnounce(a.id);
-    });
-  }
-
-  /** localStorage 不可用（隐私模式、禁了站点数据）时当作「没关过」，照常显示 */
-  _announceDismissed(id) {
-    try {
-      return localStorage.getItem('zblog.announce.dismissed') === String(id);
-    } catch (e) { return false; }
-  }
-  _dismissAnnounce(id) {
-    try {
-      localStorage.setItem('zblog.announce.dismissed', String(id));
-    } catch (e) { /* 存不了就下次再显示一遍，不是什么大事 */ }
   }
 
   /**
@@ -124,6 +72,7 @@ class App {
           // 带上菜单 id，列表就能按「显式挂在该菜单 或 带该菜单的标签」来查
           menuId: m.id,
         }));
+        this.columns = blogColumnMenus(data.menus);
         CONFIG.categories = this.categories;
       }
 
@@ -157,19 +106,6 @@ class App {
     }
   }
 
-  /** 菜单的跳转地址：外链型直接用后台填的，页面型走 #/p/，标签型仍是老路由 */
-  _catHref(c) {
-    if (c.href) return c.href;
-    // 「关于我」不再走搭建页，改由个人资料渲染的资料卡（#/about）——
-    // 早年 V13 预置的那条「关于我」菜单是 kind=page、target=about，
-    // 这里把它重定向到资料卡，不再依赖那张搭建页存在。
-    if (c.pageSlug === 'about') return '#/about';
-    if (c.pageSlug) return `#/p/${encodeURIComponent(c.pageSlug)}`;
-    if (c.label === 'link') return '#/links';
-    if (c.label === 'music') return '#/music';
-    return c.label === 'image' ? '#/photos' : `#/category/${encodeURIComponent(c.label)}`;
-  }
-
   /**
    * 某个分类对应的菜单 id，配置里查不到时返回 null。
    *
@@ -177,27 +113,17 @@ class App {
    * 菜单 id 在这里现查，只作为查询参数补充上去。
    */
   _menuIdFor(label) {
-    const hit = (this.categories || []).find(c => c.label === label);
-    return hit && hit.menuId ? hit.menuId : null;
+    const hit = this.columns.find(column => column.target === label);
+    return hit?.id ?? null;
   }
 
   _renderNav() {
     const nav = document.getElementById('blogNav');
-    const links = new Map([['#/', '首页']]);
-    for (const category of this.categories) {
-      let href = this._catHref(category);
-      if (!/^(?:#|\/|[a-z][a-z\d+.-]*:)/i.test(href)) href = 'https://' + href;
-      if (/^(?:#|\/|https?:\/\/)/i.test(href) && !links.has(href)) {
-        links.set(href, href === '#/photos' ? '相册' : category.name);
-      }
-    }
-    for (const [href, name] of [['#/photos', '相册'], ['#/tags', '标签'], ['#/links', '链接'], ['#/about', '关于']]) {
-      if (!links.has(href)) links.set(href, name);
-    }
-    nav.replaceChildren(...Array.from(links, ([href, name]) => {
+    const links = [{ href: '#/', title: '首页' }, ...BLOG_COLUMNS];
+    nav.replaceChildren(...links.map(({ href, title }) => {
       const link = document.createElement('a');
       link.href = href;
-      link.textContent = name;
+      link.textContent = title;
       return link;
     }));
   }
@@ -350,7 +276,7 @@ class App {
     const parts = path.split('/').filter(Boolean);
     // 页码写在 hash 的 ?page= 上，这样翻页可被前进/后退和刷新正确还原
     const pageNum = Math.max(1, parseInt(new URLSearchParams(query).get('page'), 10) || 1);
-    const navPath = { '/category/link': '/links', '/category/music': '/music' }[path] || path;
+    const navPath = path === '/category/link' ? '/links' : path;
     const activeHref = parts[0] === 'tag' ? '#/tags' : '#' + navPath;
     document.querySelectorAll('#blogNav a').forEach(link => {
       if (link.getAttribute('href') === activeHref) link.setAttribute('aria-current', 'page');
@@ -358,7 +284,6 @@ class App {
     });
     document.documentElement.removeAttribute('data-feed');
     document.documentElement.removeAttribute('data-view');
-    if (navPath !== '/music') hideBlogMusic();
     this.page = pageNum;
     this.activeTag = parts[0] === 'tag' && parts[1] ? decodeURIComponent(parts[1]) : null;
     this.currentCategory = parts[0] === 'category' && parts[1] ? decodeURIComponent(parts[1]) : null;
@@ -370,9 +295,8 @@ class App {
     } else if (parts[0] === 'post' && parts[1]) {
       this._showPost(parseInt(parts[1], 10), new URLSearchParams(query).get('section') === 'comments');
     } else if (navPath === '/links') {
-      this._showLinks();
-    } else if (navPath === '/music') {
-      this._showMusic();
+      this.currentCategory = 'link';
+      this._showList('link');
     } else if (navPath === '/photos') {
       this._showPhotos();
     } else if (parts[0] === 'tags') {
@@ -553,7 +477,8 @@ class App {
 
     const main = document.getElementById('main');
     const cat = this.categories.find(c => c.label === category);
-    const name = this.activeTag || cat?.name;
+    const column = BLOG_COLUMNS.find(item => item.target === category);
+    const name = this.activeTag || column?.title || cat?.name;
     const intro = !category && !this.activeTag && this.page === 1
       ? `<div class="blog-intro"><h1>Z-BLOG</h1>${this.profile?.bio ? `<p>${escapeHtml(this.profile.bio)}</p>` : ''}</div>`
       : '';
@@ -565,8 +490,10 @@ class App {
         <span class="section-header__sub" id="postCount"></span>
       </div>
       <div class="post-list" id="postList">${renderPostListLoading()}</div>
-      <div id="pagination"></div>`;
+      <div id="pagination"></div>${category === 'link' && this.page === 1 ? '<section id="savedLinks" hidden></section>' : ''}`;
 
+    const savedLinks = main.querySelector('#savedLinks');
+    if (savedLinks) this._showSavedLinks(savedLinks);
     const listEl = document.getElementById('postList');
     const page = this.page;
     try {
@@ -589,7 +516,7 @@ class App {
         : issues.length >= CONFIG.postsPerPage;
 
       if (!issues.length) {
-        listEl.innerHTML = renderEmpty('还没有文章。登录后进后台就能写第一篇。');
+        listEl.innerHTML = renderEmpty(category === 'link' ? '暂无链接文章' : '暂无文章');
         return;
       }
 
@@ -606,7 +533,8 @@ class App {
 
   // ── 思考时间线 ─────────────────────────────────────────
   async _showTimeline() {
-    document.title = `${this.categories.find(c => c.label === 'think')?.name || '思考'} - ${this._siteTitle()}`;
+    const column = BLOG_COLUMNS.find(item => item.target === 'think');
+    document.title = `${column.title} - ${this._siteTitle()}`;
     const cat   = this.categories.find(c => c.label === 'think');
     const color = cat ? cat.color : '#d73a49';
     const lbSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 006 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`;
@@ -614,7 +542,7 @@ class App {
 
     main.innerHTML = `
       <div class="section-header">
-        <h1 class="section-header__title">${lbSvg} ${cat ? cat.name : '思考'}</h1>
+        <h1 class="section-header__title">${lbSvg} ${column.title}</h1>
         <span class="section-header__sub" id="tlCount">加载中…</span>
       </div>
       <div class="post-list" id="timelineList" style="--tl-color:${color}">
@@ -885,42 +813,18 @@ class App {
     }, { passive: true });
   }
 
-  // ── 收藏链接 ───────────────────────────────────────
-  async _showLinks() {
-    document.title = `${this.categories.find(c => c.label === 'link')?.name || '链接'} - ${this._siteTitle()}`;
-    const main = document.getElementById('main');
-    main.innerHTML = `
-      <div class="section-header">
-        <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg> 收藏链接</h1>
-        <span class="section-header__sub" id="linkCount"></span>
-      </div>
-      <div id="linksList" class="links-grid-pc">${renderSkeletons(3)}</div>`;
-    const list = document.getElementById('linksList');
-
-    // ── 收藏链接 ──
-    // 和门户首页那块墙同一份数据、同一套卡片：都走 modules.js 的
-    // blogLinks / linkCardsHtml，blog.html 为此也载了 modules.js。
+  async _showSavedLinks(container) {
     try {
-      let apps = [];
-      try {
-        const base = CONFIG.apiBase.replace(/\/$/, '');
-        const res = await fetch(`${base}/api/site/apps`);
-        if (res.ok) apps = await res.json();
-      } catch (e) { apps = []; }
-
-      const items = window.ZModules.blogLinks(apps);
-      if (!list.isConnected) return;
-
-      if (!items.length) {
-        // 说清楚内容从哪来：到应用管理建个「网址」应用，显示位置选「收藏链接墙」
-        list.innerHTML = renderEmpty('还没有收藏链接。到后台「应用管理」新建一个「网址」应用，把「显示位置」选成「收藏链接墙」，就会显示在这里。');
-      } else {
-        document.getElementById('linkCount').textContent = `共 ${items.length} 个`;
-        list.innerHTML = window.ZModules.linkCardsHtml(items);
-      }
-    } catch (e) {
-      if (list.isConnected) list.innerHTML = `<div class="error-msg">${escapeHtml(e.message)}</div>`;
-    }
+      const base = CONFIG.apiBase.replace(/\/$/, '');
+      const response = await fetch(`${base}/api/site/apps`);
+      if (!response.ok || !container.isConnected) return;
+      const items = window.ZModules.blogLinks(await response.json());
+      if (!items.length || !container.isConnected) return;
+      container.innerHTML = `
+        <div class="section-header"><h2 class="section-header__title">收藏链接</h2></div>
+        <div class="links-grid-pc">${window.ZModules.linkCardsHtml(items)}</div>`;
+      container.hidden = false;
+    } catch (e) { /* 收藏链接加载失败时，正文列表可照常查看。 */ }
   }
 
   async _showTags() {
@@ -941,12 +845,6 @@ class App {
     } catch (e) {
       if (list.isConnected) list.innerHTML = `<div class="error-msg">${escapeHtml(e.message)}</div>`;
     }
-  }
-
-  _showMusic() {
-    document.title = `音乐 - ${this._siteTitle()}`;
-    document.getElementById('main').innerHTML = '<div class="section-header"><h1 class="section-header__title">音乐</h1></div>';
-    showBlogMusic();
   }
 
   // ── 关于我：按空间分流 ─────────────────────────────────
@@ -1191,6 +1089,8 @@ class App {
   // 当前列表视图的基础路径（翻页时拼上 ?page=N）
   _listBasePath() {
     if (this.activeTag) return `#/tag/${encodeURIComponent(this.activeTag)}`;
+    const column = BLOG_COLUMNS.find(item => item.target === this.currentCategory);
+    if (column) return column.href;
     if (this.currentCategory) return `#/category/${encodeURIComponent(this.currentCategory)}`;
     return '#/';
   }
