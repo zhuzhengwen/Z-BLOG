@@ -21,10 +21,9 @@ class BlogAuth {
       const control = e.target.closest('[data-blog-auth]');
       if (!control) return;
       const action = control.dataset.blogAuth;
-      if (action === 'write' && this.me) return;
       e.preventDefault();
       if (action === 'logout') this.signOut();
-      else this.open(action === 'write' ? () => { location.href = '/admin#new-post'; } : null);
+      else this.open();
     });
   }
 
@@ -46,18 +45,16 @@ class BlogAuth {
 
   paint() {
     const account = document.getElementById('blogAccount');
-    const create = document.getElementById('blogCreate');
     if (!this.me) {
       account.innerHTML = '<button type="button" data-blog-auth="login">登录</button>';
-      create.innerHTML = '<a href="/admin#new-post" data-blog-auth="write">写文章</a>';
       return;
     }
     const name = this.me.name || this.me.login;
     account.innerHTML = '<details><summary><span class="blog-account__initial" aria-hidden="true">'
       + escapeHtml(Array.from(name)[0] || '?') + '</span><span>' + escapeHtml(name) + '</span></summary>'
       + '<div class="blog-account__menu"><a href="/admin#' + (this.me.owner ? 'profile' : 'account') + '">个人信息</a>'
+      + '<a href="/admin#new-post">写文章</a><a href="/admin#posts">管理文章</a>'
       + '<a href="/admin">管理后台</a><button type="button" data-blog-auth="logout">退出登录</button></div></details>';
-    create.innerHTML = '<a href="/admin#new-post">写文章</a><a href="/admin#posts">管理文章</a>';
   }
 
   open(afterLogin = null) {

@@ -143,25 +143,6 @@ function enhanceLinks(html) {
   return wrap.innerHTML;
 }
 
-// ── 从 Markdown 提取摘要 ─────────────────────────────────────
-function extractExcerpt(markdown, maxLen = 120) {
-  if (!markdown) return '';
-  const text = markdown
-    .replace(/!\[.*?\]\(.*?\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/#{1,6}\s/g, '')
-    .replace(/[*_`~>]/g, '')
-    .replace(/&nbsp;|&#160;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-  return text.length > maxLen ? text.slice(0, maxLen) + '…' : text;
-}
-
 // ── 从 Markdown 提取图片 URL ──────────────────────────────────
 //
 // 三种写法都认：Markdown 的 ![](…)、裸 <img src="…">，地址可以是
@@ -306,79 +287,32 @@ function renderTagBadge(tag) {
   return `<span class="tag" style="background:${color}12;color:${color};border-color:${color}35">${escapeHtml(tag.name)}</span>`;
 }
 
-// ── 文章卡片（列表用）────────────────────────────────────────
-function renderPostCard(issue) {
-  const number = Number(issue.number);
+// ── 文章列表 ────────────────────────────────────────────────
+function renderPostListLoading() {
+  return '<p class="blog-loading" role="status">正在加载文章…</p>';
+}
+
+function renderPostRow(issue) {
+  const number = encodeURIComponent(issue.number);
   const date = formatISODate(issue.createdAt);
-  const tags = (issue.labels || []).map(label => label.name || label).filter(Boolean);
-  const excerpt = extractExcerpt(issue.body, 145);
-  const cover = extractImages(issue.body)[0];
-  const liked = Boolean(issue.liked);
+  const shortDate = date.slice(5).replace('-', '/');
   return `
-  <article class="moment-card" data-number="${number}">
-    <div class="feed-story">
-      <div class="moment-card__head">
-        <div class="feed-meta">
-          ${tags.length ? `<a href="#/tag/${encodeURIComponent(tags[0])}">${escapeHtml(tags[0])}</a>` : ''}
-          <time datetime="${date}">${date}</time>
-          ${issue.pinned ? '<span>置顶</span>' : ''}
-        </div>
-        <h2><a href="#/post/${number}" class="moment-card__title">${escapeHtml(issue.title)}</a></h2>
-        ${excerpt ? `<p class="moment-card__excerpt">${escapeHtml(excerpt)}</p>` : ''}
-      </div>
-      ${cover ? `<a class="feed-cover" href="#/post/${number}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(cover)}" loading="lazy" alt=""></a>` : ''}
-    </div>
-    <div class="feed-actions">
-      <button type="button" class="feed-vote" data-feed-vote="${number}" aria-pressed="${liked}">${renderFeedVote(liked, issue.likes)}</button>
-      <a href="#/post/${number}?section=comments">${feedCommentIcon()} ${issue.comments ? `${issue.comments} 条评论` : '评论'}</a>
-    </div>
+  <article class="post-row">
+    <h2 class="post-row__heading"><a class="post-row__title" href="#/post/${number}">${escapeHtml(issue.title)}</a></h2>
+    <time class="post-row__date" datetime="${date}" title="${date}">${shortDate}</time>
   </article>`;
 }
 
-function renderFeedVote(liked, count) {
-  return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 21H3V10h4m0 11h11a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 19.4 10H15l.5-4a2.5 2.5 0 0 0-2.5-3l-6 7zm0 0V10" stroke-linejoin="round"/></svg> ${liked ? '已赞同' : '赞同'}${count ? ' · ' + Number(count) : ''}`;
+function renderPostVote(liked) {
+  return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 21H3V10h4m0 11h11a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 19.4 10H15l.5-4a2.5 2.5 0 0 0-2.5-3l-6 7zm0 0V10" stroke-linejoin="round"/></svg> ${liked ? '已赞同' : '赞同'}`;
 }
 
-function feedCommentIcon() {
-  return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 4H3v13h4v4l5-4h9z" stroke-linejoin="round"/></svg>';
-}
-
-// ── 思考时间线 ─────────────────────────────────────────────────
-function renderTimeline(issues, categories) {
+// ── 思考时间线 ──────────────────────────────────────────────
+function renderTimeline(issues) {
   if (!issues.length) return renderEmpty('暂无思考内容');
-
-  const commentSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>`;
-
   return issues.map(issue => {
-    const tags    = getTagsFromLabels(issue.labels, categories);
-    const excerpt = extractExcerpt(issue.body);
-    const d       = new Date(issue.createdAt);
-    const year    = d.getFullYear();
-    const month   = d.getMonth() + 1;
-    const dateStr = `${month}月${d.getDate()}日`;
-    const tagsHtml = tags.slice(0, 3).map(t => {
-      const c = t.color ? `#${t.color}` : '#64748b';
-      // 同 renderTagBadge：标签名是注册用户可控的，必须转义
-      return `<span class="tl-tag" style="color:${c};background:${c}12;border-color:${c}35">${escapeHtml(t.name)}</span>`;
-    }).join('');
-    return `
-    <div class="tl-item" data-number="${issue.number}" data-year="${year}" data-month="${month}">
-      <div class="tl-left">
-        <div class="tl-dot"></div>
-        <div class="tl-line"></div>
-      </div>
-      <div class="tl-body">
-        <div class="tl-head">
-          <div class="tl-title">${escapeHtml(issue.title)}</div>
-          <time class="tl-date">${dateStr}</time>
-        </div>
-        ${tagsHtml ? `<div class="tl-tags">${tagsHtml}</div>` : ''}
-        ${excerpt ? `<div class="tl-excerpt">${escapeHtml(excerpt)}</div>` : ''}
-        <div class="tl-footer">
-          <span class="tl-comments">${commentSvg} ${issue.comments}</span>
-        </div>
-      </div>
-    </div>`;
+    const date = new Date(issue.createdAt);
+    return `<div class="post-row-group" data-year="${date.getFullYear()}" data-month="${date.getMonth() + 1}">${renderPostRow(issue)}</div>`;
   }).join('');
 }
 
@@ -456,7 +390,7 @@ function renderPostDetail(issue, categories) {
         ${renderAvatar(issue.author, 'post-detail__avatar')}
         <span>${escapeHtml((issue.author || {}).name || (issue.author || {}).login || '')}</span>
         <span>·</span>
-        <time title="${formatFullDate(issue.createdAt)}">${formatDate(issue.createdAt)}</time>
+        <time datetime="${formatISODate(issue.createdAt)}">${new Date(issue.createdAt).toLocaleDateString('zh-CN', {year:'numeric',month:'long',day:'numeric'})}</time>
         <span>·</span>
         <span>💬 ${issue.comments} 条评论</span>
       </div>
@@ -464,8 +398,6 @@ function renderPostDetail(issue, categories) {
         ${[cat ? `<a class="post-detail__meta-tag" href="#/category/${cat.label}">${escapeHtml(cat.name)}</a>` : '',
            ...tags.map(t => `<a class="post-detail__meta-tag" href="#/tag/${encodeURIComponent(t.name)}">${escapeHtml(t.name)}</a>`)
           ].filter(Boolean).join('<span class="post-detail__meta-comma">, </span>')}
-        <span class="post-detail__meta-dot"> · </span>
-        <time class="post-detail__meta-date">${new Date(issue.createdAt).toLocaleDateString('zh-CN', {year:'numeric',month:'long',day:'numeric'})}</time>
       </div>
     </header>
     <div class="post-detail__content markdown-body">

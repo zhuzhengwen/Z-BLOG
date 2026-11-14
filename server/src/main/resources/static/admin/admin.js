@@ -870,20 +870,22 @@ function rowHtml(p) {
 
   return `
   <tr data-number="${p.number}" data-title="${escapeHtml(p.title)}">
-    <td>${p.number}</td>
-    <td class="cell-title" data-act="edit" title="${escapeHtml(p.title)}">
-      ${p.pinned ? '<span class="pin">置顶</span>' : ''}${escapeHtml(p.title)}
+    <td class="col-num">${p.number}</td>
+    <td class="cell-title">
+      <button type="button" class="post-title-button" data-act="edit">
+        ${p.pinned ? '<span class="pin">置顶</span>' : ''}${escapeHtml(p.title)}
+      </button>
     </td>
-    <td>${labels || '<span class="tag">无</span>'}</td>
-    <td>${menus || '<span class="muted">—</span>'}</td>
+    <td class="col-labels">${labels || '<span class="tag">无</span>'}</td>
+    <td class="col-labels">${menus || '<span class="muted">—</span>'}</td>
     <td class="col-author cell-author" title="${escapeHtml(p.authorLogin || '')}">${escapeHtml(p.authorName || '—')}</td>
-    <td>
+    <td class="col-state">
       <span class="badge badge--${p.state === 'open' ? 'open' : 'draft'}">
         ${p.state === 'open' ? '已发布' : '草稿'}
       </span>
     </td>
-    <td>${p.views}</td>
-    <td>${formatDate(p.createdAt)}</td>
+    <td class="col-meta">${p.views}</td>
+    <td class="col-date">${formatDate(p.createdAt)}</td>
     <td class="col-act">
       <button class="btn--link" data-act="edit">编辑</button>
       <button class="btn--link is-danger" data-act="delete">删除</button>

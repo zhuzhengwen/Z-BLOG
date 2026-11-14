@@ -111,23 +111,23 @@ const BLOCK_TYPES = {
       { key: 'tag',    label: '标签名',  type: 'text',   def: '', showIf: (p) => p.source === 'tag' },
       { key: 'limit',  label: '显示条数', type: 'number', def: 10, min: 1, max: 50 },
       { key: 'layout', label: '样式',    type: 'select', def: 'card',
-        options: [{ value: 'card', label: '卡片' }, { value: 'timeline', label: '时间线' }] },
+        options: [{ value: 'card', label: '列表' }, { value: 'timeline', label: '时间线' }] },
     ],
     summary: (p) => {
       const src = p.source === 'menu' ? '菜单' : p.source === 'tag' ? `标签 ${p.tag || '?'}` : '全部文章';
-      return `${src} · ${p.limit || 10} 条 · ${p.layout === 'timeline' ? '时间线' : '卡片'}`;
+      return `${src} · ${p.limit || 10} 条 · ${p.layout === 'timeline' ? '时间线' : '列表'}`;
     },
     render: async (p, ctx) => {
       const opts = { page: 1, perPage: clampInt(p.limit, 1, 50, 10) };
       if (p.source === 'menu' && p.menuId) opts.menu = Number(p.menuId);
       if (p.source === 'tag' && p.tag)     opts.label = p.tag;
 
-      const issues = await ctx.api.getIssues(opts);
+      const issues = await ctx.api.getPosts(opts);
       if (!issues.length) return blockHead(p.title) + renderEmpty('这里还没有文章');
 
       const body = p.layout === 'timeline'
-        ? renderTimeline(issues, ctx.categories)
-        : `<div class="post-list">${issues.map(i => renderPostCard(i, ctx.categories)).join('')}</div>`;
+        ? renderTimeline(issues)
+        : `<div class="post-list">${issues.map(renderPostRow).join('')}</div>`;
 
       return blockHead(p.title) + body;
     },
