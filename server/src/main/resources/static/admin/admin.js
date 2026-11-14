@@ -135,11 +135,12 @@ function bounceToPortal() {
   location.replace('/blog.html?next=' + encodeURIComponent(location.pathname + location.hash));
 }
 
-const VIEWS = ['list', 'edit', 'photos', 'users', 'portalauth', 'beian', 'account'];
+const VIEWS = ['list', 'edit', 'about', 'photos', 'users', 'portalauth', 'beian', 'account'];
 const EDITOR_TAB = 'post-editor';
 
 const VIEW_LOADERS = {
   list: loadPosts,
+  about: loadAbout,
   photos: loadPhotos,
   users: loadUsers,
   portalauth: loadPortalAuth,
@@ -384,7 +385,10 @@ function gotoHashView(key) {
     if (key === 'new-post') openEditor(null);
     return;
   }
-  if (key === 'photos' || /^app-\d+-photos$/.test(key)) key = isOwner ? 'album-photos' : 'my-photos';
+  if (key === 'photos' || key === 'blog-photos' || /^app-\d+-photos$/.test(key)) {
+    key = isOwner ? 'album-photos' : 'my-photos';
+  }
+  if (key === 'about') key = 'blog-about';
   if (key === 'profile') key = 'account';
   const hit = ['site-' + key, 'my-' + key, key].find(candidate => leafIndex[candidate]);
   if (hit) goToLeaf(hit);
@@ -417,10 +421,8 @@ function navModel() {
 
   items.push({ kind: 'menu', key: 'blog', title: '博客', icon: 'note', children: [
     leafEntry('blog-posts', '文章', { view: 'list', tabTitle: '博客·文章', crumbs: ['博客', '文章'] }),
-    leafEntry('blog-photos', '图片管理', { view: 'photos', tabTitle: '博客·图片管理', crumbs: ['博客', '图片管理'] }),
-  ] });
-  items.push({ kind: 'menu', key: 'album', title: '相册', icon: 'image', children: [
-    leafEntry('album-photos', '相册管理', { view: 'photos', crumbs: ['相册', '相册管理'] }),
+    leafEntry('blog-about', '关于我', { view: 'about', crumbs: ['博客', '关于我'] }),
+    leafEntry('album-photos', '相册管理', { view: 'photos', crumbs: ['博客', '相册管理'] }),
   ] });
   const siteChildren = SITE_ENTRIES.map(entry => leafEntry('site-' + entry.view, entry.title, {
     view: entry.view, icon: entry.icon, badge: entry.view === 'users', crumbs: ['站点', entry.title],
@@ -1549,6 +1551,75 @@ const dropzone = $('photo-dropzone');
   dropzone.classList.remove('is-over');
 }));
 dropzone.addEventListener('drop', (e) => uploadPhotos(Array.from(e.dataTransfer.files)));
+
+let aboutPage;
+let aboutLoading = false;
+
+function aboutBodyIndex(blocks) {
+  const managed = blocks.findIndex(block => block?.id === ABOUT_BODY_BLOCK_ID && block.type === 'markdown');
+  if (managed !== -1) return managed;
+  return blocks.findIndex(block => block?.type === 'markdown' && block.visible !== false);
+}
+
+async function loadAbout() {
+  if (aboutPage !== undefined || aboutLoading) return;
+  aboutLoading = true;
+  try {
+    const pages = await api('/pages');
+    aboutPage = pages.find(page => page.slug === 'about') || null;
+    const blocks = parseLayout(aboutPage?.layout);
+    $('about-body').value = blocks[aboutBodyIndex(blocks)]?.props?.content || '';
+    $('about-fields').disabled = false;
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    aboutLoading = false;
+  }
+}
+
+$('about-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const fields = $('about-fields');
+  if (fields.disabled) return;
+
+  const content = $('about-body').value.trim();
+  if (!aboutPage && !content) return;
+
+  const blocks = parseLayout(aboutPage?.layout);
+  const index = aboutBodyIndex(blocks);
+  if (content || index !== -1) {
+    const previous = blocks[index];
+    const body = {
+      ...previous,
+      id: ABOUT_BODY_BLOCK_ID,
+      type: 'markdown',
+      visible: Boolean(content),
+      props: { ...previous?.props, content },
+    };
+    if (index === -1) blocks.push(body);
+    else blocks[index] = body;
+  }
+
+  fields.disabled = true;
+  try {
+    const hasVisibleContent = blocks.some(block => block?.type && block.visible !== false);
+    aboutPage = await api(aboutPage ? '/pages/' + aboutPage.id : '/pages', {
+      method: aboutPage ? 'PUT' : 'POST',
+      body: JSON.stringify({
+        slug: 'about',
+        title: aboutPage?.title || '关于我',
+        description: aboutPage?.description || '',
+        layout: JSON.stringify(blocks),
+        published: hasVisibleContent,
+      }),
+    });
+    toast(hasVisibleContent ? '已发布' : '已清空正文');
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    fields.disabled = false;
+  }
+});
 
 async function loadAccount() {
   try {

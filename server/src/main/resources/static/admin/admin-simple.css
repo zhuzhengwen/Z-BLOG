@@ -38,17 +38,6 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
 .tabbar,
 .admin-content { padding-inline: var(--workspace-gutter); }
 .topbar { --topbar-h: 52px; background: var(--surface); backdrop-filter: none; box-shadow: none; }
-.topbar__logo,
-.topbar__logo:hover {
-  width: auto;
-  background: transparent;
-  color: var(--text);
-  box-shadow: none;
-  font: 500 14px/1 Georgia, serif;
-  letter-spacing: .06em;
-  white-space: nowrap;
-  transform: none;
-}
 .sidenav {
   --nav-w: 164px;
   --nav-pad: 11px;
@@ -144,6 +133,8 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
 .modal__card { background: var(--surface); box-shadow: none; border-color: var(--border); border-radius: var(--radius); }
 .modal__card { box-shadow: var(--shadow-lg); }
 .admin-content > .container > form.card { max-width: 680px; padding: 6px 0 0; border: 0; }
+.about-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+#about-body { resize: vertical; }
 .admin-content .meta-item { gap: 6px; }
 .meta-label { color: var(--text); font-size: 13px; }
 .meta-input { min-height: 38px; }

@@ -15,6 +15,7 @@
 
 /** 属性面板里的分组顺序 */
 const BLOCK_GROUPS = ['内容', '数据', '布局'];
+const ABOUT_BODY_BLOCK_ID = 'about-body';
 
 const BLOCK_TYPES = {
 

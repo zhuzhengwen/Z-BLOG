@@ -87,7 +87,6 @@ class App {
 
       if (data.profile) {
         this.profile = data.profile;
-        document.getElementById('blogBrand').textContent = this._profileName() || '博客';
         if (data.profile.name)      CONFIG.siteAuthor = data.profile.name;
         if (data.profile.avatarUrl) CONFIG.siteAvatar = data.profile.avatarUrl;
         if (data.profile.bio)       CONFIG.siteDesc   = data.profile.bio;
@@ -340,13 +339,19 @@ class App {
       }
 
       const page = await res.json();
-      const html = await renderBlocks(parseLayout(page.layout), {
+      const blocks = parseLayout(page.layout);
+      const html = await renderBlocks(blocks, {
         api: this.api,
         categories: this.categories,
         profile: this.profile,
       });
 
       if (!content.isConnected) return;
+      if (slug === 'about' && blocks.some(block => block?.id === ABOUT_BODY_BLOCK_ID && block.visible !== false)) {
+        content.classList.add('blog-about');
+        content.innerHTML = `<div class="section-header"><h1 class="section-header__title">关于我</h1></div>${html}`;
+        return;
+      }
       content.innerHTML = html || (slug === 'about' ? renderEmpty() : renderEmpty('这个页面还没有任何区块'));
     } catch (e) {
       if (content.isConnected) content.innerHTML = renderEmpty('加载失败：' + escapeHtml(e.message));
@@ -848,7 +853,7 @@ class App {
 
   // ── 关于我：按空间分流 ─────────────────────────────────
   //
-  // 优先展示空间主人的个人资料，兼容旧的搭建页和 about 文章。
+  // 站长发布的关于页优先，其余空间展示各自的个人资料。
   async _routeAbout() {
     const main = document.getElementById('main');
     main.innerHTML = '<p class="blog-loading" role="status">正在加载…</p>';
@@ -856,25 +861,23 @@ class App {
     let profile;
     try {
       profile = await this.api.getProfile();
-      if (!loading.isConnected) return;
-      const name = profile?.name?.trim();
-      const hasProfile = profile?.login && (
-        (name && name !== profile.login)
-        || [profile.avatarUrl, profile.bio, profile.location, profile.blog, profile.school,
-            profile.company, profile.jobTitle, profile.hobbies].some(value => value?.trim())
-        || profile.photos?.length
-      );
-      if (hasProfile) {
-        this._showProfileAbout(profile);
-        return;
-      }
-    } catch (e) { /* 取不到资料就退回兜底 */ }
+    } catch (e) { profile = this.profile; }
     if (!loading.isConnected) return;
-    if ((!profile || profile.owner) && (this.pages || []).some(p => p.slug === 'about')) {
+    const about = (this.pages || []).find(page => page.slug === 'about');
+    if (profile?.owner && about && parseLayout(about.layout).some(block => block?.visible !== false && block?.type)) {
       this._showBuiltPage('about');
-    } else {
-      this._showAbout();
+      return;
     }
+
+    const name = profile?.name?.trim();
+    const hasProfile = profile?.login && (
+      (name && name !== profile.login)
+      || [profile.avatarUrl, profile.bio, profile.location, profile.blog, profile.school,
+          profile.company, profile.jobTitle, profile.hobbies].some(value => value?.trim())
+      || profile.photos?.length
+    );
+    if (hasProfile) this._showProfileAbout(profile);
+    else this._showAbout();
   }
 
   /** 注册用户空间的关于我：由 TA 的资料拼出一张卡片 */

@@ -65,23 +65,19 @@
 .blog-page .page-frame .header__inner { display: block; height: auto; min-height: 0; padding: 0 !important; max-width: none; }
 .blog-top {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) max-content minmax(0, 5fr);
-  grid-template-areas: "brand nav actions";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+  grid-template-areas: "nav actions";
   gap: 14px;
   align-items: center;
   min-height: 62px;
   padding: 8px var(--frame-padding);
 }
-.blog-brand {
-  grid-area: brand; justify-self: start; min-width: 0; max-width: 100%;
-  color: var(--text); font: 500 15px/1.4 var(--reading-font); overflow-wrap: anywhere;
-}
-.blog-nav { grid-area: nav; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 13px; max-width: 425px; }
+.blog-nav { grid-area: nav; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 13px; }
 .blog-top__actions { grid-area: actions; display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .blog-nav a, .blog-account > button { color: var(--text-muted); white-space: nowrap; }
 .blog-nav a { position: relative; padding-block: 8px; font-size: 14px; }
 .blog-nav a, .post-row__title { transition: color .18s, transform .18s; }
-.blog-nav a:hover, .blog-brand:hover { color: var(--feed-link); text-decoration: none; }
+.blog-nav a:hover { color: var(--feed-link); text-decoration: none; }
 .blog-nav a:hover { transform: translateY(-2px); }
 .blog-nav [aria-current], .blog-account > button:hover { color: var(--feed-link); }
 .blog-nav [aria-current]::after {
@@ -91,16 +87,16 @@
   background: currentColor;
   content: "";
 }
-.blog-search { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 110px; max-width: 160px; }
+.blog-search { display: flex; align-items: center; gap: 1px; min-width: 0; flex: 0 1 124px; }
 .blog-search input {
-  width: 100%; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid transparent;
-  border-radius: 7px; background: var(--surface-2); color: var(--text); font: inherit;
+  width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid transparent;
+  border-radius: 5px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px;
 }
 .blog-search input:focus { outline: none; border-color: var(--feed-link); }
 .blog-search button, .blog-account button, .blog-auth button {
   font: inherit; color: inherit; border: 0; background: transparent; cursor: pointer;
 }
-.blog-search button { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; color: var(--feed-link); }
+.blog-search button { display: grid; place-items: center; width: 28px; height: 30px; flex-shrink: 0; color: var(--feed-link); }
 .blog-account { position: relative; min-width: 0; max-width: 68%; }
 .blog-account > button { min-height: 36px; padding: 0 6px; color: var(--feed-link); }
 .blog-account summary {
@@ -138,6 +134,7 @@
 .blog-intro__avatar { display: block; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
 .blog-intro p { color: var(--text-muted); white-space: pre-line; }
 .blog-intro__avatar + p { margin-top: 12px; }
+.blog-about .blk[data-block="markdown"] .blk-rich { border: 0; padding-inline: 0; }
 .blog-page .section-header:not(.section-header--visually-hidden) {
   justify-content: center;
   flex-direction: column;
@@ -265,13 +262,13 @@
 .blog-auth #blogAuthStatus.is-error { color: #b33a56; }
 .blog-auth button:disabled { opacity: .6; cursor: wait; }
 
-@media (max-width: 820px) {
+@media (max-width: 620px) {
   .blog-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "brand actions" "nav nav";
-    row-gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "nav" "actions";
+    row-gap: 4px;
   }
-  .blog-nav { justify-self: center; max-width: 100%; }
+  .blog-top__actions { justify-content: space-between; }
 }
 @media (max-width: 720px) {
   .blog-page .page-frame .layout { padding-block: 20px 30px !important; }
@@ -279,13 +276,6 @@
   .post-row__heading { font-size: 16px; }
 }
 @media (max-width: 480px) {
-  .blog-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "brand account" "nav nav" "search search";
-  }
-  .blog-top__actions { display: contents; }
-  .blog-account { grid-area: account; justify-self: end; max-width: 100%; }
-  .blog-search { grid-area: search; max-width: none; }
   .blog-nav { column-gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
