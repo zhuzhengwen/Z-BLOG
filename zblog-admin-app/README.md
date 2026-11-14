@@ -55,6 +55,12 @@ ZBLOG_ADMIN_PASSWORD="你的密码" java -jar target/zblog-server.jar --set-pass
 `npm run dev:h5` 这条路在本机跑不通 —— `package.json` 里 pin 的那批
 DCloud 依赖已经从 npm 上撤了，装不下来。构建一律走 HBuilderX。
 
+本地 H5 要登录时，请先在 HBuilderX **发行 → 网站 H5**，再在本目录运行
+`npm run preview:h5`，打开 `http://127.0.0.1:8767/`。这个预览服务把
+`/api` 同源转发到 `http://101.37.18.126`，避开浏览器对本地地址的跨域限制。
+如需连接其他后端，可先设置环境变量 `ZBLOG_PREVIEW_API`。仅运行到浏览器的
+HBuilderX 开发服务没有此代理，登录可能被跨域规则拦住。
+
 ### 3. 登录
 
 服务器地址填**手机能访问到的地址**：

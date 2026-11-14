@@ -307,14 +307,40 @@ function renderTagBadge(tag) {
 }
 
 // ── 文章卡片（列表用）────────────────────────────────────────
-function renderPostCard(issue, categories) {
+function renderPostCard(issue) {
+  const number = Number(issue.number);
+  const date = formatISODate(issue.createdAt);
+  const tags = (issue.labels || []).map(label => label.name || label).filter(Boolean);
+  const excerpt = extractExcerpt(issue.body, 145);
+  const cover = extractImages(issue.body)[0];
+  const liked = Boolean(issue.liked);
   return `
-  <article class="moment-card" data-number="${issue.number}">
-    <time class="moment-card__date-minimal" datetime="${formatISODate(issue.createdAt)}">${formatISODate(issue.createdAt)}</time>
-    <div class="moment-card__head">
-      <div class="moment-card__title">${escapeHtml(issue.title)}</div>
+  <article class="moment-card" data-number="${number}">
+    <div class="feed-story">
+      <div class="moment-card__head">
+        <div class="feed-meta">
+          ${tags.length ? `<a href="#/tag/${encodeURIComponent(tags[0])}">${escapeHtml(tags[0])}</a>` : ''}
+          <time datetime="${date}">${date}</time>
+          ${issue.pinned ? '<span>置顶</span>' : ''}
+        </div>
+        <h2><a href="#/post/${number}" class="moment-card__title">${escapeHtml(issue.title)}</a></h2>
+        ${excerpt ? `<p class="moment-card__excerpt">${escapeHtml(excerpt)}</p>` : ''}
+      </div>
+      ${cover ? `<a class="feed-cover" href="#/post/${number}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(cover)}" loading="lazy" alt=""></a>` : ''}
+    </div>
+    <div class="feed-actions">
+      <button type="button" class="feed-vote" data-feed-vote="${number}" aria-pressed="${liked}">${renderFeedVote(liked, issue.likes)}</button>
+      <a href="#/post/${number}?section=comments">${feedCommentIcon()} ${issue.comments ? `${issue.comments} 条评论` : '评论'}</a>
     </div>
   </article>`;
+}
+
+function renderFeedVote(liked, count) {
+  return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 21H3V10h4m0 11h11a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 19.4 10H15l.5-4a2.5 2.5 0 0 0-2.5-3l-6 7zm0 0V10" stroke-linejoin="round"/></svg> ${liked ? '已赞同' : '赞同'}${count ? ' · ' + Number(count) : ''}`;
+}
+
+function feedCommentIcon() {
+  return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 4H3v13h4v4l5-4h9z" stroke-linejoin="round"/></svg>';
 }
 
 // ── 思考时间线 ─────────────────────────────────────────────────

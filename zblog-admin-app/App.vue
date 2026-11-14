@@ -67,14 +67,14 @@ export default {
    高于这里的默认值 —— 换主题于是真的换全站，不再只换底 tab。
    :root 与 page 两个选择器都写：app-plus / H5 / 小程序三端命中其一即可。 */
 :root, page {
-  --c-bg: #e9eff1;          --c-surface: #ffffff;      --c-surface-2: #e0e8ea;
+  --c-bg: #ffffff;          --c-surface: #ffffff;      --c-surface-2: #edf3fb;
   --c-surface-rgb: 255, 255, 255;  /* 半透明底栏/浮层要按面色调透明度，单独留一支 */
   --c-surface-elev: #ffffff;  /* 浮层/弹层：暗色下比 surface 亮一档，靠明度分层 */
-  --c-surface-press: #f1f5f6; --c-border: #dce4e6;     --c-avatar-empty: #e3eaec;
-  --c-hairline: #e6ecec;    /* 卡内分隔线：比 border 轻一档，但白卡上必须看得见 */
-  --c-ink: #16232b;         --c-text-dim: #566a71;     --c-text-faint: #869aa1;  --c-text-mute: #b9c6c8;
-  --c-primary: #1a1a1a;     --c-primary-deep: #000000; --c-primary-rgb: 26, 26, 26;
-  --c-primary-tint: rgba(26, 26, 26, .10);
+  --c-surface-press: #f5f7fb; --c-border: #dbe5f1;     --c-avatar-empty: #eaf3ff;
+  --c-hairline: #e4eaf3;
+  --c-ink: #202736;         --c-text-dim: #526078;     --c-text-faint: #626f84;  --c-text-mute: #69768b;
+  --c-primary: #0863de;     --c-primary-deep: #114abd; --c-primary-rgb: 8, 99, 222;
+  --c-primary-tint: rgba(8, 99, 222, .10);
   --c-on-primary: #ffffff;  /* 主色块上的文字/图标；暗色下主色转亮，这里翻成深色 */
   --c-ok: #16a34a;          --c-warn: #d97706;         --c-danger: #dc2626;      --c-like: #ef4444;
   --c-online: #22c55e;      --c-online-rgb: 34, 197, 94;  /* 在线绿：与 ok 语义不同，单列一支 */
@@ -86,9 +86,9 @@ export default {
 
   /* 高度阶梯：暗色里阴影几乎不可见，改用「更亮的面 + 描边」表达层级，
      两套值因此不同；组件统一引 $shadow-sm/$shadow-md 就能自动适配 */
-  --e-1: 0 4rpx 18rpx rgba(15, 40, 45, .05);
-  --e-2: 0 10rpx 34rpx rgba(15, 40, 45, .10);
-  --e-up: 0 -4rpx 24rpx rgba(15, 23, 42, .05);
+  --e-1: none;
+  --e-2: 0 8rpx 26rpx rgba(33, 55, 88, .08);
+  --e-up: none;
 
   background-color: var(--c-bg);
   color: var(--c-ink);

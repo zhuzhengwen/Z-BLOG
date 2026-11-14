@@ -21,7 +21,7 @@
       var d = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       if (t === 'dark' || (!t && d)) document.documentElement.setAttribute('data-theme','dark');
       else document.documentElement.setAttribute('data-theme','light');
-      var c = localStorage.getItem('zblog-color');
+      var c = localStorage.getItem('zblog-brand');
       if (c) {
         document.documentElement.style.setProperty('--primary', c);
         document.documentElement.style.setProperty('--text-link', c);
@@ -40,7 +40,8 @@
 
   <!-- Styles -->
   <link rel="stylesheet" href="css/style.css?v=20260919b">
-  <link rel="stylesheet" href="css/blog-simple.css?v=20261112a">
+  <link rel="stylesheet" href="css/blog-simple.css?v=20261114a">
+  <link rel="stylesheet" href="css/blog-feed.css?v=20261114a">
   <!-- highlight.js 的两套配色：改成【自托管】。
        cdnjs 在国内同样不稳，而 <head> 里的 <link rel=stylesheet> 是阻塞首屏
        渲染的 —— 跟上面那段 Google Fonts 是同一个坑，当时只拆了字体没拆它。
@@ -57,6 +58,19 @@
 <!-- ── Header ──────────────────────────────────────────── -->
 <header class="header">
   <div class="header__inner">
+    <div class="blog-top">
+      <a class="blog-brand" href="#/" aria-label="Z-BLOG 首页">Z-BLOG</a>
+      <nav class="blog-nav" id="blogNav" aria-label="网站导航">
+        <a href="#/" data-route="home">首页</a>
+        <a href="#/photos" data-route="photos">相册</a>
+        <a href="#/about" data-route="about">关于</a>
+      </nav>
+      <form class="blog-search" id="blogSearch" role="search">
+        <input type="search" id="searchInput" placeholder="搜索文章" autocomplete="off" aria-label="搜索文章">
+        <button type="submit" aria-label="搜索"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button>
+      </form>
+      <div class="blog-account" id="blogAccount"><button type="button" data-blog-auth="login">登录</button></div>
+    </div>
     <a class="header__logo" href="#/">
       <!-- Logo 图标：圆角方形底 + Z 笔触 -->
       <svg width="22" height="22" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -104,12 +118,6 @@
 
   <!-- 左侧作者栏（yilia 风） -->
   <aside class="sidebar">
-    <nav class="header__nav" id="headerNav" aria-label="博客菜单">
-      <button class="header__nav-item active" data-cat="all"><span>全部</span></button>
-    </nav>
-    <div class="header__search">
-      <input type="search" id="searchInput" placeholder="搜索文章…" autocomplete="off" aria-label="搜索文章">
-    </div>
     <div class="sidebar-card sidebar-profile">
       <div id="sidebarRepo">
         <div class="skeleton" style="width:100px;height:100px;border-radius:50%;margin:0 auto 12px"></div>
@@ -190,6 +198,24 @@
   <!-- 右侧信息栏：最近照片 / 标签分类 / 最新链接 / 音乐 -->
   <aside class="rail" id="rail">
 
+    <section class="sidebar-card rail-card blog-create">
+      <h2 class="rail-card__label">创作</h2>
+      <div id="blogCreate"><a href="/admin#new-post" data-blog-auth="write">写文章</a></div>
+    </section>
+
+    <div class="sidebar-card rail-card">
+      <p class="rail-card__head"><span class="rail-card__label">文章标签</span></p>
+      <div class="rail-tags" id="railTags">
+        <div class="skeleton skeleton--line"></div>
+      </div>
+    </div>
+
+    <section class="sidebar-card rail-card blog-about">
+      <h2 class="rail-card__label">关于这里</h2>
+      <p id="blogAbout"></p>
+      <a href="#/about">了解更多</a>
+    </section>
+
     <!-- 最近照片：九宫格 -->
     <div class="sidebar-card rail-card">
       <p class="rail-card__head"><span class="rail-card__label">最近照片</span></p>
@@ -197,14 +223,6 @@
         <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
         <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
         <div class="rail-photo-sk"></div><div class="rail-photo-sk"></div><div class="rail-photo-sk"></div>
-      </div>
-    </div>
-
-    <!-- 文章标签分类 -->
-    <div class="sidebar-card rail-card">
-      <p class="rail-card__head"><span class="rail-card__label">标签分类</span></p>
-      <div class="rail-tags" id="railTags">
-        <div class="skeleton skeleton--line"></div>
       </div>
     </div>
 
@@ -229,7 +247,7 @@
   <div class="container">
     <p>
       © <span id="footerYear"></span> ·
-      <a href="/">个人主页</a> ·
+      <a href="#/about">关于本站</a> ·
       <span id="siteRuntime"></span> ·
       <a href="#" onclick="if(app){app.api.clearCache();app._route();}showToast('缓存已清除，内容已刷新');return false">刷新缓存</a>
     </p>
@@ -239,6 +257,19 @@
 <script>document.getElementById('footerYear').textContent=new Date().getFullYear();</script>
 
 </div><!-- /.page-frame -->
+
+<dialog class="blog-auth" id="blogAuth" aria-labelledby="blogAuthTitle">
+  <button class="blog-auth__close" type="button" id="blogAuthClose" aria-label="关闭">×</button>
+  <h2 id="blogAuthTitle">登录</h2>
+  <form id="blogAuthForm">
+    <label>用户名<input name="username" autocomplete="username" maxlength="32" required autofocus></label>
+    <label id="blogAuthName" hidden>昵称<input name="nickname" autocomplete="nickname" maxlength="40"></label>
+    <label>密码<input name="password" type="password" autocomplete="current-password" required></label>
+    <p id="blogAuthStatus" role="status" hidden></p>
+    <button class="blog-auth__submit" type="submit" id="blogAuthSubmit">登录</button>
+  </form>
+  <button class="blog-auth__switch" type="button" id="blogAuthSwitch">注册账号</button>
+</dialog>
 
 <!-- ── 移动端侧边抽屉导航（必须在 page-frame 外，避免 backdrop-filter 破坏 fixed 定位） -->
 <div class="mobile-nav-backdrop" id="mobileNavBackdrop" onclick="app && app._closeMobileMenu()"></div>
@@ -296,8 +327,9 @@
 <script src="js/vendor/purify.min.js"></script>
 <script src="js/vendor/highlight.min.js"></script>
 <script src="config.js?v=20260824a"></script>
-<script src="js/api.js?v=20260919a"></script>
-<script src="js/render.js?v=20261112-simple"></script>
+<script src="js/api.js?v=20261114a"></script>
+<script src="js/render.js?v=20261114a"></script>
+<script src="js/blog-auth.js?v=20261114a"></script>
 <script src="js/beian.js?v=20260822a"></script>
 <!-- 区块注册表：前台渲染器和后台搭建器共用同一份，必须排在 app.js 之前 -->
 <script src="js/blocks.js?v=20260913o"></script>
@@ -357,7 +389,7 @@
 </script>
 <script src="js/music.js?v=20261026-player"></script>
 <script src="js/modules.js?v=20260913o"></script>
-<script src="js/app.js?v=20261112-simple"></script>
+<script src="js/app.js?v=20261114a"></script>
 
 </body>
 </html>

@@ -127,12 +127,12 @@ async function request(url, options = {}) {
  * 而且站长从门户点「后台管理」进来时本来就已经登过了，那份表单只有在
  * 会话过期时才会露面 —— 为这一种情况维护一整屏 UI 不划算。
  *
- * 带上 next：回门户登完之后自动送回来，不必自己再找一次入口。
+ * 带上 next：在博客登录后返回当前后台页面。
  */
 function bounceToPortal() {
   if (bounceToPortal._done) return;   // 一次刷新里可能有好几个请求同时 401
   bounceToPortal._done = true;
-  location.replace('/?next=' + encodeURIComponent(location.pathname + location.hash));
+  location.replace('/blog.html?next=' + encodeURIComponent(location.pathname + location.hash));
 }
 
 /**
@@ -429,6 +429,14 @@ function landOnHash() {
  * 返回找没找到 —— 找不到（树还没建、名字拼错）时不挪窝。
  */
 function gotoHashView(key) {
+  if (key === 'posts' || key === 'new-post') {
+    const blog = appsCache.find(app => app.module === 'blog' && leafIndex['app-' + app.id + '-list']);
+    const entry = isOwner ? (blog && 'app-' + blog.id + '-list') : 'my-posts';
+    if (entry && leafIndex[entry]) goToLeaf(entry);
+    else navTo(activeLeaf, 'list');
+    if (key === 'new-post') openEditor(null);
+    return true;
+  }
   const candidates = ['site-' + key, 'my-' + key, key];
   const hit = candidates.find((k) => leafIndex[k]);
   if (hit) goToLeaf(hit);
@@ -797,9 +805,7 @@ $('logout-btn').addEventListener('click', async () => {
     });
   } catch (e) { /* 就算失败也离开后台 */ }
 
-  // 回门户，不是留在后台的登录页。
-  // 退出之后站长的下一步基本都是「看看前台现在长什么样」，而不是马上再登一次；
-  // 停在登录页等于逼他再点一下地址栏。
+  // 退出后返回博客。
   location.href = '/';
 });
 

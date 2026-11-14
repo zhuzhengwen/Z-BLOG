@@ -21,7 +21,7 @@ const STORAGE_KEY_CUSTOM = 'app.themeCustom'
 /** 预设色板：名字 + 主色 + 加深色 + 淡底。加新预设直接往这里加 */
 export const THEMES = [
   { name: 'ink',    label: '墨黑',   primary: '#1a1a1a', deep: '#000000', tint: 'rgba(26, 26, 26, .10)' },
-  { name: 'blue',   label: '默认蓝', primary: '#2563eb', deep: '#1d4ed8', tint: 'rgba(37, 99, 235, .10)' },
+  { name: 'blue',   label: '默认蓝', primary: '#0863de', deep: '#114abd', tint: 'rgba(8, 99, 222, .10)' },
   { name: 'indigo', label: '靛蓝',   primary: '#4d5edb', deep: '#3a48b8', tint: 'rgba(77, 94, 219, .10)' },
   { name: 'teal',   label: '墨青',   primary: '#12808c', deep: '#0c626c', tint: 'rgba(18, 128, 140, .10)' },
   { name: 'violet', label: '梅紫',   primary: '#7c3aed', deep: '#5b21b6', tint: 'rgba(124, 58, 237, .10)' },
@@ -30,8 +30,7 @@ export const THEMES = [
   { name: 'slate',  label: '石墨',   primary: '#334155', deep: '#1e293b', tint: 'rgba(51, 65, 85, .10)' },
 ]
 
-/** 系统默认走「墨黑」——三端统一品牌主色（以博客 PC 浅色为参考） */
-const DEFAULT_NAME = 'ink'
+const DEFAULT_NAME = 'blue'
 
 function findByName(name) {
   return THEMES.find(t => t.name === name) || THEMES.find(t => t.name === DEFAULT_NAME) || THEMES[0]

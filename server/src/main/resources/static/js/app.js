@@ -47,11 +47,14 @@ class App {
     this._bindMobileMenu();
     this._bindLightbox();
     this._bindLbSwipe();
+    this.auth = new BlogAuth(this.api, () => this._route());
     window.addEventListener('hashchange', () => this._route());
     document.addEventListener('click', e => this._onDocClick(e));
     await this._loadSiteConfig();
+    document.getElementById('blogAbout').textContent = CONFIG.siteDesc || '';
     await Promise.all([this._loadSidebar(), this._loadTags()]);
     this._route();
+    this.auth.init(this.authConfig);
     // 右侧信息栏不参与首屏，晾在后面慢慢填
     this._loadRail();
     // 公告同理：有就挂一条横幅，没有就当无事发生，都不该拖住首屏
@@ -124,6 +127,7 @@ class App {
       if (!res.ok) return;
 
       const data = await res.json();
+      this.authConfig = data.auth;
 
       if (Array.isArray(data.menus) && data.menus.length) {
         this.categories = data.menus.map(m => ({
@@ -182,7 +186,7 @@ class App {
     // 这里把它重定向到资料卡，不再依赖那张搭建页存在。
     if (c.pageSlug === 'about') return '#/about';
     if (c.pageSlug) return `#/p/${c.pageSlug}`;
-    return c.label === 'image' ? '#/photos' : `#/category/${c.label}`;
+    return c.label === 'image' ? '#/photos' : `#/category/${encodeURIComponent(c.label)}`;
   }
 
   /**
@@ -262,7 +266,7 @@ class App {
     '#10B981','#14B8A6','#8B5CF6','#6366F1',
     '#EC4899','#F43F5E','#F97316','#F59E0B',
   ];
-  _DEFAULT_COLOR = '#1A1A1A';
+  _DEFAULT_COLOR = '#0863DE';
   _COLOR_KEY = 'zblog-brand';   /* 换 key 以丢弃旧版 Aurora 紫色的历史选择 */
 
   _initColor() {
@@ -376,6 +380,12 @@ class App {
     const parts = path.split('/').filter(Boolean);
     // 页码写在 hash 的 ?page= 上，这样翻页可被前进/后退和刷新正确还原
     const pageNum = Math.max(1, parseInt(new URLSearchParams(query).get('page'), 10) || 1);
+    document.querySelectorAll('#blogNav [data-route]').forEach(link => {
+      const key = parts[0] === 'photos' || parts[0] === 'about' ? parts[0] : 'home';
+      if (link.dataset.route === key) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    document.documentElement.removeAttribute('data-feed');
 
     if (parts[0] === 'about') {
       this.activeTag = null;
@@ -391,13 +401,13 @@ class App {
       // 页面型菜单以前从来不高亮 —— 点进去导航栏上看不出自己在哪一项
       this._setActiveNav(this._navKeyForPage(slug));
     } else if (parts[0] === 'post' && parts[1]) {
-      this._showPost(parseInt(parts[1]));
+      this._showPost(parseInt(parts[1], 10), new URLSearchParams(query).get('section') === 'comments');
     } else if (parts[0] === 'category' && parts[1]) {
       this.page = pageNum;
       this.activeTag = null;
-      this.currentCategory = parts[1];
-      this._showList(parts[1]);
-      this._setActiveNav(parts[1]);
+      this.currentCategory = decodeURIComponent(parts[1]);
+      this._showList(this.currentCategory);
+      this._setActiveNav(this.currentCategory);
     } else if (parts[0] === 'tag' && parts[1]) {
       this.page = pageNum;
       this.currentCategory = null;
@@ -411,7 +421,7 @@ class App {
       this._setActiveNav('image');
     } else if (parts[0] === 'search') {
       const params = new URLSearchParams(query);
-      this.page = 1;
+      this.page = pageNum;
       this.activeTag = null;
       this.currentCategory = null;
       this._setActiveNav(null);
@@ -552,19 +562,23 @@ class App {
     };
 
     input.addEventListener('input', filter);
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') submit(input.value.trim());
+    document.getElementById('blogSearch').addEventListener('submit', e => {
+      e.preventDefault();
+      submit(input.value.trim());
     });
 
     // 路由切换后清掉遗留的过滤词，否则新列表会被上一次的关键词莫名藏掉一半
     window.addEventListener('hashchange', () => {
-      input.value = '';
+      input.value = location.hash.startsWith('#/search?') ? new URLSearchParams(location.hash.split('?')[1]).get('q') || '' : '';
       this._countText = null;
       const pager = document.getElementById('pagination');
       if (pager) pager.hidden = false;
       const empty = document.getElementById('filterEmpty');
       if (empty) empty.hidden = true;
     });
+    if (location.hash.startsWith('#/search?')) {
+      input.value = new URLSearchParams(location.hash.split('?')[1]).get('q') || '';
+    }
 
     // 移动端搜索框在抽屉里，本地过滤的结果被抽屉遮住看不见，所以只做全站搜索
     const mobileInput = document.getElementById('mobileSearchInput');
@@ -765,11 +779,24 @@ class App {
   }
 
   // ── 显示列表页 ─────────────────────────────────────────
+  _feedTabs(category) {
+    const links = [{ name: '最新', label: null, href: '#/' }, ...this.categories
+      .filter(item => item.label !== 'music' && !['#/photos', '#/about'].includes(this._catHref(item)))
+      .map(item => ({ name: item.name, label: item.label, href: this._catHref(item) }))];
+    return '<nav class="feed-tabs" aria-label="文章分类">' + links.map(item => {
+      const active = !this.activeTag && item.label === category;
+      const href = /^(?:#|\/(?!\/)|https?:\/\/)/i.test(item.href) ? item.href : '';
+      return href ? '<a href="' + escapeHtml(href) + '"' + (active ? ' aria-current="page"' : '') + '>'
+        + escapeHtml(item.name) + '</a>' : '';
+    }).join('') + '</nav>';
+  }
+
   async _showList(category) {
     this._slideMain('left');
     document.documentElement.removeAttribute('data-view');
     if (category === 'link')  { await this._showLinks();   return; }
     if (category === 'think') { await this._showTimeline(); return; }
+    document.documentElement.setAttribute('data-feed', '');
 
     const main = document.getElementById('main');
     const cat = category ? this.categories.find(c => c.label === category) : null;
@@ -797,15 +824,18 @@ class App {
     main.innerHTML = `
       <div class="section-header">
         <h1 class="section-header__title">
-          ${this.activeTag ? `${tagSvg} ${escapeHtml(this.activeTag)}` : `${titleIcon} ${cat ? cat.name : '文章'}`}
+          ${this.activeTag ? `${tagSvg} ${escapeHtml(this.activeTag)}` : `${titleIcon} ${cat ? escapeHtml(cat.name) : '文章'}`}
         </h1>
         <span class="section-header__sub" id="postCount"></span>
       </div>
+      ${this._feedTabs(category)}
       ${tagIndicatorHtml}
       ${imageToggleHtml}
       <div class="post-list" id="postList">${renderSkeletons(5)}</div>
       <div id="pagination"></div>`;
 
+    const listEl = document.getElementById('postList');
+    const page = this.page;
     try {
       // 分类改用菜单 id 查（覆盖「显式挂在该菜单」和「带该菜单绑定的标签」两种）；
       // 拿不到菜单 id 时退回老的按标签筛，静态站走的就是这条路径。
@@ -815,49 +845,57 @@ class App {
 
       // 列表响应里本来就带着 total（挂在数组的 _total 上），再单独发一个
       // perPage=1 的计数请求纯属重复；拿不到才退回去问一次。
-      const issues = await this.api.getPosts({ page: this.page, perPage: CONFIG.postsPerPage, label, menu });
+      const issues = await this.api.getPosts({ page, perPage: CONFIG.postsPerPage, label, menu });
       const totalCount = issues._total != null
         ? issues._total
         : await this.api.getTotalCount(label, menu);
+      if (!listEl.isConnected) return;
       this.lastIssuesCount = issues.length;
       // 优先用接口给的 hasNext，缺失时才退回按长度估算
       this.lastHasNext = issues._hasNextPage !== undefined
         ? issues._hasNextPage
         : issues.length >= CONFIG.postsPerPage;
 
-      const listEl = document.getElementById('postList');
       if (!issues.length) {
         listEl.innerHTML = renderEmpty('还没有文章。登录后进后台就能写第一篇。');
         return;
       }
 
-      listEl.innerHTML = issues.map(i => renderPostCard(i, this.categories)).join('');
-      this._bindCardClicks(listEl);
+      listEl.innerHTML = issues.map(renderPostCard).join('');
+      this._bindFeedVotes(listEl);
 
       document.getElementById('postCount').textContent =
         totalCount != null ? `共 ${totalCount} 篇` : '';
       document.getElementById('pagination').innerHTML =
         renderPagination(this.page, this.lastHasNext, totalCount);
     } catch (e) {
-      document.getElementById('postList').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
+      if (listEl.isConnected) listEl.innerHTML = `<div class="error-msg">${escapeHtml(e.message)}</div>`;
     }
     if (this._syncDivider) setTimeout(this._syncDivider, 50);
   }
 
-  // ── 卡片点击：整卡跳详情，但让卡内图片/链接各自生效 ──────
-  // 卡片是 <article> 不是 <a>，所以额外补上键盘可达性（Tab 聚焦 + Enter/Space 打开）
-  _bindCardClicks(container) {
-    container.querySelectorAll('.moment-card').forEach(card => {
-      card.setAttribute('role', 'link');
-      card.setAttribute('tabindex', '0');
-      const open = () => navHash(`#/post/${card.dataset.number}`);
-      card.addEventListener('click', e => {
-        // 点在图片、"+N"、照片墙链接或任意 <a> 上时，不跳详情
-        if (e.target.closest('.moment-grid__item, .moment-grid__more, .moment-card__photos-link, a')) return;
-        open();
-      });
-      card.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+  _bindFeedVotes(container) {
+    container.querySelectorAll('[data-feed-vote]').forEach(button => {
+      button.addEventListener('click', async () => {
+        if (button.disabled) return;
+        const number = button.dataset.feedVote;
+        button.disabled = true;
+        try {
+          const me = await this.api.getMe();
+          if (!me) {
+            this.auth.open(() => this.api.setLike(number, true).then(() => this.api.clearCache()));
+            return;
+          }
+          const result = await this.api.setLike(number, button.getAttribute('aria-pressed') !== 'true');
+          this.api.clearCache();
+          button.setAttribute('aria-pressed', String(result.liked));
+          button.innerHTML = renderFeedVote(result.liked, result.likeCount);
+        } catch (error) {
+          if (error.status === 401) this.auth.open(() => this.api.setLike(number, true).then(() => this.api.clearCache()));
+          else showToast(error.message);
+        } finally {
+          button.disabled = false;
+        }
       });
     });
   }
@@ -1335,7 +1373,7 @@ class App {
   }
 
   // ── 显示文章详情 ───────────────────────────────────────
-  async _showPost(number) {
+  async _showPost(number, openComments = false) {
     this._slideMain('right');
     document.documentElement.setAttribute('data-view','post');
     const main = document.getElementById('main');
@@ -1343,9 +1381,12 @@ class App {
       <button class="back-btn" onclick="history.back()">← 返回列表</button>
       <div id="postContent">${renderSkeletons(1)}</div>`;
 
+    const content = document.getElementById('postContent');
     try {
       const issue = await this.api.getPost(number);
-      document.getElementById('postContent').innerHTML = renderPostDetail(issue, this.categories);
+      if (!content.isConnected) return;
+      content.innerHTML = renderPostDetail(issue, this.categories);
+      if (openComments) content.querySelector('#postComments')?.scrollIntoView({ block: 'start' });
       // 代码高亮
       if (typeof hljs !== 'undefined') {
         document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
@@ -1355,11 +1396,13 @@ class App {
 
       // 点赞人 + 评论：两条独立请求并行拉，谁失败谁自己降级，不影响正文
       this.api.getLikers(number).then(list => {
+        if (!content.isConnected) return;
         renderLikers(list);
         this._bindLike(number, list);
-      }).catch(() => renderLikers([]));
-      this.api.getComments(number).then(list => renderComments(list))
+      }).catch(() => { if (content.isConnected) renderLikers([]); });
+      this.api.getComments(number).then(list => { if (content.isConnected) renderComments(list); })
         .catch(() => {
+          if (!content.isConnected) return;
           const box = document.getElementById('postCommentsList');
           if (box) box.innerHTML = '<div class="post-comments__empty">评论加载失败</div>';
         });
@@ -1367,7 +1410,7 @@ class App {
       // 写评论的框（未登录就是一条登录入口）
       this._renderCompose(number);
     } catch (e) {
-      document.getElementById('postContent').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
+      if (content.isConnected) content.innerHTML = `<div class="error-msg">${escapeHtml(e.message)}</div>`;
     }
   }
 
@@ -1389,7 +1432,8 @@ class App {
     const paint = () => {
       btn.hidden = false;
       btn.classList.toggle('is-liked', liked);
-      btn.innerHTML = liked ? '♥ 已赞' : '♡ 点赞';
+      btn.setAttribute('aria-pressed', String(liked));
+      btn.innerHTML = renderFeedVote(liked, 0);
       const countEl = document.getElementById('postLikersCount');
       if (countEl) countEl.textContent = count ? count + ' 人' : '';
     };
@@ -1405,7 +1449,7 @@ class App {
         paint();
         // 头像墙跟着重画一次，省得刚点的赞要刷新才看得见
         this.api.clearCache();
-        this.api.getLikers(number).then(list => renderLikers(list)).catch(() => {});
+        this.api.getLikers(number).then(list => { if (btn.isConnected) renderLikers(list); }).catch(() => {});
       } catch (e) {
         showToast(e.status === 401 || e.status === 403 ? '请先登录' : e.message);
       } finally {
@@ -1417,21 +1461,19 @@ class App {
   /**
    * 文章底下的写评论框。
    *
-   * 登录了就是一个输入框（Ctrl/⌘+Enter 也能发），没登录就是一条去门户登录的
-   * 入口 —— 博客这一侧本来一个登录口子都没有，访客只能看别人聊天。
-   * 门户支持 ?next=，登录完会自己跳回这篇文章。
+   * 登录后显示输入框；访客可以直接在当前文章登录。
    */
   async _renderCompose(number) {
     const box = document.getElementById('postCompose');
     if (!box) return;
     const me = await this.api.getMe().catch(() => null);
 
+    if (!box.isConnected) return;
     if (!me) {
-      const back = encodeURIComponent('/blog.html#/post/' + number);
       box.innerHTML = `
         <div class="post-compose__guest">
           <span>登录后就能点赞、评论</span>
-          <a class="btn btn--primary" href="/?next=${back}">去登录</a>
+          <button class="btn btn--primary" type="button" data-blog-auth="login">去登录</button>
         </div>`;
       return;
     }
@@ -1459,7 +1501,7 @@ class App {
         // 重新拉一次，顺序、层级、审核状态都以后端为准
         this.api.clearCache();
         const list = await this.api.getComments(number);
-        renderComments(list);
+        if (box.isConnected) renderComments(list);
         showToast('评论成功');
       } catch (e) {
         showToast(e.status === 401 || e.status === 403 ? '登录已过期，请重新登录' : e.message);
@@ -1477,25 +1519,30 @@ class App {
   async _showSearch(query) {
     if (!query) { navHash('#/'); return; }
     document.documentElement.removeAttribute('data-view');
+    document.documentElement.setAttribute('data-feed', '');
     document.title = `搜索：${query} - ${this._siteTitle()}`;
     const main = document.getElementById('main');
     main.innerHTML = `
       <div class="section-header">
         <h1 class="section-header__title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> 搜索：${escapeHtml(query)}</h1>
       </div>
-      <div class="post-list" id="postList">${renderSkeletons(4)}</div>`;
+      <div class="post-list" id="postList">${renderSkeletons(4)}</div><div id="pagination"></div>`;
 
+    const listEl = document.getElementById('postList');
+    const page = this.page;
     try {
-      const { items, total } = await this.api.searchPosts(query);
-      const listEl = document.getElementById('postList');
+      const { items, total } = await this.api.searchPosts(query, page, CONFIG.postsPerPage);
+      if (!listEl.isConnected) return;
+      this.lastHasNext = page * CONFIG.postsPerPage < total;
       if (!items.length) {
         listEl.innerHTML = renderEmpty(`未找到 "${escapeHtml(query)}" 相关内容`);
         return;
       }
-      listEl.innerHTML = items.map(i => renderPostCard(i, this.categories)).join('');
-      this._bindCardClicks(listEl);
+      listEl.innerHTML = items.map(renderPostCard).join('');
+      this._bindFeedVotes(listEl);
+      document.getElementById('pagination').innerHTML = renderPagination(page, this.lastHasNext, total);
     } catch (e) {
-      document.getElementById('postList').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
+      if (listEl.isConnected) listEl.innerHTML = `<div class="error-msg">${escapeHtml(e.message)}</div>`;
     }
   }
 
@@ -1503,13 +1550,20 @@ class App {
   // 当前列表视图的基础路径（翻页时拼上 ?page=N）
   _listBasePath() {
     if (this.activeTag) return `#/tag/${encodeURIComponent(this.activeTag)}`;
-    if (this.currentCategory) return `#/category/${this.currentCategory}`;
+    if (this.currentCategory) return `#/category/${encodeURIComponent(this.currentCategory)}`;
     return '#/';
   }
 
   _gotoPage(n) {
     const base = this._listBasePath();
-    navHash(n <= 1 ? base : `${base}?page=${n}`);
+    if (location.hash.startsWith('#/search?')) {
+      const params = new URLSearchParams(location.hash.split('?')[1]);
+      if (n <= 1) params.delete('page');
+      else params.set('page', n);
+      navHash('#/search?' + params.toString());
+    } else {
+      navHash(n <= 1 ? base : `${base}?page=${n}`);
+    }
   }
 
   prevPage() {

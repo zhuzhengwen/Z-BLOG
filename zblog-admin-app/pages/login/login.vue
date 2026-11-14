@@ -1,50 +1,10 @@
 <template>
   <view class="page">
-    <!-- 背景装饰：几点浮动的星芒，替代原来的音符 -->
-    <view class="bg">
-      <text class="bg__star bg__star--1">✦</text>
-      <text class="bg__star bg__star--2">✧</text>
-      <text class="bg__star bg__star--3">✦</text>
-      <text class="bg__star bg__star--4">✧</text>
-      <text class="bg__star bg__star--5">✦</text>
-      <text class="bg__star bg__star--6">✧</text>
-    </view>
-
     <view :style="{ height: statusBarHeight + 'px' }"></view>
 
     <view class="content">
-      <!-- 顶部标题 -->
-      <text class="title">{{ isLogin ? '欢迎回到墨语' : '加入墨语' }}</text>
-      <text class="subtitle">{{ isLogin ? '记录你的日常，和好友聊聊' : '注册一个账号，开始记录与畅聊' }}</text>
-
-      <!-- 卡通插画：写字气泡 + 钢笔 + 对话小气泡（记录 + 聊天） -->
-      <view class="illust">
-        <text class="illust__spark illust__spark--a">✦</text>
-        <text class="illust__spark illust__spark--b">✧</text>
-        <text class="illust__spark illust__spark--c">✦</text>
-
-        <!-- 主气泡：里面几行「已写下的文字」 -->
-        <view class="note">
-          <view class="note__line note__line--1"></view>
-          <view class="note__line note__line--2"></view>
-          <view class="note__line note__line--3"></view>
-          <view class="note__tail"></view>
-        </view>
-
-        <!-- 钢笔：斜搭在气泡上，笔尖对着文字 -->
-        <view class="pen">
-          <view class="pen__body"></view>
-          <view class="pen__grip"></view>
-          <view class="pen__nib"></view>
-        </view>
-
-        <!-- 对话小气泡：呼应「聊天」 -->
-        <view class="chip">
-          <view class="chip__dot"></view>
-          <view class="chip__dot"></view>
-          <view class="chip__dot"></view>
-        </view>
-      </view>
+      <text class="brand">Z-BLOG</text>
+      <text class="title">{{ isLogin ? '登录' : '注册账号' }}</text>
 
       <!-- 用户名 -->
       <view class="field-group" :class="{ 'field-group--on': focusField === 'username' }">
@@ -314,130 +274,9 @@ export default {
   overflow: hidden;
 }
 
-/* ── 背景星芒：淡蓝调点缀，只在白底上做轻装饰 ───────── */
-.bg {
-  position: fixed; left: 0; top: 0; right: 0; bottom: 0;
-  z-index: 0; overflow: hidden; pointer-events: none;
-}
-.bg__star {
-  position: absolute;
-  color: rgba(var(--c-primary-rgb, 26, 26, 26), .10);
-  font-size: 40rpx;
-}
-.bg__star--1 { top: 9%;  left: 10%; font-size: 46rpx; }
-.bg__star--2 { top: 15%; right: 12%; font-size: 32rpx; }
-.bg__star--3 { top: 48%; left: 7%;  font-size: 30rpx; }
-.bg__star--4 { top: 64%; right: 9%;  font-size: 42rpx; }
-.bg__star--5 { top: 84%; left: 16%; font-size: 34rpx; }
-.bg__star--6 { top: 90%; right: 20%; font-size: 30rpx; }
-
-.content { position: relative; z-index: 1; }
-
-/* ── 顶部标题：黑字 ─────────────────────────────────── */
-.title {
-  display: block;
-  text-align: center;
-  color: $ink;
-  font-size: 44rpx;
-  font-weight: 800;
-  letter-spacing: 2rpx;
-  padding: 88rpx 0 12rpx;
-}
-.subtitle {
-  display: block;
-  text-align: center;
-  color: $text-dim;
-  font-size: 26rpx;
-}
-
-/* ── 插画：留出跟输入框之间的呼吸空间，别让账号框贴着钢笔尖 ─ */
-.illust {
-  position: relative;
-  width: 100%;
-  height: 300rpx;
-  margin: 40rpx 0 100rpx;
-}
-
-/* 装饰星芒 */
-.illust__spark { position: absolute; font-weight: 700; }
-.illust__spark--a { top: 30rpx;  left: 70rpx;  font-size: 40rpx; color: #ffd67a; }
-.illust__spark--b { top: 76rpx;  right: 78rpx; font-size: 34rpx; color: #f4a5c0; }
-.illust__spark--c { bottom: 40rpx; left: 96rpx; font-size: 30rpx; color: #ffd67a; }
-
-/* 主气泡：里面几行「已写下的文字」。白底页面上加淡描边和柔投影，别糊成一片白 */
-.note {
-  position: absolute;
-  left: 50%; top: 50rpx;
-  width: 340rpx; height: 236rpx;
-  margin-left: -190rpx;
-  background: $surface;
-  border: 2rpx solid $surface-2;
-  border-radius: 40rpx;
-  box-shadow: 0 18rpx 40rpx rgba(var(--c-primary-rgb, 26, 26, 26), .12);
-  padding: 46rpx 46rpx 0;
-  transform: rotate(-4deg);
-}
-.note__line {
-  height: 20rpx; border-radius: $radius-xs;
-  background: #dbeafe;
-  margin-bottom: 26rpx;
-}
-.note__line--1 { width: 78%; }
-.note__line--2 { width: 100%; }
-.note__line--3 { width: 54%; background: #fbbf24; }   /* 高亮一行，像写到一半 */
-.note__tail {
-  position: absolute;
-  left: 54rpx; bottom: -18rpx;
-  width: 40rpx; height: 40rpx;
-  background: $surface;
-  border-radius: $radius-xs;
-  transform: rotate(45deg);
-  box-shadow: 8rpx 8rpx 16rpx rgba(0, 0, 0, .1);
-}
-
-/* 钢笔：斜搭在气泡右下，笔尖对着文字 */
-.pen {
-  position: absolute;
-  right: 70rpx; top: 150rpx;
-  width: 220rpx; height: 60rpx;
-  transform: rotate(38deg);
-  animation: penFloat 3.6s ease-in-out infinite;
-}
-.pen__body {
-  position: absolute; left: 40rpx; top: 14rpx;
-  width: 170rpx; height: 34rpx;
-  border-radius: $radius-md;
-  background: linear-gradient(90deg, $primary, $primary-deep);
-  box-shadow: 0 8rpx 16rpx rgba(29, 78, 216, .28);
-}
-.pen__grip {
-  position: absolute; left: 44rpx; top: 14rpx;
-  width: 26rpx; height: 34rpx;
-  border-radius: $radius-xs;
-  background: #ffd67a;
-}
-.pen__nib {
-  position: absolute; left: 6rpx; top: 16rpx;
-  width: 0; height: 0;
-  border-top: 15rpx solid transparent;
-  border-bottom: 15rpx solid transparent;
-  border-right: 34rpx solid $surface-2;
-}
-
-/* 对话小气泡：呼应「聊天」 */
-.chip {
-  position: absolute;
-  left: 60rpx; top: 30rpx;
-  width: 132rpx; height: 84rpx;
-  background: linear-gradient(135deg, $primary, $primary-deep);
-  border-radius: $radius-lg;
-  border-bottom-left-radius: 6rpx;
-  display: flex; align-items: center; justify-content: center;
-  gap: 14rpx;
-  box-shadow: 0 14rpx 26rpx rgba(29, 78, 216, .3);
-  animation: chipFloat 3.2s ease-in-out infinite;
-}
-.chip__dot { width: 16rpx; height: 16rpx; border-radius: 50%; background: $surface; }
+.content { max-width: 420px; margin: 0 auto; }
+.brand { display: block; padding-top: 94rpx; font-size: 34rpx; color: $primary; }
+.title { display: block; margin: 12rpx 0 45rpx; font-size: 49rpx; font-weight: 400; color: $ink; }
 
 /* ── 表单字段：label 挂在 input 左上角，作小标签用，跟输入框合成一整块 ── */
 .field-group { margin-bottom: 26rpx; }
@@ -503,7 +342,7 @@ export default {
 /* ── 主按钮：正蓝实心胶囊，白底页面上最抓眼的一块 ────── */
 .btn {
   height: 100rpx; border-radius: $radius-xl;
-  background: linear-gradient(120deg, $primary 0%, $primary 100%);
+  background: $primary;
   box-shadow: 0 12rpx 24rpx rgba(var(--c-primary-rgb, 26, 26, 26), .32);
   display: flex; align-items: center; justify-content: center;
   margin-top: 14rpx;
@@ -511,7 +350,7 @@ export default {
 .btn--press    { transform: scale(.98); opacity: .92; }
 .btn--disabled { opacity: .6; }
 .btn__text {
-  font-size: 32rpx; font-weight: 600; color: #ffffff; letter-spacing: 6rpx;
+  font-size: 32rpx; font-weight: 400; color: $on-primary; letter-spacing: 2rpx;
 }
 
 /* ── 模式切换 ─────────────────────────────────────────── */
@@ -536,12 +375,4 @@ export default {
 .tip__action--press { color: $primary; }
 
 /* ── 关键帧 ───────────────────────────────────────────── */
-@keyframes penFloat {
-  0%, 100% { transform: rotate(38deg) translateY(0); }
-  50%      { transform: rotate(38deg) translateY(-8rpx); }
-}
-@keyframes chipFloat {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-10rpx); }
-}
 </style>

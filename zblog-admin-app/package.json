@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Z-BLOG 管理端（uni-app / Vue2）——在手机上写文章、改文章、传图片",
   "scripts": {
+    "preview:h5": "node scripts/preview-h5.js",
     "dev:h5": "cross-env NODE_ENV=development UNI_PLATFORM=h5 vue-cli-service uni-serve",
     "build:h5": "cross-env NODE_ENV=production UNI_PLATFORM=h5 vue-cli-service uni-build",
     "build:app": "cross-env NODE_ENV=production UNI_PLATFORM=app-plus vue-cli-service uni-build"

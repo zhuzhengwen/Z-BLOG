@@ -1,7 +1,6 @@
 <template>
   <view class="page">
     <view class="top" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <text class="top__eyebrow">个人空间</text>
       <text class="top__title">我的</text>
     </view>
 
@@ -83,8 +82,7 @@ export default {
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: $surface; }
 .top { flex-shrink: 0; display: flex; flex-direction: column; gap: 6rpx; padding: 38rpx 36rpx 30rpx; background: $surface; }
-.top__eyebrow { font-size: 23rpx; color: $text-faint; }
-.top__title { font-size: 48rpx; font-weight: 600; color: $ink; line-height: 1.2; }
+.top__title { font-size: 42rpx; font-weight: 400; color: $ink; line-height: 1.2; }
 .body { flex: 1; height: 0; }
 .body__inner { padding: 0 36rpx; }
 .profile { display: flex; align-items: center; gap: 22rpx; padding: 16rpx 0 28rpx; border-bottom: 1rpx solid $hairline; }
@@ -92,7 +90,7 @@ export default {
 .profile__avatar--empty { display: flex; align-items: center; justify-content: center; }
 .profile__avatar--empty text { color: #fff; font-size: 40rpx; font-weight: 500; }
 .profile__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
-.profile__name { font-size: 34rpx; color: $ink; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile__name { font-size: 34rpx; color: $ink; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile__login { font-size: 23rpx; color: $text-faint; }
 .bio { display: block; padding-top: 18rpx; color: $text-dim; font-size: 26rpx; line-height: 1.6; }
 .section { margin-top: 44rpx; }

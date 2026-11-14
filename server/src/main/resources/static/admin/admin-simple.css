@@ -1,26 +1,26 @@
 /* A quieter workbench that matches the public blog and portal. */
 :root {
-  --bg: #fcfcfb;
-  --surface: #fcfcfb;
-  --hover: #f5f5f2;
-  --border: #e9e9e6;
-  --border-strong: #d8d8d3;
-  --text: #292929;
-  --text-dim: #797976;
-  --text-faint: #999995;
-  --primary: #495665;
-  --primary-deep: #384655;
-  --primary-soft: #f0f1f1;
-  --ring: rgba(73, 86, 101, .13);
-  --ink: #292929;
-  --ink-deep: #171717;
+  --bg: #fff;
+  --surface: #fff;
+  --hover: #f5f7fb;
+  --border: #e4eaf3;
+  --border-strong: #cfdaeb;
+  --text: #202736;
+  --text-dim: #526078;
+  --text-faint: #626f84;
+  --primary: #0863de;
+  --primary-deep: #114abd;
+  --primary-soft: #eaf3ff;
+  --ring: rgba(8, 99, 222, .16);
+  --ink: #202736;
+  --ink-deep: #141b29;
   --radius: 8px;
   --radius-sm: 6px;
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, .1);
-  --topbar-bg: #fcfcfb;
-  --accent: #495665;
+  --topbar-bg: #fff;
+  --accent: #0863de;
   --pv2-card: none;
   --pv2-card-hover: none;
 }
@@ -28,16 +28,16 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
 .topbar { background: var(--bg); backdrop-filter: none; box-shadow: none; }
 .topbar__logo,
 .topbar__logo:hover {
-  background: transparent; color: var(--text); box-shadow: none;
-  font: 500 17px/1 Georgia, serif; transform: none;
+  background: transparent; color: var(--primary); box-shadow: none;
+  font: 500 17px/1 system-ui, sans-serif; transform: none;
 }
 .sidenav {
-  --nav-bg: #fcfcfb;
-  --nav-bg-deep: #fcfcfb;
-  --nav-text: #797976;
-  --nav-text-on: #292929;
-  --nav-hover: #f5f5f2;
-  --nav-faint: #999995;
+  --nav-bg: var(--bg);
+  --nav-bg-deep: var(--bg);
+  --nav-text: var(--text-dim);
+  --nav-text-on: var(--primary);
+  --nav-hover: var(--hover);
+  --nav-faint: var(--text-faint);
   background: var(--bg); border-right: 1px solid var(--border);
 }
 .sidenav::before { display: none; }
@@ -52,7 +52,7 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
 .snav-leaf.is-active:hover,
 .is-collapsed .snav-leaf.is-active,
 .is-collapsed .snav-node.has-active > .snav-node__head {
-  background: var(--primary-soft); color: var(--text); box-shadow: none; font-weight: 500;
+  background: var(--primary-soft); color: var(--primary); box-shadow: none; font-weight: 400;
 }
 .snav-leaf.is-active .snav-leaf__hint { color: var(--text-muted); }
 .topbar__navtoggle,
@@ -61,15 +61,15 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
 .tabbar { background: var(--bg); border-bottom: 1px solid var(--border); }
 .tabbar__tab { border-radius: 0; }
 .tabbar__tab.is-active,
-.tabbar__tab.is-active:hover { background: transparent; color: var(--text); border-color: var(--border); font-weight: 500; }
+.tabbar__tab.is-active:hover { background: transparent; color: var(--primary); border-color: var(--primary); font-weight: 400; }
 .admin-content { background: var(--bg); }
 .container { max-width: 1120px; padding: 34px 34px 64px; }
-.section-title { color: var(--text); font-weight: 500; letter-spacing: .03em; }
+.section-title { color: var(--text); font-weight: 400; letter-spacing: normal; }
 .section-hint { color: var(--text-dim); }
 .btn { border-radius: 6px; box-shadow: none; }
 .btn--primary,
-.btn--primary:hover { background: var(--text); border-color: var(--text); color: var(--bg); box-shadow: none; }
-.btn--primary:hover { background: var(--ink-deep); }
+.btn--primary:hover { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: none; }
+.btn--primary:hover { background: var(--primary-deep); border-color: var(--primary-deep); }
 .btn--link:hover { background: transparent; color: var(--text); transform: translateX(2px); }
 .card,
 .table-wrap,
@@ -85,19 +85,19 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
 .table th { background: var(--hover); color: var(--text-dim); font-weight: 500; }
 .table td { border-color: var(--border); }
 .table tbody tr:hover { background: var(--hover); }
-.cell-title { font: 500 17px/1.5 "FangSong", "STFangsong", "Noto Serif CJK SC", serif; transition: transform .18s ease, color .18s ease; }
-.cell-title:hover { color: var(--text-link, #495665); text-decoration: none; transform: translateX(3px); }
+.cell-title { font-size: 16px; line-height: 1.5; font-weight: 400; transition: transform .18s ease, color .18s ease; }
+.cell-title:hover { color: var(--primary); text-decoration: none; transform: translateX(3px); }
 .tag,
 .pill,
 .badge { border-radius: 4px; }
 .editor-toolbar,
 .canvas-bar,
 .col-head { background: var(--bg); }
-.title-input { font-family: "FangSong", "STFangsong", "Noto Serif CJK SC", serif; }
+.title-input { font-family: inherit; font-weight: 400; }
 .nav-panel { background: var(--bg); box-shadow: none; }
 .np-leaf { transition: transform .18s ease, color .18s ease; }
 .np-leaf:hover { transform: translateX(3px); }
-.np-leaf.is-active { background: var(--primary-soft); color: var(--text); }
+.np-leaf.is-active { background: var(--primary-soft); color: var(--primary); }
 .music-row__cover--note { background: var(--hover); color: var(--text); }
 @media (max-width: 768px) {
   .container { padding: 24px 16px 48px; }

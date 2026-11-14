@@ -24,10 +24,12 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -117,7 +119,10 @@ public class BlogService {
                     post.setViews(post.getViews() + 1);
                     int likeN = (int) likes.countByPostId(post.getId());
                     int commentN = (int) comments.countByPostIdAndApprovedTrue(post.getId());
-                    return mapper.toPost(post, likeN, commentN);
+                    boolean liked = accounts.currentUser()
+                            .map(user -> likes.existsByUserIdAndPostId(user.getId(), post.getId()))
+                            .orElse(false);
+                    return mapper.toPost(post, likeN, commentN, liked);
                 });
     }
 
@@ -186,11 +191,15 @@ public class BlogService {
         for (Object[] row : likes.countByPostIds(ids)) likeCount.put((Long) row[0], (Long) row[1]);
         Map<Long, Long> commentCount = new HashMap<>();
         for (Object[] row : comments.countByPostIds(ids)) commentCount.put((Long) row[0], (Long) row[1]);
+        Set<Long> likedIds = accounts.currentUser()
+                .map(user -> new HashSet<>(likes.findLikedPostIds(user.getId(), ids)))
+                .orElseGet(HashSet::new);
 
         return content.stream()
                 .map(p -> mapper.toPost(p,
                         likeCount.getOrDefault(p.getId(), 0L).intValue(),
-                        commentCount.getOrDefault(p.getId(), 0L).intValue()))
+                        commentCount.getOrDefault(p.getId(), 0L).intValue(),
+                        likedIds.contains(p.getId())))
                 .collect(Collectors.toList());
     }
 

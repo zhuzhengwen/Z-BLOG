@@ -30,8 +30,8 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        // Spring Boot 只给根路径 "/" 自动挂 index.html，子目录不管，
-        // 所以访问 /admin 或 /admin/ 会 404。这里手动转发过去。
+        registry.addViewController("/").setViewName("forward:/blog.html");
+        registry.addViewController("/index.html").setViewName("forward:/blog.html");
         registry.addViewController("/admin").setViewName("forward:/admin/index.html");
         registry.addViewController("/admin/").setViewName("forward:/admin/index.html");
     }

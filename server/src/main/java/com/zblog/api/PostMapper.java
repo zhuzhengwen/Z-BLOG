@@ -58,6 +58,10 @@ public class PostMapper {
      * 一次批量数好一页的数，再传进来，避免逐篇 N 次查库。
      */
     public PostDto toPost(Post post, int likes, int comments) {
+        return toPost(post, likes, comments, false);
+    }
+
+    public PostDto toPost(Post post, int likes, int comments, boolean liked) {
         List<LabelDto> labels = post.getLabels().stream()
                 // Set 无序，固定按名字排，避免同一篇文章两次请求标签顺序不一样
                 .sorted(Comparator.comparing(Label::getName))
@@ -73,6 +77,7 @@ public class PostMapper {
                 toAuthor(post.getAuthor()),
                 comments,
                 likes,
+                liked,
                 Boolean.TRUE.equals(post.getPinned()),
                 !Boolean.FALSE.equals(post.getSyncPhotos()),
                 post.getViews() == null ? 0 : post.getViews(),

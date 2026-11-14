@@ -11,7 +11,7 @@
       </view>
     </view>
 
-    <scroll-view class="body" scroll-y>
+    <scroll-view class="body" scroll-y :scroll-into-view="scrollTarget">
       <view class="body__inner">
 
         <view v-if="loading" class="tip"><text class="tip__text">加载中…</text></view>
@@ -49,6 +49,11 @@
 
           <!-- 正文 -->
           <rich-text class="content" :nodes="bodyHtml"></rich-text>
+          <view class="article-actions">
+            <button class="article-vote" :aria-pressed="Boolean(post.liked)" :disabled="voting" @click="vote">
+              <image :src="ic('thumbs-up', $tone('primary'))" mode="aspectFit" /><text>{{ post.liked ? '已赞同' : '赞同' }}{{ post.likes ? ' · ' + post.likes : '' }}</text>
+            </button>
+          </view>
 
           <!-- 点赞的人 -->
           <view v-if="likers.length" class="likers">
@@ -68,7 +73,7 @@
           </view>
 
           <!-- 评论 -->
-          <view class="comments">
+          <view class="comments" id="article-comments">
             <view class="comments__head">
               <text class="comments__title">评论</text>
               <text class="comments__count">{{ commentTotal }}</text>
@@ -105,6 +110,10 @@
                 </view>
               </view>
             </view>
+            <view class="comment-form">
+              <textarea v-model="comment" maxlength="500" aria-label="写评论" placeholder="写评论" :disabled="sending" />
+              <button :disabled="sending || !comment.trim()" @click="sendComment">发表评论</button>
+            </view>
           </view>
         </block>
 
@@ -126,7 +135,8 @@ export default {
   data() {
     return {
       number: 0, menus: [], post: null, loading: false, error: '', statusBarHeight: 20,
-      likers: [], comments: [], commentsLoading: false,
+      likers: [], comments: [], commentsLoading: false, comment: '', sending: false,
+      voting: false, scrollTarget: '', openComments: false,
     }
   },
   computed: {
@@ -157,7 +167,8 @@ export default {
   },
   onLoad(query) {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
-    this.number = query.number
+    this.number = Number(query.number)
+    this.openComments = query.section === 'comments'
     const menus = decodeURIComponent(query.menus || '')
     this.menus = menus ? menus.split(',').filter(Boolean) : []
     this.load()
@@ -189,7 +200,10 @@ export default {
         this.loading = false
       }
       // 正文出来后再补点赞人和评论，两个接口失败都不影响正文阅读
-      this.loadSocial()
+      if (this.post) {
+        this.loadSocial()
+        if (this.openComments) this.$nextTick(() => { this.scrollTarget = 'article-comments' })
+      }
     },
     async loadSocial() {
       this.commentsLoading = true
@@ -204,6 +218,39 @@ export default {
         this.commentsLoading = false
       }
     },
+    async vote() {
+      if (this.voting || !this.post) return
+      this.voting = true
+      try {
+        const result = await (this.post.liked ? api.social.unlike(this.number) : api.social.like(this.number))
+        this.post = { ...this.post, liked: result.liked, likes: result.likeCount }
+        uni.$emit('reading:article-updated', { number: this.number, liked: result.liked, likes: result.likeCount })
+        api.getLikers(this.number).then(list => { this.likers = list }).catch(() => {})
+      } catch (error) {
+        uni.showToast({ title: error.message || '操作失败', icon: 'none' })
+      } finally {
+        this.voting = false
+      }
+    },
+    async sendComment() {
+      const body = this.comment.trim()
+      if (!body || this.sending) return
+      this.sending = true
+      try {
+        const comment = await api.social.addComment(this.number, body)
+        this.comment = ''
+        try {
+          this.comments = await api.getPublicComments(this.number)
+        } catch (_) {
+          if (comment && !this.comments.some(item => item.id === comment.id)) this.comments.push(comment)
+        }
+        uni.$emit('reading:article-updated', { number: this.number, comments: this.comments.length })
+      } catch (error) {
+        uni.showToast({ title: error.message || '评论失败', icon: 'none' })
+      } finally {
+        this.sending = false
+      }
+    },
   },
 }
 </script>
@@ -216,14 +263,14 @@ export default {
 .nav-btn { width: 68rpx; height: 68rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .nav-btn--press { background: $surface-2; }
 .nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
-.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
+.topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 400; color: $ink; }
 
 .body { flex: 1; height: 0; }
 /* 顶部多留 20rpx 给 topbar 呼吸；左右 32rpx 比正文更松一点，观感不再贴边 */
 .body__inner { padding: 48rpx 32rpx 60rpx; }
 
 .title {
-  display: block; font-size: 48rpx; font-weight: 800; color: $ink;
+  display: block; font-size: 44rpx; font-weight: 400; color: $ink;
   line-height: 1.34; letter-spacing: -0.5rpx;
 }
 
@@ -274,10 +321,24 @@ export default {
 /* ── 评论 ─────────────────────────────────────────────── */
 .comments { margin-top: 48rpx; padding-top: 36rpx; border-top: 1rpx solid $hairline; }
 .comments__head { display: flex; flex-direction: row; align-items: baseline; gap: 12rpx; margin-bottom: 24rpx; }
-.comments__title { font-size: 27rpx; font-weight: 700; color: $ink; }
+.comments__title { font-size: 30rpx; font-weight: 400; color: $ink; }
 .comments__count { font-size: 24rpx; color: $text-faint; }
 .comments__tip { padding: 30rpx 0; }
 .comments__tip-text { font-size: 25rpx; color: $text-faint; }
+.article-actions { display: flex; margin-top: 18rpx; }
+.article-actions .article-vote {
+  display: flex; align-items: center; gap: 8rpx; margin: 0; padding: 0 14rpx; border-radius: 10rpx;
+  background: $primary-tint; color: $primary; font-size: 26rpx;
+}
+.article-vote image { width: 31rpx; height: 31rpx; }
+.article-vote::after, .comment-form button::after { border: 0; }
+.comment-form { display: flex; flex-direction: column; align-items: flex-end; gap: 14rpx; margin: 12rpx 0 20rpx; }
+.comment-form textarea {
+  box-sizing: border-box; width: 100%; height: 128rpx; padding: 14rpx;
+  border: 1rpx solid $border; border-radius: 12rpx; color: $ink; background: $surface; font-size: 28rpx;
+}
+.comment-form button { margin: 0; padding: 0 19rpx; border-radius: 10rpx; font-size: 26rpx; color: $on-primary; background: $primary; }
+.comment-form button[disabled] { color: $text-dim; background: $surface-press; }
 
 .cmts { display: flex; flex-direction: column; gap: 32rpx; }
 .cmt { display: flex; flex-direction: row; gap: 18rpx; }

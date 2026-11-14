@@ -461,6 +461,10 @@ export default {
     return request('/api/posts' + (query ? '?' + query : ''))
   },
 
+  publicLabels() {
+    return request('/api/labels')
+  },
+
   // ── 在「自己空间」发文（任意登录用户）─────────────────────
   //
   // 和上面 getPost/createPost 等（走 /api/admin，站长专属）平行的一套，

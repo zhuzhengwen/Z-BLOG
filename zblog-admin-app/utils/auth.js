@@ -13,7 +13,14 @@ const KEY_LOGIN  = 'zblog_admin_login'
  * 发布环境固定服务器地址。登录页不再让用户填地址，全 App 都连这里。
  * 换服务器（换域名 / 上 https）只改这一行。
  */
-export const DEFAULT_SERVER = 'http://101.37.18.126'
+let defaultServer = 'http://101.37.18.126'
+// #ifdef H5
+// 本地 H5 预览通过同源代理访问接口，避免浏览器跨域预检被服务端拒绝。
+if (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  defaultServer = location.origin
+}
+// #endif
+export const DEFAULT_SERVER = defaultServer
 
 // ── 服务器地址 ─────────────────────────────────────────────
 

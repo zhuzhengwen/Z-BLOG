@@ -34,6 +34,7 @@ public class PostDto {
 
     /** 点赞数（来自 post_likes 表，App 朋友圈点的赞也算在内） */
     private final int likes;
+    private final boolean liked;
 
     private final boolean pinned;
     /** 这篇文章的正文图片是否出现在门户相册里 */

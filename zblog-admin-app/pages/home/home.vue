@@ -2,19 +2,24 @@
   <view class="page">
     <view class="top" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="top__row">
-        <view class="top__intro"><text class="top__eyebrow">欢迎回来，{{ displayName }}</text><text class="top__title">我的空间</text></view>
-        <view class="top__me" hover-class="top__me--press" @click="go('/pages/tab-me/tab-me')">
-          <image :src="icon('user', $tone('dim'))" mode="aspectFit" />
+        <view class="top__nav">
+          <button class="top__tab" :class="{ 'top__tab--active': section === 'apps' }" @click="section = 'apps'">应用</button>
+          <button class="top__tab" :class="{ 'top__tab--active': section === 'reading' }" @click="section = 'reading'">阅读</button>
         </view>
+        <button class="top__message" aria-label="消息" @click="openMessages">
+          <image :src="icon('message', $tone('primary'))" mode="aspectFit" />
+          <text v-if="unread" class="top__badge">{{ unread > 99 ? '99+' : unread }}</text>
+        </button>
       </view>
-      <view class="search">
+      <view v-if="section === 'apps'" class="search">
         <image :src="icon('search', $tone('faint'))" mode="aspectFit" />
         <input v-model="keyword" placeholder="搜索功能" placeholder-class="search__placeholder" confirm-type="search" />
         <text v-if="keyword" class="search__clear" @click="keyword = ''">清除</text>
       </view>
     </view>
 
-    <scroll-view class="body" scroll-y>
+    <reading-feed v-if="readingOpened" v-show="section === 'reading'" />
+    <scroll-view v-show="section === 'apps'" class="body" scroll-y>
       <view class="body__inner">
         <view v-if="!keyword" class="section">
           <view class="section__heading"><text class="section__title">常用</text><text class="section__action" @click="editing = !editing">{{ editing ? '完成' : '编辑' }}</text></view>
@@ -52,10 +57,12 @@ import { getLogin, getServer, isLoggedIn } from '../../utils/auth.js'
 import { iconUri, hasIcon } from '../../utils/icons.js'
 import { onGrid, normalizeUrl } from '../../utils/links.js'
 import { isDark } from '../../utils/theme.js'
+import { store } from '../../utils/store.js'
+import ReadingFeed from '../../components/reading-feed/reading-feed.vue'
 
 const FAVORITES = 'zblog_home_favorites_'
 const DEFAULT_FAVORITES = ['blog', 'family', 'approval', 'messages']
-const ICON_COLORS = { green: '#527b62', amber: '#a47b35', blue: '#5d7898', rose: '#9b6687', clay: '#aa765d' }
+const ICON_COLORS = { green: '#008478', amber: '#a95a19', blue: '#1764d9', rose: '#7440c6', clay: '#b64c15' }
 const ICON_COLORS_DARK = { green: '#a4c7ad', amber: '#d7ba7a', blue: '#a6bedb', rose: '#d5a8c6', clay: '#dbac96' }
 
 const FAMILY = [
@@ -64,7 +71,7 @@ const FAMILY = [
   { id: 'reports', title: '分类报表', icon: 'chart', tone: 'blue', route: '/pages/family/family?view=reports' },
 ]
 const BLOG = [
-  { id: 'blog', title: '博客', icon: 'note', tone: 'blue', web: '/blog.html' },
+  { id: 'blog', title: '博客', icon: 'note', tone: 'blue' },
   { id: 'photos', title: '相册', icon: 'image', tone: 'rose', web: '/photos.html' },
   { id: 'links', title: '收藏链接', icon: 'link', tone: 'amber', route: '/pages/links/links' },
 ]
@@ -88,11 +95,19 @@ const SITE_MANAGE = [
 ]
 
 export default {
+  components: { ReadingFeed },
   data() {
-    return { statusBarHeight: 20, displayName: '', keyword: '', editing: false,
+    return { statusBarHeight: 0, section: 'apps', readingOpened: false, keyword: '', editing: false,
       favoriteIds: DEFAULT_FAVORITES.slice(), owner: false, extraGroups: [], loadedAt: 0 }
   },
+  watch: {
+    section(value) {
+      if (value === 'reading') this.readingOpened = true
+      else this.keyword = ''
+    },
+  },
   computed: {
+    unread() { return store.unread },
     groups() {
       const groups = [
         { key: 'blog', title: '博客应用', items: this.owner ? BLOG.concat(BLOG_MANAGE) : BLOG },
@@ -115,8 +130,7 @@ export default {
   },
   onLoad() {
     if (!isLoggedIn()) { uni.reLaunch({ url: '/pages/login/login' }); return }
-    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
-    this.displayName = getLogin() || '朋友'
+    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 0
     try { const saved = uni.getStorageSync(FAVORITES + getLogin()); if (Array.isArray(saved)) this.favoriteIds = saved } catch (e) { /* 首次启动使用默认常用 */ }
     this.load()
   },
@@ -127,13 +141,12 @@ export default {
   methods: {
     icon: iconUri,
     iconColor(tone) { return (isDark() ? ICON_COLORS_DARK : ICON_COLORS)[tone] || this.$tone('dim') },
-    go(url) { uni.reLaunch({ url }) },
+    openMessages() { uni.navigateTo({ url: '/pages/tab-messages/tab-messages' }) },
     async load() {
       this.loadedAt = Date.now()
-      const [profile, who, cfg] = await Promise.all([
-        api.getMyProfile().catch(() => null), api.whoami().catch(() => null), api.siteConfig().catch(() => null),
+      const [who, cfg] = await Promise.all([
+        api.whoami().catch(() => null), api.siteConfig().catch(() => null),
       ])
-      if (profile) this.displayName = profile.name || profile.login || this.displayName
       if (who) this.owner = !!(who.user && who.user.owner)
       if (cfg) {
         const categories = cfg.categories || []
@@ -171,6 +184,10 @@ export default {
         uni.setStorageSync(FAVORITES + getLogin(), this.favoriteIds.slice())
         return
       }
+      if (item.id === 'blog') {
+        this.section = 'reading'
+        return
+      }
       if (item.route) {
         const isTab = ['contacts', 'moments'].indexOf(item.id) >= 0
         if (isTab) uni.reLaunch({ url: item.route })
@@ -187,15 +204,17 @@ export default {
 
 <style lang="scss" scoped>
 .page { height: 100vh; display: flex; flex-direction: column; background: $surface; }
-.top { flex-shrink: 0; padding: 0 36rpx 20rpx; background: $surface; }
-.top__row { display: flex; align-items: center; justify-content: space-between; padding: 30rpx 0 28rpx; }
-.top__intro { display: flex; flex-direction: column; gap: 4rpx; }
-.top__eyebrow { font-size: 23rpx; color: $text-faint; }
-.top__title { font-size: 48rpx; line-height: 1.2; font-weight: 600; color: $ink; }
-.top__me { width: 72rpx; height: 72rpx; border: 1rpx solid $border; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.top__me--press { background: $surface-press; }
-.top__me image { width: 36rpx; height: 36rpx; }
-.search { height: 80rpx; display: flex; align-items: center; gap: 18rpx; padding: 0 22rpx; border: 1rpx solid $border; border-radius: 16rpx; background: $surface-press; }
+.top { flex-shrink: 0; padding: 0 26rpx; border-bottom: 1rpx solid $hairline; background: $surface; }
+.top__row { display: flex; align-items: center; justify-content: space-between; }
+.top__nav { display: flex; gap: 34rpx; }
+.top button { margin: 0; padding: 0; border-radius: 0; background: transparent; font-weight: 400; }
+.top button::after { border: 0; }
+.top .top__tab { display: flex; align-items: center; justify-content: center; min-height: 96rpx; font-size: 34rpx; line-height: 1.3; color: $text-dim; border-bottom: 3rpx solid transparent; }
+.top .top__tab--active { border-color: $primary; color: $primary; }
+.top__message { display: flex; align-items: center; justify-content: center; position: relative; }
+.top__message image { width: 38rpx; height: 38rpx; }
+.top__badge { position: absolute; right: 0; top: 8rpx; padding: 0 7rpx; border-radius: 20rpx; line-height: 29rpx; font-size: 20rpx; background: $like; color: #fff; }
+.search { height: 72rpx; display: flex; align-items: center; gap: 18rpx; padding: 0 18rpx; margin: 9rpx 0 13rpx; border-radius: 14rpx; background: $surface-press; }
 .search image { width: 32rpx; height: 32rpx; }
 .search input { flex: 1; min-width: 0; font-size: 27rpx; color: $ink; }
 .search__placeholder { color: $text-faint; }
@@ -203,7 +222,7 @@ export default {
 .body { flex: 1; height: 0; }
 .body__inner { padding: 32rpx 36rpx 0; }
 .section__heading { display: flex; align-items: center; justify-content: space-between; }
-.section__title { font-size: 31rpx; font-weight: 600; color: $ink; }
+.section__title { font-size: 31rpx; font-weight: 400; color: $ink; }
 .section__action { font-size: 24rpx; color: $primary; padding: 8rpx 0 8rpx 24rpx; }
 .section__count { font-size: 23rpx; color: $text-faint; }
 .favorites { display: flex; flex-wrap: wrap; margin-top: 18rpx; }
@@ -216,22 +235,22 @@ export default {
 .favorites__empty { padding: 24rpx 0; color: $text-faint; font-size: 24rpx; }
 .divider { height: 1rpx; background: $hairline; margin: 28rpx 0 26rpx; }
 .all-heading { margin-bottom: 26rpx; }
-.group { margin-bottom: 30rpx; }
-.group__title { display: block; margin-bottom: 16rpx; font-size: 23rpx; color: $text-dim; }
+.group { margin-bottom: 20rpx; border-bottom: 1rpx solid $hairline; }
+.group__title { display: block; margin-bottom: 15rpx; font-size: 29rpx; color: $ink; }
 .grid { display: flex; flex-wrap: wrap; }
 .tile { width: 25%; min-height: 134rpx; display: flex; flex-direction: column; align-items: center; gap: 9rpx; }
 .tile--press { opacity: .65; transform: translateY(-3rpx); }
 .tile__icon { position: relative; width: 64rpx; height: 64rpx; display: flex; align-items: center; justify-content: center; border-radius: 18rpx; }
 .tile__icon image { width: 38rpx; height: 38rpx; }
 .tile__icon > text:not(.tile__mark) { font-size: 34rpx; }
-.tile__label { max-width: 100%; font-size: 22rpx; color: $ink; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile__label { max-width: 100%; font-size: 25rpx; color: $ink; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty { padding: 80rpx 0; text-align: center; font-size: 26rpx; color: $text-faint; }
 .tabbar-space { height: 150rpx; }
-.tone-green { background: #eaf2ed; }
-.tone-amber { background: #f6efdf; }
-.tone-blue { background: #eaf0f6; }
-.tone-rose { background: #f3eaf0; }
-.tone-clay { background: #f6ede7; }
+.tone-green { background: #e2faf6; }
+.tone-amber { background: #fff0e3; }
+.tone-blue { background: #e7f2ff; }
+.tone-rose { background: #f3ebff; }
+.tone-clay { background: #fff0e3; }
 @media (prefers-color-scheme: dark) {
   .tone-green { background: #29372e; }
   .tone-amber { background: #403729; }
