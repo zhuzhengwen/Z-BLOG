@@ -6,13 +6,18 @@
         <view class="nav-btn" hover-class="nav-btn--press" :hover-stay-time="60" @click="back">
           <text class="nav-btn__icon">‹</text>
         </view>
-        <text class="topbar__title">用户审核</text>
+        <text class="topbar__title">用户</text>
         <view class="nav-btn" hover-class="nav-btn--press" :hover-stay-time="60" @click="openNew">
           <text class="nav-btn__plus">＋</text>
         </view>
       </view>
 
-      <!-- 状态筛选 -->
+      <view class="user-search">
+        <image :src="$icon('search', 'dim')" mode="aspectFit" />
+        <input v-model="keyword" placeholder="搜索用户名或昵称" confirm-type="search" @confirm="search" />
+        <button class="search-submit" role="button" tabindex="0" @click="search"
+          @keydown.enter.prevent="search" @keydown.space.prevent="search">搜索</button>
+      </view>
       <view class="segment">
         <view v-for="t in tabs" :key="t.key"
           class="segment__item" :class="{ 'segment__item--on': status === t.key }"
@@ -37,7 +42,7 @@
         </view>
 
         <view v-else-if="!users.length" class="state">
-          <text class="state__text">{{ status === 'pending' ? '没有待审核的账号' : '还没有用户' }}</text>
+          <text class="state__text">{{ query ? '没有匹配的用户' : status === 'pending' ? '没有待审核的账号' : '暂无内容' }}</text>
         </view>
 
         <template v-else>
@@ -56,18 +61,22 @@
               <text class="card__time">注册于 {{ relative(u.createdAt) }}</text>
 
               <!-- 待审核：通过 / 拒绝 -->
-              <view v-if="u.status === 'pending'" class="card__acts">
+              <view v-if="u.role !== 'owner' && u.status === 'pending'" class="card__acts">
                 <view class="act act--approve" hover-class="act--press" :hover-stay-time="60" @click="approve(u)">
                   <text class="act__text act__text--approve">通过</text>
                 </view>
                 <view class="act act--reject" hover-class="act--press" :hover-stay-time="60" @click="reject(u)">
-                  <text class="act__text act__text--reject">拒绝</text>
+                    <text class="act__text act__text--reject">驳回</text>
                 </view>
               </view>
-              <!-- 已拒绝：可重新通过 -->
-              <view v-else-if="u.status === 'rejected'" class="card__acts">
+              <view v-else-if="u.role !== 'owner' && u.status === 'active'" class="card__acts">
+                <view class="act act--reject" hover-class="act--press" :hover-stay-time="60" @click="reject(u)">
+                  <text class="act__text act__text--reject">停用</text>
+                </view>
+              </view>
+              <view v-else-if="u.role !== 'owner' && u.status === 'rejected'" class="card__acts">
                 <view class="act act--approve" hover-class="act--press" :hover-stay-time="60" @click="approve(u)">
-                  <text class="act__text act__text--approve">恢复通过</text>
+                  <text class="act__text act__text--approve">恢复</text>
                 </view>
               </view>
             </view>
@@ -110,18 +119,19 @@
 import api from '../../utils/request.js'
 import { relativeDate } from '../../utils/format.js'
 import { getServer } from '../../utils/auth.js'
-import { avatarBg, initialOf } from '../../utils/avatar.js'
+import { avatarBg } from '../../utils/avatar.js'
 
 const PER = 30
 
 export default {
   data() {
     return {
-      status: 'pending',
+      status: '', keyword: '', query: '', requestId: 0,
       tabs: [
+        { key: '', label: '全部' },
         { key: 'pending', label: '待审核' },
-        { key: 'active',  label: '已通过' },
-        { key: '',        label: '全部' },
+        { key: 'active', label: '正常' },
+        { key: 'rejected', label: '已停用' },
       ],
       users: [], page: 1, hasMore: true, pending: 0,
       loading: false, loadingMore: false, refreshing: false, error: '',
@@ -150,27 +160,33 @@ export default {
       return getServer().replace(/\/$/, '') + u
     },
     statusLabel(s) {
-      return s === 'pending' ? '待审核' : s === 'active' ? '已通过' : s === 'rejected' ? '已拒绝' : s
+      return this.tabs.find(t => t.key === s)?.label || s
     },
 
+    search() { this.query = this.keyword.trim(); this.load() },
     switchTab(k) { if (this.status === k) return; this.status = k; this.load() },
 
     async load(append = false) {
+      const request = ++this.requestId
+      this.error = ''
       if (append) this.loadingMore = true
-      else { this.loading = true; this.error = '' }
+      else { this.loading = true; this.users = [] }
       try {
         const next = append ? this.page + 1 : 1
-        const res = await api.adminUsers({ status: this.status, page: next, perPage: PER })
+        const res = await api.adminUsers({ q: this.query, status: this.status, page: next, perPage: PER })
+        if (request !== this.requestId) return
         const items = (res && res.items) || []
         this.pending = (res && res.pending) || 0
         this.page = next
         this.users = append ? [...this.users, ...items] : items
-        this.hasMore = items.length >= PER
+        this.hasMore = this.users.length < (res.total || 0)
       } catch (e) {
-        if (e.message !== '登录已失效') this.error = e.message
+        if (request === this.requestId && e.message !== '登录已失效') this.error = e.message
       } finally {
-        this.loading = this.loadingMore = this.refreshing = false
-        this.$nextTick(() => this.measure())
+        if (request === this.requestId) {
+          this.loading = this.loadingMore = this.refreshing = false
+          this.$nextTick(() => this.measure())
+        }
       }
     },
     onRefresh() { this.refreshing = true; this.load(false) },
@@ -180,37 +196,28 @@ export default {
       try {
         await api.approveUser(u.id)
         uni.showToast({ title: '已通过', icon: 'none' })
-        this.afterReview(u, 'active')
+        this.load()
       } catch (e) {
         if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
       }
     },
     reject(u) {
+      const action = u.status === 'active' ? '停用' : '驳回'
       uni.showModal({
-        title: '拒绝账号', content: '拒绝后该用户无法登录，可稍后恢复。',
-        confirmText: '拒绝', confirmColor: this.$tone('danger'),
+        title: action + '账号', content: action + '后该用户无法登录，可稍后恢复。',
+        confirmText: action, confirmColor: this.$tone('danger'),
         success: async ({ confirm }) => {
           if (!confirm) return
           try {
             await api.rejectUser(u.id)
-            uni.showToast({ title: '已拒绝', icon: 'none' })
-            this.afterReview(u, 'rejected')
+            uni.showToast({ title: '已' + action, icon: 'none' })
+            this.load()
           } catch (e) {
             if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
           }
         },
       })
     },
-    /** 审核完就地更新：当前筛选放不下这条就移除，同时刷新待审计数 */
-    afterReview(u, newStatus) {
-      if (this.status === 'pending') {
-        this.users = this.users.filter((x) => x.id !== u.id)
-        this.pending = Math.max(0, this.pending - 1)
-      } else {
-        u.status = newStatus
-      }
-    },
-
     openNew() { this.creating = true; this.form = { login: '', name: '', password: '', active: true } },
     closeNew() { this.creating = false },
     async doCreate() {
@@ -250,6 +257,12 @@ export default {
 .nav-btn__plus { font-size: 44rpx; color: $primary; line-height: 1; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
 
+.user-search { display: flex; align-items: center; gap: 12rpx; margin: 4rpx 6rpx 12rpx;
+  min-height: 68rpx; padding: 0 16rpx; background: $surface-press; border-radius: $radius-sm; }
+.user-search image { width: 30rpx; height: 30rpx; }
+.user-search input { flex: 1; min-width: 0; font-size: 26rpx; color: $ink; }
+.search-submit { margin: 0; padding: 0; font-size: 25rpx; background: transparent; color: $primary; }
+.search-submit::after { border: 0; }
 .segment { display: flex; flex-direction: row; background: $surface-2; border-radius: $radius-sm; padding: 5rpx; margin: 4rpx 6rpx 12rpx; }
 .segment__item { flex: 1; height: 56rpx; border-radius: $radius-xs; display: flex; align-items: center; justify-content: center; }
 .segment__item--on { background: $surface; box-shadow: 0 2rpx 8rpx rgba(15,23,42,.08); }

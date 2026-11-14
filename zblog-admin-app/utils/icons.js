@@ -33,6 +33,7 @@ const PATHS = {
   // 回复：转向箭头
   reply: '<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
   'arrow-left': '<path d="m12 19-7-7 7-7M5 12h14"/>',
+  x: '<path d="m6 6 12 12M18 6 6 18"/>',
   'log-out': '<path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 7l5 5-5 5M19 12H9"/>',
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',
   'more-horizontal': '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',

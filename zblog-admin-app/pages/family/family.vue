@@ -103,13 +103,14 @@ import family, { uploadFamilyPhoto, familyPhotoPath } from '../../utils/family.j
 import { iconUri } from '../../utils/icons.js'
 
 const mainTabs = ['home', 'items', 'approval', 'reports']
+const entryViews = [...mainTabs, 'add', 'settings']
 const tabs = [{ key: 'home', label: '总览' }, { key: 'items', label: '物品' }, { key: 'approval', label: '审批' }, { key: 'reports', label: '报表' }]
 const newLine = () => ({ name: '', categoryId: null, ownerMemberId: null, quantity: '1', estimatedCost: '', productUrl: '' })
 const newItem = () => ({ name: '', categoryId: null, ownerMemberId: null, location: '', quantity: '1', unit: '件', source: 'existing', purchaseLineId: null, actualCost: '', notes: '', photoIds: [], localPhotos: [] })
 
 export default {
   data() {
-    return { statusBarHeight: 20, loading: true, saving: false, view: 'home', mainTabs, tabs,
+    return { statusBarHeight: 20, loading: true, saving: false, view: 'home', entryView: 'home', mainTabs, tabs,
       membership: null, members: [], categories: [], reports: {}, items: [], purchases: [], photoPaths: {}, serverUnsupported: false,
       selectedItem: null, householdName: '我们的家', inviteLogin: '', childName: '', keyword: '',
       filterCategoryId: null, filterOwnerId: null, showDeleted: false, page: 1, hasMore: false, approvalTab: 'pending',
@@ -137,7 +138,7 @@ export default {
   },
   onLoad(query) {
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
-    if (query && mainTabs.indexOf(query.view) >= 0) this.view = query.view
+    if (query && entryViews.includes(query.view)) this.entryView = this.view = query.view
     this.refresh()
   },
   onShow() { if (this.serverUnsupported || (this.membership && this.membership.status === 'active')) this.refresh(false) },
@@ -152,13 +153,17 @@ export default {
         this.categories = data.categories || []
         this.reports = data.reports || {}
         if (this.membership && this.membership.status === 'active') {
+          if (this.view === 'add' && !this.form.categoryId) {
+            const first = this.categories.find(c => c.parentId) || this.categories[0]
+            this.form.categoryId = first ? first.id : null
+          }
           await Promise.all([this.loadItems(false), this.loadPurchases()])
         }
       } catch (e) { if (e.code === 'FAMILY_UNAVAILABLE') this.serverUnsupported = true; else this.toast(e.message) }
       finally { this.loading = false }
     },
     toast(message) { uni.showToast({ title: message, icon: 'none', duration: 2400 }) },
-    back() { if (this.view === 'detail') this.view = 'items'; else if (this.view === 'request') this.view = 'approval'; else if (mainTabs.indexOf(this.view) < 0) this.view = 'home'; else uni.navigateBack() },
+    back() { if (this.view === 'detail') this.view = 'items'; else if (this.view === 'request') this.view = 'approval'; else if (this.view !== this.entryView && mainTabs.indexOf(this.view) < 0) this.view = 'home'; else uni.navigateBack() },
     switchTab(tab) { this.view = tab; if (tab === 'home') { this.filterCategoryId = null; this.filterOwnerId = null; this.keyword = ''; this.showDeleted = false; this.loadItems(false) } if (tab === 'items') this.loadItems(false); if (tab === 'approval') this.loadPurchases(); if (tab === 'reports') this.loadReports() },
     async createHousehold() { if (!this.householdName.trim()) return this.toast('请填写家庭名称'); this.saving = true; try { await family.createHousehold(this.householdName.trim()); await this.refresh() } catch (e) { if (e.code === 'FAMILY_UNAVAILABLE') this.serverUnsupported = true; else this.toast(e.message) } finally { this.saving = false } },
     async acceptInvite() { this.saving = true; try { await family.accept(); await this.refresh() } catch (e) { this.toast(e.message) } finally { this.saving = false } },

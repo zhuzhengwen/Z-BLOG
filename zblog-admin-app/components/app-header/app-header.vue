@@ -25,7 +25,7 @@
 <script>
 import { getServer, getLogin } from '../../utils/auth.js'
 import { meState, loadMe } from '../../utils/me.js'
-import { avatarBg, initialOf } from '../../utils/avatar.js'
+import { avatarBg } from '../../utils/avatar.js'
 
 const NET_LABEL = {
   wifi: 'WiFi', '2g': '2G', '3g': '3G', '4g': '4G', '5g': '5G',

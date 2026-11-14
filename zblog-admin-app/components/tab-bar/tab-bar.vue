@@ -54,7 +54,15 @@ export default {
       return iconUri(ICON[key], this.active === key ? this.primary : this.$tone('faint'))
     },
     go(t) {
-      if (t.key === this.active) return
+      if (t.key === this.active) {
+        const pages = getCurrentPages()
+        const route = ROUTES[t.key].slice(1)
+        if (!pages.length || pages[pages.length - 1].route === route) return
+        const index = pages.findIndex(page => page.route === route)
+        if (index >= 0) uni.navigateBack({ delta: pages.length - 1 - index })
+        else uni.reLaunch({ url: ROUTES[t.key] })
+        return
+      }
       tapFeedback()
       uni.reLaunch({ url: ROUTES[t.key] })
     },

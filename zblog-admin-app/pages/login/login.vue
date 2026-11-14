@@ -3,7 +3,6 @@
     <view :style="{ height: statusBarHeight + 'px' }"></view>
 
     <view class="content">
-      <text class="brand">Z-BLOG</text>
       <text class="title">{{ isLogin ? '登录' : '注册账号' }}</text>
 
       <!-- 用户名 -->
@@ -274,9 +273,8 @@ export default {
   overflow: hidden;
 }
 
-.content { max-width: 420px; margin: 0 auto; }
-.brand { display: block; padding-top: 94rpx; font-size: 34rpx; color: $primary; }
-.title { display: block; margin: 12rpx 0 45rpx; font-size: 49rpx; font-weight: 400; color: $ink; }
+.content { max-width: 420px; margin: 0 auto; padding-top: 64rpx; }
+.title { display: block; margin: 0 0 45rpx; font-size: 49rpx; font-weight: 400; color: $ink; }
 
 /* ── 表单字段：label 挂在 input 左上角，作小标签用，跟输入框合成一整块 ── */
 .field-group { margin-bottom: 26rpx; }

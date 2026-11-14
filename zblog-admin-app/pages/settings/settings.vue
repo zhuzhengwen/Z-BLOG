@@ -28,30 +28,6 @@
           <text class="hero__arrow">›</text>
         </view>
 
-        <!-- 站点管理（仅站长）：站点级的事，内容管理在「我的」抽屉里 -->
-        <block v-if="owner">
-          <text class="group-label">站点管理</text>
-          <view class="card">
-            <view class="row" hover-class="row--press" :hover-stay-time="60" @click="go('/pages/users/users')">
-              <view class="row__ic"><image class="row__ic-img" :src="ic('users', accent)" mode="widthFix" /></view>
-              <view class="row__main">
-                <text class="row__title">用户审核</text>
-                <text class="row__sub">注册账号的通过与停用</text>
-              </view>
-              <text v-if="pending > 0" class="badge">{{ pending }}</text>
-              <text class="row__arrow">›</text>
-            </view>
-            <view class="row" hover-class="row--press" :hover-stay-time="60" @click="go('/pages/site-settings/site-settings')">
-              <view class="row__ic"><image class="row__ic-img" :src="ic('globe', accent)" mode="widthFix" /></view>
-              <view class="row__main">
-                <text class="row__title">站点设置</text>
-                <text class="row__sub">注册开关 · 备案信息</text>
-              </view>
-              <text class="row__arrow">›</text>
-            </view>
-          </view>
-        </block>
-
         <!-- 偏好 -->
         <text class="group-label">偏好</text>
         <view class="card">
@@ -183,8 +159,6 @@ export default {
     return {
       server: '',
       login:  '',
-      owner:  false,         // 决定「站点管理」组是否显示
-      pending: 0,            // 待审核用户数，给「用户审核」挂角标
       checking: false,
       online: null,          // null = 还没测，true/false = 测过
       statusBarHeight: 20,
@@ -221,15 +195,6 @@ export default {
     this.login  = getLogin()
     // 打开设置时把色相条圆点摆到当前主色对应的位置
     this.huePos = this._hexToHuePos(this.currentPrimary)
-    // 拉一次身份，站长才显示「站点管理」入口；顺带取一次待审核数
-    api.whoami().then((w) => {
-      this.owner = !!(w && w.user && w.user.owner)
-      if (this.owner) {
-        api.adminUsers({ status: 'pending', perPage: 1 })
-          .then((r) => { this.pending = (r && r.pending) || 0 })
-          .catch(() => {})
-      }
-    }).catch(() => {})
   },
   methods: {
     avatarBg,
@@ -443,13 +408,6 @@ export default {
 }
 .row__arrow { font-size: 34rpx; color: $text-mute; line-height: 1; flex-shrink: 0; margin-left: 10rpx; }
 .row__danger { font-size: 29rpx; color: $danger; }
-
-.badge {
-  flex-shrink: 0; margin-left: 12rpx;
-  background: $like; color: #fff;
-  font-size: 19rpx; min-width: 32rpx; height: 32rpx; line-height: 32rpx;
-  text-align: center; border-radius: 16rpx; padding: 0 10rpx;
-}
 
 /* ── 主题色面板 ─────────────────────────────────────── */
 .mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: $scrim; z-index: 60; }

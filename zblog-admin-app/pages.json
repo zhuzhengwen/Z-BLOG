@@ -10,7 +10,14 @@
     {
       "path": "pages/home/home",
       "style": {
-        "navigationBarTitleText": "功能",
+        "navigationBarTitleText": "应用",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/app-group/app-group",
+      "style": {
+        "navigationBarTitleText": "应用",
         "navigationStyle": "custom"
       }
     },
@@ -152,7 +159,7 @@
     {
       "path": "pages/users/users",
       "style": {
-        "navigationBarTitleText": "用户审核",
+        "navigationBarTitleText": "用户",
         "navigationStyle": "custom"
       }
     },

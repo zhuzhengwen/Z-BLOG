@@ -1,19 +1,20 @@
 <template>
   <scroll-view class="feed" scroll-y @scrolltolower="load(true)">
-    <view class="feed__search">
+    <view class="feed__inner">
+    <view v-if="mode === 'articles'" class="feed__search">
       <image :src="icon('search', $tone('primary'))" mode="aspectFit" />
       <input v-model="keyword" placeholder="搜索文章" confirm-type="search" @confirm="search" />
       <button class="feed__text-button" @click="search">搜索</button>
       <button v-if="query || keyword" class="feed__text-button" @click="clearSearch">清除</button>
     </view>
-    <scroll-view class="feed__tabs" scroll-x>
-      <view class="feed__tab-list">
-        <button v-for="tab in tabs" :key="tab.name" class="feed__tab"
-          :class="{ 'feed__tab--active': label === tab.name }" @click="selectLabel(tab.name)">{{ tab.title }}</button>
-      </view>
-    </scroll-view>
-    <text v-if="error" class="feed__state">{{ error }}</text>
-    <button v-if="error" class="feed__text-button feed__retry" @click="load(Boolean(posts.length))">重试</button>
+    <view v-if="mode === 'tags' && labels.length" class="feed__tags">
+      <button v-for="tag in labels" :key="tag.name" class="feed__tag" role="button" tabindex="0" :aria-pressed="label === tag.name"
+        :class="{ 'feed__tag--active': label === tag.name }" @click="selectLabel(tag.name)"
+        @keydown.enter.prevent="selectLabel(tag.name)" @keydown.space.prevent="selectLabel(tag.name)">{{ tag.name }} · {{ tag.count }}</button>
+    </view>
+    <text v-if="labelError || error" class="feed__state">{{ labelError || error }}</text>
+    <button v-if="labelError || error" class="feed__text-button feed__retry" @click="retry">重试</button>
+    <text v-else-if="mode === 'tags' && !label" class="feed__state">{{ loadingLabels ? '加载中…' : labels.length ? '选择标签查看内容' : '暂无内容' }}</text>
     <text v-else-if="!posts.length" class="feed__state">{{ loading ? '加载中…' : '暂无内容' }}</text>
     <view v-for="post in posts" :key="post.number" class="story">
       <view class="story__meta">
@@ -40,6 +41,7 @@
     </view>
     <text v-if="loading && posts.length" class="feed__state">加载中…</text>
     <view class="feed__safe-area"></view>
+    </view>
   </scroll-view>
 </template>
 
@@ -51,7 +53,7 @@ import { absoluteDate } from '../../utils/format.js'
 import { iconUri } from '../../utils/icons.js'
 
 const PAGE_SIZE = 10
-const MOMENTS_TAB = { name: 'think', title: '动态' }
+const MOMENTS_LABEL = 'think'
 const SYSTEM_LABELS = new Set([...BLOG_COLUMNS.map(column => column.target), 'image', 'note', 'music', 'about'])
 const PHOTO_URL = /!\[[^\]]*\]\(\s*(https?:\/\/[^\s)]+|\/(?!\/)[^\s)]+)|<img\b[^>]*\bsrc=["'](https?:\/\/[^"']+|\/(?!\/)[^"']+)["']/i
 
@@ -72,28 +74,29 @@ function decorate(post) {
 }
 
 export default {
+  props: { mode: { type: String, default: 'articles' } },
   data() {
     return {
       keyword: '', query: '', label: '', labels: [], posts: [], loading: false,
       error: '', hasNext: false, page: 0, requestId: 0, momentsMenu: null,
+      loadingLabels: false, labelError: '', detached: false,
     }
   },
-  computed: {
-    tabs() { return [{ name: '', title: '文章' }, MOMENTS_TAB, ...this.labels] },
-  },
   created() {
-    api.publicLabels().then(list => {
-      this.labels = (list || []).filter(item => item.name && !SYSTEM_LABELS.has(item.name)).slice(0, 10)
-        .map(item => ({ name: item.name, title: item.name }))
-    }).catch(() => {})
-    api.siteMenus().then(menus => {
-      this.momentsMenu = blogColumns(menus).find(column => column.target === MOMENTS_TAB.name).id
-      if (this.momentsMenu && this.label === MOMENTS_TAB.name) this.load()
-    }).catch(() => {})
     uni.$on('reading:article-updated', this.applyUpdate)
-    this.load()
+    if (this.mode === 'tags') {
+      this.loadLabels()
+    } else if (this.mode === 'moments') {
+      this.loading = true
+      api.siteMenus().then(menus => {
+        this.momentsMenu = blogColumns(menus).find(column => column.target === MOMENTS_LABEL).id
+      }).catch(() => {}).finally(() => { if (!this.detached) this.load() })
+    } else {
+      this.load()
+    }
   },
   beforeDestroy() {
+    this.detached = true
     this.requestId++
     uni.$off('reading:article-updated', this.applyUpdate)
   },
@@ -103,11 +106,43 @@ export default {
     labelName(post) {
       const label = post.labels && post.labels[0]
       const name = typeof label === 'string' ? label : (label && label.name) || ''
-      return name === MOMENTS_TAB.name ? MOMENTS_TAB.title : name
+      return name === MOMENTS_LABEL ? '动态' : name
+    },
+    spaceParam() {
+      const login = getLogin()
+      return login ? '&u=' + encodeURIComponent(login) : ''
+    },
+    async loadLabels() {
+      if (this.loadingLabels) return
+      this.loadingLabels = true
+      this.labelError = ''
+      const counts = new Map()
+      try {
+        const scope = 'perPage=100' + this.spaceParam()
+        for (let page = 1; !this.detached; page++) {
+          const result = await api.publicPosts(scope + '&page=' + page)
+          if (this.detached) return
+          const rows = result.items || []
+          rows.forEach(post => (post.labels || []).forEach(label => {
+            const name = typeof label === 'string' ? label : label && label.name
+            if (name && !SYSTEM_LABELS.has(name)) counts.set(name, (counts.get(name) || 0) + 1)
+          }))
+          if (!result.hasNext || !rows.length) break
+        }
+        this.labels = Array.from(counts, ([name, count]) => ({ name, count }))
+          .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'))
+      } catch (error) {
+        if (!this.detached) this.labelError = error.message || '标签加载失败'
+      } finally {
+        if (!this.detached) this.loadingLabels = false
+      }
+    },
+    retry() {
+      if (this.labelError) this.loadLabels()
+      else this.load(Boolean(this.posts.length))
     },
     search() {
       this.query = this.keyword.trim()
-      this.label = ''
       this.load()
     },
     clearSearch() {
@@ -130,14 +165,12 @@ export default {
       this.loading = true
       this.error = ''
       const params = ['page=' + page, 'perPage=' + PAGE_SIZE]
-      const space = getLogin()
-      if (space) params.push('u=' + encodeURIComponent(space))
       if (this.query) params.push('q=' + encodeURIComponent(this.query))
-      if (this.label === MOMENTS_TAB.name && this.momentsMenu) params.push('menu=' + encodeURIComponent(this.momentsMenu))
+      if (this.mode === 'moments') params.push(this.momentsMenu ? 'menu=' + encodeURIComponent(this.momentsMenu) : 'label=' + MOMENTS_LABEL)
       else if (this.label) params.push('label=' + encodeURIComponent(this.label))
-      else if (!this.query) params.push('excludeMoments=true')
+      else params.push('excludeMoments=true')
       try {
-        const result = await api.publicPosts(params.join('&'))
+        const result = await api.publicPosts(params.join('&') + this.spaceParam())
         if (id !== this.requestId) return
         const rows = (result.items || []).map(decorate)
         const seen = new Set(this.posts.map(post => post.number))
@@ -177,15 +210,16 @@ export default {
 
 <style lang="scss" scoped>
 .feed { flex: 1; height: 0; min-height: 0; background: $surface; }
+.feed__inner { max-width: 576px; margin: 0 auto; }
 .feed__search { display: flex; align-items: center; gap: 12rpx; border-radius: 14rpx; background: $surface-press; margin: 20rpx 26rpx 8rpx; padding: 0 14rpx; }
 .feed__search image { width: 30rpx; height: 30rpx; }
 .feed__search input { flex: 1; min-width: 0; font-size: 28rpx; color: $ink; }
 .feed button { margin: 0; padding: 0; background: transparent; line-height: 1.4; border-radius: 0; font-weight: 400; }
 .feed button::after { border: 0; }
 .feed .feed__text-button { display: flex; align-items: center; justify-content: center; padding: 0 8rpx; color: $primary; font-size: 26rpx; }
-.feed__tab-list { display: flex; padding: 0 26rpx; gap: 30rpx; border-bottom: 1rpx solid $hairline; }
-.feed .feed__tab { flex-shrink: 0; color: $text-dim; white-space: nowrap; font-size: 27rpx; padding: 12rpx 0; border-bottom: 3rpx solid transparent; }
-.feed .feed__tab--active { color: $primary; border-bottom-color: $primary; }
+.feed__tags { display: flex; flex-wrap: wrap; padding: 16rpx 26rpx; gap: 16rpx; border-bottom: 1rpx solid $hairline; }
+.feed .feed__tag { color: $text-dim; font-size: 26rpx; padding: 12rpx 20rpx; border-radius: $radius-pill; background: $surface-press; }
+.feed .feed__tag--active { color: $primary; background: $primary-tint; }
 .story { padding: 24rpx 26rpx 16rpx; border-bottom: 1rpx solid $hairline; }
 .story__meta { display: flex; flex-wrap: wrap; gap: 12rpx; margin-bottom: 8rpx; color: $text-dim; font-size: 24rpx; }
 .story__label { color: $primary; }
@@ -201,5 +235,5 @@ export default {
 .feed .story__vote--active { box-shadow: inset 0 0 0 1rpx $primary; }
 .feed__state { display: block; padding: 30rpx 26rpx; color: $text-dim; text-align: center; }
 .feed .feed__retry { margin: 0 auto; }
-.feed__safe-area { height: 130rpx; height: calc(130rpx + env(safe-area-inset-bottom)); }
+.feed__safe-area { height: calc(32rpx + env(safe-area-inset-bottom)); }
 </style>

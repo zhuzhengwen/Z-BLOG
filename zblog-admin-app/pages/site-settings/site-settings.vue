@@ -6,10 +6,12 @@
         <view class="nav-btn" hover-class="nav-btn--press" :hover-stay-time="60" @click="back">
           <text class="nav-btn__icon">‹</text>
         </view>
-        <text class="topbar__title">站点设置</text>
-        <view class="save-btn" hover-class="save-btn--press" :hover-stay-time="60" @click="save">
+        <text class="topbar__title">{{ view === 'beian' ? '备案信息' : '登录与注册' }}</text>
+        <button class="save-btn" type="default" :disabled="loading || saving || !!error"
+          role="button" tabindex="0" hover-class="save-btn--press" :hover-stay-time="60"
+          @click="save" @keydown.enter.prevent="save" @keydown.space.prevent="save">
           <text class="save-btn__text">{{ saving ? '…' : '保存' }}</text>
-        </view>
+        </button>
       </view>
     </view>
 
@@ -18,7 +20,13 @@
 
         <view v-if="loading" class="state"><text class="state__text">加载中…</text></view>
 
-        <template v-else>
+        <view v-else-if="error" class="state">
+          <text class="state__text">{{ error }}</text>
+          <button class="retry" role="button" tabindex="0" @click="load"
+            @keydown.enter.prevent="load" @keydown.space.prevent="load">重试</button>
+        </view>
+
+        <template v-else-if="view === 'auth'">
           <!-- 注册 -->
           <text class="group-label">注册</text>
           <view class="group">
@@ -35,7 +43,9 @@
                 placeholder-class="ph" :maxlength="200" auto-height />
             </view>
           </view>
+        </template>
 
+        <template v-else>
           <!-- 备案 -->
           <text class="group-label">备案信息（页脚显示）</text>
           <view class="group">
@@ -53,8 +63,8 @@
             </view>
           </view>
 
-          <view style="height: 80rpx"></view>
         </template>
+        <view style="height: 80rpx"></view>
       </view>
     </scroll-view>
   </view>
@@ -68,11 +78,12 @@ export default {
     return {
       auth: { allowRegister: false, notice: '' },
       beian: { icp: '', police: '', policeCode: '' },
-      loading: true, saving: false,
+      view: 'auth', loading: true, saving: false, error: '',
       statusBarHeight: 20, topbarH: 120,
     }
   },
-  onLoad() {
+  onLoad(query = {}) {
+    if (query.view === 'beian') this.view = 'beian'
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
     this.load()
   },
@@ -85,14 +96,17 @@ export default {
     },
     async load() {
       this.loading = true
+      this.error = ''
       try {
-        const [a, b] = await Promise.all([
-          api.getPortalAuth(), api.getBeian(),
-        ])
-        this.auth = { allowRegister: !!a.allowRegister, notice: a.notice || '' }
-        this.beian = { icp: b.icp || '', police: b.police || '', policeCode: b.policeCode || '' }
+        if (this.view === 'beian') {
+          const b = await api.getBeian()
+          this.beian = { icp: b.icp || '', police: b.police || '', policeCode: b.policeCode || '' }
+        } else {
+          const a = await api.getPortalAuth()
+          this.auth = { allowRegister: a.allowRegister !== false, notice: a.notice || '' }
+        }
       } catch (e) {
-        if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
+        this.error = e.message || '站点设置加载失败'
       } finally {
         this.loading = false
         this.$nextTick(() => this.measure())
@@ -100,13 +114,11 @@ export default {
     },
 
     async save() {
-      if (this.saving) return
+      if (this.loading || this.saving || this.error) return
       this.saving = true
       try {
-        await Promise.all([
-          api.updatePortalAuth({ allowRegister: this.auth.allowRegister, notice: this.auth.notice }),
-          api.updateBeian({ icp: this.beian.icp, police: this.beian.police, policeCode: this.beian.policeCode }),
-        ])
+        if (this.view === 'beian') await api.updateBeian({ ...this.beian })
+        else await api.updatePortalAuth({ ...this.auth })
         uni.showToast({ title: '已保存', icon: 'none' })
       } catch (e) {
         if (e.message !== '登录已失效') uni.showToast({ title: e.message, icon: 'none', duration: 2500 })
@@ -128,17 +140,21 @@ export default {
 .nav-btn--press { background: $surface-2; }
 .nav-btn__icon { font-size: 52rpx; color: $ink; line-height: 1; margin-top: -6rpx; }
 .topbar__title { flex: 1; text-align: center; font-size: 31rpx; font-weight: 600; color: $ink; }
-.save-btn { min-width: 96rpx; height: 62rpx; border-radius: 31rpx; padding: 0 24rpx;
+.save-btn { min-width: 96rpx; height: 62rpx; margin: 0; border-radius: 31rpx; padding: 0 24rpx;
   background: $grad-brand;
   display: flex; align-items: center; justify-content: center; }
 .save-btn--press { opacity: .85; }
+.save-btn::after { border: 0; }
+.save-btn[disabled] { opacity: .55; }
 .save-btn__text { font-size: 26rpx; font-weight: 600; color: $on-primary; }
 
 .body { flex: 1; height: 0; }
-.body__inner { padding: 20rpx 24rpx; }
+.body__inner { max-width: 576px; margin: 0 auto; padding: 20rpx 24rpx; }
 
 .state { padding: 120rpx 0; text-align: center; }
 .state__text { font-size: 26rpx; color: $text-faint; }
+.retry { width: fit-content; margin-top: 18rpx; font-size: 26rpx; background: $surface; color: $ink; }
+.retry::after { border: 0; }
 
 .group-label { display: block; font-size: 23rpx; color: $text-faint; margin: 30rpx 8rpx 12rpx; }
 .group { background: $surface; border: 1rpx solid $border; border-radius: $radius-lg; overflow: hidden; }
