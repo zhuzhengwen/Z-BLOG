@@ -238,3 +238,18 @@ body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "P
   .snav-leaf, .snav-node__head, .cell-title, .np-leaf { transition: none; }
   .cell-title:hover { transform: none; }
 }
+
+@media (max-width: 768px) {
+  .admin-shell { width: 100%; border-inline: 0; }
+  .topbar__navtoggle, .usermenu__trigger {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+  .nav-panel { visibility: hidden; max-height: min(72vh, 72dvh); overscroll-behavior: contain; }
+  .nav-panel.is-open { visibility: visible; }
+  .nav-panel .np-leaf { min-height: 44px; }
+  .admin-content :is(.search, .meta-input, .body-input),
+  .modal .meta-input { font-size: 16px; }
+  .editor-toolbar .tool { min-width: 40px; min-height: 40px; }
+}
