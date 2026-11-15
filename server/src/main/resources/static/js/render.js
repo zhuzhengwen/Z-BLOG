@@ -107,12 +107,19 @@ function renderMarkdown(text) {
  *   - 外链一律 target="_blank" + rel="noopener noreferrer"，不把访客甩出站
  *   - http(s) 链接前贴一个 favicon（Google 的公共接口，失败自动隐藏）
  *   - 指向图片文件的链接标 data-lb-src，交给页面统一的灯箱点击拦截
- * DOMPurify 已消过毒，这里只重排 <a>，不会引入 XSS 面。
+ * DOMPurify 已消过毒，这里添加表格滚动容器并增强链接。
  */
 function enhanceLinks(html) {
   if (!html || typeof document === 'undefined') return html;
   const wrap = document.createElement('div');
   wrap.innerHTML = html;
+
+  wrap.querySelectorAll('table').forEach((table) => {
+    const scroller = document.createElement('div');
+    scroller.className = 'markdown-table-scroll';
+    table.before(scroller);
+    scroller.append(table);
+  });
 
   wrap.querySelectorAll('a[href]').forEach((a) => {
     const href = a.getAttribute('href') || '';

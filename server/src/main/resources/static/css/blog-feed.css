@@ -282,3 +282,47 @@
   .blog-nav a, .post-row__title { transition: none; }
   .blog-nav a:hover, .post-row__title:hover { transform: none; }
 }
+
+.markdown-table-scroll { display: contents; }
+
+@media (max-width: 720px) {
+  .blog-page body { --frame-gutter: 0px; --frame-padding: 16px; }
+  .blog-page .page-frame { border-inline: 0; }
+  .blog-nav a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  .blog-search { flex: 1 1 0; }
+  .blog-search input,
+  .blog-search button,
+  .blog-account > button,
+  .blog-account summary { min-height: 44px; }
+  .blog-search button { width: 44px; }
+  .blog-account { max-width: 45%; }
+  .blog-account__menu :is(a, button) { min-height: 44px; }
+  .blog-page :is(.blog-search input, .blog-auth input, .post-compose__input),
+  .photos-page .photos-search input { font-size: 16px; }
+  .blog-auth { max-height: min(90vh, 90dvh); overflow-y: auto; }
+
+  .blog-page .markdown-body { overflow-wrap: anywhere; }
+  .blog-page .markdown-body :is(img, video, iframe) { max-width: 100%; }
+  .blog-page .markdown-body pre { overflow-x: auto; }
+  .markdown-table-scroll { display: block; max-width: 100%; overflow-x: auto; }
+  .markdown-table-scroll table { overflow-wrap: normal; }
+
+  .photos-page .container { padding-inline: 16px; }
+  .photos-page .photos-head { align-items: stretch; }
+  .photos-page .photos-search { flex: 1 1 100%; min-width: 0; min-height: 44px; margin-left: 0; }
+  .photos-page .album-chip { min-height: 44px; }
+}
+@media (max-width: 480px) {
+  .post-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 3px;
+    border-bottom: 1px solid var(--border);
+  }
+  .post-row::before { display: none; }
+  .post-row__date { grid-column: 1; grid-row: 2; }
+}
