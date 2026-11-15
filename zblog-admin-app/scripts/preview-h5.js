@@ -1,11 +1,11 @@
-// Serve the HBuilderX H5 build and proxy its API from the same origin.
-// Usage: npm run preview:h5 (after building H5 in HBuilderX).
+// Serve the CLI H5 build and proxy its API from the same origin.
+// Usage: npm run build:h5 && npm run preview:h5.
 const http = require('node:http')
 const https = require('node:https')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const root = path.resolve(__dirname, '../unpackage/dist/build/h5')
+const root = path.resolve(__dirname, '../dist/build/h5')
 const upstream = new URL(process.env.ZBLOG_PREVIEW_API || 'http://101.37.18.126')
 const port = Number(process.env.ZBLOG_PREVIEW_PORT || 8767)
 const mime = {
@@ -22,7 +22,7 @@ const mime = {
 }
 
 if (!fs.existsSync(path.join(root, 'index.html'))) {
-  console.error('H5 构建文件不存在，请先用 HBuilderX 发行 H5。')
+  console.error('H5 构建文件不存在，请先运行 npm run build:h5。')
   process.exit(1)
 }
 
@@ -53,9 +53,18 @@ http.createServer((req, res) => {
     return
   }
 
+  if (pathname === '/' || pathname === '/app') {
+    res.writeHead(302, { Location: '/app/' + url.search }).end()
+    return
+  }
+  if (!pathname.startsWith('/app/')) {
+    res.writeHead(404).end()
+    return
+  }
+
   let file
   try {
-    file = path.resolve(root, '.' + decodeURIComponent(pathname))
+    file = path.resolve(root, '.' + decodeURIComponent(pathname.slice('/app'.length)))
   } catch (_) {
     res.writeHead(400).end()
     return
@@ -65,11 +74,15 @@ http.createServer((req, res) => {
     return
   }
   fs.stat(file, (error, stat) => {
-    if (error || !stat.isFile()) file = path.join(root, 'index.html')
+    if (pathname === '/app/') file = path.join(root, 'index.html')
+    else if (error || !stat.isFile()) {
+      res.writeHead(404).end()
+      return
+    }
     res.setHeader('Content-Type', mime[path.extname(file).toLowerCase()] || 'application/octet-stream')
     fs.createReadStream(file).on('error', () => res.destroy()).pipe(res)
   })
 }).listen(port, '127.0.0.1', () => {
-  console.log(`H5 预览：http://127.0.0.1:${port}/`)
+  console.log(`H5 预览：http://127.0.0.1:${port}/app/`)
   console.log(`API 代理：${upstream.origin}`)
 })

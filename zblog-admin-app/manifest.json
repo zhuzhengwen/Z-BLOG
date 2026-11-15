@@ -86,10 +86,11 @@
     },
     "quickapp" : {},
     "h5" : {
+        "uniStatistics" : { "enable" : false },
         "title" : "墨语",
         "router" : {
             "mode" : "hash",
-            "base" : "./"
+            "base" : "/app/"
         }
     },
     "vueVersion" : "2"

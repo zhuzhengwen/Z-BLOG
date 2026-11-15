@@ -10,7 +10,17 @@ export default {
   },
   onLoad(options) {
     const raw = (options && options.url) || ''
-    this.url = decodeURIComponent(raw)
+    const url = decodeURIComponent(raw)
+    // #ifdef H5
+    // 浏览器直接打开页面，保留返回键并兼容禁止 iframe 嵌入的网站。
+    if (/^https?:\/\//i.test(url)) {
+      window.location.replace(url)
+      return
+    }
+    // #endif
+    // #ifndef H5
+    this.url = url
+    // #endif
 
     const title = decodeURIComponent((options && options.title) || '')
     if (title) uni.setNavigationBarTitle({ title })

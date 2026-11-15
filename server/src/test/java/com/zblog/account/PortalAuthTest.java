@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -163,6 +164,42 @@ class PortalAuthTest {
         mvc.perform(get("/api/auth/me"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.login").doesNotExist());
+    }
+
+    @Test
+    void appWebEntryIsPublic() throws Exception {
+        mvc.perform(get("/app"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/app/"));
+        mvc.perform(get("/app/"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/app/index.html"));
+    }
+
+    @Test
+    void bearerRequestsDoNotReplaceBrowserSession() throws Exception {
+        activeReader("xiaoming");
+        MockHttpSession session = (MockHttpSession) mvc.perform(post("/api/admin/login").with(csrf())
+                        .param("username", "xiaoming").param("password", "readerpass"))
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+        assertThat(session).isNotNull();
+
+        String result = mvc.perform(post("/api/admin/app/login")
+                        .session(session).contentType(MediaType.APPLICATION_JSON)
+                        .content(body(map("username", "zhuzhengwen", "password", "ownerpass"))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String bearer = "Bearer " + json.readTree(result).get("token").asText();
+
+        mvc.perform(get("/api/auth/me").session(session).header("Authorization", bearer))
+                .andExpect(jsonPath("$.login").value("zhuzhengwen"));
+        mvc.perform(get("/api/auth/me").session(session))
+                .andExpect(jsonPath("$.login").value("xiaoming"));
+
+        mvc.perform(post("/api/admin/app/logout").session(session).header("Authorization", bearer))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/auth/me").session(session))
+                .andExpect(jsonPath("$.login").value("xiaoming"));
     }
 
     @Test

@@ -48,30 +48,24 @@ mvn spring-boot:run
 ZBLOG_ADMIN_PASSWORD="你的密码" java -jar target/zblog-server.jar --set-password
 ```
 
-### 2. App 跑起来
+### 2. 打开 App 网页版
 
-**用 HBuilderX 打开本目录**，运行到浏览器 / 模拟器 / 真机，或发行成 APK。
+服务器部署完成后，访问原站域名或 IP 下的 `/app/`。网页版使用同源 API，登录方式与原生 App 一致。
+GitHub Actions 会构建这套 uni-app 界面，并把静态文件随服务端 JAR 一起部署。
 
-`npm run dev:h5` 这条路在本机跑不通 —— `package.json` 里 pin 的那批
-DCloud 依赖已经从 npm 上撤了，装不下来。构建一律走 HBuilderX。
+也可以用 Node.js 22 在本地预览：
 
-本地 H5 要登录时，请先在 HBuilderX **发行 → 网站 H5**，再在本目录运行
-`npm run preview:h5`，打开 `http://127.0.0.1:8767/`。这个预览服务把
-`/api` 同源转发到 `http://101.37.18.126`，避开浏览器对本地地址的跨域限制。
-如需连接其他后端，可先设置环境变量 `ZBLOG_PREVIEW_API`。仅运行到浏览器的
-HBuilderX 开发服务没有此代理，登录可能被跨域规则拦住。
+```bash
+npm ci
+npm run build:h5
+ZBLOG_PREVIEW_API=http://localhost:8080 npm run preview:h5
+```
 
-### 3. 登录
+打开 `http://127.0.0.1:8767/app/`。预览服务会把 API 请求转发给 `ZBLOG_PREVIEW_API`。
 
-服务器地址填**手机能访问到的地址**：
+### 3. 构建 Android 安装包
 
-| 场景 | 填什么 |
-|------|--------|
-| 电脑浏览器调试 | `localhost:8080` |
-| 手机真机调试 | 电脑的局域网 IP，如 `192.168.1.5:8080` |
-| 正式部署 | 你的域名，如 `https://blog.example.com` |
-
-真机上填 `localhost` 一定连不上 —— 那指的是手机自己。
+用 HBuilderX 打开本目录，运行到真机或发行成 APK。原生 App 的服务端地址由 `utils/auth.js` 配置。
 
 ## 真机注意事项
 
