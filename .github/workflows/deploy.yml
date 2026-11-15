@@ -6,6 +6,7 @@ on:
     branches: [main, v2-springboot]
     paths:
       - 'server/**'
+      - 'zblog-admin-app/**'
       - 'deploy/**'
       - '.github/workflows/deploy.yml'
 
@@ -23,6 +24,22 @@ jobs:
           distribution: temurin
           java-version: '8'
           cache: maven
+
+      - name: 配置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: zblog-admin-app/package-lock.json
+
+      - name: 构建 App 网页版
+        working-directory: zblog-admin-app
+        run: |
+          npm ci
+          npm run build:h5
+          test -f dist/build/h5/index.html
+          mkdir -p ../server/src/main/resources/static/app
+          cp -R dist/build/h5/. ../server/src/main/resources/static/app/
 
       - name: Maven 打包
         working-directory: server

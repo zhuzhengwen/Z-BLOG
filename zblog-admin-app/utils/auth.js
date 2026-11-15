@@ -15,8 +15,8 @@ const KEY_LOGIN  = 'zblog_admin_login'
  */
 let defaultServer = 'http://101.37.18.126'
 // #ifdef H5
-// 本地 H5 预览通过同源代理访问接口，避免浏览器跨域预检被服务端拒绝。
-if (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+// H5 部署和本地预览都通过同一个站点地址访问 API。
+if (typeof location !== 'undefined') {
   defaultServer = location.origin
 }
 // #endif
@@ -33,6 +33,9 @@ export function normalizeServer(url) {
 }
 
 export function getServer() {
+  // #ifdef H5
+  if (typeof location !== 'undefined') return DEFAULT_SERVER
+  // #endif
   return uni.getStorageSync(KEY_SERVER) || DEFAULT_SERVER
 }
 
@@ -54,29 +57,10 @@ export function isLoggedIn() {
   return !!(getServer() && getToken())
 }
 
-/**
- * 清掉本机登录态（不发请求），令牌失效或退出时用。
- *
- * 顺手把 H5 端的 Cookie 也清了 —— 之前遇到过「以站长登录，退出后再登另一账号
- * 依然是站长」的坑：网页那套 session 认证会写 JSESSIONID Cookie，只吊销 Bearer
- * 令牌不动 Cookie 的话，服务端会在下次请求里先按 session 恢复出旧身份。
- */
+/** 清掉 App 本机登录态。 */
 export function clearAuth() {
   uni.removeStorageSync(KEY_TOKEN)
   uni.removeStorageSync(KEY_LOGIN)
-
-  // #ifdef H5
-  try {
-    document.cookie.split(';').forEach((c) => {
-      const eq = c.indexOf('=')
-      const name = (eq > -1 ? c.substr(0, eq) : c).trim()
-      if (!name) return
-      // 覆盖到根路径 + 当前域，两条都写，够清掉 JSESSIONID / XSRF-TOKEN
-      document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
-      document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=' + location.hostname
-    })
-  } catch (e) { /* 非 H5 环境或 document 不可用，忽略 */ }
-  // #endif
 }
 
 // ── 登录 / 退出 ────────────────────────────────────────────

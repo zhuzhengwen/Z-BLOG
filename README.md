@@ -64,7 +64,9 @@ v2 把数据搬进了自己的 PostgreSQL，换来的是：后台管理、图片
   `slug=home` 的页面一旦发布就接管站点首页
 - 区块类型只定义在 `js/blocks.js` 一处，前台和后台共用；后端完全不认识区块类型
 
-### 手机管理端（`zblog-admin-app/`）
+### App 网页版（`/app/`）与手机客户端（`zblog-admin-app/`）
+
+部署后可直接在浏览器访问同一站点的 `/app/`。它使用手机 App 的 uni-app 界面，通过同源 API 连接服务端。
 
 uni-app 写的 App，除了在手机上管站，还带一套社交：朋友圈、通讯录、私信、加好友、
 用户空间。详见 [zblog-admin-app/README.md](zblog-admin-app/README.md)。

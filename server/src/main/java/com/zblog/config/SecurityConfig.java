@@ -13,6 +13,8 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -22,6 +24,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.context.HttpRequestResponseHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -99,6 +103,22 @@ public class SecurityConfig {
                                            UserDetailsService userDetails,
                                            UserRepository users) throws Exception {
         http
+                // 同源 App 网页版会附带浏览器 Cookie。Bearer 身份只用于当前请求。
+                .securityContext(context -> context.securityContextRepository(new HttpSessionSecurityContextRepository() {
+                    @Override
+                    public SecurityContext loadContext(HttpRequestResponseHolder holder) {
+                        return BearerTokenAuthFilter.hasBearerToken(holder.getRequest())
+                                ? SecurityContextHolder.createEmptyContext() : super.loadContext(holder);
+                    }
+
+                    @Override
+                    public void saveContext(SecurityContext securityContext, HttpServletRequest request,
+                                            HttpServletResponse response) {
+                        if (!BearerTokenAuthFilter.hasBearerToken(request)) {
+                            super.saveContext(securityContext, request, response);
+                        }
+                    }
+                }))
                 .csrf(csrf -> csrf
                         // withHttpOnlyFalse: 让前端 JS 能读到 XSRF-TOKEN 并回传到请求头
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
