@@ -161,7 +161,12 @@ export default {
     },
   },
   onLoad() {
+    // #ifndef H5
     this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    // #endif
+    // #ifdef H5
+    this.statusBarHeight = 0
+    // #endif
     if (isLoggedIn()) uni.reLaunch({ url: '/pages/home/home' })
   },
   methods: {
@@ -372,5 +377,32 @@ export default {
 .tip__action { font-size: 22rpx; color: $text-dim; padding: 4rpx 4rpx; }
 .tip__action--press { color: $primary; }
 
-/* ── 关键帧 ───────────────────────────────────────────── */
+/* #ifdef H5 */
+.page {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: 0 clamp(16px, 6vw, 32px) 24px;
+  overflow: visible;
+}
+.content {
+  padding-top: clamp(20px, 6vh, 52px);
+}
+.title { font-size: 28px; }
+.field__input { min-width: 0; font-size: 16px; }
+.field { min-height: 48px; }
+.field__lead, .field__input, .field__eye { height: 100%; }
+.field__eye { width: 44px; }
+.btn { min-height: 48px; }
+.switch-line { flex-wrap: wrap; }
+.switch-line__link, .tip__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+@media (max-height: 560px) {
+  .content { padding-top: 20px; }
+  .title { margin-bottom: 16px; }
+}
+/* #endif */
 </style>

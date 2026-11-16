@@ -73,4 +73,7 @@ export default {
   text-align: left; line-height: 1.4; color: $ink; font-weight: 500; }
 .result__title text { color: $text-dim; }
 .empty { display: block; margin-top: 50rpx; text-align: center; color: $text-dim; font-size: 26rpx; }
+/* #ifdef H5 */
+.search { min-height: 44px; }
+/* #endif */
 </style>

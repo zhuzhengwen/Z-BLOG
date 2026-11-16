@@ -97,4 +97,7 @@ export default {
 .tabbar__icon { width: 37rpx; height: 37rpx; }
 
 .tabbar__label { font-size: 24rpx; color: $text-dim; transition: color $dur-base; }
+/* #ifdef H5 */
+.tabbar__item { min-height: 44px; box-sizing: border-box; }
+/* #endif */
 </style>
