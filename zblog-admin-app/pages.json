@@ -15,6 +15,13 @@
       }
     },
     {
+      "path": "pages/time-log/time-log",
+      "style": {
+        "navigationBarTitleText": "时间记录",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/app-group/app-group",
       "style": {
         "navigationBarTitleText": "应用",
