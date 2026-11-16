@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <title><%= htmlWebpackPlugin.options.title %></title>
+    <!-- uni-app copies its H5 component stylesheet separately from the JavaScript bundles. -->
+    <link rel="stylesheet" href="<%= BASE_URL %>static/index.<%= VUE_APP_INDEX_CSS_HASH %>.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

@@ -1,6 +1,8 @@
 <template>
   <view class="page">
+    <!-- #ifndef H5 -->
     <view :style="{ height: statusBarHeight + 'px' }"></view>
+    <!-- #endif -->
 
     <view class="content">
       <text class="title">{{ isLogin ? '登录' : '注册账号' }}</text>
@@ -372,5 +374,19 @@ export default {
 .tip__action { font-size: 22rpx; color: $text-dim; padding: 4rpx 4rpx; }
 .tip__action--press { color: $primary; }
 
-/* ── 关键帧 ───────────────────────────────────────────── */
+/* #ifdef H5 */
+.page {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: 0 clamp(16px, 6vw, 32px) 24px;
+  overflow: visible;
+}
+.content { padding-top: clamp(24px, 8vh, 64px); }
+.field { height: auto; min-height: 48px; }
+.field__lead, .field__input, .field__eye { height: 48px; }
+.field__input { min-width: 0; font-size: 16px; }
+.field__eye { min-width: 44px; }
+.btn { min-height: 44px; }
+.tipline { overflow-wrap: anywhere; }
+/* #endif */
 </style>
