@@ -50,7 +50,7 @@ export default {
       .catch(() => { this.owner = false })
   },
   methods: {
-    openApp(app) { uni.navigateTo({ url: appGroupUrl(app.id) }) },
+    openApp(app) { uni.navigateTo({ url: app.route || appGroupUrl(app.id) }) },
     openFeature: openAppFeature,
   },
 }

@@ -43,6 +43,12 @@ export const APPS = [
   { id: 'site', title: '站点', icon: 'globe', tone: 'violet', owner: true, sections: [{ items: SITE }] },
   { id: 'family', title: '家庭物品', icon: 'box', tone: 'green', sections: [{ items: FAMILY }] },
   { id: 'social', title: '社交', icon: 'message', tone: 'orange', unread: true, sections: [{ items: SOCIAL }] },
+  { id: 'time-log', title: '时间记录', icon: 'clock', tone: 'blue', route: '/pages/time-log/time-log',
+    sections: [{ items: [
+      { title: '今日计时', icon: 'clock', route: '/pages/time-log/time-log' },
+      { title: '周月统计', icon: 'chart', route: '/pages/time-log/time-log?view=report' },
+      { title: '自定义项目', icon: 'tag', route: '/pages/time-log/time-log?view=projects' },
+    ] }] },
 ]
 
 export function appGroupUrl(id, reading = '') {
