@@ -1,0 +1,16 @@
+/* Full-height app pages with their own scroll view follow the browser viewport. */
+@supports (height: 100dvh) {
+  uni-page-body > .page.page:has(> uni-scroll-view) {
+    height: 100dvh;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Keep mobile Safari from zooming the viewport when an input gains focus. */
+  .uni-input-input,
+  .uni-input-placeholder,
+  .uni-textarea-textarea,
+  .uni-textarea-placeholder {
+    font-size: max(16px, 1em);
+  }
+}

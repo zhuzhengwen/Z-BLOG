@@ -1,3 +1,8 @@
+// #ifdef H5
+// uni-h5 的 JS 运行时与组件基础样式分别发布。
+import '@dcloudio/uni-h5/dist/index.css'
+import './h5.css'
+// #endif
 import Vue from 'vue'
 import App from './App'
 import { applyThemeVars } from './utils/theme.js'
