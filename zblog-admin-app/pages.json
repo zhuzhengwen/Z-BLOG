@@ -15,6 +15,13 @@
       }
     },
     {
+      "path": "pages/wardrobe/wardrobe",
+      "style": {
+        "navigationBarTitleText": "家庭衣橱",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/time-log/time-log",
       "style": {
         "navigationBarTitleText": "时间记录",

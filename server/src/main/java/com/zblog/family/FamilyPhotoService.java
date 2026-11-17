@@ -3,6 +3,8 @@ package com.zblog.family;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -69,6 +71,15 @@ public class FamilyPhotoService {
             target = root.resolve(key);
             Files.write(target, output.toByteArray());
             long id = family.savePhoto(key);
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                Path stored = target;
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status == STATUS_ROLLED_BACK) remove(stored);
+                    }
+                });
+            }
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("id", id);
             result.put("url", "/api/family/photos/" + id);
@@ -109,6 +120,17 @@ public class FamilyPhotoService {
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "照片不存在");
         }
+    }
+
+    void removeAfterCommit(String key) {
+        Path path = root.resolve(key).normalize();
+        if (!path.startsWith(root)) return;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                remove(path);
+            }
+        });
     }
 
     private static void remove(Path path) {

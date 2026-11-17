@@ -28,15 +28,20 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@TestPropertySource(properties = "zblog.family-photo-dir=target/family-test-uploads")
+@TestPropertySource(properties = {
+        "zblog.family-photo-dir=target/family-test-uploads",
+        "spring.datasource.url=jdbc:h2:mem:zblog-family;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1"
+})
 class FamilyControllerTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
@@ -94,6 +99,63 @@ class FamilyControllerTest {
         String res = mvc.perform(as(login, multipart("/api/family/photos").file(file)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return number(res, "$.id");
+    }
+
+    @Test
+    void wardrobeSharesPhotosAndOutfitsOnlyWithActiveFamilyMembers() throws Exception {
+        final String wardrobe = "/api/family/wardrobe";
+        mvc.perform(get(wardrobe)).andExpect(status().isUnauthorized());
+        create("famalice");
+        create("famcharlie");
+        send("famalice", "/api/family/members/invite", body("login", "fambob"));
+
+        long shoes = number(send("famalice", wardrobe + "/garments", body("name", "运动鞋", "category", "鞋子")), "$.id");
+        BufferedImage image = new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", bytes);
+        MockMultipartFile file = new MockMultipartFile("file", "socks.png", "image/png", bytes.toByteArray());
+        String saved = mvc.perform(as("famalice", multipart(wardrobe + "/garments").file(file)
+                        .param("details", json.writeValueAsString(body("name", "白袜", "category", "袜子")))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        long socks = number(saved, "$.id");
+        long photo = number(saved, "$.photoId");
+        long outfit = number(send("famalice", wardrobe + "/outfits",
+                body("name", "日常运动", "garmentIds", Arrays.asList(shoes, socks))), "$.id");
+
+        mvc.perform(as("fambob", get(wardrobe))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.membership.status").value("invited"))
+                .andExpect(jsonPath("$.garments").isEmpty());
+        mvc.perform(as("fambob", get("/api/family/photos/" + photo))).andExpect(status().isForbidden());
+        send("fambob", "/api/family/members/accept", body());
+        mvc.perform(as("fambob", get(wardrobe))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.garments.length()").value(2))
+                .andExpect(jsonPath("$.outfits[0].garmentIds[0]").value((int) shoes))
+                .andExpect(jsonPath("$.outfits[0].garmentIds[1]").value((int) socks));
+        mvc.perform(as("fambob", get("/api/family/photos/" + photo))).andExpect(status().isOk());
+        mvc.perform(as("famcharlie", get(wardrobe))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.garments").isEmpty())
+                .andExpect(jsonPath("$.outfits").isEmpty());
+        mvc.perform(as("famcharlie", get("/api/family/photos/" + photo))).andExpect(status().isNotFound());
+        mvc.perform(as("famcharlie", post(wardrobe + "/outfits")).contentType("application/json")
+                        .content(json.writeValueAsBytes(body("name", "不属于本家庭", "garmentIds", Arrays.asList(shoes, socks)))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(as("famalice", post("/api/family/items")).contentType("application/json")
+                        .content(json.writeValueAsBytes(body("name", "白袜", "categoryId", firstCategory("famalice"),
+                                "quantity", 1, "source", "existing", "photoIds", Collections.singletonList(photo)))))
+                .andExpect(status().isBadRequest());
+        String replaced = mvc.perform(as("fambob", multipart(wardrobe + "/garments").file(file)
+                        .param("details", json.writeValueAsString(body("id", socks, "name", "白袜", "category", "袜子")))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        long replacement = number(replaced, "$.photoId");
+        assertThat(replacement).isNotEqualTo(photo);
+        mvc.perform(as("famalice", get("/api/family/photos/" + photo))).andExpect(status().isNotFound());
+        mvc.perform(as("famalice", get("/api/family/photos/" + replacement))).andExpect(status().isOk());
+
+        mvc.perform(as("fambob", delete(wardrobe + "/garments/" + socks))).andExpect(status().isNoContent());
+        mvc.perform(as("famalice", get("/api/family/photos/" + replacement))).andExpect(status().isNotFound());
+        mvc.perform(as("famalice", get(wardrobe))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.outfits[0].id").value((int) outfit))
+                .andExpect(jsonPath("$.outfits[0].garmentIds.length()").value(1));
     }
 
     @Test

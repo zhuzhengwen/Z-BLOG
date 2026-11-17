@@ -85,13 +85,13 @@ public class FamilyService {
         return new ResponseStatusException(status, message);
     }
 
-    private static String required(String value, int max, String label) {
+    static String required(String value, int max, String label) {
         String s = value == null ? "" : value.trim();
         if (s.isEmpty() || s.length() > max) throw error(HttpStatus.BAD_REQUEST, label + "不能为空且不能超过 " + max + " 字");
         return s;
     }
 
-    private static String optional(String value, int max, String label) {
+    static String optional(String value, int max, String label) {
         String s = value == null ? "" : value.trim();
         if (s.length() > max) throw error(HttpStatus.BAD_REQUEST, label + "不能超过 " + max + " 字");
         return s;
@@ -128,7 +128,7 @@ public class FamilyService {
         return found.isEmpty() ? null : found.get(0);
     }
 
-    private long insert(String sql, Object... args) {
+    long insert(String sql, Object... args) {
         KeyHolder key = new GeneratedKeyHolder();
         db.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(sql, new String[]{"id"});
@@ -256,7 +256,7 @@ public class FamilyService {
         if (new HashSet<>(photoIds).size() != photoIds.size())
             throw error(HttpStatus.BAD_REQUEST, "照片不能重复选择");
         for (Long photoId : photoIds) {
-            if (photoId == null || first("SELECT id FROM family_photos WHERE id=? AND household_id=?", photoId, hid) == null)
+            if (photoId == null || first("SELECT id FROM family_photos WHERE id=? AND household_id=? AND purpose='inventory'", photoId, hid) == null)
                 throw error(HttpStatus.BAD_REQUEST, "照片不属于本家庭");
             if (first("SELECT item_id AS id FROM family_item_photos WHERE photo_id=?", photoId) != null)
                 throw error(HttpStatus.BAD_REQUEST, "照片已用于其他物品");
