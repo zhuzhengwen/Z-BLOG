@@ -411,7 +411,7 @@ export default {
 .cover {
   width: 76rpx; height: 76rpx; border-radius: $radius-sm; flex-shrink: 0;
   margin: 0 18rpx 0 6rpx;
-  background: linear-gradient(135deg, $primary, #0e6a74);
+  background: #345f91;
   display: flex; align-items: center; justify-content: center;
 }
 .cover__img { width: 38rpx; height: 38rpx; }
@@ -423,7 +423,7 @@ export default {
 
 .badge { font-size: 19rpx; padding: 3rpx 12rpx; border-radius: $radius-pill; margin-left: 12rpx; flex-shrink: 0; }
 .badge--pending { background: rgba(217, 119, 6, .12); color: $warn; }
-.badge--rejected { background: rgba(225, 29, 72, .1); color: #e11d48; }
+.badge--rejected { background: rgba(225, 29, 72, .1); color: $danger; }
 
 .row__more { padding: 0 6rpx 0 16rpx; font-size: 40rpx; color: $text-faint; line-height: 1; }
 

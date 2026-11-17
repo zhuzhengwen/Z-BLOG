@@ -78,6 +78,7 @@ export default {
   display: flex; flex-direction: row;
   background: $surface;
   border-top: 1rpx solid $hairline;
+  box-shadow: $shadow-up;
 }
 
 .tabbar__item {

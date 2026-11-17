@@ -297,7 +297,7 @@ export default {
   display: flex; flex-direction: row; align-items: center;
   height: 100rpx;
   background: $surface-press;
-  border: 2rpx solid transparent;
+  border: 2rpx solid $hairline;
   border-radius: $radius-lg;
   padding: 0 12rpx 0 0;
   transition: border-color .2s, background .2s, transform .2s;
@@ -305,7 +305,7 @@ export default {
 .field--on {
   background: $surface;
   border-color: $primary;
-  transform: translateY(-2rpx);
+  box-shadow: 0 0 0 6rpx $primary-tint;
 }
 .field__lead {
   width: 88rpx; height: 100rpx;
@@ -346,7 +346,7 @@ export default {
 .btn {
   height: 100rpx; border-radius: $radius-xl;
   background: $primary;
-  box-shadow: 0 12rpx 24rpx rgba(var(--c-primary-rgb, 26, 26, 26), .32);
+  box-shadow: $shadow-key;
   display: flex; align-items: center; justify-content: center;
   margin-top: 14rpx;
 }

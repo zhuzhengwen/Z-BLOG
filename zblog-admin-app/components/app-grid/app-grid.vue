@@ -19,16 +19,16 @@ import { store } from '../../utils/store.js'
 import { isDark } from '../../utils/theme.js'
 
 const LIGHT = {
-  blue: ['#e5f0ff', '#255fab'],
-  violet: ['#eee8fc', '#6843af'],
-  green: ['#e0f4ea', '#1d7253'],
-  orange: ['#ffeddf', '#a55226'],
+  blue: ['#edf2f8', '#345f91'],
+  violet: ['#f0eef5', '#71618c'],
+  green: ['#eaf2ee', '#477562'],
+  orange: ['#f6efe8', '#946e47'],
 }
 const DARK = {
-  blue: ['#22394f', '#a8ceff'],
-  violet: ['#3d3055', '#d5befa'],
-  green: ['#223d35', '#a2dcc3'],
-  orange: ['#482f27', '#f6bd98'],
+  blue: ['#26374b', '#b2c9e8'],
+  violet: ['#343044', '#c6bddc'],
+  green: ['#283c35', '#b2d2c2'],
+  orange: ['#40362d', '#dec4a8'],
 }
 
 export default {
@@ -54,9 +54,9 @@ export default {
 .app-grid__button::after { border: 0; }
 .app-grid__button:focus-visible { outline: 2px solid $primary; outline-offset: -2px; }
 .app-grid__icon { display: flex; align-items: center; justify-content: center; position: relative;
-  width: 90rpx; height: 90rpx; border-radius: 26rpx; transition: transform $dur-fast $ease-out; }
+  width: 90rpx; height: 90rpx; border-radius: 22rpx; box-shadow: inset 0 0 0 1rpx $hairline; transition: transform $dur-fast $ease-out; }
 .app-grid__icon image { width: 43rpx; height: 43rpx; }
-.app-grid--launcher .app-grid__icon { width: 116rpx; height: 116rpx; border-radius: 32rpx; }
+.app-grid--launcher .app-grid__icon { width: 116rpx; height: 116rpx; border-radius: 28rpx; }
 .app-grid--launcher .app-grid__icon image { width: 56rpx; height: 56rpx; }
 .app-grid__button--press .app-grid__icon { transform: scale(.94); }
 .app-grid__label { max-width: 100%; font-size: 26rpx; overflow-wrap: anywhere; }

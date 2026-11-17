@@ -76,4 +76,6 @@ export default {
 /* #ifdef H5 */
 .search { min-height: 44px; }
 /* #endif */
+.search { box-shadow: inset 0 0 0 1rpx $hairline; }
+.search:focus-within { box-shadow: inset 0 0 0 2rpx $primary; }
 </style>

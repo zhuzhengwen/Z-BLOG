@@ -380,7 +380,7 @@ export default {
 
 .save-btn {
   height: 96rpx; border-radius: $radius-md; margin-top: 44rpx;
-  background: linear-gradient(180deg, $primary 0%, $primary-deep 100%);
+  background: $primary;
   display: flex; align-items: center; justify-content: center;
 }
 .save-btn--press { opacity: .88; }

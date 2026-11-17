@@ -141,7 +141,7 @@ export default {
 /* ── 背景墙（微信朋友圈风，与朋友圈页一致）──────────────── */
 .cover { position: relative; width: 100%; height: 460rpx; overflow: visible; }
 .cover__img { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: 460rpx; }
-.cover__img--grad { background: linear-gradient(135deg, $primary 0%, #6b52c9 55%, #8b5cf6 100%); }
+.cover__img--grad { background: linear-gradient(135deg, #344b68, #4b617c); }
 
 /* 名字 + 头像叠在背景墙底部，头像上探到下面白底 */
 .cover__me { position: absolute; left: 32rpx; right: 32rpx; bottom: -60rpx;
