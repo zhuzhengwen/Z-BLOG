@@ -1,0 +1,164 @@
+/* Shared visual finish. Layout, responsive breakpoints and type sizes stay in
+   their original stylesheets. Keep this file limited to paint and interaction. */
+:root {
+  --ui-page: #f5f7fa;
+  --ui-surface: #ffffff;
+  --ui-subtle: #f6f8fb;
+  --ui-muted-surface: #eef2f7;
+  --ui-border: #dce3ec;
+  --ui-hairline: #e8edf3;
+  --ui-ink: #202b3b;
+  --ui-muted: #56657a;
+  --ui-faint: #65748a;
+  --ui-accent: #345f91;
+  --ui-accent-hover: #284b75;
+  --ui-tint: #edf2f8;
+  --ui-on-accent: #ffffff;
+  --ui-ring: rgba(52, 95, 145, .16);
+  --ui-shadow: 0 2px 8px rgba(24, 42, 66, .035);
+  --ui-popover: 0 12px 36px rgba(24, 42, 66, .12);
+  --ui-scrim: rgba(20, 30, 46, .42);
+}
+:root[data-theme="dark"] {
+  --ui-page: #111720;
+  --ui-surface: #19212d;
+  --ui-subtle: #222d3c;
+  --ui-muted-surface: #242f3e;
+  --ui-border: #364356;
+  --ui-hairline: #2c3849;
+  --ui-ink: #e9eef6;
+  --ui-muted: #b0bdce;
+  --ui-faint: #99a8bc;
+  --ui-accent: #9abce8;
+  --ui-accent-hover: #b0cbef;
+  --ui-tint: #28394e;
+  --ui-on-accent: #111720;
+  --ui-ring: rgba(154, 188, 232, .22);
+  --ui-shadow: 0 2px 8px rgba(0, 0, 0, .16);
+  --ui-popover: 0 12px 36px rgba(0, 0, 0, .28);
+  --ui-scrim: rgba(0, 0, 0, .62);
+}
+/* Explicit selectors beat the previous page-specific palettes. The doubled
+   :root is intentional; no !important is needed for custom theme values. */
+:root:root,
+:root:root.blog-page,
+:root:root.photos-page,
+:root .portal-body,
+:root[data-theme] .portal-body {
+  --bg: var(--ui-page);
+  --bg-2: var(--ui-subtle);
+  --surface: var(--ui-surface);
+  --surface-2: var(--ui-subtle);
+  --surface-3: var(--ui-muted-surface);
+  --hover: var(--ui-subtle);
+  --border: var(--ui-border);
+  --border-light: var(--ui-hairline);
+  --border-strong: var(--ui-border);
+  --text: var(--ui-ink);
+  --text-muted: var(--ui-muted);
+  --text-subtle: var(--ui-faint);
+  --text-dim: var(--ui-muted);
+  --text-faint: var(--ui-faint);
+  --text-link: var(--ui-accent);
+  --ink: var(--ui-ink);
+  --ink-deep: var(--ui-ink);
+  --mint: var(--ui-accent);
+  --mint-deep: var(--ui-accent-hover);
+  --mint-soft: var(--ui-tint);
+  --feed-link: var(--ui-accent);
+  --primary: var(--ui-accent);
+  --primary-deep: var(--ui-accent-hover);
+  --primary-hover: var(--ui-accent-hover);
+  --primary-soft: var(--ui-tint);
+  --ring: var(--ui-ring);
+  --accent: var(--ui-accent);
+  --shadow-sm: var(--ui-shadow);
+  --shadow-md: var(--ui-shadow);
+  --shadow-lg: var(--ui-popover);
+  --shadow-mint: none;
+  --radius: 10px;
+  --radius-sm: 8px;
+  --radius-lg: 14px;
+  --topbar-bg: var(--ui-surface);
+  --pv2-card-bg: var(--ui-surface);
+  --pv2-card-border: var(--ui-hairline);
+  --pv2-page-bg: var(--ui-page);
+  --pv2-glass: var(--ui-surface);
+  --pv2-nav-active: var(--ui-tint);
+  --pv2-shadow-card: var(--ui-shadow);
+  --gh-btn-bg: var(--ui-surface);
+  --gh-btn-bg-hover: var(--ui-subtle);
+  --gh-btn-border: var(--ui-border);
+}
+body { -webkit-font-smoothing: antialiased; }
+::selection { background: var(--ui-tint); color: var(--ui-ink); }
+.blog-page body { --frame-border: var(--ui-border); }
+.blog-page .page-frame, .admin-shell { box-shadow: var(--ui-shadow); }
+.portal-body .pv2-top { background: var(--ui-surface); }
+
+/* Quiet surfaces and consistent controls, without adding border width. */
+.blog-search input, .blog-auth input, .photos-search,
+.gh-search, .meta-input, .search {
+  background-color: var(--ui-subtle);
+  border-color: var(--ui-border);
+  border-radius: 8px;
+}
+.blog-search input:focus, .blog-auth input:focus,
+.photos-search:focus-within, .portal-body .gh-search:focus-within,
+.meta-input:focus, .search:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--ui-ring);
+}
+input::placeholder, textarea::placeholder { color: var(--ui-faint); }
+.blog-auth, .portal-body .modal-card, .modal__card,
+.blog-account__menu, .gh-menu, .tab-context, .nav-panel {
+  border-color: var(--ui-border);
+  border-radius: 12px;
+  box-shadow: var(--ui-popover);
+}
+.blog-auth::backdrop { background: var(--ui-scrim); }
+.blog-auth .blog-auth__submit, .blog-page .post-compose .btn--primary,
+.btn--primary, .btn--primary:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--ui-on-accent);
+  box-shadow: none;
+}
+.blog-auth .blog-auth__submit:hover, .btn--primary:hover {
+  background: var(--primary-hover);
+}
+.blog-page .tag-pc, .album-chip, .tag, .pill, .badge { border-color: var(--ui-border); }
+.blog-page .post-row::before { background: var(--ui-hairline); }
+.blog-page .post-row:hover::before { background: var(--ui-border); }
+.post-row__date { color: var(--ui-faint); }
+.blog-page .markdown-body blockquote {
+  background: var(--ui-subtle);
+  border-color: var(--ui-border);
+  color: var(--ui-muted);
+}
+.blog-page .markdown-body pre { background: var(--ui-subtle); border-color: var(--ui-border); }
+.blog-page .markdown-body a { text-underline-offset: .2em; text-decoration-thickness: 1px; }
+.blog-page .footer, .portal-body .gh-foot { color: var(--ui-faint); border-color: var(--ui-hairline); }
+.portal-body .contrib__panel { background: var(--ui-surface); border-color: var(--ui-border); border-radius: 10px; }
+.portal-body .repo-card:hover, .portal-body .activity__link:hover { background: var(--ui-subtle); }
+.portal-body .repo-card__name, .portal-body .activity__title { color: var(--ui-ink); }
+.admin-content .table th { background: var(--ui-subtle); }
+.admin-content .table-wrap { border-color: var(--ui-border); }
+.admin-content .table td { border-color: var(--ui-hairline); }
+.snav-leaf.is-active, .np-leaf.is-active { color: var(--primary); background: var(--ui-tint); }
+
+/* Hover feedback stays in place so rows and navigation do not jump. */
+.blog-nav a:hover, .post-row__title:hover,
+.portal-body .pv2-nav__item:hover, .portal-body .repo-card:hover,
+.portal-body .activity__link:hover, .portal-body .pv2-avatar:hover,
+.portal-body .gh-section-action:hover, .portal-body .gh-foot a:hover,
+.portal-body .contrib__learn:hover, .portal-body .pv2-meta a:hover,
+.btn--link:hover { transform: none; }
+button:focus-visible, a:focus-visible, summary:focus-visible,
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

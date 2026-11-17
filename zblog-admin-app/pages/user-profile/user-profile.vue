@@ -281,7 +281,7 @@ export default {
 /* ── 封面墙 ────────────────────────────────────────────── */
 .cover { width: 100%; height: 440rpx; background: $border; }
 .cover__img { width: 100%; height: 440rpx; }
-.cover__img--grad { background: linear-gradient(135deg, $primary 0%, #6b52c9 55%, #8b5cf6 100%); }
+.cover__img--grad { background: linear-gradient(135deg, #344b68, #4b617c); }
 
 /* ── 资料白卡：盖住封面底部一点 ─────────────────────────── */
 .pcard {
@@ -343,8 +343,8 @@ export default {
   display: flex; align-items: center; justify-content: center; }
 .fbtn--wide { flex: 1; }
 .fbtn--press { opacity: .85; }
-.fbtn--primary { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
-  box-shadow: 0 8rpx 20rpx rgba(58, 72, 184, .28); }
+.fbtn--primary { background: $primary;
+  box-shadow: $shadow-key; }
 .fbtn--ghost { background: $surface-2; }
 .fbtn--dim { background: $surface-2; }
 .fbtn__text { font-size: 29rpx; font-weight: 600; }

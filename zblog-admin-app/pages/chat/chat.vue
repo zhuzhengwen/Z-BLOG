@@ -665,7 +665,7 @@ export default {
 .composer__send { padding: 0 28rpx; height: 72rpx; border-radius: $radius-sm; background: $surface-2;
   transition: background $dur-base, transform $dur-fast $ease-out;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.composer__send--on { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
+.composer__send--on { background: $primary;
   box-shadow: $shadow-key; }
 .composer__send--press { transform: scale(.94); }
 /* 未激活（输入为空）时按钮是浅灰底，白字会糊掉——弱化成静默字色 */

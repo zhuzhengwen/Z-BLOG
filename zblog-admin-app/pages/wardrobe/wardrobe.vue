@@ -348,4 +348,9 @@ button[disabled] { opacity: .5; }
 .selected-pieces, .outfit-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
 .piece { padding: 0; text-align: left; min-width: 0; font-size: 12px; }
 .outfit { width: 100%; text-align: left; margin: 0 0 12px; padding: 10px; }
+.panel, .outfit { box-shadow: inset 0 0 0 1px $hairline; }
+.tile { border-color: $border; }
+.tile.checked { box-shadow: inset 0 0 0 1px $primary; }
+.input:focus-within { border-color: $primary; box-shadow: 0 0 0 3px $primary-tint; }
 </style>
+

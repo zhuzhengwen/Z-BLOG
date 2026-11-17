@@ -1,7 +1,6 @@
 // 墨语 · 设计令牌（Design Tokens）
 // ------------------------------------------------------------------
-// 一套「水墨」视觉：品牌取自应用名「墨语」——墨的沉静。浅色下主色是墨黑，
-// 暗色下转为一支冷蓝（与博客暗色一致），用户还能在设置页换成任意主题色。
+// 浅灰白底、沉稳蓝色和轻描边。深色跟随系统，用户自选主题色继续生效。
 //
 // 说明：uni-app 会把本文件的变量自动注入每个组件的 <style lang="scss">。
 // 本文件是样式侧的「唯一事实来源」——页面里不要再写死 hex，一律引这里的名字。
@@ -14,29 +13,29 @@
 // 兜底 = 浅色 hex：万一 app-plus 不支持 page 级变量继承，也回落到浅色、绝不崩。
 // 主色一族还会被 utils/theme.js#applyThemeVars() 在运行时覆盖（用户选的主题色）。
 
-$primary:        var(--c-primary, #1a1a1a);      // 主色：链接、选中、按钮
-$primary-deep:   var(--c-primary-deep, #000000); // 主色加深：渐变尾、按下态
-$primary-tint:   var(--c-primary-tint, rgba(26, 26, 26, .10));  // 主色淡底
+$primary:        var(--c-primary, #345f91);      // 主色：链接、选中、按钮
+$primary-deep:   var(--c-primary-deep, #284b75); // 主色加深：渐变尾、按下态
+$primary-tint:   var(--c-primary-tint, rgba(52, 95, 145, .10));  // 主色淡底
 $on-primary:     var(--c-on-primary, #ffffff);   // 主色块上的文字/图标（暗色下自动转深）
 
-// 品牌渐变（头像占位、主按钮、启动图标底）
-$grad-brand:     linear-gradient(135deg, $primary 0%, $primary-deep 100%);
+// 品牌填充（保留旧变量名，统一为纯色）
+$grad-brand:     $primary;
 
 // —— 文字阶梯 ——
-$ink:            var(--c-ink, #16232b);          // 主文本 / 标题
-$text-dim:       var(--c-text-dim, #566a71);     // 次级文本
-$text-faint:     var(--c-text-faint, #869aa1);   // 三级文本 / 辅助标签 / 占位
-$text-mute:      var(--c-text-mute, #b9c6c8);    // 极弱：箭头、分隔文字
+$ink:            var(--c-ink, #202b3b);          // 主文本 / 标题
+$text-dim:       var(--c-text-dim, #56657a);     // 次级文本
+$text-faint:     var(--c-text-faint, #65748a);   // 三级文本 / 辅助标签 / 占位
+$text-mute:      var(--c-text-mute, #6b788b);    // 极弱：箭头、分隔文字
 
 // —— 表面 / 分隔 ——
-$bg:             var(--c-bg, #eef2f3);           // 页面底
+$bg:             var(--c-bg, #f5f7fa);           // 页面底
 $surface:        var(--c-surface, #ffffff);      // 卡片 / 栏面
 $surface-elev:   var(--c-surface-elev, #ffffff); // 浮层 / 弹层 / 抽屉（暗色下亮一档）
-$surface-2:      var(--c-surface-2, #e9eff0);    // 次级面：chip、导轨、输入底
-$surface-press:  var(--c-surface-press, #f2f6f6);// 按下 / hover 底
-$border:         var(--c-border, #e2e9ea);       // 描边 / 卡片间分隔
-$hairline:       var(--c-hairline, #eef1f2);     // 卡内列表分隔线（比 border 更轻）
-$avatar-empty:   var(--c-avatar-empty, #e7edee); // 头像空位底
+$surface-2:      var(--c-surface-2, #eef2f7);    // 次级面：chip、导轨、输入底
+$surface-press:  var(--c-surface-press, #f6f8fb);// 按下 / hover 底
+$border:         var(--c-border, #dce3ec);       // 描边 / 卡片间分隔
+$hairline:       var(--c-hairline, #e8edf3);     // 卡内列表分隔线（比 border 更轻）
+$avatar-empty:   var(--c-avatar-empty, #edf2f8); // 头像空位底
 $scrim:          var(--c-scrim, rgba(12, 22, 26, .42)); // 弹层遮罩
 
 // —— 语义色 ——
@@ -47,13 +46,13 @@ $like:           var(--c-like, #ef4444);         // 点赞红 / 未读红点
 $online:         var(--c-online, #22c55e);       // 在线绿
 
 // —— 骨架屏 ——
-$skeleton:       var(--c-skeleton, #e7edee);     // 骨架底
+$skeleton:       var(--c-skeleton, #edf2f8);     // 骨架底
 $sheen:          var(--c-sheen, rgba(255, 255, 255, .55)); // 骨架扫光（暗色下几乎透明）
 
 // —— 圆角阶梯（统一为 6 档，页面按此表引用，不再散写）——
 $radius-xs:      8rpx;    // 小 chip / 标签
-$radius-sm:      12rpx;   // 输入框 / 次级块
-$radius-md:      16rpx;   // 默认卡片
+$radius-sm:      16rpx;   // 输入框 / 次级块
+$radius-md:      20rpx;   // 默认卡片
 $radius-lg:      24rpx;   // 大卡 / 面板
 $radius-xl:      28rpx;   // 巨块 / 弹层
 $radius-pill:    999rpx;  // 全圆：按钮 / 头像位 / 药丸
@@ -63,7 +62,7 @@ $radius:         $radius-md;  // 兼容旧名
 $shadow-sm:      var(--e-1, 0 4rpx 18rpx rgba(15, 40, 45, .05));   // 卡片
 $shadow-md:      var(--e-2, 0 10rpx 34rpx rgba(15, 40, 45, .10));  // 浮层 / 抽屉
 $shadow-up:      var(--e-up, 0 -4rpx 24rpx rgba(15, 23, 42, .05)); // 底部栏（向上投）
-$shadow-key:     0 8rpx 24rpx rgba(var(--c-primary-rgb, 26, 26, 26), .28); // 主按钮投影（带主题色）
+$shadow-key:     0 4rpx 12rpx rgba(var(--c-primary-rgb, 52, 95, 145), .12); // 主按钮投影（带主题色）
 
 // —— 动效：统一曲线与时长，交互手感靠这三档统一 ——
 $ease-out:       cubic-bezier(.22, .61, .36, 1);   // 进场 / 展开

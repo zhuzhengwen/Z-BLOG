@@ -150,7 +150,7 @@ export function iconNames() {
   return Object.keys(PATHS)
 }
 
-export function iconUri(name, color = '#869aa1', opts = {}) {
+export function iconUri(name, color = '#65748a', opts = {}) {
   const inner = PATHS[name] || ''
   const fill = opts && opts.filled ? color : 'none'
   const svg =
@@ -196,7 +196,7 @@ export function brandLogo({ tile = true } = {}) {
 
 // ── 图标色阶 ────────────────────────────────────────────
 // 图标是 JS 拼出来的 SVG，描边色得在脚本里定，CSS 令牌够不到。
-// 以前各页直接写 '#b9c6c8' / '#fff' 这类字面量，深色下一律不翻转——
+// 以前各页直接写 '#6b788b' / '#fff' 这类字面量，深色下一律不翻转——
 // 于是暗底上出现一排几乎看不见的浅灰图标。这里把图标色收敛成「色阶名」，
 // 名字与 uni.scss 的文字/语义令牌一一对应，明暗两套值在这里翻转。
 
@@ -204,13 +204,13 @@ import { isDark, effectivePrimary } from './theme.js'
 
 const TONES = {
   light: {
-    ink: '#16232b', dim: '#566a71', faint: '#869aa1', mute: '#b9c6c8',
+    ink: '#202b3b', dim: '#56657a', faint: '#65748a', mute: '#6b788b',
     onPrimary: '#ffffff',
     ok: '#16a34a', warn: '#d97706', danger: '#dc2626', like: '#ef4444',
   },
   dark: {
-    ink: '#e8eaee', dim: '#9aa2ad', faint: '#6f7883', mute: '#4c545e',
-    onPrimary: '#0e1013',
+    ink: '#e9eef6', dim: '#b0bdce', faint: '#99a8bc', mute: '#8c9bb0',
+    onPrimary: '#111720',
     ok: '#4ec78a', warn: '#e0a45b', danger: '#f0817f', like: '#f56b6b',
   },
 }

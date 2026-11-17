@@ -529,8 +529,8 @@ export default {
   bottom: calc(48rpx + env(safe-area-inset-bottom));
   height: 100rpx; border-radius: 50rpx;
   padding: 0 40rpx;
-  background: linear-gradient(180deg, $primary 0%, $primary-deep 100%);
-  box-shadow: 0 10rpx 30rpx rgba(var(--c-primary-rgb, 26, 26, 26), .38);
+  background: $primary;
+  box-shadow: $shadow-key;
   display: flex; flex-direction: row; align-items: center; gap: 12rpx;
   z-index: 50;
 }
