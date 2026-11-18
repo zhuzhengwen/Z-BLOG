@@ -4,7 +4,9 @@
       <view class="header">
         <button class="back plain" aria-label="返回" @click="back">‹</button>
         <text class="title">家庭衣橱</text>
-        <button v-if="membership" class="plain refresh" :disabled="busy || loading" @click="load">刷新</button>
+        <!-- 刷新改成下拉（见 pages.json 的 enablePullDownRefresh）：
+             手机上该用的手势就是下拉，顶栏不必常驻一个按钮占位置 -->
+        <text v-if="loading && ready" class="muted refresh">刷新中…</text>
       </view>
 
       <text v-if="error" class="notice" role="alert">{{ error }}</text>
@@ -57,18 +59,20 @@
         <view v-if="form && formType === 'outfit'" class="panel">
           <text class="heading">{{ form.id ? '编辑穿搭' : '搭配一套' }}</text>
           <input v-model="form.name" class="input" maxlength="80" placeholder="搭配名称，例如周五通勤" aria-label="搭配名称">
-          <textarea v-model="form.notes" class="input notes" maxlength="400" placeholder="搭配备注（选填）" aria-label="搭配备注" />
-          <text class="muted">已选 {{ selectedPieces.length }} 件 · 再点一件可取消</text>
-          <view v-if="selectedPieces.length" class="selected-pieces">
-            <button v-for="piece in selectedPieces" :key="piece.id" class="piece plain" :disabled="busy" @click="togglePiece(piece.id)">
-              <wardrobe-photo :photo-id="piece.photoId" /><text>{{ piece.name }} ×</text>
-            </button>
+          <!-- 季节和场合是挑衣服时真正会用来筛的两个维度：天冷了找冬天的、
+               见客户找正式的。只有名称和备注时，存多了就只剩一串名字。 -->
+          <view class="chip-row">
+            <button v-for="option in seasons" :key="option" class="chip plain"
+              :class="{ selected: form.season === option }" :disabled="busy"
+              @click="form.season = form.season === option ? '' : option">{{ option }}</button>
           </view>
+          <input v-model="form.occasion" class="input" maxlength="24" placeholder="场合，例如通勤、遛娃、见客户（选填）" aria-label="场合">
+          <textarea v-model="form.notes" class="input notes" maxlength="400" placeholder="搭配备注（选填）" aria-label="搭配备注" />
         </view>
 
-        <view v-if="(!form && tab === 'garments') || formType === 'outfit'">
+        <view v-if="(!form && tab === 'garments') || formType === 'outfit'" :class="{ 'picking': formType === 'outfit' }">
           <view class="section-head">
-            <text class="heading">{{ formType === 'outfit' ? '从衣橱选衣物' : '衣物' }}</text>
+            <text class="heading">{{ formType === 'outfit' ? '从衣橱选衣物' : '衣物' }}<text class="count"> {{ filteredGarments.length }} 件</text></text>
             <button v-if="!form" class="primary" :disabled="busy" @click="openGarment()">＋ 添加衣物</button>
           </view>
           <input v-model="search" class="input" placeholder="搜索衣物" aria-label="搜索衣物">
@@ -96,28 +100,53 @@
           <button v-if="visibleGarments.length < filteredGarments.length" class="plain more" @click="garmentLimit += 24">加载更多衣物</button>
         </view>
 
-        <view v-if="form && formType === 'outfit'" class="composer-actions">
-          <button v-if="form.id" class="plain danger" :disabled="busy" @click="remove('outfit', form.id)">删除穿搭</button>
-          <button class="plain" :disabled="busy" @click="closeForm">取消</button>
-          <button class="primary" :disabled="busy || !form.name.trim() || !selectedPieces.length"
-            @click="saveOutfit">{{ busy ? '保存中…' : '保存穿搭' }}</button>
+        <!-- 吸底的选中条 + 操作。
+             原来选中项被插在页面顶部的表单里：点中一件，下面的网格整体下移，
+             紧接着的第二次点击就落到了别的衣物上。把它挪到底部之后，
+             网格的位置不再随选择变化，连点几件都不会点错；顺带也不用为了
+             看「我选了什么」一路滚回顶部。 -->
+        <view v-if="form && formType === 'outfit'" class="composer">
+          <scroll-view v-if="selectedPieces.length" class="composer-strip" scroll-x>
+            <button v-for="piece in selectedPieces" :key="piece.id" class="piece plain" :disabled="busy" @click="togglePiece(piece.id)">
+              <wardrobe-photo :photo-id="piece.photoId" /><text>{{ piece.name }} ×</text>
+            </button>
+          </scroll-view>
+          <text class="composer-hint">{{ composerHint }}</text>
+          <view class="composer-actions">
+            <button v-if="form.id" class="plain danger" :disabled="busy" @click="remove('outfit', form.id)">删除</button>
+            <button class="plain" :disabled="busy" @click="closeForm">取消</button>
+            <button class="primary" :disabled="busy || !canSaveOutfit"
+              @click="saveOutfit">{{ busy ? '保存中…' : '保存穿搭' }}</button>
+          </view>
         </view>
 
         <view v-if="!form && tab === 'outfits'">
           <view class="section-head">
-            <text class="heading">穿搭</text>
+            <text class="heading">穿搭<text class="count"> {{ visibleOutfits.length }} 套</text></text>
             <button class="primary" :disabled="!garments.length || busy" @click="openOutfit()">＋ 搭配一套</button>
           </view>
+          <!-- 按季节筛：挑今天穿什么时，先把不合季的那一半排除掉最省事 -->
+          <view v-if="outfits.length > 1" class="chip-row">
+            <button class="chip plain" :class="{ selected: !seasonFilter }" @click="seasonFilter = ''">全部</button>
+            <button v-for="option in usedSeasons" :key="option" class="chip plain"
+              :class="{ selected: seasonFilter === option }" @click="seasonFilter = seasonFilter === option ? '' : option">{{ option }}</button>
+          </view>
           <text v-if="!outfits.length" class="empty">{{ garments.length ? '还没有穿搭，选几件衣物搭一套吧。' : '先在衣橱添加衣物，再组合穿搭。' }}</text>
-          <button v-for="outfit in outfits.slice(0, outfitLimit)" :key="outfit.id" class="outfit" @click="openOutfit(outfit)">
-            <text class="tile-name">{{ outfit.name }} ›</text>
-            <text class="muted">{{ outfit.garmentIds.length }} 件衣物</text>
-            <view class="outfit-photos">
-              <wardrobe-photo v-for="piece in pieces(outfit.garmentIds).slice(0, 4)" :key="piece.id" :photo-id="piece.photoId" />
-            </view>
-            <text v-if="outfit.notes" class="muted">{{ outfit.notes }}</text>
-          </button>
-          <button v-if="outfits.length > outfitLimit" class="plain more" @click="outfitLimit += 12">加载更多穿搭</button>
+          <text v-else-if="!visibleOutfits.length" class="empty">没有这个季节的穿搭</text>
+          <view v-for="outfit in visibleOutfits.slice(0, outfitLimit)" :key="outfit.id" class="outfit">
+            <button class="outfit-main plain" @click="openOutfit(outfit)">
+              <text class="tile-name">{{ outfit.name }} ›</text>
+              <text class="muted">{{ outfit.garmentIds.length }} 件衣物{{ outfitMeta(outfit) }}</text>
+              <view class="outfit-photos">
+                <wardrobe-photo v-for="piece in pieces(outfit.garmentIds).slice(0, 4)" :key="piece.id" :photo-id="piece.photoId" />
+              </view>
+              <text v-if="outfit.notes" class="muted">{{ outfit.notes }}</text>
+            </button>
+            <button class="plain worn" :disabled="busy" @click="markWorn(outfit)">
+              {{ outfit.lastWornOn === today ? '✓ 今天穿了' : '今天穿了这套' }}
+            </button>
+          </view>
+          <button v-if="visibleOutfits.length > outfitLimit" class="plain more" @click="outfitLimit += 12">加载更多穿搭</button>
         </view>
       </template>
     </view>
@@ -135,10 +164,23 @@ export default {
       ready: false, loading: false, busy: false, error: '', loadFailed: false, loadVersion: 0,
       search: '', category: '', ownerFilter: 'all', garmentLimit: 24, outfitLimit: 12,
       form: null, formType: '',
+      seasons: ['春秋', '夏', '冬', '四季'], seasonFilter: '',
     }
   },
   computed: {
     joined() { return this.membership && this.membership.status === 'active' },
+    today() { const d = new Date(); const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) },
+    /** 只列实际用过的季节，没人填过就不显示这排筛选 */
+    usedSeasons() { return this.seasons.filter(s => this.outfits.some(o => o.season === s)) },
+    visibleOutfits() { return this.seasonFilter ? this.outfits.filter(o => o.season === this.seasonFilter) : this.outfits },
+    canSaveOutfit() { return this.formType === 'outfit' && !!this.form.name.trim() && this.selectedPieces.length > 0 },
+    /** 保存按钮为什么点不了，直接说出来，别让人对着一个灰字猜 */
+    composerHint() {
+      if (this.formType !== 'outfit') return ''
+      if (!this.selectedPieces.length) return '在下面点几件衣物选进这套搭配'
+      if (!this.form.name.trim()) return '已选 ' + this.selectedPieces.length + ' 件 · 还差一个搭配名称'
+      return '已选 ' + this.selectedPieces.length + ' 件 · 再点一件可取消'
+    },
     owners() { return [{ id: null, displayName: '全家共用' }, ...this.members] },
     ownerFilters() { return [{ id: 'all', displayName: '全部成员' }, ...this.owners] },
     byId() { return new Map(this.garments.map(piece => [piece.id, piece])) },
@@ -163,6 +205,9 @@ export default {
   onShow() {
     if (!isLoggedIn()) { uni.reLaunch({ url: '/pages/login/login' }); return }
     if (!this.busy) this.load()
+  },
+  async onPullDownRefresh() {
+    try { await this.load() } finally { uni.stopPullDownRefresh() }
   },
   methods: {
     back() {
@@ -220,7 +265,9 @@ export default {
     },
     openOutfit(outfit) {
       this.resetFilters()
-      this.form = outfit ? { ...outfit, garmentIds: outfit.garmentIds.slice() } : { id: null, name: '', notes: '', garmentIds: [] }
+      this.form = outfit
+        ? { ...outfit, season: outfit.season || '', occasion: outfit.occasion || '', garmentIds: outfit.garmentIds.slice() }
+        : { id: null, name: '', notes: '', season: '', occasion: '', garmentIds: [] }
       this.formType = 'outfit'
       this.error = ''
       this.toTop()
@@ -262,9 +309,21 @@ export default {
       return this.save(() => api.saveGarment({ id, name, category, ownerMemberId, notes, removePhoto }, localPhoto))
     },
     saveOutfit() {
-      const { id, name, notes } = this.form
+      const { id, name, notes, season, occasion, lastWornOn } = this.form
       const garmentIds = this.selectedPieces.map(piece => piece.id)
-      return this.save(() => api.saveOutfit({ id, name, notes, garmentIds }))
+      return this.save(() => api.saveOutfit({ id, name, notes, season, occasion, lastWornOn: lastWornOn || '', garmentIds }))
+    },
+    /** 记一笔今天穿过。列表按 lastWornOn 倒序，所以记完这套会浮到最前面。 */
+    markWorn(outfit) {
+      if (this.busy || outfit.lastWornOn === this.today) return
+      this.save(() => api.markWorn(outfit.id, this.today), '已记下今天')
+    },
+    outfitMeta(outfit) {
+      const parts = []
+      if (outfit.season) parts.push(outfit.season)
+      if (outfit.occasion) parts.push(outfit.occasion)
+      if (outfit.lastWornOn) parts.push(outfit.lastWornOn === this.today ? '今天穿过' : '上次 ' + outfit.lastWornOn.slice(5))
+      return parts.length ? ' · ' + parts.join(' · ') : ''
     },
     remove(type, id) {
       const garment = type === 'garment'
@@ -276,7 +335,7 @@ export default {
         },
       })
     },
-    async save(action) {
+    async save(action, toast = '已保存') {
       if (this.busy) return
       this.busy = true
       ++this.loadVersion
@@ -284,7 +343,7 @@ export default {
       try {
         await action()
         this.closeForm()
-        uni.showToast({ title: '已保存', icon: 'success' })
+        uni.showToast({ title: toast, icon: 'success' })
         await this.load()
       } catch (error) {
         this.error = error.message
@@ -333,7 +392,8 @@ button[disabled] { opacity: .5; }
 .filter { display: flex; align-items: center; background: $surface-press; }
 .filters { margin: 10px 0 12px; }
 .section-head { margin: 14px 0 8px; }
-.photo-editor { display: grid; grid-template-columns: minmax(0, 100px) minmax(0, 1fr); gap: 12px; align-items: center; }
+/* 点开一件衣物就是来看它的，照片别再缩在 100px 的角落里 */
+.photo-editor { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 12px; align-items: center; }
 .garment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
 .tile { width: 100%; text-align: left; padding: 6px; background: $surface; border: 1px solid $hairline; min-width: 0; }
 .tile.checked { background: $primary-tint; border-color: $primary; }
@@ -344,10 +404,35 @@ button[disabled] { opacity: .5; }
 .empty { padding: 12px 0; }
 .more { margin: 8px auto; }
 .form-actions, .composer-actions { justify-content: flex-end; margin-top: 12px; }
-.composer-actions { position: sticky; bottom: 0; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); background: $surface; }
-.selected-pieces, .outfit-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+
+/* 吸底的搭配工具条。原来只有一排没有背景的按钮直接压在网格上，
+   既看不出是一条操作区，禁用的「保存穿搭」也只是一段浅灰文字。
+   现在整条有底色和上边框，并带一句说明「为什么还不能保存」。 */
+.composer { position: sticky; bottom: 0; z-index: 5; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: $surface; border-top: 1px solid $border; box-shadow: 0 -6px 18px rgba(0, 0, 0, .06); }
+.composer-strip { white-space: nowrap; }
+.composer-strip .piece { display: inline-block; width: 72px; margin-right: 8px; vertical-align: top; white-space: normal; }
+.composer-hint { display: block; margin: 6px 0 0; font-size: 13px; color: $text-dim; }
+.composer-actions { margin-top: 8px; }
+/* 工具条吸在底部，列表最后几件不要被它盖住 */
+.picking { padding-bottom: 8px; }
+.outfit-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
 .piece { padding: 0; text-align: left; min-width: 0; font-size: 12px; }
-.outfit { width: 100%; text-align: left; margin: 0 0 12px; padding: 10px; }
+.outfit { margin: 0 0 12px; padding: 10px; border-radius: 12px; }
+.outfit-main { display: block; width: 100%; text-align: left; padding: 0; }
+.worn { width: 100%; margin-top: 8px; background: $surface-press; }
+
+/* 季节这类单选标签 */
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.chip { padding: 6px 14px; border-radius: 999px; background: $surface; box-shadow: inset 0 0 0 1px $border; color: $ink; font-size: 13px; min-height: 36px; }
+.chip.selected { background: $primary-tint; color: $primary-deep; box-shadow: inset 0 0 0 1px $primary; font-weight: 650; }
+.count { font-size: 13px; font-weight: 400; color: $text-dim; }
+
+/* 卡片等高：名字固定两行，第三行是分类和归属。
+   原来名字一行和两行的卡片不一样高，网格从第二行起就错位了。 */
+.tile .tile-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; min-height: 40px; }
+.tile .muted { min-height: 20px; }
 .panel, .outfit { box-shadow: inset 0 0 0 1px $hairline; }
 .tile { border-color: $border; }
 .tile.checked { box-shadow: inset 0 0 0 1px $primary; }

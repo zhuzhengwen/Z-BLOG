@@ -93,6 +93,7 @@ export default {
   items: (params) => request('/api/family/items' + query(params)),
   item: (id) => request('/api/family/items/' + id),
   createItem: (data) => request('/api/family/items', { method: 'POST', data }),
+  updateItem: (id, data) => request('/api/family/items/' + id, { method: 'PUT', data }),
   deleteItem: (id, reason) => request('/api/family/items/' + id + '/delete', { method: 'POST', data: { reason } }),
   purchases: () => request('/api/family/purchases'),
   createPurchase: (data) => request('/api/family/purchases', { method: 'POST', data }),

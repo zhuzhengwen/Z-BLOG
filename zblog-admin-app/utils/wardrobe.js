@@ -30,4 +30,6 @@ export default {
   deleteGarment: id => request(root + '/garments/' + id, { method: 'DELETE' }),
   saveOutfit: data => request(root + '/outfits', { method: 'POST', data }),
   deleteOutfit: id => request(root + '/outfits/' + id, { method: 'DELETE' }),
+  // 「今天穿了这套」单独一个接口：只改日期，不必把整份衣物清单回传一遍
+  markWorn: (id, date) => request(root + '/outfits/' + id + '/worn', { method: 'POST', data: { date: date || '' } }),
 }

@@ -172,6 +172,11 @@ public class FamilyService {
             result.put("members", members());
             result.put("categories", categories());
             result.put("reports", reports());
+            // 互审要两个成年人：一个人的家庭发不出申请（见 createPurchase），
+            // 前端据此把「申请购入 / 审批」收起来，而不是等用户填完表单再弹错。
+            result.put("adultCount", db.queryForObject(
+                    "SELECT COUNT(*) FROM family_members WHERE household_id=? AND role='adult' AND status='active'",
+                    Long.class, household(membership)));
         }
         return result;
     }
@@ -250,7 +255,16 @@ public class FamilyService {
             throw error(HttpStatus.BAD_REQUEST, "归属人不属于本家庭");
     }
 
-    private void photos(long hid, List<Long> photoIds) {
+    private void photos(long hid, List<Long> photoIds) { photos(hid, photoIds, null); }
+
+    /**
+     * 校验这批照片能挂到物品上。
+     *
+     * ownItemId 是「允许被占用的那件物品」：编辑时照片本来就挂在它名下，
+     * 不排除掉的话，一次什么都没改的保存都会被「照片已用于其他物品」拦下。
+     * 新建时传 null，等于谁都不许占。
+     */
+    private void photos(long hid, List<Long> photoIds, Long ownItemId) {
         if (photoIds == null || photoIds.isEmpty() || photoIds.size() > 8)
             throw error(HttpStatus.BAD_REQUEST, "每件物品必须有 1 到 8 张实物照片");
         if (new HashSet<>(photoIds).size() != photoIds.size())
@@ -258,7 +272,8 @@ public class FamilyService {
         for (Long photoId : photoIds) {
             if (photoId == null || first("SELECT id FROM family_photos WHERE id=? AND household_id=? AND purpose='inventory'", photoId, hid) == null)
                 throw error(HttpStatus.BAD_REQUEST, "照片不属于本家庭");
-            if (first("SELECT item_id AS id FROM family_item_photos WHERE photo_id=?", photoId) != null)
+            Map<String, Object> used = first("SELECT item_id AS id FROM family_item_photos WHERE photo_id=?", photoId);
+            if (used != null && !sameId(ownItemId, used.get("id")))
                 throw error(HttpStatus.BAD_REQUEST, "照片已用于其他物品");
         }
     }
@@ -339,6 +354,80 @@ public class FamilyService {
             db.update("INSERT INTO family_item_photos(item_id,photo_id,sort_order) VALUES (?,?,?)", itemId, input.photoIds.get(i), i);
         log(hid, user().getId(), "item", itemId, "received", "拍照入库 " + qty + " 件");
         return item(itemId);
+    }
+
+    /**
+     * 改一件已入库的物品。
+     *
+     * 入库那一刻填的东西不会一直对：名字打错、东西从书房挪进卧室、又买了一个凑成两件。
+     * 没有这个方法时，唯一的出路是删掉重建 —— 而照片是必填的，等于得把东西翻出来重拍，
+     * 还白白多一条「已删除」记录。所以这里允许改，但改动都记进 family_events，
+     * 谁在什么时候把位置从哪儿改到哪儿，物品详情页的「物品记录」里看得见。
+     *
+     * 两样不给改：
+     * - source（来源）。它决定这件东西算不算购入成本，改了报表就对不上账了。
+     * - 关联了购入申请的物品，名称/类别/归属/数量锁死 —— 这四项是和申请单核对过的
+     *   （见 receiveLine），改了之后 received_quantity 的账就散了。位置、备注、
+     *   金额、照片仍然可以改，因为那几项不参与核对。
+     */
+    @Transactional
+    public Map<String, Object> updateItem(long itemId, ItemInput input) {
+        Map<String, Object> member = requireAdult();
+        long hid = household(member);
+        if (input == null) throw error(HttpStatus.BAD_REQUEST, "请填写物品信息");
+        Map<String, Object> current = first("SELECT id, name, category_id AS \"categoryId\", owner_member_id AS \"ownerMemberId\", " +
+                "location, quantity, unit, actual_cost AS \"actualCost\", notes, purchase_line_id AS \"purchaseLineId\" " +
+                "FROM family_items WHERE id=? AND household_id=? AND status='active'", itemId, hid);
+        if (current == null) throw error(HttpStatus.NOT_FOUND, "在库物品不存在");
+        boolean locked = current.get("purchaseLineId") != null;
+
+        String name = locked ? (String) current.get("name") : required(input.name, 160, "物品名称");
+        Long categoryId = locked ? ((Number) current.get("categoryId")).longValue() : input.categoryId;
+        Long ownerId = locked ? (current.get("ownerMemberId") == null ? null : ((Number) current.get("ownerMemberId")).longValue())
+                : input.ownerMemberId;
+        int qty = locked ? ((Number) current.get("quantity")).intValue() : quantity(input.quantity);
+        if (!locked) { category(hid, categoryId); owner(hid, ownerId); }
+        photos(hid, input.photoIds, itemId);
+        String location = optional(input.location, 120, "位置");
+        String unit = optional(input.unit, 20, "单位").isEmpty() ? "件" : input.unit.trim();
+        String notes = optional(input.notes, 1000, "备注");
+        BigDecimal actualCost = cost(input.actualCost);
+
+        db.update("UPDATE family_items SET category_id=?,owner_member_id=?,name=?,location=?,quantity=?,unit=?,actual_cost=?,notes=?,updated_at=? " +
+                        "WHERE id=? AND household_id=? AND status='active'",
+                categoryId, ownerId, name, location, qty, unit, actualCost, notes, Timestamp.from(Instant.now()), itemId, hid);
+
+        db.update("DELETE FROM family_item_photos WHERE item_id=?", itemId);
+        for (int i = 0; i < input.photoIds.size(); i++)
+            db.update("INSERT INTO family_item_photos(item_id,photo_id,sort_order) VALUES (?,?,?)", itemId, input.photoIds.get(i), i);
+
+        String changes = describeChanges(current, name, location, qty, unit, actualCost, notes);
+        if (!sameId(categoryId, current.get("categoryId")))
+            changes = changes.isEmpty() ? "类别有改动" : changes + "，类别有改动";
+        if (!sameId(ownerId, current.get("ownerMemberId")))
+            changes = changes.isEmpty() ? "归属人有改动" : changes + "，归属人有改动";
+        if (!changes.isEmpty()) log(hid, user().getId(), "item", itemId, "updated", changes);
+        return item(itemId);
+    }
+
+    /** 把这次改了什么写成一句人话，存进物品记录；什么都没改就返回空串，不记流水账。 */
+    private String describeChanges(Map<String, Object> before, String name, String location, int qty, String unit,
+                                   BigDecimal actualCost, String notes) {
+        List<String> parts = new ArrayList<>();
+        if (!name.equals(before.get("name"))) parts.add("名称改为「" + name + "」");
+        String oldLocation = before.get("location") == null ? "" : before.get("location").toString();
+        if (!location.equals(oldLocation))
+            parts.add("位置 " + (oldLocation.isEmpty() ? "未填写" : oldLocation) + " → " + (location.isEmpty() ? "未填写" : location));
+        int oldQty = ((Number) before.get("quantity")).intValue();
+        if (qty != oldQty) parts.add("数量 " + oldQty + " → " + qty);
+        String oldUnit = before.get("unit") == null ? "件" : before.get("unit").toString();
+        if (!unit.equals(oldUnit)) parts.add("单位 " + oldUnit + " → " + unit);
+        BigDecimal oldCost = (BigDecimal) before.get("actualCost");
+        if (actualCost == null ? oldCost != null : oldCost == null || actualCost.compareTo(oldCost) != 0)
+            parts.add("金额改为 " + (actualCost == null ? "未填写" : actualCost.toPlainString()));
+        String oldNotes = before.get("notes") == null ? "" : before.get("notes").toString();
+        if (!notes.equals(oldNotes)) parts.add("备注有改动");
+        return String.join("，", parts);
     }
 
     private void receiveLine(long hid, Long lineId, int qty, Long categoryId, Long ownerId, String name) {

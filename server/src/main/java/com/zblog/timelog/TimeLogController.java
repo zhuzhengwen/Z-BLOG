@@ -42,6 +42,31 @@ public class TimeLogController {
         timeLog.renameProject(principal.getName(), id, body.get("name"));
     }
 
+    @PostMapping("/projects/{id}/archive")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void archiveProject(Principal principal, @PathVariable long id, @RequestBody Map<String, Boolean> body) {
+        timeLog.archiveProject(principal.getName(), id, !Boolean.FALSE.equals(body.get("archived")));
+    }
+
+    @PostMapping("/projects/{id}/move")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void moveProject(Principal principal, @PathVariable long id, @RequestBody Map<String, Integer> body) {
+        Integer delta = body.get("delta");
+        timeLog.moveProject(principal.getName(), id, delta == null ? 0 : delta);
+    }
+
+    @DeleteMapping("/projects/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProject(Principal principal, @PathVariable long id) {
+        timeLog.deleteProject(principal.getName(), id);
+    }
+
+    @PostMapping("/active/tag")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void tagActive(Principal principal, @RequestBody Map<String, String> body) {
+        timeLog.tagActive(principal.getName(), body.get("tag"));
+    }
+
     @PostMapping("/switch")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void switchTimer(Principal principal, @RequestBody TimeLogService.TimerChange change) {

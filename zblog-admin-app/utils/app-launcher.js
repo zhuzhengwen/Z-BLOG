@@ -41,7 +41,12 @@ export const APPS = [
   { id: 'blog', title: '博客', icon: 'book-open', tone: 'blue',
     sections: [{ title: '浏览', items: BLOG_READING }, { title: '管理', items: BLOG_MANAGE }] },
   { id: 'site', title: '站点', icon: 'globe', tone: 'violet', owner: true, sections: [{ items: SITE }] },
-  { id: 'family', title: '家庭物品', icon: 'box', tone: 'green', sections: [{ items: FAMILY }] },
+  // 直接进页面，不再先落一层启动器：家庭物品自己带「总览/物品/审批/报表」四个标签，
+  // 外面再摆一组一模一样的图标，等于同一批页面有两套导航；而且家还没创建时，
+  // 那组图标里的「拍照入库」「购入审批」点进去全部落到同一个「创建我们的家」页。
+  // sections 保留下来只为首页搜索能直接命中具体功能（见 home.vue 的 keyword 过滤）。
+  { id: 'family', title: '家庭物品', icon: 'box', tone: 'green', route: '/pages/family/family',
+    sections: [{ items: FAMILY }] },
   { id: 'social', title: '社交', icon: 'message', tone: 'orange', unread: true, sections: [{ items: SOCIAL }] },
   { id: 'wardrobe', title: '家庭衣橱', icon: 'shirt', tone: 'violet', route: '/pages/wardrobe/wardrobe',
     sections: [{ items: [

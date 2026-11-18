@@ -50,8 +50,16 @@ public class WardrobeService {
         result.put("garments", db.queryForList("SELECT id, name, category, notes, owner_member_id AS \"ownerMemberId\","
                 + " photo_id AS \"photoId\" FROM wardrobe_garments WHERE household_id=? ORDER BY id DESC", household));
 
+        // 最近穿过的排前面（从没穿过的排最后，再按新建顺序）：挑今天穿什么时，
+        // 「上次是什么时候穿的」比「什么时候建的档」有用得多。
         List<Map<String, Object>> outfits = db.queryForList(
-                "SELECT id, name, notes FROM wardrobe_outfits WHERE household_id=? ORDER BY id DESC", household);
+                "SELECT id, name, notes, season, occasion, last_worn_on AS \"lastWornOn\""
+                        + " FROM wardrobe_outfits WHERE household_id=?"
+                        + " ORDER BY last_worn_on DESC NULLS LAST, id DESC", household);
+        for (Map<String, Object> outfit : outfits) {
+            Object worn = outfit.get("lastWornOn");
+            if (worn != null) outfit.put("lastWornOn", worn.toString());
+        }
         Map<Long, List<Long>> pieces = new LinkedHashMap<>();
         db.query("SELECT outfit_id, garment_id FROM wardrobe_outfit_garments"
                 + " WHERE household_id=? ORDER BY outfit_id, sort_order", row -> {
@@ -121,13 +129,19 @@ public class WardrobeService {
                     household, garmentId)) throw invalid("搭配中有衣物已移除或不属于当前家庭，请刷新后重选");
         }
 
+        String season = FamilyService.optional(input.season, 16, "季节");
+        String occasion = FamilyService.optional(input.occasion, 24, "场合");
+        java.sql.Date lastWorn = parseDate(input.lastWornOn);
+
         long id;
         if (input.id == null) {
-            id = family.insert("INSERT INTO wardrobe_outfits(household_id,name,notes) VALUES (?,?,?)", household, name, notes);
+            id = family.insert("INSERT INTO wardrobe_outfits(household_id,name,notes,season,occasion,last_worn_on)"
+                    + " VALUES (?,?,?,?,?,?)", household, name, notes, season, occasion, lastWorn);
         } else {
             id = input.id;
-            if (db.update("UPDATE wardrobe_outfits SET name=?,notes=? WHERE household_id=? AND id=?",
-                    name, notes, household, id) != 1) throw missing("这套搭配已移除");
+            if (db.update("UPDATE wardrobe_outfits SET name=?,notes=?,season=?,occasion=?,last_worn_on=?"
+                    + " WHERE household_id=? AND id=?",
+                    name, notes, season, occasion, lastWorn, household, id) != 1) throw missing("这套搭配已移除");
             db.update("DELETE FROM wardrobe_outfit_garments WHERE household_id=? AND outfit_id=?", household, id);
         }
         int order = 0;
@@ -144,6 +158,39 @@ public class WardrobeService {
         if (db.update("DELETE FROM wardrobe_outfits WHERE household_id=? AND id=?", household, id) != 1) {
             throw missing("这套搭配已移除");
         }
+    }
+
+    /**
+     * 记一笔「今天穿了这套」。
+     *
+     * 单独开一个接口而不是让前端走编辑保存：编辑保存要带齐名称和整份衣物清单，
+     * 为了点一下「今天穿了」而把整套数据回传一遍，既啰嗦又容易把别处的改动覆盖掉。
+     */
+    @Transactional
+    public Map<String, Object> markWorn(long id, String onDate) {
+        long household = lockHousehold();
+        java.sql.Date day = parseDate(onDate);
+        if (day == null) day = java.sql.Date.valueOf(java.time.LocalDate.now());
+        if (db.update("UPDATE wardrobe_outfits SET last_worn_on=? WHERE household_id=? AND id=?", day, household, id) != 1)
+            throw missing("这套搭配已移除");
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", id);
+        result.put("lastWornOn", day.toString());
+        return result;
+    }
+
+    /** 接受 yyyy-MM-dd，空串当没填。日期是用户手选的，不接受未来。 */
+    private static java.sql.Date parseDate(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        java.time.LocalDate day;
+        try {
+            day = java.time.LocalDate.parse(value.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "日期格式应为 yyyy-MM-dd");
+        }
+        if (day.isAfter(java.time.LocalDate.now()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "穿着日期不能晚于今天");
+        return java.sql.Date.valueOf(day);
     }
 
     private long lockHousehold() {
@@ -196,6 +243,9 @@ public class WardrobeService {
         public Long id;
         public String name;
         public String notes;
+        public String season;
+        public String occasion;
+        public String lastWornOn;
         public List<Long> garmentIds;
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -63,6 +64,11 @@ public class FamilyController {
 
     @PostMapping("/items")
     public Map<String, Object> createItem(@RequestBody FamilyService.ItemInput input) { return family.createItem(input); }
+
+    @PutMapping("/items/{id}")
+    public Map<String, Object> updateItem(@PathVariable long id, @RequestBody FamilyService.ItemInput input) {
+        return family.updateItem(id, input);
+    }
 
     @PostMapping("/items/{id}/delete")
     public Map<String, Object> deleteItem(@PathVariable long id, @RequestBody Map<String, String> body) {

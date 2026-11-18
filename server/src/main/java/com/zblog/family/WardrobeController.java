@@ -61,6 +61,11 @@ public class WardrobeController {
         return wardrobe.saveOutfit(input);
     }
 
+    @PostMapping("/outfits/{id}/worn")
+    public Map<String, Object> markWorn(@PathVariable long id, @RequestBody(required = false) Map<String, String> body) {
+        return wardrobe.markWorn(id, body == null ? null : body.get("date"));
+    }
+
     @DeleteMapping("/outfits/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteOutfit(@PathVariable long id) {

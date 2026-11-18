@@ -4,14 +4,21 @@ import { startNotify } from './utils/notify.js'
 import { applyThemeVars } from './utils/theme.js'
 
 export default {
-  onLaunch() {
+  onLaunch(options) {
     // Android 13+ 发通知要先要权限，best-effort 申请一次
     this.ensureNotifyPermission()
     // 读一次存储里的主题色，注入成 CSS 变量（各页 onLoad 还会各自再注一次）
     applyThemeVars()
-    // 首页固定是登录页；已有登录态直接进入功能首页
+    // 首页固定是登录页；已有登录态直接进入功能首页。
+    //
+    // 但这一跳原来是无条件的，于是把深链接也一并抹掉了：
+    // 浏览器里打开 /app/#/pages/family/family 会被弹回应用首页，刷新页面
+    // 同样丢失当前位置，等于这个 H5 版的每一页都不能收藏、不能发给家人。
+    // 只有「启动路径就是登录页」时才跳转 —— 那才是真正需要接管的情况。
+    const entry = (options && options.path) || ''
+    const atEntry = !entry || entry === 'pages/login/login' || entry === '/pages/login/login'
     if (isLoggedIn()) {
-      uni.reLaunch({ url: '/pages/home/home' })
+      if (atEntry) uni.reLaunch({ url: '/pages/home/home' })
       startNotify()
     }
   },
