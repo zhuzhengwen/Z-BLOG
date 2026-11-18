@@ -308,8 +308,33 @@
   .blog-page .markdown-body { overflow-wrap: anywhere; }
   .blog-page .markdown-body :is(img, video, iframe) { max-width: 100%; }
   .blog-page .markdown-body pre { overflow-x: auto; }
-  .markdown-table-scroll { display: block; max-width: 100%; overflow-x: auto; }
-  .markdown-table-scroll table { overflow-wrap: normal; }
+  .markdown-table-scroll {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    /* 让这条横滚条自己吃掉横向手势，划表格时别把整页也带着晃 */
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* 表格默认 width:100%（style.css 的 .markdown-body table），套上滚动容器
+     之后也还是乖乖缩回容器宽度 —— 于是永远滚不动，四列硬挤进 343px，
+     每格一行一个字。
+
+     改成 width:auto + 每格一个 6.5em 的下限：列宽不够放时表格自己撑出去，
+     溢出的部分交给容器横滚；真要塞一整段话的格子仍然正常折行，不会滚出
+     几千像素。min-width:100% 保证只有一两列的窄表照旧铺满，不缩成半截。 */
+  .markdown-table-scroll table {
+    width: auto;
+    min-width: 100%;
+    overflow-wrap: normal;
+  }
+  .markdown-table-scroll :is(th, td) { min-width: 6.5em; }
+
+  /* 11px 的次要说明（「共 5 篇」这类）在桌面上是克制，拿到手机上就是看不清；
+     12px 是中文在手机上还能一眼读完的下限。 */
+  .blog-page .section-header__sub { font-size: 12px; }
+  /* 页脚那几条（「刷新缓存」之类）原来只有 16px 高，手指点不准 */
+  .blog-page .footer a { display: inline-block; padding-block: 8px; }
 
   .photos-page .container { padding-inline: 16px; }
   .photos-page .photos-head { align-items: stretch; }

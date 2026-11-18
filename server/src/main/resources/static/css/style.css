@@ -4200,3 +4200,45 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   .announce__inner { padding: 10px 10px 10px 12px; }
   .announce__text { font-size: .84rem; }
 }
+
+
+/* ── 33.47 刘海屏安全区 ──────────────────────────────────────
+   blog.html / photos.html / admin 的 <meta viewport> 原来没写
+   viewport-fit=cover。没有它，iOS 上 env(safe-area-inset-*) 恒为 0 ——
+   33.19 节那一整段「抽屉与灯箱避开刘海 / 底部手势条」写了，但从来没生效过。
+
+   四个页面都补上 viewport-fit=cover 之后，网页会铺到圆角和刘海底下，
+   所以左右留白必须自己兜住安全区，否则横屏时 12px 的版心（33.44 节）
+   会被刘海切掉半行字。max() 在竖屏取 12px，横屏取刘海实际宽度。
+
+   这一节同样要排在 33.44 之后才压得住它的 !important。 */
+@media (max-width: 768px) {
+  .page-frame .layout {
+    padding-left: max(12px, env(safe-area-inset-left)) !important;
+    padding-right: max(12px, env(safe-area-inset-right)) !important;
+    padding-bottom: calc(30px + env(safe-area-inset-bottom)) !important;
+  }
+  .announce {
+    margin-left: max(12px, env(safe-area-inset-left));
+    margin-right: max(12px, env(safe-area-inset-right));
+  }
+  .footer {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ── 33.48 手机浏览器的「可见高度」≠ 100vh ───────────────────
+   手机浏览器的地址栏会随滚动收起又展开，100vh 取的是【地址栏收起后】的
+   高度，所以首屏按 100vh 排版时，底部总有一条被地址栏盖住。
+
+   灯箱是最明显的：图片按 88vh 撑高，手边那张图的下沿永远压在地址栏底下，
+   想看全得先滚一下页面——而灯箱是 fixed 的，根本滚不动。
+
+   dvh 跟着地址栏实时变，正是这里要的。老内核不认 dvh 会整条声明作废，
+   所以保留前一行的 vh 兜底。 */
+.lightbox img {
+  max-height: 88vh;
+  max-height: 88dvh;
+}
