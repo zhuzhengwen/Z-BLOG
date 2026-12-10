@@ -46,7 +46,6 @@ class ZApi {
 
   clearCache() {
     this._cache = {};
-    this._inflight = {};
   }
 
   // ── 请求 ─────────────────────────────────────────────────
@@ -69,8 +68,6 @@ class ZApi {
        的 perPage=1。 */
     if (this._inflight[url]) return this._inflight[url];
 
-    const cache = this._cache;
-    const inflight = this._inflight;
     const task = (async () => {
       const res = await fetch(url, { credentials: 'same-origin' });
       if (!res.ok) {
@@ -82,15 +79,15 @@ class ZApi {
         throw new Error(message);
       }
       const data = await res.json();
-      if (this._cache === cache) this._setCache(url, data);
+      this._setCache(url, data);
       return data;
     })();
 
-    inflight[url] = task;
+    this._inflight[url] = task;
     try {
       return await task;
     } finally {
-      delete inflight[url];
+      delete this._inflight[url];
     }
   }
 
@@ -103,9 +100,9 @@ class ZApi {
    * 既能直接 map 渲染，也能问「还有没有下一页」。
    */
   async getPosts({ page = 1, perPage = 10, label = null, menu = null,
-                   state = 'open', q = null, excludeMoments = null } = {}) {
+                   state = 'open', q = null } = {}) {
     const data = await this._get('/api/posts', {
-      u: this.space, state, label, menu, q, excludeMoments,
+      u: this.space, state, label, menu, q,
       page, perPage, sort: 'created', direction: 'desc',
     });
 
@@ -118,10 +115,10 @@ class ZApi {
   }
 
   /** 符合条件的文章【总数】，用于「共 N 篇」。只取 1 条，要的是 total */
-  async getTotalCount(label = null, menu = null, excludeMoments = null) {
+  async getTotalCount(label = null, menu = null) {
     try {
       const data = await this._get('/api/posts', {
-        u: this.space, state: 'open', label, menu, excludeMoments, page: 1, perPage: 1,
+        u: this.space, state: 'open', label, menu, page: 1, perPage: 1,
       });
       return data.total || 0;
     } catch (e) {
@@ -166,50 +163,12 @@ class ZApi {
     return hit ? decodeURIComponent(hit.slice('XSRF-TOKEN='.length)) : '';
   }
 
-  async _refreshMe() {
-    delete this._me;
-    this.clearCache();
-    return this.getMe();
-  }
-
-  async _ensureCsrf() {
-    if (!this._csrfToken()) {
-      await fetch(this.base + '/api/admin/csrf', { credentials: 'same-origin', cache: 'no-store' });
-    }
-  }
-
-  async login(username, password) {
-    await this._ensureCsrf();
-    const response = await fetch(this.base + '/api/admin/login', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-XSRF-TOKEN': this._csrfToken() },
-      body: new URLSearchParams({ username, password }),
-    });
-    if (!response.ok) {
-      const body = await response.json().catch(() => null);
-      throw new Error((body && body.message) || '登录失败，请重试');
-    }
-    await this._ensureCsrf();
-    return this._refreshMe();
-  }
-
-  register(login, password, name) {
-    return this._write('/api/auth/register', { payload: { login, password, name } });
-  }
-
-  async logout() {
-    await this._write('/api/admin/logout');
-    return this._refreshMe();
-  }
-
   /**
    * 写请求。后端用的是 CookieCsrfTokenRepository.withHttpOnlyFalse，
    * 令牌在 XSRF-TOKEN cookie 里，不回传到 X-XSRF-TOKEN 头一律 403
    * （而且报错里看不出原因）。写法跟门户 portal.js#request 保持一致。
    */
   async _write(path, { method = 'POST', payload } = {}) {
-    if (path !== '/api/auth/register') await this._ensureCsrf();
     const headers = {};
     const token = this._csrfToken();
     if (token) headers['X-XSRF-TOKEN'] = token;

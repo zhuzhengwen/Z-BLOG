@@ -212,8 +212,8 @@ export default {
 
 .btn { padding: 12rpx 28rpx; border-radius: $radius-pill; display: flex; align-items: center; justify-content: center; }
 .btn--press { opacity: .8; }
-.btn--primary { background: $primary;
-  box-shadow: $shadow-key; }
+.btn--primary { background: linear-gradient(135deg, $primary 0%, $primary-deep 100%);
+  box-shadow: 0 6rpx 16rpx rgba(58, 72, 184, .28); }
 .btn--ghost { background: $surface-2; border: 1rpx solid $border; }
 .btn__text { font-size: 24rpx; font-weight: 600; }
 .btn__text--primary { color: $on-primary; }

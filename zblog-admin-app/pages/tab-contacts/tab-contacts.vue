@@ -323,10 +323,10 @@ $brand-tint: $primary-tint;
   width: 72rpx; height: 72rpx; border-radius: $radius-md;
   display: flex; align-items: center; justify-content: center;
 }
-.quick__ic--new { background: #9f586d;
-                  box-shadow: $shadow-sm; }
-.quick__ic--add { background: #345f91;
-                  box-shadow: $shadow-sm; }
+.quick__ic--new { background: linear-gradient(135deg, #ff6b8a 0%, #e11d48 100%);
+                  box-shadow: 0 8rpx 18rpx rgba(225, 29, 72, .32); }
+.quick__ic--add { background: linear-gradient(135deg, #6b7cf0 0%, #4d5edb 100%);
+                  box-shadow: 0 8rpx 18rpx rgba(var(--c-primary-rgb, 26, 26, 26), .32); }
 .quick__ic-img { width: 34rpx; height: 34rpx; }
 .quick__badge {
   position: absolute; top: -8rpx; right: -8rpx;
@@ -458,7 +458,7 @@ $brand-tint: $primary-tint;
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
   z-index: 21; width: 140rpx; height: 140rpx; border-radius: 34rpx;
   background: $brand;
-  box-shadow: $shadow-key;
+  box-shadow: 0 12rpx 32rpx rgba(var(--c-primary-rgb, 26, 26, 26), .4);
   display: flex; align-items: center; justify-content: center;
 }
 .bubble__text { font-size: 56rpx; font-weight: 700; color: #fff; }

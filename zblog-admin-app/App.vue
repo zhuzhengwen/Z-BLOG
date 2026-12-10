@@ -74,14 +74,14 @@ export default {
    高于这里的默认值 —— 换主题于是真的换全站，不再只换底 tab。
    :root 与 page 两个选择器都写：app-plus / H5 / 小程序三端命中其一即可。 */
 :root, page {
-  --c-bg: #f5f7fa;          --c-surface: #ffffff;      --c-surface-2: #eef2f7;
+  --c-bg: #e9eff1;          --c-surface: #ffffff;      --c-surface-2: #e0e8ea;
   --c-surface-rgb: 255, 255, 255;  /* 半透明底栏/浮层要按面色调透明度，单独留一支 */
   --c-surface-elev: #ffffff;  /* 浮层/弹层：暗色下比 surface 亮一档，靠明度分层 */
-  --c-surface-press: #f6f8fb; --c-border: #dce3ec;     --c-avatar-empty: #edf2f8;
-  --c-hairline: #e8edf3;
-  --c-ink: #202b3b;         --c-text-dim: #56657a;     --c-text-faint: #65748a;  --c-text-mute: #6b788b;
-  --c-primary: #345f91;     --c-primary-deep: #284b75; --c-primary-rgb: 52, 95, 145;
-  --c-primary-tint: rgba(52, 95, 145, .10);
+  --c-surface-press: #f1f5f6; --c-border: #dce4e6;     --c-avatar-empty: #e3eaec;
+  --c-hairline: #e6ecec;    /* 卡内分隔线：比 border 轻一档，但白卡上必须看得见 */
+  --c-ink: #16232b;         --c-text-dim: #566a71;     --c-text-faint: #869aa1;  --c-text-mute: #b9c6c8;
+  --c-primary: #1a1a1a;     --c-primary-deep: #000000; --c-primary-rgb: 26, 26, 26;
+  --c-primary-tint: rgba(26, 26, 26, .10);
   --c-on-primary: #ffffff;  /* 主色块上的文字/图标；暗色下主色转亮，这里翻成深色 */
   --c-ok: #16a34a;          --c-warn: #d97706;         --c-danger: #dc2626;      --c-like: #ef4444;
   --c-online: #22c55e;      --c-online-rgb: 34, 197, 94;  /* 在线绿：与 ok 语义不同，单列一支 */
@@ -93,9 +93,9 @@ export default {
 
   /* 高度阶梯：暗色里阴影几乎不可见，改用「更亮的面 + 描边」表达层级，
      两套值因此不同；组件统一引 $shadow-sm/$shadow-md 就能自动适配 */
-  --e-1: 0 2rpx 8rpx rgba(24, 42, 66, .035);
-  --e-2: 0 12rpx 36rpx rgba(24, 42, 66, .10);
-  --e-up: 0 -2rpx 12rpx rgba(24, 42, 66, .025);
+  --e-1: 0 4rpx 18rpx rgba(15, 40, 45, .05);
+  --e-2: 0 10rpx 34rpx rgba(15, 40, 45, .10);
+  --e-up: 0 -4rpx 24rpx rgba(15, 23, 42, .05);
 
   background-color: var(--c-bg);
   color: var(--c-ink);
@@ -105,24 +105,24 @@ export default {
 
 @media (prefers-color-scheme: dark) {
   :root, page {
-    --c-bg: #111720;        --c-surface: #19212d;      --c-surface-2: #232e3d;
-    --c-surface-rgb: 25, 33, 45;
-    --c-surface-elev: #222d3c;
-    --c-surface-press: #242f3e; --c-border: #364356;   --c-avatar-empty: #242f3e;
-    --c-hairline: #2c3849;
-    --c-ink: #e9eef6;       --c-text-dim: #b0bdce;     --c-text-faint: #99a8bc;  --c-text-mute: #8c9bb0;
-    --c-primary: #9abce8;   --c-primary-deep: #b0cbef; --c-primary-rgb: 154, 188, 232;
-    --c-primary-tint: rgba(154, 188, 232, .14);
-    --c-on-primary: #111720;
+    --c-bg: #0e1013;        --c-surface: #16191f;      --c-surface-2: #1e222a;
+    --c-surface-rgb: 22, 25, 31;
+    --c-surface-elev: #1d2129;
+    --c-surface-press: #262b34; --c-border: #2b303a;   --c-avatar-empty: #262b34;
+    --c-hairline: #262b33;
+    --c-ink: #e8eaee;       --c-text-dim: #9aa2ad;     --c-text-faint: #6f7883;  --c-text-mute: #4c545e;
+    --c-primary: #6e9bf8;   --c-primary-deep: #4f7fe0; --c-primary-rgb: 110, 155, 248;
+    --c-primary-tint: rgba(110, 155, 248, .14);
+    --c-on-primary: #0e1013;
     --c-ok: #4ec78a;        --c-warn: #e0a45b;         --c-danger: #f0817f;      --c-like: #f56b6b;
     --c-online: #4ec78a;    --c-online-rgb: 78, 199, 138;
 
     --c-skeleton: #232831;  --c-sheen: rgba(255, 255, 255, .06);
     --c-scrim: rgba(0, 0, 0, .62);
 
-    --e-1: 0 4rpx 18rpx rgba(0, 0, 0, .16);
-    --e-2: 0 10rpx 34rpx rgba(0, 0, 0, .28);
-    --e-up: 0 -4rpx 24rpx rgba(0, 0, 0, .16);
+    --e-1: 0 4rpx 18rpx rgba(0, 0, 0, .40);
+    --e-2: 0 10rpx 34rpx rgba(0, 0, 0, .55);
+    --e-up: 0 -4rpx 24rpx rgba(0, 0, 0, .45);
   }
 }
 
@@ -138,19 +138,5 @@ button,
 .tap-min {
   min-height: 44px;
   min-width: 44px;
-}
-/* Appearance only: shared by native WebViews and H5, without changing geometry. */
-button, uni-button, input, textarea { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, uni-button:focus-visible, [role="button"]:focus-visible {
-  outline: 2px solid var(--c-primary);
-  outline-offset: 2px;
-}
-input:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--c-primary);
-  outline-offset: 1px;
-}
-::selection { background: var(--c-primary-tint); color: var(--c-ink); }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>

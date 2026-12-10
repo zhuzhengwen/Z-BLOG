@@ -410,7 +410,7 @@ export default {
 }
 .reply-hint__text { font-size: 22rpx; color: $primary; }
 .reply-hint__x {
-  padding: 0 10rpx; font-size: 32rpx; color: $primary; line-height: 1;
+  padding: 0 10rpx; font-size: 32rpx; color: #4a8f97; line-height: 1;
 }
 .cpanel__input {
   flex: 1; height: 68rpx; padding: 0 24rpx; border-radius: 34rpx;

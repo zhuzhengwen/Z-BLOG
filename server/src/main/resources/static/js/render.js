@@ -59,12 +59,8 @@ function getCategoryFromLabels(labels, categories) {
   if (!labels || !categories) return null;
   for (const lbl of labels) {
     const cat = categories.find(c => c.label === lbl.name);
-    if (cat?.label === 'think') return { ...cat, name: '动态', blogHref: '#/moments' };
-    if (cat?.label === 'note' || cat?.label === 'article') {
-      return { ...cat, name: '文章', blogHref: '#/' };
-    }
     if (cat) return cat;
-    if (lbl.name === 'about') return { label: 'about', name: '关于我', color: '#E4737C', blogHref: '#/about' };
+    if (lbl.name === 'about') return { label: 'about', name: '关于', color: '#E4737C' };
   }
   return null;
 }
@@ -107,19 +103,12 @@ function renderMarkdown(text) {
  *   - 外链一律 target="_blank" + rel="noopener noreferrer"，不把访客甩出站
  *   - http(s) 链接前贴一个 favicon（Google 的公共接口，失败自动隐藏）
  *   - 指向图片文件的链接标 data-lb-src，交给页面统一的灯箱点击拦截
- * DOMPurify 已消过毒，这里添加表格滚动容器并增强链接。
+ * DOMPurify 已消过毒，这里只重排 <a>，不会引入 XSS 面。
  */
 function enhanceLinks(html) {
   if (!html || typeof document === 'undefined') return html;
   const wrap = document.createElement('div');
   wrap.innerHTML = html;
-
-  wrap.querySelectorAll('table').forEach((table) => {
-    const scroller = document.createElement('div');
-    scroller.className = 'markdown-table-scroll';
-    table.before(scroller);
-    scroller.append(table);
-  });
 
   wrap.querySelectorAll('a[href]').forEach((a) => {
     const href = a.getAttribute('href') || '';
@@ -152,6 +141,25 @@ function enhanceLinks(html) {
   });
 
   return wrap.innerHTML;
+}
+
+// ── 从 Markdown 提取摘要 ─────────────────────────────────────
+function extractExcerpt(markdown, maxLen = 120) {
+  if (!markdown) return '';
+  const text = markdown
+    .replace(/!\[.*?\]\(.*?\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/#{1,6}\s/g, '')
+    .replace(/[*_`~>]/g, '')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.length > maxLen ? text.slice(0, maxLen) + '…' : text;
 }
 
 // ── 从 Markdown 提取图片 URL ──────────────────────────────────
@@ -298,32 +306,119 @@ function renderTagBadge(tag) {
   return `<span class="tag" style="background:${color}12;color:${color};border-color:${color}35">${escapeHtml(tag.name)}</span>`;
 }
 
-// ── 文章列表 ────────────────────────────────────────────────
-function renderPostListLoading() {
-  return '<p class="blog-loading" role="status">正在加载文章…</p>';
-}
+// ── 文章卡片（列表用）────────────────────────────────────────
+function renderPostCard(issue, categories) {
+  const cat    = getCategoryFromLabels(issue.labels, categories);
+  const tags   = getTagsFromLabels(issue.labels, categories);
+  const imgs   = extractImages(issue.body || '');
+  const videos = extractVideos(issue.body || '');
 
-function renderPostRow(issue) {
-  const number = encodeURIComponent(issue.number);
-  const date = formatISODate(issue.createdAt);
-  const shortDate = date.slice(5).replace('-', '/');
+  // 媒体列表：图片帖取全部（最多9张），其他不显示图片
+  const isImagePost = cat && cat.label === 'image';
+  let mediaList = isImagePost ? imgs.slice(0, 9) : [];
+  if (!mediaList.length && videos.length && videos[0].thumb) {
+    mediaList = [videos[0].thumb];
+  }
+
+  // 摘要（无图时显示）
+  const excerpt = !mediaList.length ? extractExcerpt(issue.body) : '';
+
+  // 标签行：分类 badge + tag 小标签
+  const badgesHtml = [
+    cat ? renderCategoryBadge(cat) : '',
+    ...tags.slice(0, 3).map(renderTagBadge),
+  ].filter(Boolean).join('');
+
+  // 图片帖：全部图片数量用于显示 "+N"
+  const totalImages = isImagePost ? imgs.length : 0;
+
+  let gridHtml = '';
+  if (mediaList.length) {
+    const n = mediaList.length;
+    const cls = n === 1 ? 'one' : n === 2 ? 'two' : n === 3 ? 'three' : n === 4 ? 'four' : 'many';
+    const moreCell = (isImagePost && totalImages > 9)
+      ? `<div class="moment-grid__item moment-grid__more">
+           <span class="moment-grid__more-num">+${totalImages - 9}</span>
+           <span class="moment-grid__more-sub">查看更多</span>
+         </div>`
+      : '';
+    gridHtml = `<div class="moment-grid moment-grid--${cls}">
+      ${mediaList.map(src => `
+        <div class="moment-grid__item" data-lb-src="${escapeHtml(src)}">
+          <img src="${escapeHtml(compressImg(src, 480))}" alt="" loading="lazy">
+        </div>`).join('')}
+      ${moreCell}
+    </div>
+    ${isImagePost && totalImages > 9 ? `<a class="moment-card__photos-link" href="#/photos">共 ${totalImages} 张 · 前往照片墙查看全部 →</a>` : ''}`;
+  }
+
+
   return `
-  <article class="post-row">
-    <h2 class="post-row__heading"><a class="post-row__title" href="#/post/${number}">${escapeHtml(issue.title)}</a></h2>
-    <time class="post-row__date" datetime="${date}" title="${date}">${shortDate}</time>
+  <article class="moment-card${isImagePost ? ' moment-card--image' : ''}" data-number="${issue.number}">
+    <span class="moment-card__date-minimal">${formatISODate(issue.createdAt)}</span>
+    <div class="moment-card__head">
+      <div class="moment-card__title">${escapeHtml(issue.title)}</div>
+      ${badgesHtml ? `<div class="moment-card__badges">${badgesHtml}</div>` : ''}
+    </div>
+    ${excerpt ? `<div class="moment-card__excerpt">${escapeHtml(excerpt)}</div>` : ''}
+    ${gridHtml}
+    <div class="moment-card__footer">
+      <time class="moment-card__date">${formatDate(issue.createdAt)}</time>
+      ${renderPostStats(issue)}
+    </div>
   </article>`;
 }
 
-function renderPostVote(liked) {
-  return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 21H3V10h4m0 11h11a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 19.4 10H15l.5-4a2.5 2.5 0 0 0-2.5-3l-6 7zm0 0V10" stroke-linejoin="round"/></svg> ${liked ? '已赞同' : '赞同'}`;
+/** 卡片右下角的三个计数：阅读 / 点赞 / 评论。点赞、评论数由后端按真实表现算 */
+function renderPostStats(issue) {
+  const eye = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const heart = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.5 1.1-1a5.5 5.5 0 0 0 0-7.9z"/></svg>';
+  const chat = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>';
+  const stat = (icon, n, label) =>
+    `<span class="moment-card__stat" title="${label}">${icon}<span>${n || 0}</span></span>`;
+  return '<div class="moment-card__stats">' +
+    stat(eye, issue.views, '阅读') +
+    stat(heart, issue.likes, '点赞') +
+    stat(chat, issue.comments, '评论') +
+    '</div>';
 }
 
-// ── 动态时间线 ──────────────────────────────────────────────
-function renderTimeline(issues) {
-  if (!issues.length) return renderEmpty();
+// ── 思考时间线 ─────────────────────────────────────────────────
+function renderTimeline(issues, categories) {
+  if (!issues.length) return renderEmpty('暂无思考内容');
+
+  const commentSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>`;
+
   return issues.map(issue => {
-    const date = new Date(issue.createdAt);
-    return `<div class="post-row-group" data-year="${date.getFullYear()}" data-month="${date.getMonth() + 1}">${renderPostRow(issue)}</div>`;
+    const tags    = getTagsFromLabels(issue.labels, categories);
+    const excerpt = extractExcerpt(issue.body);
+    const d       = new Date(issue.createdAt);
+    const year    = d.getFullYear();
+    const month   = d.getMonth() + 1;
+    const dateStr = `${month}月${d.getDate()}日`;
+    const tagsHtml = tags.slice(0, 3).map(t => {
+      const c = t.color ? `#${t.color}` : '#64748b';
+      // 同 renderTagBadge：标签名是注册用户可控的，必须转义
+      return `<span class="tl-tag" style="color:${c};background:${c}12;border-color:${c}35">${escapeHtml(t.name)}</span>`;
+    }).join('');
+    return `
+    <div class="tl-item" data-number="${issue.number}" data-year="${year}" data-month="${month}">
+      <div class="tl-left">
+        <div class="tl-dot"></div>
+        <div class="tl-line"></div>
+      </div>
+      <div class="tl-body">
+        <div class="tl-head">
+          <div class="tl-title">${escapeHtml(issue.title)}</div>
+          <time class="tl-date">${dateStr}</time>
+        </div>
+        ${tagsHtml ? `<div class="tl-tags">${tagsHtml}</div>` : ''}
+        ${excerpt ? `<div class="tl-excerpt">${escapeHtml(excerpt)}</div>` : ''}
+        <div class="tl-footer">
+          <span class="tl-comments">${commentSvg} ${issue.comments}</span>
+        </div>
+      </div>
+    </div>`;
   }).join('');
 }
 
@@ -360,7 +455,6 @@ function renderLinkCards(markdown) {
 // ── 帖子详情 ─────────────────────────────────────────────────
 function renderPostDetail(issue, categories) {
   const cat = getCategoryFromLabels(issue.labels, categories);
-  const categoryHref = cat && (cat.blogHref || `#/category/${encodeURIComponent(cat.label)}`);
   const tags = getTagsFromLabels(issue.labels, categories);
   const isImagePost = cat && cat.label === 'image';
   const isLinkPost = cat && cat.label === 'link';
@@ -402,14 +496,16 @@ function renderPostDetail(issue, categories) {
         ${renderAvatar(issue.author, 'post-detail__avatar')}
         <span>${escapeHtml((issue.author || {}).name || (issue.author || {}).login || '')}</span>
         <span>·</span>
-        <time datetime="${formatISODate(issue.createdAt)}">${new Date(issue.createdAt).toLocaleDateString('zh-CN', {year:'numeric',month:'long',day:'numeric'})}</time>
+        <time title="${formatFullDate(issue.createdAt)}">${formatDate(issue.createdAt)}</time>
         <span>·</span>
         <span>💬 ${issue.comments} 条评论</span>
       </div>
       <div class="post-detail__meta-minimal">
-        ${[cat ? `<a class="post-detail__meta-tag" href="${categoryHref}">${escapeHtml(cat.name)}</a>` : '',
+        ${[cat ? `<a class="post-detail__meta-tag" href="#/category/${cat.label}">${escapeHtml(cat.name)}</a>` : '',
            ...tags.map(t => `<a class="post-detail__meta-tag" href="#/tag/${encodeURIComponent(t.name)}">${escapeHtml(t.name)}</a>`)
           ].filter(Boolean).join('<span class="post-detail__meta-comma">, </span>')}
+        <span class="post-detail__meta-dot"> · </span>
+        <time class="post-detail__meta-date">${new Date(issue.createdAt).toLocaleDateString('zh-CN', {year:'numeric',month:'long',day:'numeric'})}</time>
       </div>
     </header>
     <div class="post-detail__content markdown-body">
