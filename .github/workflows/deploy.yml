@@ -1,11 +1,12 @@
 name: Deploy to GitHub Pages
 
-# 触发条件：推送代码 或 Issue 有变动时自动重新部署
+# 触发条件：推送代码 或 Issue 有变动时自动重新部署；也支持在 Actions 页手动触发
 on:
   push:
     branches: [main, master]
   issues:
     types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
+  workflow_dispatch:
 
 # 授权 GitHub Pages 部署
 permissions:
