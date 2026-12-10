@@ -43,7 +43,18 @@ jobs:
 
       - name: Maven 打包
         working-directory: server
-        run: mvn clean package -DskipTests -B
+        # 缓存过期（7 天不用即回收）后要从中央仓库全量拉依赖，容易撞上
+        # 429 限流导致整次部署失败。重试三次，退避 30s / 60s。
+        run: |
+          for i in 1 2 3; do
+            mvn clean package -DskipTests -B \
+              -Dmaven.wagon.http.retryHandler.count=5 \
+              -Dmaven.wagon.httpconnectionManager.ttlSeconds=120 && exit 0
+            echo "==> Maven 第 $i 次失败，等待后重试"
+            sleep $((i * 30))
+          done
+          echo "==> Maven 三次均失败"
+          exit 1
 
       - name: 上传 jar 并重启服务
         uses: appleboy/ssh-action@v1
