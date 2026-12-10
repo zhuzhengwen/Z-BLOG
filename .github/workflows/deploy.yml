@@ -31,6 +31,9 @@ jobs:
 
       - name: 配置 GitHub Pages
         uses: actions/configure-pages@v4
+        with:
+          # 仓库未开启 Pages 时自动开启（需要仓库为 public，或账号为 GitHub Pro）
+          enablement: true
 
       - name: 上传站点文件
         uses: actions/upload-pages-artifact@v3
