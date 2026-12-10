@@ -47,11 +47,18 @@ class App {
     this._bindMobileMenu();
     this._bindLightbox();
     this._bindLbSwipe();
+    // 前台登录入口：和后台共享 Spring Security 会话，登录态一变就把
+    // 站点配置重取一遍再重渲染（空间会跟着登录者走）。
+    this.auth = new BlogAuth(this.api, async () => {
+      await this._loadSiteConfig();
+      this._route();
+    });
     window.addEventListener('hashchange', () => this._route());
     document.addEventListener('click', e => this._onDocClick(e));
     await this._loadSiteConfig();
     await Promise.all([this._loadSidebar(), this._loadTags()]);
     this._route();
+    this.auth.init(this.authConfig);
     // 右侧信息栏不参与首屏，晾在后面慢慢填
     this._loadRail();
     // 公告同理：有就挂一条横幅，没有就当无事发生，都不该拖住首屏
@@ -169,6 +176,8 @@ class App {
 
       // 已发布的搭建页面；首页是否被接管、菜单能不能指向页面，都看这份索引
       this.pages = Array.isArray(data.pages) ? data.pages : [];
+      // 是否开放注册由后台配置，前台登录框据此显示/隐藏「注册账号」
+      this.authConfig = data.auth;
     } catch (e) {
       // 后端不可达，用本地配置顶上
     }

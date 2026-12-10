@@ -158,6 +158,50 @@ class ZApi {
     return this._me;
   }
 
+  /** 登录成功后会话变了，缓存和 _me 都得作废重取。 */
+  async _refreshMe() {
+    delete this._me;
+    this.clearCache();
+    return this.getMe();
+  }
+
+  /**
+   * 未登录时还没有 XSRF-TOKEN cookie，先空跑一次把令牌种下来，
+   * 否则登录表单第一次提交必然 403。
+   */
+  async _ensureCsrf() {
+    if (!this._csrfToken()) {
+      await fetch(this.base + '/api/admin/csrf', { credentials: 'same-origin', cache: 'no-store' });
+    }
+  }
+
+  /** 登录走 Spring Security 的表单端点，是表单编码不是 JSON。 */
+  async login(username, password) {
+    await this._ensureCsrf();
+    const response = await fetch(this.base + '/api/admin/login', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-XSRF-TOKEN': this._csrfToken() },
+      body: new URLSearchParams({ username, password }),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error((body && body.message) || '登录失败，请重试');
+    }
+    // 登录后服务端会换一个会话，令牌也跟着换，这里要重新取。
+    await this._ensureCsrf();
+    return this._refreshMe();
+  }
+
+  register(login, password, name) {
+    return this._write('/api/auth/register', { payload: { login, password, name } });
+  }
+
+  async logout() {
+    await this._write('/api/admin/logout');
+    return this._refreshMe();
+  }
+
   _csrfToken() {
     const hit = document.cookie.split('; ').find(c => c.indexOf('XSRF-TOKEN=') === 0);
     return hit ? decodeURIComponent(hit.slice('XSRF-TOKEN='.length)) : '';

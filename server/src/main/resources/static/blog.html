@@ -39,7 +39,7 @@
        真要用 Inter / Space Grotesk，把字体文件放进 /fonts 自托管。 -->
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css?v=20260919b">
+  <link rel="stylesheet" href="css/style.css?v=20261210-auth">
   <!-- highlight.js 的两套配色：改成【自托管】。
        cdnjs 在国内同样不稳，而 <head> 里的 <link rel=stylesheet> 是阻塞首屏
        渲染的 —— 跟上面那段 Google Fonts 是同一个坑，当时只拆了字体没拆它。
@@ -88,6 +88,8 @@
         <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
       </button>
       <!-- 音乐播放器挂载点（有歌单时由 music.js 注入并显示） -->
+      <!-- 账号入口：未登录显示「登录」，登录后是头像菜单 -->
+      <div class="blog-account" id="blogAccount"><button type="button" data-blog-auth="login">登录</button></div>
       <div id="musicMount"></div>
     </div>
 
@@ -299,13 +301,27 @@
 <div id="toast" class="toast"></div>
 
 <!-- ── Scripts ───────────────────────────────────────────── -->
+<!-- 前台登录/注册框：与管理后台共享 Spring Security 会话，由 js/blog-auth.js 驱动 -->
+<dialog class="blog-auth" id="blogAuth" aria-labelledby="blogAuthTitle">
+  <button class="blog-auth__close" type="button" id="blogAuthClose" aria-label="关闭">×</button>
+  <h2 id="blogAuthTitle">登录</h2>
+  <form id="blogAuthForm">
+    <label>用户名<input name="username" autocomplete="username" maxlength="32" required autofocus></label>
+    <label id="blogAuthName" hidden>昵称<input name="nickname" autocomplete="nickname" maxlength="40"></label>
+    <label>密码<input name="password" type="password" autocomplete="current-password" required></label>
+    <p id="blogAuthStatus" role="status" hidden></p>
+    <button class="blog-auth__submit" type="submit" id="blogAuthSubmit">登录</button>
+  </form>
+  <button class="blog-auth__switch" type="button" id="blogAuthSwitch">注册账号</button>
+</dialog>
+
 <script src="js/vendor/marked.min.js"></script>
 <!-- 必须排在 marked 前面被用到：render.js 的 sanitizeHtml 拿它消毒文章正文。
      没有它的话，任何注册用户都能靠一篇文章在站长的浏览器里执行脚本。 -->
 <script src="js/vendor/purify.min.js"></script>
 <script src="js/vendor/highlight.min.js"></script>
 <script src="config.js?v=20260824a"></script>
-<script src="js/api.js?v=20260919a"></script>
+<script src="js/api.js?v=20261210-auth"></script>
 <script src="js/render.js?v=20261110-restore"></script>
 <script src="js/beian.js?v=20260822a"></script>
 <!-- 区块注册表：前台渲染器和后台搭建器共用同一份，必须排在 app.js 之前 -->
@@ -366,7 +382,8 @@
 </script>
 <script src="js/music.js?v=20261026-player"></script>
 <script src="js/modules.js?v=20260913o"></script>
-<script src="js/app.js?v=20261110-restore"></script>
+<script src="js/blog-auth.js?v=20261210-auth"></script>
+<script src="js/app.js?v=20261210-auth"></script>
 <script src="js/effects.js?v=20260916a"></script>
 
 </body>

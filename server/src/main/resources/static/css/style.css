@@ -4200,3 +4200,70 @@ html[data-hero="on"] { scrollbar-gutter: auto; }
   .announce__inner { padding: 10px 10px 10px 12px; }
   .announce__text { font-size: .84rem; }
 }
+
+/* ── 前台账号入口与登录框 ──────────────────────────────────
+   从简约版移植回来。原样式写在 blog-feed.css 里，那份已随回退解除
+   引用，这里用本主题自己的令牌重写（--feed-link → --text-link）。
+   注意：原文件里那条 .blog-page .page-frame .layout 单栏覆写没有带过来，
+   它会把三栏布局压成一栏。 */
+.blog-account { position: relative; min-width: 0; }
+.blog-account > button {
+  min-height: 34px; padding: 0 10px; border-radius: var(--radius-pill);
+  color: var(--text-link); background: none; border: 1px solid var(--border);
+  cursor: pointer; font: inherit; transition: var(--transition);
+}
+.blog-account > button:hover { background: var(--surface-2); border-color: var(--mint); }
+.blog-account summary {
+  display: flex; align-items: center; gap: 7px;
+  color: var(--text); cursor: pointer; list-style: none;
+}
+.blog-account summary::-webkit-details-marker { display: none; }
+.blog-account__name { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; font-size: 14px; }
+.blog-account__avatar {
+  width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; object-fit: cover;
+}
+.blog-account__avatar--initial {
+  display: grid; place-items: center; background: var(--mint-soft); color: var(--mint-deep); font-size: 12px;
+}
+.blog-account__menu {
+  position: absolute; right: 0; top: calc(100% + 9px); min-width: 132px; padding: 5px; z-index: 60;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow-md);
+}
+.blog-account__menu a, .blog-account__menu button {
+  display: block; width: 100%; text-align: left; padding: 7px 9px; border-radius: var(--radius-sm);
+  white-space: nowrap; color: var(--text); font-size: 14px; background: none; border: 0;
+  cursor: pointer; font-family: inherit;
+}
+.blog-account__menu :is(a,button):hover { color: var(--text-link); background: var(--surface-2); text-decoration: none; }
+
+.blog-auth {
+  width: min(calc(100vw - 36px), 390px); max-height: 90vh; margin: auto; padding: 25px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  color: var(--text); background: var(--surface); box-shadow: var(--shadow-lg);
+}
+.blog-auth::backdrop { background: rgba(27, 41, 77, .28); }
+.blog-auth h2 { margin: 0 0 19px; font-size: 24px; font-weight: 500; line-height: 1.4; }
+.blog-auth form, .blog-auth label:not([hidden]) { display: grid; gap: 6px; }
+.blog-auth form { gap: 13px; }
+.blog-auth label[hidden] { display: none; }
+.blog-auth input {
+  width: 100%; height: 42px; padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit;
+}
+.blog-auth input:focus { border-color: var(--mint); outline: none; }
+.blog-auth .blog-auth__submit {
+  background: var(--mint); color: #fff; border: 0; border-radius: var(--radius-sm);
+  min-height: 42px; cursor: pointer; font: inherit;
+}
+.blog-auth .blog-auth__switch {
+  margin-top: 12px; color: var(--text-link); padding: 4px 0;
+  background: none; border: 0; cursor: pointer; font: inherit;
+}
+.blog-auth .blog-auth__close {
+  position: absolute; right: 13px; top: 10px; width: 34px; height: 34px;
+  color: var(--text-muted); font-size: 22px; background: none; border: 0; cursor: pointer;
+}
+.blog-auth #blogAuthStatus { color: var(--text-link); margin: 0; font-size: 13px; }
+.blog-auth #blogAuthStatus.is-error { color: #b33a56; }
+.blog-auth button:disabled { opacity: .6; cursor: wait; }
