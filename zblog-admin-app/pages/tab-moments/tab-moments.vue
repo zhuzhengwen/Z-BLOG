@@ -257,7 +257,7 @@ export default {
   width: 100%; height: 500rpx;
 }
 .cover__img--gradient {
-  background: linear-gradient(135deg, #344b68, #4b617c);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
 }
 /* 背景墙点击层：透明铺满整面，点哪儿都能换背景 */
 .cover__mask {

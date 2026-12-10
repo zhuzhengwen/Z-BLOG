@@ -433,9 +433,4 @@ button[disabled] { opacity: .5; }
 .tile .tile-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow: hidden; min-height: 40px; }
 .tile .muted { min-height: 20px; }
-.panel, .outfit { box-shadow: inset 0 0 0 1px $hairline; }
-.tile { border-color: $border; }
-.tile.checked { box-shadow: inset 0 0 0 1px $primary; }
-.input:focus-within { border-color: $primary; box-shadow: 0 0 0 3px $primary-tint; }
 </style>
-

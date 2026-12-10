@@ -45,31 +45,10 @@ async function loadPlaylist() {
   }
 }
 
-const blogMusicMount = document.getElementById('blogMusicMount')
-let blogMusicReady
-let stopBlogMusic
-
-function showBlogMusic() {
-  blogMusicMount.hidden = false
-  if (!blogMusicReady) {
-    blogMusicMount.textContent = '正在加载音乐…'
-    blogMusicReady = loadPlaylist().then(() => {
-      blogMusicMount.textContent = ''
-      if (!PLAYLIST.length) {
-        blogMusicMount.textContent = '还没有音乐'
-        return
-      }
-      initPlayer()
-    })
-  }
-}
-
-function hideBlogMusic() {
-  blogMusicMount.hidden = true
-  if (stopBlogMusic) stopBlogMusic()
-}
-
-if (!blogMusicMount) loadPlaylist().then(initPlayer)
+;(function () {
+  // 先异步加载歌单，加载完成后再初始化播放器
+  loadPlaylist().then(initPlayer)
+})()
 
 function initPlayer() {
   if (!PLAYLIST.length || !PLAYLIST.some(t => t.url)) return
@@ -122,13 +101,6 @@ function initPlayer() {
     if (p && p.catch) p.catch(() => armAutoplayUnlock())
   }
   function pause()  { audio.pause() }
-  if (blogMusicMount) {
-    stopBlogMusic = () => {
-      pause()
-      disarmUnlock()
-      hideHint()
-    }
-  }
   function toggle() {
     if (isPlaying) {
       userPaused = true
@@ -168,7 +140,6 @@ function initPlayer() {
    * 播放器跟着右栏一起消失。
    */
   function pickMount() {
-    if (blogMusicMount) return blogMusicMount
     const drawer = document.getElementById('mobileMusicMount')
     if (MOBILE_MQ.matches && drawer) return drawer
     const card = document.getElementById('musicCard')
@@ -751,7 +722,7 @@ function initPlayer() {
     injectPlayer()
     loadTrack(0)
     // 后台开了自动播放、且用户上次没手动暂停过，才自作主张接管
-    if (AUTOPLAY && !userPaused && !blogMusicMount?.hidden) play()
+    if (AUTOPLAY && !userPaused) play()
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', doInit)

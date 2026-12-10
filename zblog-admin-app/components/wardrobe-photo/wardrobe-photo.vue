@@ -35,6 +35,5 @@ export default {
 .photo { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
   aspect-ratio: 1; width: 100%; background: $surface-press; border-radius: 10px; }
 .photo__image { position: absolute; inset: 0; width: 100%; height: 100%; }
-.photo__placeholder { width: 32%; height: 32%; opacity: .65; }
+.photo__placeholder { width: 32%; height: 32%; opacity: .45; }
 </style>
-

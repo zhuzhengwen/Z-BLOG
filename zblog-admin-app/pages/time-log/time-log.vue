@@ -603,8 +603,6 @@ button[disabled] { opacity: .5; }
 .notice { display: flex; align-items: center; gap: 8px; padding: 8px 12px; margin: 8px 0;
   border-radius: 8px; background: $surface-press; font-size: 14px; }
 .empty { padding: 10px 0; }
-.timer, .total, .form { box-shadow: inset 0 0 0 1px $hairline; }
-.input:focus-within { border-color: $primary; box-shadow: 0 0 0 3px $primary-tint; }
 
 /* 没在计时时也给个占位的表盘，这张卡片才像「计时器」而不是一条空提示 */
 .timer-main { min-width: 0; }
